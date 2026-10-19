@@ -11,7 +11,7 @@ FS §7.2 mentions gRPC "between Go services", which suggests several services. W
 
 ## Decision
 
-- **`core`**: one Go codebase organized as a **modular monolith**. Modules: identity, catalog, classify, sync, dashboard, crypto, admin, audit, spaces. Module boundaries are enforced in CI. It has two deployables from different entrypoints: `core-api` (HTTP) and `core-worker` (consumers, schedulers, outbox relay).
+- **`core`**: one Go codebase organized following **Layered Clean Architecture** (`domain`, `usecase`, `infrastructure`, `presentation`). It has two deployables from different entrypoints: `core-api` (HTTP) and `core-worker` (consumers, schedulers, outbox relay).
 - **`ai`**: a **separate service** with two deployables, `ai-api` (gRPC) and `ai-worker` (async).
 - Splitting rule: a component becomes its own deployable **only** if its runtime, scaling profile, failure mode, or owner differs materially.
 
