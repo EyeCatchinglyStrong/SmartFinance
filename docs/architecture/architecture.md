@@ -494,34 +494,27 @@ Key components:
 
 ### 8.2 `core-api` and `core-worker` (Go)
 
-A modular monolith with enforced module boundaries.
+A Layered Clean Architecture backend service with distinct entrypoints.
 
 ```
 services/core/
   cmd/
-    api/            # HTTP server (Gin)
-    worker/         # MQ consumers, schedulers, outbox relay
+    api/            # HTTP server entrypoint (Gin)
+    worker/         # MQ consumers, schedulers, outbox relay entrypoint
     migrate/        # schema migrations (golang-migrate)
   internal/
-    modules/
-      identity/     # device registration, tokens, optional cloud account
-      catalog/      # templates, taxonomy, dictionary distribution, signing
-      classify/     # gateway to AI: quotas, batching, job tracking
-      sync/         # replica, push/pull, rollups
-      dashboard/    # aggregates for synced users
-      crypto/       # provider adapters, cache, coalescing
-      admin/        # template review, aggregate metrics, support actions
-      audit/        # append-only audit log
-      spaces/       # phase 3, shared spaces
-    platform/       # db (pgx), mq (amqp091), cache, otel, authz, config, outbox
-    kernel/         # Money, IDs (UUIDv7), clock, errors (RFC 7807)
+    domain/         # Core business entities, value objects (Money), repository & service ports
+    usecase/        # Application business logic (identity, catalog, classify, sync, crypto, admin)
+    infrastructure/ # Postgres (pgx), Redis, RabbitMQ outbox relay/consumers, external adapters
+    presentation/   # Gin HTTP controllers, middleware, request/response DTOs, RFC 7807 errors
+    kernel/         # Shared utilities: Money, IDs (UUIDv7), clock, system errors
   api/openapi.yaml  # source of truth for REST
 ```
 
 Rules:
-- Each module has the layers `http → app → domain ← store`. Modules call each other only through exported Go interfaces in `app`. **A module never touches another module's tables.** This is enforced with `depguard` / `go-arch-lint` in CI.
+- Standard Clean Architecture: `domain` defines core models and interfaces with zero external dependencies; `usecase` orchestrates business logic; `infrastructure` implements storage and messaging; `presentation` serves HTTP.
 - Writes that must emit events use the **transactional outbox**: the domain row and the outbox row commit in one Postgres transaction, and the `worker` relays them to RabbitMQ ([ADR-0007](adr/0007-sync-grpc-plus-async-rabbitmq-with-outbox.md)).
-- Why this matters for the future: a module can be lifted into its own service later (spaces is the likeliest), because its data and interfaces are already isolated.
+- Concurrency & Queue isolation: `core-worker` is the dedicated consumer/publisher managing RabbitMQ connections, protecting `core-api`'s HTTP latency from async workload spikes.
 
 ### 8.3 AI service (Python)
 
@@ -1093,15 +1086,15 @@ See [`adr/README.md`](adr/README.md) for the full index. Summary:
 
 | # | Question | Needed by | Default if undecided |
 |---|----------|-----------|----------------------|
-| Q1 | Confirm Python for the AI service (ADR-0004 amends FS) | Sprint 1 | Python |
-| Q2 | Is a user-facing web needed in MVP? (ADR-0013 says no) | Sprint 1 | Admin-only |
+| Q1 | Confirm Python for the AI service (ADR-0004 amends FS) | Sprint 1 | Confirmed: Python 3.12 |
+| Q2 | Is a user-facing web needed in MVP? (ADR-0013 says no) | Sprint 1 | Confirmed: Admin-only Web |
 | Q3 | Primary LLM provider given sanctions and retention terms. Is a self-hosted fallback feasible on demo infra? | Sprint 2 | OpenAI-compatible hosted + small self-hosted |
-| Q4 | Cloud account identity: phone OTP (SMS gateway cost) or email | Sprint 3 | Email magic link |
+| Q4 | Cloud account identity: phone/messenger OTP (SMS gateway or Bale Bot via pluggable `OTPProvider`) vs. email magic link (both under consideration, to be decided later) | Sprint 3 | Pluggable `OTPProvider` (Email or SMS/Bale) |
 | Q5 | Default raw SMS retention on device | Sprint 2 | 90 days |
 | Q6 | k-anonymity threshold for global promotion | Sprint 3 | k = 5, 80 % agreement |
-| Q7 | Demo hosting: k3s on a VM or managed K8s | Sprint 2 | k3s VM |
+| Q7 | Demo hosting: k3s on a VM or managed K8s | Sprint 2 | k3s VM (to be decided later) |
 | Q8 | Flutter state-management library | Sprint 1 | FE team decision, record as ADR |
-| Q9 | Target banks for MVP parser coverage | Sprint 1 | Top 5 by team-member availability of real (self-owned) samples |
+| Q9 | Target banks for MVP parser coverage | Sprint 1 | Baseline: BluBank (Saman), Mellat, Melli (BAM), Pasargad (Vipod), Saderat/Tejarat |
 
 ---
 
