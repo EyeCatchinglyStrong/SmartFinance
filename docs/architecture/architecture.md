@@ -445,12 +445,12 @@ See [ADR-0008](adr/0008-envelope-encryption-and-crypto-shredding.md).
 
 ### 8.1 Mobile app
 
-Feature-first Clean Architecture. Domain logic is pure Dart and unit-testable without a device.
+Feature-first Clean Architecture. Domain logic is pure Dart and unit-testable without a device. For the complete, detailed 15-screen UI inventory, see [`docs/features-and-scope.md`](../features-and-scope.md#4-complete-screen-inventory-15-mobile-screens--admin-web).
 
 ```mermaid
 flowchart TB
   subgraph presentation["Presentation"]
-    screens["Screens: onboarding, dashboard, ledger,<br/>review sheet, crypto, settings, transparency"]
+    screens["15 Screens: Onboarding, Dashboard, Ledger, Detail/Split,<br/>Manual Entry, Review Sheet, Crypto, Budget, Spaces, Transparency..."]
     state["State: one library, chosen by FE team"]
   end
   subgraph domain["Domain: pure Dart"]
@@ -494,27 +494,29 @@ Key components:
 
 ### 8.2 `core-api` and `core-worker` (Go)
 
-A Layered Clean Architecture backend service with distinct entrypoints.
+A Layered Clean Architecture backend service with distinct entrypoints. For full implementation details, layer boundaries, and runtime patterns, see the authoritative [Backend Architecture Guide](backend-architecture.md).
 
 ```
 services/core/
   cmd/
     api/            # HTTP server entrypoint (Gin)
     worker/         # MQ consumers, schedulers, outbox relay entrypoint
-    migrate/        # schema migrations (golang-migrate)
+    migrate/        # schema migrations (golang-migrate CLI runner)
   internal/
     domain/         # Core business entities, value objects (Money), repository & service ports
     usecase/        # Application business logic (identity, catalog, classify, sync, crypto, admin)
-    infrastructure/ # Postgres (pgx), Redis, RabbitMQ outbox relay/consumers, external adapters
-    presentation/   # Gin HTTP controllers, middleware, request/response DTOs, RFC 7807 errors
-    kernel/         # Shared utilities: Money, IDs (UUIDv7), clock, system errors
+    infrastructure/ # Postgres (GORM + UnitOfWork), Redis, RabbitMQ outbox/consumer, gRPC AI client
+    presentation/   # Gin HTTP controllers (Receive[T] / Respond[T]), middleware, RFC 7807 errors
+    kernel/         # Shared primitives: Money (int64 minor units), UUIDv7, Clock
+  wire/             # Google Wire compile-time DI (wire_api.go, wire_worker.go)
   api/openapi.yaml  # source of truth for REST
 ```
 
 Rules:
-- Standard Clean Architecture: `domain` defines core models and interfaces with zero external dependencies; `usecase` orchestrates business logic; `infrastructure` implements storage and messaging; `presentation` serves HTTP.
-- Writes that must emit events use the **transactional outbox**: the domain row and the outbox row commit in one Postgres transaction, and the `worker` relays them to RabbitMQ ([ADR-0007](adr/0007-sync-grpc-plus-async-rabbitmq-with-outbox.md)).
+- Standard Clean Architecture: `domain` defines core models and interfaces with zero external dependencies; `usecase` orchestrates business logic; `infrastructure` implements storage and messaging; `presentation` serves HTTP. For deep layer rules, see [Backend Architecture Guide](backend-architecture.md).
+- Writes that must emit events use the **transactional outbox**: the domain row and the outbox row commit in one Postgres transaction, and the `core-worker` relays them to RabbitMQ via `SELECT ... FOR UPDATE SKIP LOCKED` ([ADR-0007](adr/0007-sync-grpc-plus-async-rabbitmq-with-outbox.md)).
 - Concurrency & Queue isolation: `core-worker` is the dedicated consumer/publisher managing RabbitMQ connections, protecting `core-api`'s HTTP latency from async workload spikes.
+- Architecture Guard: Automated AST linter (`tests/archtest/arch_test.go`) enforces layer boundaries and bans floating-point currency in CI.
 
 ### 8.3 AI service (Python)
 
@@ -606,7 +608,7 @@ services/ai/
 
 ### 9.2 Canonical transaction
 
-The device and `core` replica share one logical schema. This is the most important data contract in the system.
+The device and `core` replica share one logical schema. This is the most important data contract in the system. For the complete, authoritative database schema specification across all 11 tables (including explicit `TRANSACTION_SPLITS`, `CRYPTO_WALLETS`, `CRYPTO_ASSETS`, and `SPACES`), see [`docs/features-and-scope.md`](../features-and-scope.md#5-complete-database-schema-specification).
 
 ```mermaid
 erDiagram
@@ -1010,7 +1012,7 @@ flowchart TB
 | On-device ML model (phase 2) | Cascade slot **L3**. Distilled from L5 labels (teacher → student, TFLite). Shipped as a versioned catalog artifact. |
 | New input channels (email receipts, CSV, bank APIs, iOS) | `SourcePort` adapters. The pipeline is source-agnostic after parsing. |
 | New LLM providers, self-hosted model | LLM gateway adapter + routing config |
-| Shared spaces (phase 3) | `spaces` module already reserved. Shared transactions become explicit server-side aggregates, opt-in per transaction. The module can be extracted to a service if needed. |
+| Shared spaces (MVP delivery) | Implemented as part of the 15-screen MVP scope (FS §6.1 Module 9). Shared transactions become explicit server-side aggregates, opt-in per transaction. See [`docs/features-and-scope.md`](../features-and-scope.md#37-module-7-shared-spaces--bill-splitting). |
 | Chat with your money (phase 3) | Must run where the data is: on device (small model or summaries) or for synced users only. Needs its own ADR because it changes the privacy posture. |
 | Multi-device and editable web | Upgrade sync from LWW to per-field HLC or CRDT. The data model already has `version` and `updated_at`. |
 | Exchange read-only APIs (phase 3) | Device-side adapters, keys in Keystore, same `CryptoPort` |
