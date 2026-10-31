@@ -312,17 +312,43 @@ flowchart TD
 
 ---
 
+### Key Interactive Modals & Bottom Sheets
+
+#### Modal M01: Universal Category Selector Bottom Sheet
+- **Purpose**: Universal bottom sheet invoked across S03 (Review Queue), S05 (Transaction Edit), S06 (Manual Entry), and S10 (Budget Manager) to pick or reclassify transactions.
+- **Key UI Elements**: Search bar, categorized groups (مخارج روزمره، امور منزل و قبوض، سلامت و درمان، درآمدها), selection checkmark, and confirmation button.
+- **Asset Reference**: [`m01_category_picker_modal.png`](design-system/screens/m01_category_picker_modal.png) / [`m01_category_picker_modal.html`](design-system/screens/m01_category_picker_modal.html).
+
+#### Modal M02: Irreversible Crypto-Shredding Confirmation Dialog
+- **Purpose**: High-security destructive confirmation prompt triggered from S15 (Privacy Audit) to guarantee user's right-to-be-forgotten.
+- **Key UI Elements**: Red alert icon, warning checklist (destruction of local AES-256 SQLCipher keys, purge of cloud replica), safety phrase input (`حذف کامل`), and dual action buttons.
+- **Asset Reference**: [`m02_crypto_shred_dialog.png`](design-system/screens/m02_crypto_shred_dialog.png) / [`m02_crypto_shred_dialog.html`](design-system/screens/m02_crypto_shred_dialog.html).
+
+---
+
 ### Web Admin Portal Screens (Module 9 & 10)
-1. **Admin Login & MFA Screen**: Authenticates system operators via email/password + TOTP.
-2. **Parser Template Studio Screen**:
-   - List of active bank templates with regex patterns, bank identifiers, and versions.
-   - Cluster view of unparsed masked SMS skeletons submitted by consenting users.
-   - AI Regex proposal preview: Diff inspector showing suggested regex adjustments and test results against committed test fixtures.
-   - "Publish Bundle Release" button with cryptographic signature status (Ed25519).
-3. **Quality & Metrics Dashboard**:
-   - Live charts of classification cascade distribution (% L0 rules, % L1, % L2, % L3 kNN, % L4 LLM).
-   - Calibrated confidence distribution, p95 gRPC latency, and daily LLM token cost tracker.
-   - Guaranteed: No personal user data, card numbers, or transaction values displayed (INV-9).
+
+#### Screen A01: Admin Login & MFA Screen
+- **Purpose**: Secure authentication for system operators and template engineers via credentials and TOTP.
+- **Key UI Elements**: Operator email, password, 6-digit TOTP code input, and data isolation assurance banner (INV-9).
+- **Asset Reference**: [`a01_admin_login.png`](design-system/screens/a01_admin_login.png) / [`a01_admin_login.html`](design-system/screens/a01_admin_login.html).
+
+#### Screen A02: Parser Template Studio Screen
+- **Purpose**: Central development board for Iranian bank SMS regex patterns, test validation, and bundle releases.
+- **Key UI Elements**:
+  - Sidebar: Active bank templates with regex versions and match accuracy.
+  - Regex Diff Inspector: Side-by-side diff showing proposed regex changes against current patterns.
+  - Skeletons Cluster View: Masked SMS templates submitted by consenting users (INV-1 & INV-2).
+  - Test runner status: CI regression test results and Ed25519 signature release button.
+- **Asset Reference**: [`a02_parser_studio.png`](design-system/screens/a02_parser_studio.png) / [`a02_parser_studio.html`](design-system/screens/a02_parser_studio.html).
+
+#### Screen A03: Quality & Metrics Dashboard
+- **Purpose**: Real-time system monitoring of AI cascade layers, latency, and costs without exposing user data.
+- **Key UI Elements**:
+  - KPI Tiles: Mean calibrated confidence (94.2%), p95 gRPC latency (24ms), local offline resolution rate (86.5%), daily LLM token cost.
+  - Cascade Routing Bar: Visual breakdown across Layer 0 (Rules), Layer 1 (User Cache), Layer 2 (pgvector kNN), and Layer 3 (LLM Fallback).
+  - Confidence Calibration curve and data isolation guarantee (INV-9).
+- **Asset Reference**: [`a03_metrics_dashboard.png`](design-system/screens/a03_metrics_dashboard.png) / [`a03_metrics_dashboard.html`](design-system/screens/a03_metrics_dashboard.html).
 
 ---
 

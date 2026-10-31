@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="fa"><head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>هوش‌مالی - داشبورد</title>
+<!-- Fonts -->
+
+
+
+
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#4a4648",
+            "on-tertiary-container": "#8a8487",
+            "stamp-amber": "#A8480A",
+            "desk": "#2A2926",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#e6e3d6",
+            "outline-variant": "#c8c7be",
+            "marker-soft-yellow": "#F6EBB4",
+            "secondary-fixed-dim": "#c9c7ba",
+            "outline": "#787770",
+            "on-secondary-fixed": "#1c1c14",
+            "on-background": "#1c1b1b",
+            "stamp-teal": "#0E7C86",
+            "surface-tint": "#5f5e59",
+            "surface-container-high": "#ebe7e6",
+            "on-secondary-fixed-variant": "#48473e",
+            "surface-container-highest": "#e5e2e0",
+            "on-error": "#ffffff",
+            "on-surface": "#1c1b1b",
+            "stamp-blue": "#2A3F9E",
+            "tertiary-container": "#201d1f",
+            "on-primary-fixed-variant": "#474742",
+            "on-tertiary": "#ffffff",
+            "marker-yellow": "#F4DE6B",
+            "surface-container": "#f1edec",
+            "on-tertiary-fixed": "#1e1b1d",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#e5e2db",
+            "secondary": "#605f55",
+            "surface-dim": "#ddd9d8",
+            "on-secondary-container": "#66655a",
+            "on-primary": "#ffffff",
+            "primary-container": "#1e1e1a",
+            "secondary-container": "#e6e3d6",
+            "stamp-red": "#B3261E",
+            "inverse-primary": "#c9c6c0",
+            "on-primary-container": "#878680",
+            "surface-container-low": "#f7f3f1",
+            "stamp-green": "#1F7A4D",
+            "tertiary-fixed-dim": "#ccc5c7",
+            "surface-variant": "#e5e2e0",
+            "stamp-purple": "#6A3FA0",
+            "paper": "#F3F1EA",
+            "on-primary-fixed": "#1c1c18",
+            "tertiary-fixed": "#e8e1e3",
+            "surface-bright": "#fdf8f7",
+            "tertiary": "#050405",
+            "on-error-container": "#93000a",
+            "faded-ink": "#5E5D53",
+            "error": "#ba1a1a",
+            "ink": "#1E1E1A",
+            "inverse-surface": "#313030",
+            "primary": "#040403",
+            "inverse-on-surface": "#f4f0ee",
+            "surface": "#fdf8f7",
+            "on-surface-variant": "#474740",
+            "background": "#fdf8f7",
+            "primary-fixed-dim": "#c9c6c0",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0px",
+            "none": "0px",
+            "sm": "0px",
+            "md": "0px",
+            "lg": "0px",
+            "xl": "0px",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "space-xs": "4px",
+            "space-lg": "16px",
+            "gutter": "12px",
+            "margin": "16px",
+            "space-4xl": "64px",
+            "space-sm": "8px",
+            "space-3xl": "48px",
+            "space-2xl": "32px",
+            "space-xl": "24px"
+          },
+          "fontFamily": {
+            "title-3": ["IBM Plex Sans Arabic"],
+            "body": ["IBM Plex Sans Arabic"],
+            "monospace": ["IBM Plex Mono"],
+            "label": ["IBM Plex Sans Arabic"],
+            "display": ["IBM Plex Sans Arabic"],
+            "caption": ["IBM Plex Sans Arabic"],
+            "title-1": ["IBM Plex Sans Arabic"],
+            "title-2": ["IBM Plex Sans Arabic"],
+            "body-large": ["IBM Plex Sans Arabic"]
+          },
+          "fontSize": {
+            "title-3": ["18px", {"lineHeight": "28px", "fontWeight": "600"}],
+            "body": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+            "monospace": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "label": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+            "display": ["48px", {"lineHeight": "56px", "fontWeight": "700"}],
+            "caption": ["12px", {"lineHeight": "18px", "fontWeight": "500"}],
+            "title-1": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+            "title-2": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+            "body-large": ["16px", {"lineHeight": "26px", "fontWeight": "400"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      background-color: #2A2926;
+      color: #1E1E1A;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Thermal receipt zigzag bottom tear */
+    .receipt-tear {
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+    }
+
+    .zigzag-edge {
+      position: relative;
+      background-color: #F3F1EA;
+    }
+    .zigzag-edge::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -10px;
+      height: 10px;
+      background: linear-gradient(-45deg, transparent 6px, #F3F1EA 0),
+                  linear-gradient(45deg, transparent 6px, #F3F1EA 0);
+      background-repeat: repeat-x;
+      background-size: 12px 10px;
+    }
+
+
+    * {
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1, "cv01" 1;
+    }
+    .material-symbols-outlined {
+      font-family: "Material Symbols Outlined" !important;
+    }
+    .en-mono {
+      font-family: "IBM Plex Mono", monospace !important;
+      direction: ltr !important;
+    }
+
+    /* Authentic Dot-Leader effect */
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+      position: relative;
+      top: -4px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="flex justify-center items-start min-h-screen p-0 sm:py-6 bg-desk selection:bg-marker-yellow selection:text-ink">
+<!-- Mobile Screen Container -->
+<main class="w-full max-w-md bg-paper text-ink relative min-h-screen flex flex-col justify-between shadow-2xl zigzag-edge pb-24 border-x border-ink/20">
+<!-- TOP APP BAR (from Shared Component JSON: "هوش‌مالی") -->
+<header class="bg-paper dark:bg-primary-container text-ink dark:text-inverse-on-surface border-b border-dashed border-outline dark:border-outline-variant flat no shadows docked full-width top-0 rounded-none w-full sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-margin h-14 max-w-md mx-auto">
+<!-- Leading: Brand and Receipt Identification -->
+<div class="flex items-center gap-space-sm">
+<svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+<div class="flex flex-col">
+<h1 class="text-title-2 font-title-2 font-bold text-ink dark:text-inverse-on-surface tracking-tight leading-tight">هوش‌مالی</h1>
+<span class="text-caption font-caption text-faded-ink text-[11px] leading-none">مدیریت مالی شخصی و امن</span>
+</div>
+</div>
+<!-- Trailing & Quick Controls (Lock, Currency Switcher, Notification/Tune) -->
+<div class="flex items-center gap-2">
+<!-- Currency Toggle Switch (ریال / تومان) -->
+<div class="flex items-center border border-ink text-[11px] font-body p-[1px] bg-paper">
+<button class="bg-ink text-paper px-1.5 py-0.5 font-bold transition-none">ریال</button>
+<button class="text-faded-ink hover:text-ink px-1.5 py-0.5 transition-none">تومان</button>
+</div>
+<!-- Lock App Action -->
+<button class="p-1.5 border border-ink/20 hover:border-ink hover:bg-surface-variant transition-none text-ink flex items-center justify-center" title="قفل امن">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="0"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+</button>
+<!-- Trailing Tune / Alerts -->
+<button class="p-1.5 border border-ink/20 hover:border-ink hover:bg-surface-variant transition-none text-ink relative flex items-center justify-center" title="تنظیمات و هشدارها">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+<span class="w-1.5 h-1.5 bg-stamp-red rounded-full absolute -top-0.5 -right-0.5"></span>
+</button>
+</div>
+</div>
+</header>
+<!-- CONTENT CANVAS -->
+<div class="px-margin py-space-md space-y-space-lg flex-1">
+<!-- 1. NET WORTH SECTION (مجموع دارایی‌های شما) -->
+<section class="border border-ink p-space-md bg-paper relative">
+<div class="flex justify-between items-center mb-1">
+<span class="text-caption font-caption text-faded-ink">مجموع دارایی‌های شما</span>
+<span class="border border-ink/40 px-1.5 py-0.5 text-[10px] font-body text-faded-ink">تراز کل مالی</span>
+</div>
+<!-- Highlighter Effect Net Worth -->
+<div class="my-2 inline-block bg-marker-yellow px-2 py-1 border border-ink/20 w-full">
+<div class="flex items-baseline justify-between">
+<span class="text-title-1 font-title-1 font-bold text-ink tracking-tight font-body">۱,۴۸۵,۲۰۰,۰۰۰</span>
+<span class="text-label font-label text-ink font-bold">ریال</span>
+</div>
+</div>
+<!-- Breakdown with Dotted Leader Lines -->
+<div class="mt-space-md space-y-2 font-body text-body text-ink">
+<!-- Row 1 -->
+<div class="flex items-baseline text-[13px]">
+<span class="whitespace-nowrap text-faded-ink font-body">حساب‌های بانکی (ملت، سامان، بلو)</span>
+<span class="leader-line"></span>
+<span class="font-body font-semibold whitespace-nowrap text-ink">۱,۲۸۰,۰۰۰,۰۰۰ <span class="text-[10px] font-body text-faded-ink">ریال</span></span>
+</div>
+<!-- Row 2 -->
+<div class="flex items-baseline text-[13px]">
+<span class="whitespace-nowrap text-faded-ink font-body">پورتفوی رمزارز (تتر و بیت‌کوین)</span>
+<span class="leader-line"></span>
+<span class="font-body font-semibold whitespace-nowrap text-ink">۲۰۵,۲۰۰,۰۰۰ <span class="text-[10px] font-body text-faded-ink">ریال</span></span>
+</div>
+</div>
+<!-- Subtle bottom validation line -->
+<div class="mt-3 pt-2 border-t border-dashed border-ink/30 flex justify-between items-center text-[11px] text-faded-ink">
+<span class="font-body">آخرین همگام‌سازی بانکی</span>
+<span class="font-body text-ink font-medium">امروز • ۱۱:۴۵</span>
+</div>
+</section>
+<!-- 2. AI REVIEW BANNER (کارت بازبینی تراکنش‌های هوش مصنوعی) -->
+<section class="bg-marker-soft-yellow border-2 border-dashed border-stamp-blue p-space-md relative">
+<div class="flex justify-between items-start gap-2">
+<div class="space-y-1">
+<!-- AI Stamp Badge -->
+<div class="inline-flex items-center gap-1 bg-[#E4E8F6] border border-stamp-blue px-2 py-0.5 text-stamp-blue font-bold text-[11px]">
+<svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+<span>هوش مصنوعی</span>
+</div>
+<h2 class="text-title-3 font-title-3 text-stamp-blue font-bold pt-1">
+              ۳ تراکنش مبهم نیازمند بازبینی شماست
+            </h2>
+<p class="text-caption font-caption text-ink opacity-90 leading-tight">
+              بررسی و تعیین دسته‌بندی اقلام نامشخص کارت و درگاه پرداخت
+            </p>
+</div>
+<!-- Official Stamp Decal -->
+<div class="shrink-0 border-2 border-stamp-blue text-stamp-blue font-body text-[10px] px-1.5 py-1 rotate-[-4deg] text-center font-bold tracking-tighter uppercase leading-none select-none bg-paper/70">
+            بررسی<br/>لازم
+          </div>
+</div>
+<div class="mt-space-md pt-2 border-t border-stamp-blue/30 flex items-center justify-between">
+<span class="text-[11px] text-faded-ink font-body">مجموع نامشخص: ۶۳۵,۰۰۰ ریال</span>
+<button class="bg-ink hover:bg-desk text-paper px-3 py-1.5 text-[12px] font-bold border-2 border-ink inline-flex items-center gap-1 active:invert transition-none">
+<span>بررسی و تأیید</span>
+<span class="text-[10px]">◂</span>
+</button>
+</div>
+</section>
+<!-- 3. MONTHLY SPENDING CATEGORY BAR (هزینه‌های این ماه) -->
+<section class="border border-ink p-space-md bg-paper">
+<div class="flex justify-between items-baseline mb-2">
+<div>
+<span class="text-caption font-caption text-faded-ink">هزینه‌های این ماه</span>
+<h2 class="text-title-3 font-title-3 font-bold text-ink">۳۴,۲۰۰,۰۰۰ <span class="text-[12px] font-normal text-faded-ink">ریال</span></h2>
+</div>
+<span class="border border-ink px-2 py-0.5 text-[11px] font-body bg-surface-container font-semibold">سقف بودجه: ۷۵٪</span>
+</div>
+<!-- Segmented Color Tape (Progress Bar) -->
+<div class="w-full h-4 border border-ink flex overflow-hidden my-2 bg-paper">
+<!-- Food (45%) -->
+<div class="h-full bg-stamp-green border-l border-ink" style="width: 45%;" title="خوراک و رستوران - ۴۵٪"></div>
+<!-- Transport (25%) -->
+<div class="h-full bg-stamp-teal border-l border-ink" style="width: 25%;" title="حمل و نقل و اسنپ - ۲۵٪"></div>
+<!-- Shopping (20%) -->
+<div class="h-full bg-stamp-blue border-l border-ink" style="width: 20%;" title="خرید روزمره - ۲۰٪"></div>
+<!-- Other (10%) -->
+<div class="h-full bg-stamp-purple" style="width: 10%;" title="سایر - ۱۰٪"></div>
+</div>
+<!-- Category Breakdown Badges Grid -->
+<div class="grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-dashed border-ink/30 text-[12px]">
+<!-- Item 1 -->
+<div class="flex items-center justify-between border-r-2 border-stamp-green pr-2">
+<span class="text-ink">خوراک و رستوران</span>
+<span class="font-body font-bold text-stamp-green">۴۵٪</span>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center justify-between border-r-2 border-stamp-teal pr-2">
+<span class="text-ink">حمل‌ونقل و اسنپ</span>
+<span class="font-body font-bold text-stamp-teal">۲۵٪</span>
+</div>
+<!-- Item 3 -->
+<div class="flex items-center justify-between border-r-2 border-stamp-blue pr-2">
+<span class="text-ink">خرید روزمره</span>
+<span class="font-body font-bold text-stamp-blue">۲۰٪</span>
+</div>
+<!-- Item 4 -->
+<div class="flex items-center justify-between border-r-2 border-stamp-purple pr-2">
+<span class="text-ink">سایر مصارف</span>
+<span class="font-body font-bold text-stamp-purple">۱۰٪</span>
+</div>
+</div>
+</section>
+<!-- 4. RECENT TRANSACTIONS LEDGER (دفتر تراکنش‌های اخیر) -->
+<section class="border border-ink bg-paper">
+<!-- Header -->
+<div class="p-space-md pb-2 border-b border-solid border-ink flex justify-between items-center bg-surface-container">
+<div class="flex items-center gap-2">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
+<h2 class="text-title-3 font-title-3 font-bold text-ink">تراکنش‌های اخیر</h2>
+</div>
+<span class="font-body text-[11px] font-bold text-faded-ink border border-ink/30 px-2 py-0.5 bg-paper">[ ۵ تراکنش اخیر ]</span>
+</div>
+<!-- Ledger Rows List -->
+<div class="divide-y divide-dashed divide-ink/40">
+<!-- Row 1: اسنپ‌فود -->
+<div class="p-space-md hover:bg-surface-container/60 transition-none">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-semibold text-[14px] text-ink">اسنپ‌فود</span>
+<span class="border border-ink/30 px-1 py-0.2 text-[10px] text-ink bg-paper">خوراک</span>
+</div>
+<span class="leader-line"></span>
+<div class="font-bold text-[14px] text-stamp-red flex items-baseline gap-1">
+                <span>۲۸۴,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+</div>
+</div>
+<div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+<span>بانک سامان • ۱۰:۱۵ • شخصی</span>
+<span class="font-body text-[10px]">کد پیگیری: ۹۸۲۱</span>
+</div>
+</div>
+<!-- Row 2: واریز حقوق -->
+<div class="p-space-md hover:bg-surface-container/60 transition-none">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-semibold text-[14px] text-ink">واریز حقوق ماهانه</span>
+<span class="border border-stamp-green px-1 py-0.2 text-[10px] text-stamp-green bg-paper font-bold">حقوق</span>
+</div>
+<span class="leader-line"></span>
+<div class="font-bold text-[14px] text-stamp-green flex items-baseline gap-1">
+                <span>۸,۵۰۰,۰۰۰+</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+</div>
+</div>
+<div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+<span>بانک ملت • دیروز • کاری</span>
+<span class="font-body text-[10px] text-stamp-green font-semibold">موفق</span>
+</div>
+</div>
+<!-- Row 3: انتقال به کارت ملت -->
+<div class="p-space-md hover:bg-surface-container/60 transition-none">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-semibold text-[14px] text-ink">انتقال به کارت ملت</span>
+<span class="border border-stamp-teal px-1 py-0.2 text-[10px] text-stamp-teal bg-paper">انتقال</span>
+</div>
+<span class="leader-line"></span>
+<div class="font-bold text-[14px] text-ink flex items-baseline gap-1">
+                <span>۵,۰۰۰,۰۰۰</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+</div>
+</div>
+<div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+<span>انتقال داخلی بین‌حساب</span>
+<span class="font-body text-[10px]">بلو به ملت</span>
+</div>
+</div>
+<!-- Row 4: خرید تتر -->
+<div class="p-space-md hover:bg-surface-container/60 transition-none">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-semibold text-[14px] text-ink">خرید تتر (USDT)</span>
+<span class="border border-stamp-amber px-1 py-0.2 text-[10px] text-stamp-amber bg-paper font-bold">رمزارز</span>
+</div>
+<span class="leader-line"></span>
+<div class="font-bold text-[14px] text-stamp-amber flex items-baseline gap-1">
+                <span>۱,۲۵۰,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+</div>
+</div>
+<div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+<span>کیف پول ترون • ۲ روز پیش</span>
+<span class="font-body text-[10px]">نرخ: ۵۹,۸۰۰</span>
+</div>
+</div>
+<!-- Row 5: اشتراک فیلیمو -->
+<div class="p-space-md hover:bg-surface-container/60 transition-none">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-semibold text-[14px] text-ink">اشتراک فیلیمو</span>
+<span class="border border-stamp-purple px-1 py-0.2 text-[10px] text-stamp-purple bg-paper">سرگرمی</span>
+</div>
+<span class="leader-line"></span>
+<div class="font-bold text-[14px] text-stamp-red flex items-baseline gap-1">
+                <span>۱۸۰,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+</div>
+</div>
+<div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+<span>پرداخت خودکار دوره‌ای</span>
+<span class="font-body text-[10px]">بانک سامان</span>
+</div>
+</div>
+</div>
+<!-- Ledger Bottom Action Button -->
+<div class="p-space-sm bg-paper border-t-2 border-ink">
+<button class="w-full py-2 border-2 border-solid border-ink text-[13px] font-bold text-ink hover:bg-ink hover:text-paper active:bg-ink active:text-paper transition-none flex items-center justify-center gap-2">
+<span>مشاهده همه تراکنش‌ها (۴۲ قلم)</span>
+<span class="font-body text-[11px]">◂</span>
+</button>
+</div>
+</section>
+<!-- Clean Receipt Barcode Matching Design System -->
+<section class="pt-4 pb-8 flex flex-col items-center justify-center text-center select-none">
+  <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+</section>
+</div>
+<!-- JAGGED RECEIPT TEAR BOTTOM (Visual representation above fixed navbar) -->
+<div class="w-full h-3 relative"></div>
+<!-- BOTTOM NAVIGATION BAR (from Shared Component JSON: destination_count=4) -->
+<!-- JSON: ["داشبورد", "تراکنش‌ها", "بودجه", "رمزارز"] -->
+<!-- Active Intent: Dashboard ("داشبورد") -->
+<nav class="bg-paper dark:bg-primary-container text-ink dark:text-inverse-on-surface border-t-2 border-solid border-ink dark:border-outline-variant flat no shadows docked full-width bottom-0 rounded-none fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter h-14 max-w-md mx-auto">
+<!-- Tab 1: داشبورد (Active: style_active_navigation) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-ink dark:bg-paper text-paper dark:text-ink px-space-sm py-space-xs font-body font-bold transition-none" href="#dashboard">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+<span class="text-caption font-caption text-[11px] leading-tight mt-0.5">[ داشبورد ]</span>
+</a>
+<!-- Tab 2: تراکنش‌ها (Inactive: style_inactive_navigation) -->
+<a class="flex flex-col items-center justify-center text-faded-ink dark:text-outline-variant px-space-sm py-space-xs font-label hover:bg-surface-container dark:hover:bg-desk active:bg-ink active:text-paper transition-none" href="#transactions">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
+<span class="text-caption font-caption text-[11px] leading-tight mt-0.5">تراکنش‌ها</span>
+</a>
+<!-- Tab 3: بودجه (Inactive: style_inactive_navigation) -->
+<a class="flex flex-col items-center justify-center text-faded-ink dark:text-outline-variant px-space-sm py-space-xs font-label hover:bg-surface-container dark:hover:bg-desk active:bg-ink active:text-paper transition-none" href="#budget">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+<span class="text-caption font-caption text-[11px] leading-tight mt-0.5">بودجه</span>
+</a>
+<!-- Tab 4: رمزارز (Inactive: style_inactive_navigation) -->
+<a class="flex flex-col items-center justify-center text-faded-ink dark:text-outline-variant px-space-sm py-space-xs font-label hover:bg-surface-container dark:hover:bg-desk active:bg-ink active:text-paper transition-none" href="#crypto">
+<svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
+<span class="text-caption font-caption text-[11px] leading-tight mt-0.5">رمزارز</span>
+</a>
+</nav>
+</main>
+</body></html>

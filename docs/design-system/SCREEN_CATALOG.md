@@ -1,0 +1,50 @@
+# SmartFinance Design Screen Catalog & Approval Register
+
+This document tracks the official design status and human designer approvals for all 15 mobile screens and the web admin portal, following the **Receipt Design System** (`Ink Receipt System`) in Google Stitch (`projects/5923017220977550729`).
+
+## Core Invariants Enforced in All Designs:
+1. **No "شماره برگ" and No print dates ("تاریخ")** in headers.
+2. **Conversational, human-friendly Persian copy**; zero robotic jargon (`AUTH_MODE`, ASCII dividers, fake SHA hashes).
+3. **Receipt Metaphor**: Dark desk background (`#2A2926`), thermal paper slip (`#F3F1EA`), sharp 0px corners, dotted leader lines, and semantic ink stamp seals.
+4. **INV-1 & INV-2 Privacy Guarantees**: Scrubbed synthetic data only; no real balances or PII.
+
+---
+
+## Screen Approval Status
+
+| Screen ID | Title | Description | Stitch Screen ID | Local Assets | Approval Status | Approved By | Approval Date |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S01** | Splash & Permissions | Onboarding & Privacy guarantees (SMS + Notifications) | `0a7bf21cb5f24984a7b94489b6523349` | [`s01_splash_permissions.png`](screens/s01_splash_permissions.png)<br>[`s01_splash_permissions.html`](screens/s01_splash_permissions.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S02** | Master Dashboard | Net Worth, Category Spend, Review Banner, Recent Ledger | `3d1f36c612654df5b6c30cdfa6eb6af4` | [`s02_dashboard.png`](screens/s02_dashboard.png)<br>[`s02_dashboard.html`](screens/s02_dashboard.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S03** | Review Queue | Rapid triage of low-confidence AI predictions | `63dc0366c6aa442085bcc15190123c0a` | [`s03_review_queue.png`](screens/s03_review_queue.png)<br>[`s03_review_queue.html`](screens/s03_review_queue.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S04** | Ledger History | Chronological transaction stream with filters & search | Pending | [`s04_ledger_history.png`](screens/s04_ledger_history.png)<br>[`s04_ledger_history.html`](screens/s04_ledger_history.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S05** | Transaction Detail & Split | Metadata editor, split itemizer, and category picker | Pending | [`s05_transaction_detail_split.png`](screens/s05_transaction_detail_split.png)<br>[`s05_transaction_detail_split.html`](screens/s05_transaction_detail_split.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S06** | Manual Entry Form | Cash/offline expense and transfer keypad | Pending | [`s06_manual_entry.png`](screens/s06_manual_entry.png)<br>[`s06_manual_entry.html`](screens/s06_manual_entry.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S07** | Accounts & Cards Manager | Bank cards carousel & discovered accounts list | Pending | [`s07_accounts_cards.png`](screens/s07_accounts_cards.png)<br>[`s07_accounts_cards.html`](screens/s07_accounts_cards.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S08** | Crypto Portfolio | Read-only EVM, Bitcoin & Tron address balances | Pending | [`s08_crypto_portfolio.png`](screens/s08_crypto_portfolio.png)<br>[`s08_crypto_portfolio.html`](screens/s08_crypto_portfolio.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S09** | Add Crypto Address | QR scanner and public address validator | Pending | [`s09_add_crypto_address.png`](screens/s09_add_crypto_address.png)<br>[`s09_add_crypto_address.html`](screens/s09_add_crypto_address.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S10** | Budget & Spending Limits | Monthly budget limits, 80%/100% threshold alerts | Pending | [`s10_budget_limits.png`](screens/s10_budget_limits.png)<br>[`s10_budget_limits.html`](screens/s10_budget_limits.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S11** | Shared Spaces Overview | Multi-member spaces list and balance overview | Pending | [`s11_shared_spaces.png`](screens/s11_shared_spaces.png)<br>[`s11_shared_spaces.html`](screens/s11_shared_spaces.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S12** | Space Detail & Splitter | Shared expense ledger and settlement calculator | Pending | [`s12_space_detail_splitter.png`](screens/s12_space_detail_splitter.png)<br>[`s12_space_detail_splitter.html`](screens/s12_space_detail_splitter.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S13** | Analytics & Reports | Category donut chart, monthly trends, and export | Pending | [`s13_analytics_reports.png`](screens/s13_analytics_reports.png)<br>[`s13_analytics_reports.html`](screens/s13_analytics_reports.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S14** | Settings & Security | App lock, biometric, currency toggle, and cloud sync | Pending | [`s14_settings_security.png`](screens/s14_settings_security.png)<br>[`s14_settings_security.html`](screens/s14_settings_security.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S15** | Privacy Audit & Shredding | Live PII scrubber inspector & crypto-shredding | Pending | [`s15_privacy_audit_shredding.png`](screens/s15_privacy_audit_shredding.png)<br>[`s15_privacy_audit_shredding.html`](screens/s15_privacy_audit_shredding.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+
+---
+
+## Interactive Modals & Bottom Sheets
+
+| Modal ID | Title | Description | Local Assets | Approval Status | Approved By | Approval Date |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **M01** | Universal Category Selector | Bottom sheet for category picking (S03, S05, S06, S10) | [`m01_category_picker_modal.png`](screens/m01_category_picker_modal.png)<br>[`m01_category_picker_modal.html`](screens/m01_category_picker_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **M02** | Crypto-Shredding Confirmation | High-security destructive right-to-be-forgotten dialog (S15) | [`m02_crypto_shred_dialog.png`](screens/m02_crypto_shred_dialog.png)<br>[`m02_crypto_shred_dialog.html`](screens/m02_crypto_shred_dialog.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+
+---
+
+## Web Admin Portal Screens
+
+| Screen ID | Title | Description | Local Assets | Approval Status | Approved By | Approval Date |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **A01** | Admin Login & MFA | Operator authentication with TOTP and data isolation | [`a01_admin_login.png`](screens/a01_admin_login.png)<br>[`a01_admin_login.html`](screens/a01_admin_login.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **A02** | Parser Template Studio | Iranian bank SMS regex diff inspector & release signing | [`a02_parser_studio.png`](screens/a02_parser_studio.png)<br>[`a02_parser_studio.html`](screens/a02_parser_studio.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **A03** | Quality & Metrics Dashboard | Real-time classification cascade distribution & p95 latency | [`a03_metrics_dashboard.png`](screens/a03_metrics_dashboard.png)<br>[`a03_metrics_dashboard.html`](screens/a03_metrics_dashboard.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |

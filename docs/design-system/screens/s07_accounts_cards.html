@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - مدیریت حساب‌ها و کارت‌های بانکی</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-8">
+
+    <!-- Top Navigation Bar -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-2">
+        <button class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center">
+          <!-- Back arrow for RTL -->
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <span class="text-base font-bold text-ink">حساب‌ها و کارت‌ها</span>
+      </div>
+      <span class="text-xs font-bold text-faded-ink border border-ink/40 px-2 py-0.5 bg-paper">
+        [ ۳ کارت • ۱ کیف پول ]
+      </span>
+    </header>
+
+    <!-- Total Balance Highlight Bar -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40 flex justify-between items-center">
+      <div>
+        <span class="text-xs text-faded-ink">مجموع مانده تخمینی بانک‌ها</span>
+        <div class="text-xl font-bold text-ink flex items-baseline gap-1 mt-0.5">
+          <span>۴۸,۳۵۰,۰۰۰</span>
+          <span class="text-xs font-normal text-faded-ink">ریال</span>
+        </div>
+      </div>
+      <button class="border border-ink px-2 py-1 bg-paper text-xs font-bold hover:bg-black hover:text-paper flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>پنهان‌سازی</span>
+      </button>
+    </section>
+
+    <!-- Discovered Bank Cards List -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-3">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ کارت‌های بانکی شناسایی‌شده ]</h3>
+        <span class="text-[11px] text-stamp-teal font-bold">شناسایی خودکار از پیامک</span>
+      </div>
+
+      <!-- Card 1: سامان -->
+      <div class="border-2 border-ink bg-paper p-3 relative shadow-sm">
+        <div class="flex justify-between items-start">
+          <div class="flex items-center gap-2">
+            <!-- Bank Badge -->
+            <div class="w-7 h-7 bg-stamp-blue text-paper font-bold flex items-center justify-center text-xs">
+              سامان
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-ink">بانک سامان</h4>
+              <span class="text-[11px] text-faded-ink">کارت خریدهای روزمره و سوپرمارکت</span>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-stamp-blue border border-stamp-blue px-1.5 py-0.5 bg-[#E4E8F6]">
+            فعال
+          </span>
+        </div>
+
+        <!-- Masked Card Number Display -->
+        <div class="my-2.5 p-2 bg-black/[0.03] border border-dashed border-ink/40 flex justify-between items-center text-xs font-bold tracking-wider">
+          <span class="text-faded-ink">شماره کارت:</span>
+          <span class="text-ink">۶۲۱۹ •••• •••• ۴۵۱۲</span>
+        </div>
+
+        <!-- Balance & Last Activity -->
+        <div class="flex justify-between items-baseline text-xs mb-2">
+          <span class="text-faded-ink">آخرین مانده اعلامی:</span>
+          <div class="font-bold text-sm text-ink flex items-baseline gap-1">
+            <span>۱۴,۲۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink">ریال</span>
+          </div>
+        </div>
+
+        <!-- Card Footer Actions -->
+        <div class="pt-2 border-t border-dotted border-ink/40 flex justify-between items-center text-xs">
+          <span class="text-[11px] text-faded-ink">آخرین پیامک: امروز ۱۰:۱۵</span>
+          <div class="flex gap-2">
+            <button class="border border-ink px-2 py-0.5 hover:bg-black/5 font-medium">ویرایش نام</button>
+            <button class="bg-ink text-paper px-2 py-0.5 hover:bg-black font-bold">گردش کارت</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: ملت -->
+      <div class="border-2 border-ink bg-paper p-3 relative shadow-sm">
+        <div class="flex justify-between items-start">
+          <div class="flex items-center gap-2">
+            <!-- Bank Badge -->
+            <div class="w-7 h-7 bg-stamp-red text-paper font-bold flex items-center justify-center text-xs">
+              ملت
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-ink">بانک ملت</h4>
+              <span class="text-[11px] text-faded-ink">حساب واریز حقوق و پس‌انداز</span>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-stamp-green border border-stamp-green px-1.5 py-0.5 bg-[#E3EFDF]">
+            حساب اصلی
+          </span>
+        </div>
+
+        <!-- Masked Card Number Display -->
+        <div class="my-2.5 p-2 bg-black/[0.03] border border-dashed border-ink/40 flex justify-between items-center text-xs font-bold tracking-wider">
+          <span class="text-faded-ink">شماره کارت:</span>
+          <span class="text-ink">۶۱۰۴ •••• •••• ۸۹۲۰</span>
+        </div>
+
+        <!-- Balance & Last Activity -->
+        <div class="flex justify-between items-baseline text-xs mb-2">
+          <span class="text-faded-ink">آخرین مانده اعلامی:</span>
+          <div class="font-bold text-sm text-ink flex items-baseline gap-1">
+            <span>۲۸,۹۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink">ریال</span>
+          </div>
+        </div>
+
+        <!-- Card Footer Actions -->
+        <div class="pt-2 border-t border-dotted border-ink/40 flex justify-between items-center text-xs">
+          <span class="text-[11px] text-faded-ink">آخرین پیامک: دیروز ۱۶:۳۰</span>
+          <div class="flex gap-2">
+            <button class="border border-ink px-2 py-0.5 hover:bg-black/5 font-medium">ویرایش نام</button>
+            <button class="bg-ink text-paper px-2 py-0.5 hover:bg-black font-bold">گردش کارت</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: بلو بانک -->
+      <div class="border-2 border-ink bg-paper p-3 relative shadow-sm">
+        <div class="flex justify-between items-start">
+          <div class="flex items-center gap-2">
+            <!-- Bank Badge -->
+            <div class="w-7 h-7 bg-stamp-teal text-paper font-bold flex items-center justify-center text-xs">
+              بلو
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-ink">بلو‌بانک (سامان)</h4>
+              <span class="text-[11px] text-faded-ink">کارت خریدهای اینترنتی و شخصی</span>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-faded-ink border border-ink/30 px-1.5 py-0.5 bg-paper">
+            فعال
+          </span>
+        </div>
+
+        <!-- Masked Card Number Display -->
+        <div class="my-2.5 p-2 bg-black/[0.03] border border-dashed border-ink/40 flex justify-between items-center text-xs font-bold tracking-wider">
+          <span class="text-faded-ink">شماره کارت:</span>
+          <span class="text-ink">۶۲۱۹ •••• •••• ۷۸۲۱</span>
+        </div>
+
+        <!-- Balance & Last Activity -->
+        <div class="flex justify-between items-baseline text-xs mb-2">
+          <span class="text-faded-ink">آخرین مانده اعلامی:</span>
+          <div class="font-bold text-sm text-ink flex items-baseline gap-1">
+            <span>۵,۲۵۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink">ریال</span>
+          </div>
+        </div>
+
+        <!-- Card Footer Actions -->
+        <div class="pt-2 border-t border-dotted border-ink/40 flex justify-between items-center text-xs">
+          <span class="text-[11px] text-faded-ink">آخرین پیامک: ۲ روز پیش</span>
+          <div class="flex gap-2">
+            <button class="border border-ink px-2 py-0.5 hover:bg-black/5 font-medium">ویرایش نام</button>
+            <button class="bg-ink text-paper px-2 py-0.5 hover:bg-black font-bold">گردش کارت</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cash / Offline Wallets Section -->
+    <section class="p-margin border-b-2 border-solid border-ink">
+      <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider mb-2.5">[ کیف پول‌های نقدی و آفلاین ]</h3>
+
+      <div class="border border-ink bg-paper p-3 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 bg-stamp-amber text-paper font-bold flex items-center justify-center text-xs">
+            نقد
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-ink">کیف پول نقدی (اسکناس)</h4>
+            <span class="text-[11px] text-faded-ink">موجودی فیزیکی در دسترس</span>
+          </div>
+        </div>
+
+        <div class="text-left flex flex-col items-end">
+          <div class="font-bold text-xs text-ink flex items-baseline gap-1">
+            <span>۱,۲۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink">ریال</span>
+          </div>
+          <button class="text-[11px] text-stamp-teal hover:underline font-bold mt-0.5">تنظیم موجودی</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add Card / Wallet Action -->
+    <section class="p-margin pt-4 space-y-3">
+      <button class="w-full h-11 bg-ink text-paper font-bold text-xs border-2 border-ink hover:bg-black flex items-center justify-center gap-2 cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+        <span>افزودن کارت بانکی یا کیف پول دستی جدید</span>
+      </button>
+
+      <!-- Security Guarantee Footer Note -->
+      <div class="p-2 border border-dotted border-ink/40 text-[11px] text-faded-ink leading-relaxed">
+        <span class="font-bold text-ink">تضمین امنیت آفلاین:</span>
+        کارت‌ها صرفاً بر اساس سرشماره پیامک‌های دریافتی تفکیک شده‌اند. اپلیکیشن هیچ دسترسی به رمز دوم، CVV2 یا حساب بانکی شما ندارد و اطلاعات کارت‌ها از دستگاه خارج نمی‌شوند.
+      </div>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+  </main>
+</body>
+</html>

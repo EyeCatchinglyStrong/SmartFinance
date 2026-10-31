@@ -123,9 +123,29 @@ Every design, pull request, and test suite must uphold the core system invariant
 
 ---
 
+## Article VII: Design Governance & Human Approval
+
+### Section 1. Canonical Design System
+1. **Shared Source of Truth**: SmartFinance uses local standalone HTML + PNG mockups under `docs/design-system/screens/` and `docs/design-system/SCREEN_CATALOG.md` as its canonical design registry. The Receipt design system (`Ink Receipt System`) is the authoritative source for visual tokens, components, variants, and interaction patterns.
+2. **Reference Integrity**: The supplied Foundations and Components mockups are reference artifacts. Their design values must be faithfully translated into the shared system; their exported runtime code must never be used as production application code.
+3. **System-First Rule**: Every user-facing page must use shared design tokens and components (sharp 0px borders, thermal paper `#F3F1EA`, dark desk `#2A2926`, dotted leader lines, semantic ink stamps). Agents and engineers must not introduce page-local visual tokens, arbitrary component variants, or ad-hoc patterns.
+4. **System Evolution**: When an approved screen needs a token, component, variant, or interaction pattern that the design system lacks, the missing element must first be added to the design system and approved by the human designer. Only then may the screen use it.
+
+### Section 2. Design-First Delivery Gate
+1. **Mandatory Screen Mockup**: Every user-facing screen or user-visible flow must be authored as a standalone HTML mockup and rendered to a PNG screenshot in `docs/design-system/screens/` before its `[front]` task starts.
+2. **Human Approval Required**: A human designer is the sole authority that can approve a design. Before implementation, the feature's `spec.md` must record the local HTML and PNG mockup references, design-system elements used, approver, approval date, and approval status in `docs/design-system/SCREEN_CATALOG.md`.
+3. **Cross-Domain Alignment**: `[back]` and `[ai]` tasks that shape a user-visible interaction should begin only after the corresponding design is approved. Purely internal backend, AI, or infrastructure work is exempt.
+4. **Re-approval**: Any material change to a previously approved user-facing interaction returns the relevant design mockup to human review before implementation is changed.
+5. **Offline & Privacy Safety**: All design mockups run 100% offline using embedded local fonts and inline SVGs. Zero external API calls or secret tokens are required. Agents may inspect and propose changes but must not approve a design on a human's behalf.
+
+### Section 3. Privacy in Design Work
+Design mockups, comments, exports, and agent prompts must use synthetic or scrubbed financial information. They must uphold INV-1, INV-2, and INV-9 at every stage.
+
+---
+
 ## Governance & Amendments
 
 1. This Constitution supersedes all informal agreements and guidelines.
 2. Amendments to this Constitution require consensus among project leads and must be committed directly to `.specify/memory/constitution.md` with an incremented version number.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-24 | **Status**: Active
+**Version**: 2.1.0 | **Ratified**: 2026-10-31 | **Status**: Active

@@ -8,6 +8,21 @@
 
 **Input**: User description: "$ARGUMENTS"
 
+## Design Readiness *(required for user-facing work)*
+
+<!--
+  Complete this section before any [front] implementation task begins.
+  A human designer, not an agent, owns approval. Purely internal [back], [ai],
+  and [devops] work may state "Not applicable — no user-facing behavior."
+-->
+
+- **Design mockup / assets**: [Link to HTML and PNG in `docs/design-system/screens/` or `Not applicable — no user-facing behavior`]
+- **Receipt design-system elements used**: [components, tokens, variants, or `Not applicable`]
+- **Design-system additions required**: [approved additions and links, or `None`]
+- **Human designer approval**: [Approved / Pending / Not applicable]
+- **Approver and date**: [name and ISO 8601 date, or `Not applicable`]
+- **Approval evidence**: [Entry in `docs/design-system/SCREEN_CATALOG.md` or review record]
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--

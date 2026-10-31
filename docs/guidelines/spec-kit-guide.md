@@ -54,6 +54,15 @@ Both **Claude Code** (`claude`) and **Antigravity** natively understand these co
 - Probes for ambiguity, missing edge cases, or platform limitations (e.g., Iranian bank Jalali dates, offline constraints).
 - Updates `spec.md` with resolved answers.
 
+### Design Readiness Gate (before implementation)
+For every user-facing page or flow, complete the **Design Readiness** section in `spec.md` before creating or starting `[front]` implementation work:
+- Create the standalone HTML mockup and PNG screenshot under `docs/design-system/screens/` using the Receipt design-system specifications.
+- If the design system lacks a required pattern, create and obtain approval for the addition before using it in the screen.
+- Obtain explicit approval from the human designer. Record the mockup file links, design-system elements, approver, date, and durable approval evidence in `spec.md` and `docs/design-system/SCREEN_CATALOG.md`.
+- For user-visible backend or AI behavior, use the approved interaction design to align `[back]` and `[ai]` work. Purely internal work is exempt.
+
+The full setup and collaboration protocol is in [`design-mockup-workflow.md`](design-mockup-workflow.md). Agents never approve designs on a human's behalf.
+
 ### Step 3: `/speckit-plan`
 - Translates the spec into technical architecture matching the **Project Constitution**:
   - For Go Core: Maps domain models to Layered Clean Architecture (`domain`, `usecase`, `infrastructure`, `presentation`).

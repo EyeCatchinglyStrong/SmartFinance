@@ -13,6 +13,10 @@ description: "Task list template for feature implementation"
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
+## Design Gate *(required before `[front]` work)*
+
+For every user-facing story, copy the approved screen mockup links (`.html` and `.png`) and human designer approval reference from `spec.md` into the relevant `[front]` task. Do not begin the task while approval is `Pending`. If an implementation exposes a missing visual pattern, create a single `[design]` task to add and obtain approval for the shared design-system element before the `[front]` task resumes.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies)

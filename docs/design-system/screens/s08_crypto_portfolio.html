@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - دیدبان دارایی‌های رمزارز</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-20">
+
+    <!-- Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div>
+        <h1 class="text-base font-bold text-ink">دیدبان دارایی‌های رمزارز</h1>
+        <span class="text-[11px] text-faded-ink">نظارت بر آدرس‌های عمومی بلاکچین</span>
+      </div>
+      <span class="text-xs font-bold text-stamp-teal border border-stamp-teal px-2 py-0.5 bg-[#DDEFF0]">
+        فقط خواندنی
+      </span>
+    </header>
+
+    <!-- Portfolio Total Value Strip -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-xs text-faded-ink">ارزش کل سبد کریپتو</span>
+          <div class="text-2xl font-bold text-ink flex items-baseline gap-1 mt-0.5">
+            <span>۱,۲۴۵,۶۰۰,۰۰۰</span>
+            <span class="text-xs font-normal text-faded-ink">ریال</span>
+          </div>
+          <div class="text-xs text-faded-ink mt-0.5 font-medium">
+            معادل: <span class="font-bold text-ink">۱۲۴,۵۶۰,۰۰۰ تومان</span> • <span class="font-bold text-ink">$ ۱,۸۵۲.۴۰</span>
+          </div>
+        </div>
+
+        <div class="text-left flex flex-col items-end">
+          <span class="text-xs font-bold text-stamp-green bg-[#E3EFDF] border border-stamp-green px-1.5 py-0.5">
+            ۳.۴٪+ (۲۴h)
+          </span>
+          <span class="text-[10px] text-faded-ink mt-1">تتر: ۶۷,۲۵۰ تومان</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Price Freshness / Stale Cache Banner -->
+    <section class="px-margin py-1.5 bg-black/[0.03] border-b border-dotted border-ink/40 flex justify-between items-center text-xs text-faded-ink">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-stamp-green inline-block"></span>
+        <span>بروزرسانی قیمت‌ها: ۱۵ دقیقه پیش</span>
+      </div>
+      <button class="text-stamp-blue hover:underline font-bold flex items-center gap-1">
+        <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+        <span>تازه‌سازی</span>
+      </button>
+    </section>
+
+    <!-- Asset Allocation Visual Bar -->
+    <section class="p-margin border-b-2 border-solid border-ink">
+      <div class="flex justify-between items-center mb-1.5">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ ترکیب دارایی‌ها ]</h3>
+        <span class="text-[11px] text-faded-ink">۳ دارایی موجود</span>
+      </div>
+
+      <!-- Segmented Bar -->
+      <div class="w-full h-3 bg-paper border border-ink flex mb-2.5 overflow-hidden">
+        <div class="bg-ink h-full" style="width: 52%" title="بیت‌کوین: ۵۲٪"></div>
+        <div class="bg-stamp-purple h-full" style="width: 28%" title="اتریوم: ۲۸٪"></div>
+        <div class="bg-stamp-teal h-full" style="width: 20%" title="تتر: ۲۰٪"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex justify-between text-xs font-medium text-faded-ink">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 bg-ink inline-block"></span>
+          <span class="text-ink font-bold">بیت‌کوین (۵۲٪)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 bg-stamp-purple inline-block"></span>
+          <span class="text-ink font-bold">اتریوم (۲۸٪)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 bg-stamp-teal inline-block"></span>
+          <span class="text-ink font-bold">تتر (۲۰٪)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Token Holdings List -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-2.5">
+      <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider mb-1">[ جزئیات رمزارزها ]</h3>
+
+      <!-- BTC Row -->
+      <div class="p-2.5 border border-ink bg-paper">
+        <div class="flex items-baseline justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-ink text-paper font-bold flex items-center justify-center text-xs">
+              ₿
+            </div>
+            <div>
+              <span class="text-xs font-bold text-ink">بیت‌کوین (BTC)</span>
+              <span class="text-[10px] text-faded-ink block">۰.۰۱۸۴ BTC</span>
+            </div>
+          </div>
+          <span class="leader-line"></span>
+          <div class="text-left">
+            <div class="text-xs font-bold text-ink">۶۴۷,۷۱۲,۰۰۰ ریال</div>
+            <div class="text-[10px] text-stamp-green font-bold">۲.۱٪+ • $۹۶۲.۸</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETH Row -->
+      <div class="p-2.5 border border-ink bg-paper">
+        <div class="flex items-baseline justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-stamp-purple text-paper font-bold flex items-center justify-center text-xs">
+              Ξ
+            </div>
+            <div>
+              <span class="text-xs font-bold text-ink">اتریوم (ETH)</span>
+              <span class="text-[10px] text-faded-ink block">۰.۱۴۲ ETH</span>
+            </div>
+          </div>
+          <span class="leader-line"></span>
+          <div class="text-left">
+            <div class="text-xs font-bold text-ink">۳۴۸,۷۶۸,۰۰۰ ریال</div>
+            <div class="text-[10px] text-stamp-green font-bold">۴.۸٪+ • $۵۱۸.۶</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USDT Row -->
+      <div class="p-2.5 border border-ink bg-paper">
+        <div class="flex items-baseline justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-stamp-teal text-paper font-bold flex items-center justify-center text-xs">
+              ₮
+            </div>
+            <div>
+              <span class="text-xs font-bold text-ink">تتر (USDT)</span>
+              <span class="text-[10px] text-faded-ink block">۳۷۱.۰ USDT</span>
+            </div>
+          </div>
+          <span class="leader-line"></span>
+          <div class="text-left">
+            <div class="text-xs font-bold text-ink">۲۴۹,۱۲۰,۰۰۰ ریال</div>
+            <div class="text-[10px] text-faded-ink">۰.۰٪ • $۳۷۱.۰</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Tracked Public Addresses (INV-8) -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-2">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ آدرس‌های عمومی تحت نظر ]</h3>
+        <span class="text-[11px] text-stamp-teal font-bold">۳ آدرس رصدشده</span>
+      </div>
+
+      <!-- Wallet 1 -->
+      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-ink">کیف سخت‌افزاری Ledger</span>
+            <span class="border border-ink/40 px-1 text-[10px] bg-paper">EVM</span>
+          </div>
+          <span class="text-[11px] text-faded-ink block font-mono mt-0.5">0x71C8...a49B (Ethereum)</span>
+        </div>
+        <span class="text-[11px] text-stamp-green font-bold">فعال</span>
+      </div>
+
+      <!-- Wallet 2 -->
+      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-ink">تراست والت بیت‌کوین</span>
+            <span class="border border-ink/40 px-1 text-[10px] bg-paper">BTC</span>
+          </div>
+          <span class="text-[11px] text-faded-ink block font-mono mt-0.5">bc1q9w...4f2m (Native SegWit)</span>
+        </div>
+        <span class="text-[11px] text-stamp-green font-bold">فعال</span>
+      </div>
+
+      <!-- Wallet 3 -->
+      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-ink">کیف پول ترون تتر</span>
+            <span class="border border-ink/40 px-1 text-[10px] bg-paper">TRON</span>
+          </div>
+          <span class="text-[11px] text-faded-ink block font-mono mt-0.5">TK4f...8pX1 (TRC-20)</span>
+        </div>
+        <span class="text-[11px] text-stamp-green font-bold">فعال</span>
+      </div>
+
+      <!-- Add Public Address Button -->
+      <button class="w-full mt-2 py-2 border-2 border-dashed border-ink bg-paper hover:bg-black/5 text-xs font-bold text-ink flex items-center justify-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+        <span>افزودن آدرس عمومی جدید (با اسکن QR یا متن)</span>
+      </button>
+    </section>
+
+    <!-- Strict Read-Only Disclaimer -->
+    <section class="p-margin text-[11px] text-faded-ink leading-relaxed border-b-2 border-solid border-ink">
+      <div class="p-2 border border-stamp-teal/50 bg-[#DDEFF0]/40">
+        <span class="font-bold text-stamp-teal block mb-0.5">سیاست حفظ امنیت و محرمانگی دارایی:</span>
+        این بخش ۱۰۰٪ فقط‌خواندنی است. هوش‌مالی هرگز کلید خصوصی (Private Key)، عبارت بازیابی (Seed Phrase) یا امکان امضای تراکنش را ثبت و نگهداری نمی‌کند. کلیه ارقام مستقیماً از نودهای عمومی بلاکچین خوانده می‌شوند.
+      </div>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+    <!-- Bottom Navigation Bar (Tape Style) -->
+    <nav class="bg-paper text-ink border-t-2 border-solid border-ink fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-14 max-w-md mx-auto">
+      <!-- Tab 1: داشبورد -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#dashboard">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span class="text-[11px] mt-0.5">داشبورد</span>
+      </a>
+      <!-- Tab 2: تراکنش‌ها -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#transactions">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
+        <span class="text-[11px] mt-0.5">تراکنش‌ها</span>
+      </a>
+      <!-- Tab 3: بودجه -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#budget">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        <span class="text-[11px] mt-0.5">بودجه</span>
+      </a>
+      <!-- Tab 4: رمزارز (Active) -->
+      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="#crypto">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
+        <span class="text-[11px] mt-0.5">[ رمزارز ]</span>
+      </a>
+    </nav>
+
+  </main>
+</body>
+</html>
