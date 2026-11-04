@@ -12,6 +12,7 @@ import logging
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from smartfinance_ai import __version__
@@ -182,6 +183,43 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_report(args: argparse.Namespace) -> int:
+    from smartfinance_ai.quality import Targets, compute_operating_report
+    from smartfinance_ai.storage import Database, PostgresCallLog
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+    # Whole hours only: logged_at is cut to the hour, and the current one is still
+    # being written, so counting it would make every window end on a partial hour.
+    until = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    since = until - timedelta(days=args.days)
+
+    database = Database(settings.postgres_dsn.get_secret_value())
+    database.open()
+    try:
+        tallies = PostgresCallLog(database).tally(since, until)
+    finally:
+        database.close()
+
+    report = compute_operating_report(tallies, since, until)
+    print(report.to_markdown())
+    if args.report:
+        args.report.write_text(json.dumps(report.to_dict(), indent=2))
+
+    if report.n == 0:
+        # Nothing to judge. A fresh deployment and a writer that stopped look the same
+        # from here; that one has its own metric (classification_log_entries_total).
+        print("no items in the window: targets not checked", file=sys.stderr)
+        return 0
+    failures = Targets(args.max_llm_share, args.max_uncategorized_rate).failures(report)
+    for failure in failures:
+        print(f"TARGET MISSED: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def _cmd_download_model(args: argparse.Namespace) -> int:
     import httpx
 
@@ -242,6 +280,13 @@ def build_parser() -> argparse.ArgumentParser:
     cal.add_argument("--out", type=Path, required=True, help="use via SF_AI_CALIBRATION_FILE")
     cal.add_argument("--min-samples", type=int, default=30)
     cal.set_defaults(func=_cmd_calibrate)
+
+    rep = sub.add_parser("report", help="level mix and decision rates from the call log")
+    rep.add_argument("--days", type=int, default=7, help="window ending at the last whole hour")
+    rep.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
+    rep.add_argument("--max-llm-share", type=float, default=None, help="exit 1 if above")
+    rep.add_argument("--max-uncategorized-rate", type=float, default=None, help="exit 1 if above")
+    rep.set_defaults(func=_cmd_report)
 
     dm = sub.add_parser("download-model", help="fetch and verify the pinned embedding model")
     dm.add_argument("--dir", type=Path, default=None, help="default: SF_AI_EMBEDDING_MODEL_DIR")

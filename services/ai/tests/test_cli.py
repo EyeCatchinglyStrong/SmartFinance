@@ -1,11 +1,13 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 import httpx
 import pytest
 
-from smartfinance_ai import __version__, retrieval
+from smartfinance_ai import __version__, retrieval, storage
 from smartfinance_ai.__main__ import main
+from smartfinance_ai.pipeline.call_log import Tally
 from smartfinance_ai.retrieval import ModelSpec
 
 
@@ -30,6 +32,78 @@ def test_unknown_command_exits_with_usage_error() -> None:
     with pytest.raises(SystemExit) as exc:
         main(["nope"])
     assert exc.value.code == 2
+
+
+class TestReport:
+    """The SQL itself is covered against real Postgres in tests/integration."""
+
+    @staticmethod
+    @pytest.fixture
+    def tallied(monkeypatch: pytest.MonkeyPatch) -> list[tuple[datetime, datetime]]:
+        windows: list[tuple[datetime, datetime]] = []
+
+        def tally(_: object, since: datetime, until: datetime) -> list[Tally]:
+            windows.append((since, until))
+            return [Tally("llm", "auto_accept", 2, 1.8), Tally("dictionary", "auto_accept", 8, 7.8)]
+
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(storage.PostgresCallLog, "tally", tally)
+        return windows
+
+    def test_without_postgres_there_is_nothing_to_read(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SF_AI_POSTGRES_DSN", raising=False)
+
+        assert main(["report"]) == 1
+
+        assert "SF_AI_POSTGRES_DSN is not set" in capsys.readouterr().err
+
+    @pytest.mark.usefixtures("tallied")
+    def test_rates_are_printed_and_written_as_json(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
+    ) -> None:
+        out_file = tmp_path / "report.json"
+
+        assert main(["report", "--days", "1", "--report", str(out_file)]) == 0
+
+        assert "| LLM share | 20.0% |" in capsys.readouterr().out
+        assert json.loads(out_file.read_text())["llm_share"] == 0.2
+
+    def test_the_window_is_whole_hours_ending_at_the_last_complete_one(
+        self, tallied: list[tuple[datetime, datetime]]
+    ) -> None:
+        assert main(["report", "--days", "7"]) == 0
+
+        (since, until) = tallied[0]
+        assert until == until.replace(minute=0, second=0, microsecond=0)
+        assert (until - since).days == 7
+
+    @pytest.mark.usefixtures("tallied")
+    def test_a_missed_target_exits_one(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert main(["report", "--max-llm-share", "0.1"]) == 1
+
+        assert "TARGET MISSED: llm_share 0.200 vs target 0.100" in capsys.readouterr().err
+
+    @pytest.mark.usefixtures("tallied")
+    def test_a_met_target_exits_zero(self) -> None:
+        assert main(["report", "--max-llm-share", "0.5"]) == 0
+
+    def test_an_empty_window_says_so_instead_of_passing_the_targets_quietly(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(storage.PostgresCallLog, "tally", lambda *_: [])
+
+        assert main(["report", "--max-llm-share", "0.0"]) == 0
+
+        captured = capsys.readouterr()
+        assert "no classification calls logged" in captured.out
+        assert "targets not checked" in captured.err
 
 
 def test_download_model_fetches_into_the_given_dir(
