@@ -220,6 +220,48 @@ def _cmd_report(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_drift(args: argparse.Namespace) -> int:
+    from smartfinance_ai.quality import (
+        DriftLimits,
+        compute_drift,
+        compute_operating_report,
+        windows,
+    )
+    from smartfinance_ai.storage import Database, PostgresCallLog
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+    until = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    start, split = windows(until, args.days, args.baseline_days)
+
+    database = Database(settings.postgres_dsn.get_secret_value())
+    database.open()
+    try:
+        log = PostgresCallLog(database)
+        baseline = compute_operating_report(log.tally(start, split), start, split)
+        recent = compute_operating_report(log.tally(split, until), split, until)
+    finally:
+        database.close()
+
+    report = compute_drift(baseline, recent, min_items=args.min_items)
+    print(report.to_markdown())
+    if args.report:
+        args.report.write_text(json.dumps(report.to_dict(), indent=2))
+
+    if not report.comparable:
+        print(f"fewer than {args.min_items} items in a window: limits not checked", file=sys.stderr)
+        return 0
+    failures = DriftLimits(
+        args.max_psi, args.max_llm_share_increase, args.max_uncategorized_increase
+    ).failures(report)
+    for failure in failures:
+        print(f"DRIFT: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def _cmd_download_model(args: argparse.Namespace) -> int:
     import httpx
 
@@ -287,6 +329,18 @@ def build_parser() -> argparse.ArgumentParser:
     rep.add_argument("--max-llm-share", type=float, default=None, help="exit 1 if above")
     rep.add_argument("--max-uncategorized-rate", type=float, default=None, help="exit 1 if above")
     rep.set_defaults(func=_cmd_report)
+
+    dr = sub.add_parser("drift", help="compare two call-log windows for a change in behaviour")
+    dr.add_argument("--days", type=int, default=7, help="length of the recent window")
+    dr.add_argument("--baseline-days", type=int, default=7, help="window just before it")
+    dr.add_argument("--min-items", type=int, default=500, help="per window, or nothing is checked")
+    dr.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
+    dr.add_argument("--max-psi", type=float, default=None, help="level mix; exit 1 if above")
+    dr.add_argument("--max-llm-share-increase", type=float, default=None, help="exit 1 if above")
+    dr.add_argument(
+        "--max-uncategorized-increase", type=float, default=None, help="exit 1 if above"
+    )
+    dr.set_defaults(func=_cmd_drift)
 
     dm = sub.add_parser("download-model", help="fetch and verify the pinned embedding model")
     dm.add_argument("--dir", type=Path, default=None, help="default: SF_AI_EMBEDDING_MODEL_DIR")

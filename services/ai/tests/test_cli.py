@@ -106,6 +106,89 @@ class TestReport:
         assert "targets not checked" in captured.err
 
 
+class TestDrift:
+    """The SQL itself is covered against real Postgres in tests/integration."""
+
+    @staticmethod
+    def _tallies(dictionary: int, llm: int) -> list[Tally]:
+        return [
+            Tally("dictionary", "auto_accept", dictionary, dictionary * 0.9),
+            Tally("llm", "auto_accept", llm, llm * 0.9),
+        ]
+
+    @pytest.fixture
+    def asked(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[datetime, datetime]]:
+        """The baseline window is tallied first, then the recent one."""
+        windows: list[tuple[datetime, datetime]] = []
+
+        def tally(_: object, since: datetime, until: datetime) -> list[Tally]:
+            windows.append((since, until))
+            return self._tallies(950, 50) if len(windows) == 1 else self._tallies(700, 300)
+
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(storage.PostgresCallLog, "tally", tally)
+        return windows
+
+    def test_without_postgres_there_is_nothing_to_compare(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SF_AI_POSTGRES_DSN", raising=False)
+
+        assert main(["drift"]) == 1
+
+        assert "SF_AI_POSTGRES_DSN is not set" in capsys.readouterr().err
+
+    @pytest.mark.usefixtures("asked")
+    def test_the_shift_is_printed_and_written_as_json(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
+    ) -> None:
+        out_file = tmp_path / "drift.json"
+
+        assert main(["drift", "--report", str(out_file)]) == 0
+
+        assert "| llm_share | 5.0% | 30.0% | +25.0% |" in capsys.readouterr().out
+        assert json.loads(out_file.read_text())["level_mix_psi"] > 0
+
+    def test_the_two_windows_are_back_to_back_and_end_on_a_whole_hour(
+        self, asked: list[tuple[datetime, datetime]]
+    ) -> None:
+        assert main(["drift", "--days", "7", "--baseline-days", "14"]) == 0
+
+        (baseline_since, split), (recent_since, until) = asked
+        assert split == recent_since
+        assert (split - baseline_since).days == 14
+        assert (until - recent_since).days == 7
+        assert until == until.replace(minute=0, second=0, microsecond=0)
+
+    @pytest.mark.usefixtures("asked")
+    def test_a_breached_limit_exits_one(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert main(["drift", "--max-llm-share-increase", "0.1"]) == 1
+
+        assert "DRIFT: llm_share increase 0.250 vs limit 0.100" in capsys.readouterr().err
+
+    @pytest.mark.usefixtures("asked")
+    def test_movement_inside_the_limits_exits_zero(self) -> None:
+        assert main(["drift", "--max-llm-share-increase", "0.5", "--max-psi", "10"]) == 0
+
+    def test_windows_too_thin_to_compare_check_nothing(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(
+            storage.PostgresCallLog, "tally", lambda *_: [Tally("llm", "auto_accept", 3, 2.7)]
+        )
+
+        assert main(["drift", "--max-psi", "0.0"]) == 0
+
+        captured = capsys.readouterr()
+        assert "too few items to compare" in captured.out
+        assert "limits not checked" in captured.err
+
+
 def test_download_model_fetches_into_the_given_dir(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

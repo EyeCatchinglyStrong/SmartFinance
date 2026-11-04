@@ -40,6 +40,7 @@ uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker ro
 uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
+uv run smartfinance-ai drift --days 7    # that week against the one before it
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
 
@@ -209,6 +210,46 @@ the same from here, and the writer has its own metric
 (`classification_log_entries_total{outcome="dropped"}`). `--report <file>` writes the
 whole thing as JSON.
 
+## Drift
+
+`drift` compares two back-to-back call-log windows and says whether the cascade has
+started behaving differently.
+
+```bash
+uv run smartfinance-ai drift --days 7 --baseline-days 7 --max-psi 0.25
+```
+
+| Reported | Means |
+|----------|-------|
+| `level_mix_psi` | how far the level mix moved. The dictionary losing share to the LLM is the expensive direction; the LLM losing *all* of its share usually means it is down or out of budget, not that it got cheap |
+| `llm_share`, `auto_rate`, `suggest_rate`, `uncategorized_rate` | each window's rate and the signed change |
+| mean confidence per level | a level answering with less conviction than it used to, which pushes items below `t_auto` into suggestions before any rate visibly moves |
+
+The level mix is scored with the population stability index,
+`Σ (recent − baseline) × ln(recent / baseline)` over shares. Read it conventionally —
+a rule of thumb, not a result: below 0.1 nothing moved, 0.1 to 0.25 is worth a look,
+above 0.25 is a real shift. A level missing from one window has its share floored
+instead of dropped, so a level that disappears scores high rather than dividing by
+zero.
+
+The baseline window sits immediately before the recent one, not across all 30 days, so
+two equal windows compare like with like. Seven against seven is the default because it
+keeps the weekday mix: one day against four weeks would report every Saturday as drift.
+
+Both windows need `--min-items` (500 by default) or nothing is checked and the command
+exits 0: PSI over five levels on a handful of items reports sampling noise as drift. The
+PSI is still printed, so a thin window can be looked at. `--max-psi`,
+`--max-llm-share-increase`, and `--max-uncategorized-increase` exit 1 when exceeded, for
+a cron alert; all three watch increases only, since the LLM answering less, or fewer
+items left uncategorized, needs no alarm.
+
+**This is not a Prometheus metric on purpose.** `classify_predictions_total` already
+carries `level` and `decision`, so PromQL compares an hour against the same hour last
+week better than a recomputed gauge would, and one definition of drift is worth more
+than two that disagree. Use PromQL for live alerting. This command covers what PromQL
+cannot: the full 30 days the log retains, across restarts and past metrics retention,
+with the per-level mean confidence a counter does not hold.
+
 ## Tracing
 
 OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
@@ -349,7 +390,8 @@ src/smartfinance_ai/
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
-  quality/        what production actually answered, read back from the call log
+  quality/        what production actually answered, read back from the call log: rates
+                  per window, and drift between two windows
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
