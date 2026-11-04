@@ -29,10 +29,6 @@ jobs:
     name: lint, typecheck, test
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # Unset on forks and until the secret is added; every Codecov step is
-      # skipped when it is empty, so coverage still lands as an artifact.
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -72,9 +68,13 @@ jobs:
         with:
           name: coverage-html
           path: services/ai/htmlcov
+      # The token goes to this step alone, never to a job-level env: the rest of this
+      # job runs test code and downloads a model, and neither needs to see a secret.
+      # Absent (forks, or before the secret is added) it reports and moves on.
       - uses: codecov/codecov-action@v5
-        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        if: ${{ !cancelled() }}
         with:
+          token: ${{ secrets.CODECOV_TOKEN }}
           files: services/ai/coverage.xml
           flags: unit
           fail_ci_if_error: false
@@ -165,7 +165,6 @@ jobs:
       SF_AI_TEST_POSTGRES_DSN: postgresql://sf_ai:sf_ai_test@127.0.0.1:55432/sf_ai_test
       SF_AI_TEST_REDIS_URL: redis://127.0.0.1:56379/0
       SF_AI_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:55672/
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -181,8 +180,9 @@ jobs:
           uv run pytest tests/integration
           --cov --cov-report=xml:coverage.integration.xml --cov-fail-under=0
       - uses: codecov/codecov-action@v5
-        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        if: ${{ !cancelled() }}
         with:
+          token: ${{ secrets.CODECOV_TOKEN }}
           files: services/ai/coverage.integration.xml
           flags: integration
           fail_ci_if_error: false

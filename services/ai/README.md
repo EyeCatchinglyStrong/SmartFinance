@@ -477,9 +477,10 @@ CI publishes all three. The `check` job puts a per-file table in the run summary
 `htmlcov/` in the `coverage-html` artifact, so the report is readable without installing
 anything, and uploads the XML to Codecov under the `unit` flag. The `integration` job
 measures its own run and uploads it under the `integration` flag, so Codecov reports the
-union of the two rather than either half. Every Codecov step is skipped while
-`CODECOV_TOKEN` is empty: it is a repository secret, this repository is private, and the
-summary and artifact do not depend on it.
+union of the two rather than either half. `CODECOV_TOKEN` is handed to the upload step
+alone rather than to a job-level `env`, so the steps that run test code and fetch the
+model never see it; until that repository secret is added the upload reports and is
+ignored (`fail_ci_if_error: false`), and the summary and artifact do not depend on it.
 
 ### What the unit run does not cover, and why
 
