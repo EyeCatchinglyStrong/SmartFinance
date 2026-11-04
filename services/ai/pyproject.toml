@@ -117,3 +117,13 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+precision = 1
+# The floor lives on `make test` (--cov-fail-under), not here. The integration job
+# measures this same source with only tests/integration, so a floor in the config
+# would fail that run for doing exactly its job.
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.xml]
+output = "coverage.xml"
