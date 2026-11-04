@@ -31,6 +31,7 @@ from smartfinance_ai.observability.metrics import (
     PREDICTION_CONFIDENCE,
 )
 from smartfinance_ai.observability.tracing import mark_failed, span
+from smartfinance_ai.pipeline.call_log import CallLog
 from smartfinance_ai.pipeline.levels import ClassificationLevel, LearningLevel
 from smartfinance_ai.pipeline.types import (
     Alternative,
@@ -90,12 +91,14 @@ class Cascade:
         *,
         max_batch_items: int = 50,
         level_timeout_s: float = 2.5,
+        call_log: CallLog | None = None,
     ) -> None:
         self._levels = list(levels)
         self._taxonomy = taxonomy
         self.set_thresholds(thresholds)
         self._max_batch_items = max_batch_items
         self._level_timeout_s = level_timeout_s
+        self._call_log = call_log
 
     @property
     def taxonomy(self) -> Taxonomy:
@@ -153,6 +156,8 @@ class Cascade:
         for prediction in predictions:
             CLASSIFY_PREDICTIONS.labels(prediction.level, prediction.decision).inc()
             PREDICTION_CONFIDENCE.labels(prediction.level).observe(prediction.confidence)
+        if self._call_log is not None:
+            self._call_log.record(prepared, predictions)
         return predictions
 
     # ------------------------------------------------------------------ steps

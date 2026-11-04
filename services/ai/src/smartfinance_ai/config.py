@@ -65,6 +65,14 @@ class Settings(BaseSettings):
     # Masked skeletons of one format needed before the LLM is asked for a template.
     induction_min_cluster: int = Field(default=5, ge=2)
 
+    # Log of classification calls (§9.1). Needs Postgres. Turning it off stops writing;
+    # what was written is still purged by the worker.
+    call_log_enabled: bool = True
+    call_log_retention_days: int = Field(default=30, ge=1)
+    call_log_flush_s: float = Field(default=5.0, gt=0.0)
+    # Entries waiting for a write, per process. Beyond this they are dropped and counted.
+    call_log_max_buffered: int = Field(default=10_000, ge=1)
+
     # Help assistant: how close a question must be to an article to be in scope (CSLS).
     assistant_min_score: float = Field(default=0.0, ge=-2.0, le=2.0)
 

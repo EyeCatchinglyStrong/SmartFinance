@@ -19,6 +19,7 @@ from smartfinance_ai.knowledge.dictionary import (
 from smartfinance_ai.knowledge.taxonomy import TaxonomyError
 from smartfinance_ai.learning.feedback import Conflict, PromotionRecord
 from smartfinance_ai.normalization import MerchantKey, merchant_key
+from smartfinance_ai.pipeline.call_log import CallLogEntry
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
 from smartfinance_ai.storage.database import Database
 
@@ -314,6 +315,48 @@ class PostgresProcessedEvents:
             ).rowcount
 
 
+class PostgresCallLog:
+    def __init__(self, database: Database) -> None:
+        self._db = database
+
+    def write(self, entries: Sequence[CallLogEntry]) -> None:
+        rows = [
+            (
+                e.logged_at,
+                e.merchant_text,
+                e.merchant_key,
+                e.direction,
+                e.amount_bucket,
+                e.bank_id,
+                e.transaction_type,
+                e.channel,
+                e.locale,
+                e.decision,
+                e.level,
+                e.category_id,
+                e.confidence,
+                e.model_id,
+                e.prompt_version,
+            )
+            for e in entries
+        ]
+        with self._db.connection() as conn, conn.cursor() as cur:
+            cur.executemany(
+                """INSERT INTO ai.classification_log
+                       (logged_at, merchant_text, merchant_key, direction, amount_bucket, bank_id,
+                        transaction_type, channel, locale, decision, level, category_id,
+                        confidence, model_id, prompt_version)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                rows,
+            )
+
+    def purge_before(self, cutoff: datetime) -> int:
+        with self._db.connection() as conn:
+            return conn.execute(
+                "DELETE FROM ai.classification_log WHERE logged_at < %s", (cutoff,)
+            ).rowcount
+
+
 def _vector(row: Sequence[float]) -> str:
     return "[" + ",".join(f"{float(x):.7f}" for x in row) + "]"
 
@@ -389,6 +432,7 @@ class Storage:
     dictionary: PostgresDictionary
     learning: PostgresLearningStore
     skeletons: PostgresSkeletonStore
+    call_log: PostgresCallLog
 
     def close(self) -> None:
         self.database.close()
@@ -402,4 +446,5 @@ def open_storage(dsn: str, taxonomy: Taxonomy) -> Storage:
         PostgresDictionary(database, taxonomy),
         PostgresLearningStore(database),
         PostgresSkeletonStore(database),
+        PostgresCallLog(database),
     )

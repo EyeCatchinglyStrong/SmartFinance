@@ -8,6 +8,7 @@ tests, and the offline eval need no infrastructure.
 from smartfinance_ai.storage.database import Database, migrate
 from smartfinance_ai.storage.postgres import (
     PgVectorIndex,
+    PostgresCallLog,
     PostgresDictionary,
     PostgresLearningStore,
     PostgresProcessedEvents,
@@ -20,6 +21,7 @@ from smartfinance_ai.storage.redis_cache import RedisPredictionCache
 __all__ = [
     "Database",
     "PgVectorIndex",
+    "PostgresCallLog",
     "PostgresDictionary",
     "PostgresLearningStore",
     "PostgresProcessedEvents",

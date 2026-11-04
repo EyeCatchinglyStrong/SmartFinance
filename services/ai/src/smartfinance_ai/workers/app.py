@@ -11,6 +11,7 @@ from smartfinance_ai.knowledge.dictionary import DictionaryStore
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
+from smartfinance_ai.pipeline.call_log import CallLogStore, run_call_log_flusher
 from smartfinance_ai.retrieval import Embedder
 from smartfinance_ai.runtime_config import follow_runtime_config
 from smartfinance_ai.server.app import Components, build_components, follow_dictionary
@@ -33,7 +34,9 @@ def build_handlers(
     skeletons: SkeletonStore
     processed: ProcessedEvents
     dictionary: DictionaryStore
+    call_log: CallLogStore | None = None
     if components.storage is not None:
+        call_log = components.storage.call_log
         skeletons = components.storage.skeletons
         dictionary = components.storage.dictionary
         processed = PostgresProcessedEvents(components.storage.database)
@@ -53,6 +56,8 @@ def build_handlers(
         processed,
         vote_retention_days=settings.vote_retention_days,
         skeleton_retention_days=settings.skeleton_retention_days,
+        call_log=call_log,
+        call_log_retention_days=settings.call_log_retention_days,
     )
     return handlers, components
 
@@ -78,6 +83,11 @@ async def run_worker(settings: Settings) -> None:
                 components.storage, components.dictionary, settings.dictionary_refresh_s
             )
         )
+    flusher = None
+    if components.call_log is not None:
+        flusher = asyncio.create_task(
+            run_call_log_flusher(components.call_log, settings.call_log_flush_s)
+        )
     reloader = None
     if components.runtime is not None:
         reloader = asyncio.create_task(
@@ -96,6 +106,10 @@ async def run_worker(settings: Settings) -> None:
             follower.cancel()
         if reloader is not None:
             reloader.cancel()
+        if flusher is not None:
+            flusher.cancel()
+        if components.call_log is not None:
+            await asyncio.to_thread(components.call_log.flush)
         if components.storage is not None:
             components.storage.close()
         await asyncio.to_thread(flush_traces)
