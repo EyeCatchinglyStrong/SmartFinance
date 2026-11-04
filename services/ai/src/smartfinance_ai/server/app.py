@@ -1,7 +1,6 @@
 """Composition root: builds the cascade from settings and runs the gRPC server.
 
-Level order is the cost order of ADR-0005: cache, dictionary, LLM. Retrieval (L4)
-slots in between dictionary and LLM when it lands.
+Level order is the cost order of ADR-0005: cache, dictionary, retrieval, LLM.
 """
 
 import asyncio
@@ -15,13 +14,23 @@ from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 
 from smartfinance.ai.v1 import classifier_pb2_grpc, knowledge_pb2_grpc
 from smartfinance_ai.config import Settings
-from smartfinance_ai.knowledge import load_taxonomy
-from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed
+from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
+from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, seed_pairs
+from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.llm import LlmGateway, build_gateway
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Thresholds
 from smartfinance_ai.pipeline.cache_level import CacheLevel, InMemoryPredictionCache
 from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
+from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
+from smartfinance_ai.retrieval import (
+    MULTILINGUAL_E5_SMALL,
+    Embedder,
+    InMemoryVectorIndex,
+    OnnxEmbedder,
+    index_pairs,
+    missing_files,
+)
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
 
 logger = logging.getLogger(__name__)
@@ -39,7 +48,50 @@ class Components:
     gateway: LlmGateway
 
 
-def build_components(settings: Settings, gateway: LlmGateway | None = None) -> Components:
+def build_retrieval_level(
+    settings: Settings, taxonomy: Taxonomy, embedder: Embedder | None = None
+) -> RetrievalLevel | None:
+    """L4 seeded from the curated merchant seed, or None if disabled or model absent."""
+    if not settings.retrieval_enabled:
+        return None
+    if embedder is None:
+        spec, directory = MULTILINGUAL_E5_SMALL, settings.embedding_model_dir
+        missing = missing_files(spec, directory)
+        if missing:
+            logger.warning(
+                "embedding model missing; cascade runs without the retrieval level",
+                extra={"dir": str(directory), "missing": missing},
+            )
+            return None
+        embedder = OnnxEmbedder(spec, directory, threads=settings.embedding_threads)
+
+    pairs = seed_pairs(taxonomy.version)
+    if settings.retrieval_label_anchors:
+        pairs += label_anchors(taxonomy)
+    index = InMemoryVectorIndex(embedder.dim)
+    indexed = index_pairs(index, embedder, pairs)
+    logger.info("retrieval index built", extra={"entries": indexed, "model": embedder.model_id})
+    return RetrievalLevel(embedder, index, taxonomy, k=settings.retrieval_k)
+
+
+def label_anchors(taxonomy: Taxonomy) -> list[tuple[str, str]]:
+    """Leaf labels in both languages as index entries ("کافه" → food.cafe).
+
+    The fallback category is left out: "other" is not something to match against.
+    """
+    return [
+        (label, c.id)
+        for c in taxonomy.leaves()
+        if c.id != FALLBACK_ID
+        for label in (c.label_fa, c.label_en)
+    ]
+
+
+def build_components(
+    settings: Settings,
+    gateway: LlmGateway | None = None,
+    embedder: Embedder | None = None,
+) -> Components:
     taxonomy = load_taxonomy(1)
 
     dictionary = MerchantDictionary(taxonomy)
@@ -54,8 +106,11 @@ def build_components(settings: Settings, gateway: LlmGateway | None = None) -> C
             taxonomy_version=taxonomy.version,
         ),
         DictionaryLevel(dictionary, settings.dictionary_confidence),
-        LlmLevel(gateway, taxonomy, batch_size=settings.llm_batch_size),
     ]
+    retrieval = build_retrieval_level(settings, taxonomy, embedder)
+    if retrieval is not None:
+        levels.append(retrieval)
+    levels.append(LlmLevel(gateway, taxonomy, batch_size=settings.llm_batch_size))
     if not gateway.enabled:
         logger.warning("no LLM provider configured; cascade runs without the LLM level")
 

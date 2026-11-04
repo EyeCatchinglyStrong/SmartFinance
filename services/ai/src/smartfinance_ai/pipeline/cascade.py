@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 MAX_ALTERNATIVES = 3
 
-_ALLOWED_KINDS: dict[Direction, frozenset[CategoryKind]] = {
+ALLOWED_KINDS: dict[Direction, frozenset[CategoryKind]] = {
     Direction.DEBIT: frozenset({CategoryKind.EXPENSE, CategoryKind.TRANSFER, CategoryKind.ANY}),
     Direction.CREDIT: frozenset({CategoryKind.INCOME, CategoryKind.TRANSFER, CategoryKind.ANY}),
     Direction.UNSPECIFIED: frozenset(CategoryKind),
@@ -157,7 +157,7 @@ class Cascade:
             )
             return None
         kind = self._taxonomy.get(resolved).kind
-        if kind not in _ALLOWED_KINDS[item.item.direction]:
+        if kind not in ALLOWED_KINDS[item.item.direction]:
             logger.info(
                 "candidate contradicts direction",
                 extra={"level": candidate.level, "category_id": resolved},

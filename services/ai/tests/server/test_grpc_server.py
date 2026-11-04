@@ -35,7 +35,9 @@ def _llm_answer(category_id: str, confidence: float) -> dict[str, object]:
 async def client() -> AsyncIterator[Client]:
     llm = ScriptedProvider([_llm_answer("food.cafe", 1.0)], model_id="model-x")
     gateway = LlmGateway([llm], TokenBudget(1_000_000), backoff_s=0)
-    components = build_components(Settings(_env_file=None), gateway=gateway)
+    # Retrieval off: these tests pin which level answers, independent of model files.
+    settings = Settings(_env_file=None, retrieval_enabled=False)
+    components = build_components(settings, gateway=gateway)
     server, health_servicer = build_server(components)
     port = server.add_insecure_port("127.0.0.1:0")
     await server.start()

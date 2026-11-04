@@ -18,6 +18,7 @@ It never receives raw SMS, account numbers, balances, or user identity (INV-1, I
 ```bash
 make sync        # install locked dependencies into .venv
 make check       # lint + typecheck + tests (what CI runs)
+make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make fmt         # auto-format
 make docker-build                                             # Docker Hub
@@ -31,7 +32,45 @@ Run the CLI:
 uv run smartfinance-ai version
 uv run smartfinance-ai check-config
 uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
+uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
+
+## Classification cascade
+
+Cheapest first; an item stops at the first level whose calibrated confidence
+reaches `SF_AI_T_AUTO` (ADR-0005):
+
+| Level | Answers from | Cost |
+|-------|--------------|------|
+| cache | earlier confident answers for the same merchant key, across users | dict lookup |
+| dictionary | exact merchant key in the curated / promoted dictionary | dict lookup |
+| retrieval | nearest labeled merchants by sentence embedding | ~5 ms CPU per batch |
+| LLM | enum-constrained LLM call | network, tokens |
+
+### Retrieval (L4)
+
+`intfloat/multilingual-e5-small` (MIT, 384-d, int8 ONNX export, 118 MB), run on CPU
+with ONNX Runtime; no torch in the image. The repository revision and the SHA-256
+of every file are pinned in `retrieval/model.py`; the model id on each prediction
+includes the revision.
+
+The index holds the curated merchant seed and, by default, every leaf category's
+Persian and English label as anchors ("کافه" → `food.cafe`). It is in memory and
+built at startup in about a second; a pgvector store replaces it behind the same
+`VectorIndex` protocol later. Texts go through the model one at a time: the int8
+export quantizes activations per tensor, so batching would make a merchant's
+vector depend on the other merchants in the request.
+
+Score = best similarity of the winning category × its share of the neighbour
+vote (neighbours weighted by `exp((sim − top) / 0.01)`, after dropping categories
+that contradict the money direction), mapped through `RETRIEVAL_PRIOR` in
+`pipeline/calibration.py`. The prior is hand-set, not fitted: refit it on labeled
+data before trusting retrieval auto-accepts.
+
+Model files are not baked into the image. The image sets
+`SF_AI_EMBEDDING_MODEL_DIR=/models/multilingual-e5-small`; mount a volume there
+and fill it once with `download-model` (for example from an init container). If
+the files are missing, the service logs a warning and runs without retrieval.
 
 ## gRPC API
 
@@ -64,6 +103,12 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
 | `SF_AI_CACHE_TTL_S` | `604800` | cached prediction lifetime |
 | `SF_AI_CACHE_MAX_ENTRIES` | `100000` | per-process LRU bound |
+| `SF_AI_RETRIEVAL_ENABLED` | `true` | turn the retrieval level off |
+| `SF_AI_EMBEDDING_MODEL_DIR` | `.models/multilingual-e5-small` | model files; `/models/multilingual-e5-small` in the image |
+| `SF_AI_EMBEDDING_HUB_URL` | `https://huggingface.co` | where `download-model` fetches from, e.g. `https://hf-mirror.com` |
+| `SF_AI_EMBEDDING_THREADS` | `1` | ONNX Runtime intra-op threads per replica |
+| `SF_AI_RETRIEVAL_K` | `5` | neighbours that vote |
+| `SF_AI_RETRIEVAL_LABEL_ANCHORS` | `true` | also index taxonomy labels, not only seed merchants |
 | `SF_AI_LLM_BASE_URL` | unset | OpenAI-compatible endpoint; unset disables the LLM |
 | `SF_AI_LLM_API_KEY` | unset | secret |
 | `SF_AI_LLM_MODEL` | | model name at that endpoint |
@@ -85,7 +130,8 @@ src/smartfinance_ai/
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
-  pipeline/       cascade orchestrator + levels: cache, dictionary, LLM; calibration
+  pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
+  retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   server/         gRPC servicers, proto<->domain conversion, composition root
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
@@ -107,6 +153,9 @@ changes to `services/ai/**` or `proto/**`:
 | check | ruff, mypy --strict, pytest, deep property tests (normalizer, PII gate) |
 | contract | `buf lint`, `buf breaking` vs main, generated code up to date |
 | eval | offline eval vs `evals/gates.offline.json`; report uploaded as artifact |
+
+`check` and `eval` restore the embedding model from the Actions cache (keyed on
+`retrieval/model.py`) and run `make model`, so tests and gates use the real model.
 | image | multi-stage build, runs as non-root (uid 10001) |
 
 ## Branches

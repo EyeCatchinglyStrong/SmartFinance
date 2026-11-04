@@ -114,16 +114,19 @@ def _by_version(entry: DictionaryEntry) -> int:
     return entry.version
 
 
-def load_seed(dictionary: MerchantDictionary, version: int = 1) -> int:
-    """Load the bundled curated seed into ``dictionary``."""
+def seed_pairs(taxonomy_version: int, version: int = 1) -> list[tuple[str, str]]:
+    """The bundled curated seed as ``(merchant name, category_id)`` pairs."""
     resource = (
         resources.files("smartfinance_ai.knowledge") / "data" / f"merchant_seed_v{version}.json"
     )
     raw = json.loads(resource.read_text(encoding="utf-8"))
-    if raw["taxonomy_version"] != dictionary.taxonomy_version:
+    if raw["taxonomy_version"] != taxonomy_version:
         raise TaxonomyError(
-            f"seed targets taxonomy v{raw['taxonomy_version']}, "
-            f"dictionary uses v{dictionary.taxonomy_version}"
+            f"seed targets taxonomy v{raw['taxonomy_version']}, dictionary uses v{taxonomy_version}"
         )
-    pairs = [(name, entry["category_id"]) for entry in raw["entries"] for name in entry["names"]]
-    return dictionary.load(pairs)
+    return [(name, entry["category_id"]) for entry in raw["entries"] for name in entry["names"]]
+
+
+def load_seed(dictionary: MerchantDictionary, version: int = 1) -> int:
+    """Load the bundled curated seed into ``dictionary``."""
+    return dictionary.load(seed_pairs(dictionary.taxonomy_version, version))

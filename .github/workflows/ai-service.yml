@@ -37,6 +37,12 @@ jobs:
           cache-dependency-glob: services/ai/uv.lock
       - run: uv python install 3.12
       - run: make sync
+      # Pinned embedding model for the retrieval level (118 MB), fetched once.
+      - uses: actions/cache@v4
+        with:
+          path: services/ai/.models
+          key: embedding-model-${{ hashFiles('services/ai/src/smartfinance_ai/retrieval/model.py') }}
+      - run: make model
       - run: make check
       # Thorough property-based run of the normalizer and PII gate (5000 examples).
       - run: HYPOTHESIS_PROFILE=thorough uv run pytest tests/normalization tests/privacy -q
@@ -79,6 +85,12 @@ jobs:
           cache-dependency-glob: services/ai/uv.lock
       - run: uv python install 3.12
       - run: make sync
+      # Pinned embedding model for the retrieval level (118 MB), fetched once.
+      - uses: actions/cache@v4
+        with:
+          path: services/ai/.models
+          key: embedding-model-${{ hashFiles('services/ai/src/smartfinance_ai/retrieval/model.py') }}
+      - run: make model
       - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json --report eval-report.json
       - uses: actions/upload-artifact@v4
         if: always()

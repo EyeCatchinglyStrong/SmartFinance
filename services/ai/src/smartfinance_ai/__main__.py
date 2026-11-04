@@ -69,6 +69,22 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_download_model(args: argparse.Namespace) -> int:
+    import httpx
+
+    from smartfinance_ai.retrieval import MULTILINGUAL_E5_SMALL, download_model
+
+    settings = get_settings()
+    configure_logging(settings)
+    directory: Path = args.dir or settings.embedding_model_dir
+    # No overall deadline: on a slow link a 118 MB file legitimately takes an hour.
+    timeout = httpx.Timeout(60.0, connect=30.0)
+    with httpx.Client(base_url=settings.embedding_hub_url, timeout=timeout) as client:
+        fetched = download_model(MULTILINGUAL_E5_SMALL, directory, client)
+    print(f"{MULTILINGUAL_E5_SMALL.model_id} in {directory}: {len(fetched)} file(s) fetched")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smartfinance-ai")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -84,6 +100,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--gates", type=Path, default=None, help="JSON thresholds; exit 1 if missed")
     ev.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
     ev.set_defaults(func=_cmd_eval)
+
+    dm = sub.add_parser("download-model", help="fetch and verify the pinned embedding model")
+    dm.add_argument("--dir", type=Path, default=None, help="default: SF_AI_EMBEDDING_MODEL_DIR")
+    dm.set_defaults(func=_cmd_download_model)
 
     return parser
 
