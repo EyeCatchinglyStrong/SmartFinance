@@ -19,7 +19,7 @@ from smartfinance_ai.knowledge.dictionary import (
 from smartfinance_ai.knowledge.taxonomy import TaxonomyError
 from smartfinance_ai.learning.feedback import Conflict, PromotionRecord
 from smartfinance_ai.normalization import MerchantKey, merchant_key
-from smartfinance_ai.pipeline.call_log import CallLogEntry, Tally
+from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate, Tally
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
 from smartfinance_ai.storage.database import Database
 
@@ -369,6 +369,47 @@ class PostgresCallLog:
                 (since, until),
             ).fetchall()
         return [Tally(r[0], r[1], int(r[2]), float(r[3])) for r in rows]
+
+    def label_candidates(
+        self, since: datetime, until: datetime, *, min_occurrences: int, limit: int
+    ) -> list[LabelCandidate]:
+        with self._db.connection() as conn:
+            rows = conn.execute(
+                # The CASE is pipeline.call_log.REASONS in SQL: the most valuable reason
+                # that applies to any row of the key, so a merchant that was sometimes
+                # uncategorized stays a coverage gap even once the LLM started guessing it.
+                """SELECT merchant_key,
+                          mode() WITHIN GROUP (ORDER BY merchant_text),
+                          count(*),
+                          CASE WHEN bool_or(decision = 'uncategorized') THEN 'uncategorized'
+                               WHEN bool_or(level = 'llm') THEN 'llm'
+                               ELSE 'suggest' END,
+                          mode() WITHIN GROUP (ORDER BY direction),
+                          mode() WITHIN GROUP (ORDER BY transaction_type),
+                          mode() WITHIN GROUP (ORDER BY category_id),
+                          avg(confidence::double precision)
+                   FROM ai.classification_log
+                   WHERE logged_at >= %s AND logged_at < %s
+                     AND (decision <> 'auto_accept' OR level = 'llm')
+                   GROUP BY merchant_key
+                   HAVING count(*) >= %s
+                   ORDER BY count(*) DESC, merchant_key
+                   LIMIT %s""",
+                (since, until, min_occurrences, limit),
+            ).fetchall()
+        return [
+            LabelCandidate(
+                merchant_key=r[0],
+                merchant_text=r[1],
+                occurrences=int(r[2]),
+                reason=r[3],
+                direction=r[4],
+                transaction_type=r[5],
+                category_id=r[6],
+                mean_confidence=float(r[7]),
+            )
+            for r in rows
+        ]
 
 
 def _vector(row: Sequence[float]) -> str:

@@ -41,6 +41,7 @@ uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
 uv run smartfinance-ai drift --days 7    # that week against the one before it
+uv run smartfinance-ai label-queue --out queue.jsonl   # merchants worth labeling next
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
 
@@ -250,6 +251,52 @@ than two that disagree. Use PromQL for live alerting. This command covers what P
 cannot: the full 30 days the log retains, across restarts and past metrics retention,
 with the per-level mean confidence a counter does not hold.
 
+## Labeling queue
+
+The golden set is hand-written, so it only holds merchants somebody thought of.
+`label-queue` builds the next labeling batch out of the merchants real users actually
+sent — including the formats nobody predicted, which is exactly what the eval is blind
+to.
+
+```bash
+uv run smartfinance-ai label-queue --out evals/datasets/queue.jsonl --days 30
+```
+
+The unit is the merchant key, not the item: the dictionary, the cache, and the retrieval
+index all key on it, so one label fixes every future occurrence at once. Ranking is by
+reason first and frequency second, so a long tail of one-offs never pushes out something
+seen a thousand times:
+
+| Reason | Why it is worth labeling | Tag |
+|--------|--------------------------|-----|
+| 1. uncategorized | the cascade had no answer at all, a coverage gap | `uncategorized` |
+| 2. llm | answered, but paying for tokens every time; a label makes it a dictionary entry and serves the < 10% LLM target | `llm` |
+| 3. suggest | answered below `t_auto`, so the user confirms it by hand | `suggest` |
+
+A dictionary or cache auto-accept is already known and free, so it is never queued.
+
+Output is the eval dataset's own JSON Lines shape with `expected` left empty: labeling
+means filling that one field in and appending the file to `evals/datasets/`.
+`load_dataset` refuses an empty or unknown label, so a half-labeled file cannot quietly
+become an eval. Rows also carry `occurrences`, `cascade_said`, and
+`cascade_confidence` as context.
+
+`--exclude` (the golden set by default) drops merchants already labeled, matched by
+merchant key so a spelling variant counts as covered; a path that does not exist is an
+error rather than a silent re-queue of everything. `--min-occurrences` (2) holds back
+one-offs and `--limit` (200) caps the batch — when the window had more behind the limit,
+the command says so on stderr rather than truncating quietly.
+
+Two limits to keep in mind:
+
+- **`occurrences` counts rows, not people.** The call log carries no contributor, by
+  design, so a merchant seen fifty times may be one person's daily coffee. This is not
+  the k-anonymity `SF_AI_PROMOTION_K` enforces before a merchant is promoted from
+  feedback, and must not be read as one.
+- **`cascade_said` anchors the labeller.** It is a separate field from `expected` for
+  that reason: fill `expected` in from the merchant text, then use `cascade_said` to see
+  whether the service agreed.
+
 ## Tracing
 
 OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
@@ -391,7 +438,7 @@ src/smartfinance_ai/
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   quality/        what production actually answered, read back from the call log: rates
-                  per window, and drift between two windows
+                  per window, drift between two windows, the next labeling batch
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root

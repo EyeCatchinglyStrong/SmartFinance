@@ -17,13 +17,14 @@ and counted, not retried: losing a few rows is better than holding memory during
 import asyncio
 import logging
 import threading
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
 from smartfinance_ai.observability.metrics import CALL_LOG_ENTRIES
-from smartfinance_ai.pipeline.types import Prediction, PreparedItem
+from smartfinance_ai.pipeline.types import Decision, Level, Prediction, PreparedItem
 from smartfinance_ai.privacy import redact
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,25 @@ class Tally:
     confidence_sum: float
 
 
+@dataclass(frozen=True, slots=True)
+class LabelCandidate:
+    """One merchant key worth a human label, and what the cascade made of it.
+
+    ``reason`` is the most valuable one that applies to any of the key's rows, per
+    ``REASONS``. The descriptive fields are the most common value seen for that key,
+    since one merchant can be answered by different levels on different days.
+    """
+
+    merchant_key: str
+    merchant_text: str
+    occurrences: int
+    reason: str
+    direction: str
+    transaction_type: str
+    category_id: str  # what the cascade settled on, "" when it had nothing
+    mean_confidence: float
+
+
 class CallLogStore(Protocol):
     def write(self, entries: Sequence[CallLogEntry]) -> None: ...
 
@@ -73,6 +93,16 @@ class CallLogStore(Protocol):
 
     def tally(self, since: datetime, until: datetime) -> list[Tally]:
         """Group ``[since, until)`` by level and decision. At most one row per pair."""
+        ...
+
+    def label_candidates(
+        self, since: datetime, until: datetime, *, min_occurrences: int, limit: int
+    ) -> list[LabelCandidate]:
+        """Merchant keys in ``[since, until)`` the cascade did not answer for free.
+
+        Everything the dictionary or cache auto-accepted is already known, so only
+        uncategorized items, suggestions, and LLM answers come back. Most frequent first.
+        """
         ...
 
 
@@ -100,6 +130,63 @@ class InMemoryCallLogStore:
             Tally(level, decision, len(scores), sum(scores))
             for (level, decision), scores in grouped.items()
         ]
+
+    def label_candidates(
+        self, since: datetime, until: datetime, *, min_occurrences: int, limit: int
+    ) -> list[LabelCandidate]:
+        grouped: dict[str, list[tuple[CallLogEntry, str]]] = {}
+        for entry in self.entries:
+            reason = needs_label(entry.decision, entry.level)
+            if reason is not None and since <= entry.logged_at < until:
+                grouped.setdefault(entry.merchant_key, []).append((entry, reason))
+        candidates = [
+            LabelCandidate(
+                merchant_key=key,
+                merchant_text=_most_common(e.merchant_text for e, _ in rows),
+                occurrences=len(rows),
+                reason=_best_reason(reason for _, reason in rows),
+                direction=_most_common(e.direction for e, _ in rows),
+                transaction_type=_most_common(e.transaction_type for e, _ in rows),
+                category_id=_most_common(e.category_id for e, _ in rows),
+                mean_confidence=sum(e.confidence for e, _ in rows) / len(rows),
+            )
+            for key, rows in grouped.items()
+            if len(rows) >= min_occurrences
+        ]
+        candidates.sort(key=lambda c: (-c.occurrences, c.merchant_key))
+        return candidates[:limit]
+
+
+# Why an answer is worth a human label, most valuable to the labeller first. A key that
+# matches several takes the first: a merchant that was sometimes uncategorized is a
+# coverage gap even if the LLM later guessed it.
+#
+# 1. uncategorized  the cascade had no answer at all, a coverage gap.
+# 2. llm            answered, but paying for tokens every time. A label makes it a
+#                   dictionary entry, which serves the FS target of < 10% LLM share.
+# 3. suggest        answered below t_auto, so the user has to confirm it by hand.
+#
+# A dictionary or cache auto-accept is already known and free, so it is never a candidate.
+REASONS = ("uncategorized", "llm", "suggest")
+
+
+def needs_label(decision: str, level: str) -> str | None:
+    """Which of ``REASONS`` applies to one logged answer, or ``None`` if it was free."""
+    if decision == Decision.UNCATEGORIZED:
+        return "uncategorized"
+    if level == Level.LLM:
+        return "llm"
+    if decision == Decision.SUGGEST:
+        return "suggest"
+    return None
+
+
+def _best_reason(reasons: Iterable[str]) -> str:
+    return min(reasons, key=REASONS.index)
+
+
+def _most_common(values: Iterable[str]) -> str:
+    return Counter(values).most_common(1)[0][0]
 
 
 def _storable(text: str) -> str:

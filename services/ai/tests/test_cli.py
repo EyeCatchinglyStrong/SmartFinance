@@ -7,7 +7,7 @@ import pytest
 
 from smartfinance_ai import __version__, retrieval, storage
 from smartfinance_ai.__main__ import main
-from smartfinance_ai.pipeline.call_log import Tally
+from smartfinance_ai.pipeline.call_log import LabelCandidate, Tally
 from smartfinance_ai.retrieval import ModelSpec
 
 
@@ -187,6 +187,132 @@ class TestDrift:
         captured = capsys.readouterr()
         assert "too few items to compare" in captured.out
         assert "limits not checked" in captured.err
+
+
+class TestLabelQueue:
+    """The SQL itself is covered against real Postgres in tests/integration."""
+
+    @staticmethod
+    def _candidate(key: str, reason: str, occurrences: int) -> LabelCandidate:
+        return LabelCandidate(
+            merchant_key=key,
+            merchant_text=key,
+            occurrences=occurrences,
+            reason=reason,
+            direction="debit",
+            transaction_type="purchase",
+            category_id="food.cafe",
+            mean_confidence=0.6,
+        )
+
+    @pytest.fixture
+    def found(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+        asked: dict[str, int] = {}
+
+        def label_candidates(
+            _: object, since: datetime, until: datetime, *, min_occurrences: int, limit: int
+        ) -> list[LabelCandidate]:
+            asked.update({"min_occurrences": min_occurrences, "limit": limit})
+            asked["days"] = (until - since).days
+            return [
+                self._candidate("snapp", "llm", 40),
+                self._candidate("ghahve", "uncategorized", 5),
+            ]
+
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(storage.PostgresCallLog, "label_candidates", label_candidates)
+        return asked
+
+    @pytest.mark.usefixtures("found")
+    def test_the_queue_is_written_ranked_with_a_summary_per_reason(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
+    ) -> None:
+        out = tmp_path / "queue.jsonl"
+
+        assert main(["label-queue", "--out", str(out), "--exclude"]) == 0
+
+        rows = [json.loads(line) for line in out.read_text().splitlines()]
+        assert [row["merchant_text"] for row in rows] == ["ghahve", "snapp"]
+        printed = capsys.readouterr().out
+        assert "2 merchants to label, covering 45 logged items" in printed
+        assert "uncategorized: 1" in printed
+
+    def test_merchants_in_an_excluded_dataset_are_skipped_and_counted(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, found: dict[str, int]
+    ) -> None:
+        labeled = tmp_path / "golden.jsonl"
+        labeled.write_text(json.dumps({"merchant_text": "SNAPP"}) + "\n", encoding="utf-8")
+        out = tmp_path / "queue.jsonl"
+
+        assert main(["label-queue", "--out", str(out), "--exclude", str(labeled)]) == 0
+
+        rows = [json.loads(line) for line in out.read_text().splitlines()]
+        assert [row["merchant_text"] for row in rows] == ["ghahve"]
+        assert "already labeled, skipped: 1" in capsys.readouterr().out
+
+    def test_the_window_and_the_filters_reach_the_query(self, found: dict[str, int]) -> None:
+        out = Path("/dev/null")
+
+        assert (
+            main(
+                [
+                    "label-queue",
+                    "--out",
+                    str(out),
+                    "--days",
+                    "14",
+                    "--limit",
+                    "7",
+                    "--min-occurrences",
+                    "3",
+                    "--exclude",
+                ]
+            )
+            == 0
+        )
+
+        assert found == {"min_occurrences": 3, "limit": 7, "days": 14}
+
+    @pytest.mark.usefixtures("found")
+    def test_filling_the_limit_says_there_is_more_behind_it(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
+    ) -> None:
+        out = str(tmp_path / "q.jsonl")
+
+        assert main(["label-queue", "--out", out, "--limit", "2", "--exclude"]) == 0
+
+        assert "there are more candidates behind it" in capsys.readouterr().err
+
+    def test_a_missing_exclude_dataset_is_refused_before_the_query(
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, found: dict[str, int]
+    ) -> None:
+        """Queueing everything again would mean re-labeling the whole golden set."""
+        assert (
+            main(
+                [
+                    "label-queue",
+                    "--out",
+                    str(tmp_path / "q.jsonl"),
+                    "--exclude",
+                    str(tmp_path / "nope.jsonl"),
+                ]
+            )
+            == 1
+        )
+
+        assert "no such dataset" in capsys.readouterr().err
+        assert found == {}  # the log was never read
+
+    def test_without_postgres_there_is_nothing_to_queue(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.delenv("SF_AI_POSTGRES_DSN", raising=False)
+
+        assert main(["label-queue", "--out", str(tmp_path / "q.jsonl")]) == 1
+
+        assert "SF_AI_POSTGRES_DSN is not set" in capsys.readouterr().err
 
 
 def test_download_model_fetches_into_the_given_dir(
