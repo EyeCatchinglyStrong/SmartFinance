@@ -3,8 +3,8 @@
 Each entry is one merchant key with the text it was embedded from and its
 category. ``InMemoryVectorIndex`` is an exact (brute-force) search over a numpy
 matrix: at tens of thousands of entries that is a millisecond-scale matrix product,
-and exact search keeps eval numbers reproducible. A pgvector store implements the
-same ``VectorIndex`` protocol once labeled merchants live in Postgres.
+and exact search keeps eval numbers reproducible. ``storage.PgVectorIndex`` is the
+same protocol over Postgres, shared by replicas and durable.
 """
 
 import threading

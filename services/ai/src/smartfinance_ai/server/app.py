@@ -23,7 +23,11 @@ from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, 
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.llm import LlmGateway, build_gateway
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
-from smartfinance_ai.pipeline.cache_level import CacheLevel, InMemoryPredictionCache
+from smartfinance_ai.pipeline.cache_level import (
+    CacheLevel,
+    InMemoryPredictionCache,
+    PredictionCache,
+)
 from smartfinance_ai.pipeline.calibration import (
     LLM_PRIOR,
     RETRIEVAL_PRIOR,
@@ -39,10 +43,12 @@ from smartfinance_ai.retrieval import (
     Embedder,
     InMemoryVectorIndex,
     OnnxEmbedder,
+    VectorIndex,
     index_pairs,
     missing_files,
 )
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
+from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +66,7 @@ class Components:
     dictionary: MerchantDictionary
     gateway: LlmGateway
     retrieval: RetrievalLevel | None = None
+    storage: Storage | None = None
 
 
 def build_retrieval_level(
@@ -67,6 +74,7 @@ def build_retrieval_level(
     taxonomy: Taxonomy,
     embedder: Embedder | None = None,
     calibrator: Calibrator = RETRIEVAL_PRIOR,
+    storage: Storage | None = None,
 ) -> RetrievalLevel | None:
     """L4 seeded from the curated merchant seed, or None if disabled or model absent."""
     if not settings.retrieval_enabled:
@@ -85,7 +93,12 @@ def build_retrieval_level(
     pairs = seed_pairs(taxonomy.version)
     if settings.retrieval_label_anchors:
         pairs += label_anchors(taxonomy)
-    index = InMemoryVectorIndex(embedder.dim)
+    index: VectorIndex
+    if storage is not None:
+        index = PgVectorIndex(storage.database, embedder.model_id, embedder.dim)
+        index.drop_other_models()
+    else:
+        index = InMemoryVectorIndex(embedder.dim)
     indexed = index_pairs(index, embedder, pairs)
     logger.info("retrieval index built", extra={"entries": indexed, "model": embedder.model_id})
     return RetrievalLevel(embedder, index, taxonomy, k=settings.retrieval_k, calibrator=calibrator)
@@ -104,6 +117,12 @@ def label_anchors(taxonomy: Taxonomy) -> list[tuple[str, str]]:
     ]
 
 
+def _build_cache(settings: Settings) -> PredictionCache:
+    if settings.redis_url is not None:
+        return RedisPredictionCache(settings.redis_url.get_secret_value(), settings.cache_ttl_s)
+    return InMemoryPredictionCache(settings.cache_max_entries, settings.cache_ttl_s)
+
+
 def _fingerprint(producers: Sequence[str]) -> str:
     """Cached answers are only valid for the prompt and models that produced them."""
     return hashlib.sha256("\n".join(producers).encode()).hexdigest()[:12]
@@ -116,21 +135,31 @@ def build_components(
 ) -> Components:
     taxonomy = load_taxonomy(1)
 
+    # With Postgres the in-memory dictionary is a replica: requests never wait on the
+    # database, and the versions served to devices are the authoritative ones.
+    storage = None
     dictionary = MerchantDictionary(taxonomy)
-    seeded = load_seed(dictionary)
-    logger.info("dictionary loaded", extra={"entries": seeded, "version": dictionary.version})
+    if settings.postgres_dsn is not None:
+        storage = open_storage(settings.postgres_dsn.get_secret_value(), taxonomy)
+        storage.dictionary.seed()
+        dictionary.apply(storage.dictionary.changes_since(0))
+    else:
+        load_seed(dictionary)
+    logger.info(
+        "dictionary loaded", extra={"entries": len(dictionary), "version": dictionary.version}
+    )
 
     gateway = gateway if gateway is not None else build_gateway(settings)
     fitted = load_calibration(settings.calibration_file) if settings.calibration_file else {}
     retrieval = build_retrieval_level(
-        settings, taxonomy, embedder, fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR)
+        settings, taxonomy, embedder, fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR), storage
     )
     prompt = load_prompt("classify")
     producers = (prompt.ref, *gateway.model_ids, retrieval.model_id if retrieval else "")
     levels: list[ClassificationLevel] = [
         DictionaryLevel(dictionary, settings.dictionary_confidence),
         CacheLevel(
-            InMemoryPredictionCache(settings.cache_max_entries, settings.cache_ttl_s),
+            _build_cache(settings),
             namespace=f"{settings.cache_namespace}:{_fingerprint(producers)}",
             taxonomy_version=taxonomy.version,
         ),
@@ -160,7 +189,7 @@ def build_components(
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
     )
-    return Components(cascade, dictionary, gateway, retrieval)
+    return Components(cascade, dictionary, gateway, retrieval, storage)
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
@@ -186,6 +215,18 @@ def set_serving(health_servicer: health.HealthServicer, serving: bool) -> None:
         health_servicer.set(name, status)
 
 
+async def follow_dictionary(storage: Storage, replica: MerchantDictionary, every_s: float) -> None:
+    """Keep the replica current. A failed poll only delays the next change."""
+    while True:
+        await asyncio.sleep(every_s)
+        try:
+            replica.apply(
+                await asyncio.to_thread(storage.dictionary.changes_since, replica.version)
+            )
+        except Exception:
+            logger.exception("dictionary refresh failed")
+
+
 async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
     """Run until SIGTERM/SIGINT, then drain: report NOT_SERVING, finish in-flight calls."""
     components = build_components(settings)
@@ -203,7 +244,19 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
         with contextlib.suppress(NotImplementedError):  # e.g. Windows
             loop.add_signal_handler(sig, stop.set)
 
+    follower = None
+    if components.storage is not None:
+        follower = asyncio.create_task(
+            follow_dictionary(
+                components.storage, components.dictionary, settings.dictionary_refresh_s
+            )
+        )
+
     await stop.wait()
     logger.info("shutting down", extra={"grace_s": shutdown_grace_s})
     set_serving(health_servicer, False)
     await server.stop(shutdown_grace_s)
+    if follower is not None:
+        follower.cancel()
+    if components.storage is not None:
+        components.storage.close()

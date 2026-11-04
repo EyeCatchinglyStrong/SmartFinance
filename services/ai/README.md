@@ -21,6 +21,7 @@ make check       # lint + typecheck + tests (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make fmt         # auto-format
+make test-integration  # tests against real Postgres and Redis (Docker)
 make docker-build                                             # Docker Hub
 make docker-build PYTHON_IMAGE=docker.arvancloud.ir/python:3.12-slim   # via mirror
 make proto       # regenerate gRPC code after editing ../../proto
@@ -32,6 +33,8 @@ Run the CLI:
 uv run smartfinance-ai version
 uv run smartfinance-ai check-config
 uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
+uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
+uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
 
@@ -103,6 +106,9 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
 | `SF_AI_VOTE_RETENTION_DAYS` | `180` | votes older than this are deleted |
+| `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index; unset keeps them in memory |
+| `SF_AI_REDIS_URL` | unset | prediction cache shared across replicas |
+| `SF_AI_DICTIONARY_REFRESH_S` | `5` | how often `ai-api` picks up dictionary changes |
 | `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
 | `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
@@ -141,6 +147,7 @@ src/smartfinance_ai/
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   server/         gRPC servicers, proto<->domain conversion, composition root
+  storage/        Postgres (schema `ai`, pgvector HNSW) and Redis; SQL migrations
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/

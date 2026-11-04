@@ -12,8 +12,10 @@ dependencies = [
     # Embedding inference on CPU without torch (retrieval level).
     "onnxruntime>=1.19",
     "protobuf>=5.28",
+    "psycopg[binary,pool]>=3.2",
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
+    "redis>=5.0",
     "tokenizers>=0.20",
 ]
 
@@ -98,6 +100,9 @@ addopts = "-q --strict-markers --strict-config"
 xfail_strict = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs real services; skipped unless SF_AI_TEST_*_URL/DSN are set (make test-integration)",
+]
 
 [tool.coverage.run]
 source = ["smartfinance_ai"]
