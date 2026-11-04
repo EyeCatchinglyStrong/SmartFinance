@@ -30,6 +30,8 @@ _GENERIC_WORDS = frozenset(
         "موسسه",
         "خرید",
         "از",
+        "پرداخت",
+        "اینترنتی",
         # Latin
         "store",
         "shop",

@@ -2,7 +2,10 @@
 
 Items are sent in small batches so the taxonomy, which dominates the prompt, is
 paid for once per batch instead of once per item. Inside a batch, identical
-merchants with the same direction are sent once.
+merchants with the same direction are sent once. Batches run concurrently: a full
+request takes about one call, not one call per batch. Batches still running at
+``deadline_s`` are dropped and the finished ones kept, so one slow call does not
+cost the whole request its answers.
 
 Safety properties:
 - The output schema restricts ``category_id`` to an enum of taxonomy ids, so the
@@ -14,6 +17,7 @@ Safety properties:
 - Item ids are replaced by batch-local references; nothing request-specific leaves.
 """
 
+import asyncio
 import json
 import logging
 from collections.abc import Mapping, Sequence
@@ -60,10 +64,12 @@ class LlmLevel:
         batch_size: int = 10,
         calibrator: Calibrator = LLM_PRIOR,
         prompt: Prompt | None = None,
+        deadline_s: float | None = None,
     ) -> None:
         self._gateway = gateway
         self._taxonomy = taxonomy
         self._batch_size = batch_size
+        self._deadline_s = deadline_s
         self._calibrate = calibrator
         self._prompt = prompt or load_prompt("classify")
         ids = sorted(taxonomy.ids())
@@ -83,14 +89,32 @@ class LlmLevel:
         # One representative per (merchant text, direction); the others share its answer.
         groups: dict[tuple[str, str], list[PreparedItem]] = {}
         for item in items:
-            if item.merchant_text:
+            if item.merchant_key:  # no key: nothing but PII placeholders to classify
                 groups.setdefault((item.merchant_text, item.item.direction), []).append(item)
         unique = list(groups.values())
+        batches = [
+            unique[start : start + self._batch_size]
+            for start in range(0, len(unique), self._batch_size)
+        ]
+        if not batches:
+            return {}
+
+        tasks = [asyncio.create_task(self._classify_batch(batch)) for batch in batches]
+        try:
+            await asyncio.wait(tasks, timeout=self._deadline_s)
+        finally:
+            for task in tasks:
+                task.cancel()
 
         answers: dict[str, Candidate] = {}
-        for start in range(0, len(unique), self._batch_size):
-            batch = unique[start : start + self._batch_size]
-            for members, candidate in zip(batch, await self._classify_batch(batch), strict=True):
+        for batch, task in zip(batches, tasks, strict=True):
+            if not task.done() or task.cancelled():
+                logger.warning("llm batch dropped at deadline", extra={"items": len(batch)})
+                continue
+            if task.exception() is not None:
+                logger.error("llm batch failed", exc_info=task.exception())
+                continue
+            for members, candidate in zip(batch, task.result(), strict=True):
                 if candidate is not None:
                     for item in members:
                         answers[item.item_id] = candidate

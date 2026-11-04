@@ -1,6 +1,6 @@
 {
-  "min_accuracy": 0.85,
+  "min_accuracy": 0.91,
   "min_auto_precision": 0.97,
   "max_llm_share": 0.0,
-  "max_uncategorized_rate": 0.15
+  "max_uncategorized_rate": 0.09
 }

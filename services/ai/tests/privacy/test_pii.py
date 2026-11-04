@@ -1,4 +1,5 @@
 import re
+import time
 
 import pytest
 from hypothesis import given
@@ -135,3 +136,16 @@ def test_redaction_is_idempotent(text: str) -> None:
 def test_strip_placeholders() -> None:
     assert strip_placeholders("کافه <CARD> لمیز <NUM>") == "کافه لمیز"
     assert strip_placeholders("Card Shop") == "Card Shop"
+
+
+def test_redaction_time_grows_linearly_with_input() -> None:
+    # Was quadratic: 40,000 word characters took ~6 s in the e-mail pattern.
+    started = time.monotonic()
+    redact("ا" * 1_000_000)
+    assert time.monotonic() - started < 1.0
+
+
+def test_email_inside_longer_text_is_still_found() -> None:
+    assert redact("پرداخت به ali.r+x@mail.example.com بابت خرید").text == (
+        "پرداخت به <EMAIL> بابت خرید"
+    )

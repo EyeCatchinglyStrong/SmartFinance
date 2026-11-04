@@ -39,6 +39,11 @@ logger = logging.getLogger(__name__)
 
 MAX_ALTERNATIVES = 3
 
+# Longest merchant text the pipeline looks at. Real merchant strings are far shorter.
+# Cutting before the PII gate is safe: a number split by the cut leaves a fragment
+# the gate still redacts, or one too short to identify anything.
+MAX_MERCHANT_CHARS = 200
+
 ALLOWED_KINDS: dict[Direction, frozenset[CategoryKind]] = {
     Direction.DEBIT: frozenset({CategoryKind.EXPENSE, CategoryKind.TRANSFER, CategoryKind.ANY}),
     Direction.CREDIT: frozenset({CategoryKind.INCOME, CategoryKind.TRANSFER, CategoryKind.ANY}),
@@ -124,7 +129,7 @@ class Cascade:
             raise InvalidBatchError("item_id must be unique within a request")
 
     def _prepare(self, item: Item) -> PreparedItem:
-        redaction = redact(item.merchant_text)
+        redaction = redact(item.merchant_text[:MAX_MERCHANT_CHARS])
         if not redaction.clean:
             # Counts only; the value is never logged (INV-2).
             logger.warning(

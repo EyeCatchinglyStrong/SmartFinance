@@ -129,3 +129,12 @@ async def test_cache_absorbs_repeat_merchants_across_requests() -> None:
     assert second[0].level is Level.CACHE
     assert second[0].decision is Decision.AUTO_ACCEPT
     assert known[0].level is Level.DICTIONARY
+
+
+async def test_credit_from_a_known_expense_merchant_is_suggested_as_a_refund() -> None:
+    level = _dictionary_level()
+
+    answers = await level.classify([_prepared("اسنپ", direction=Direction.CREDIT)])
+
+    assert answers["t1"].category_id == "income.refund"
+    assert answers["t1"].confidence < 0.9  # an inference, never auto-accepted

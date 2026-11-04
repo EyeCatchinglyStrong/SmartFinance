@@ -74,6 +74,10 @@ class LlmGateway:
     def enabled(self) -> bool:
         return bool(self._providers)
 
+    @property
+    def model_ids(self) -> tuple[str, ...]:
+        return tuple(p.model_id for p in self._providers)
+
     def breaker(self, provider_name: str) -> CircuitBreaker:
         return self._breakers[provider_name]
 
@@ -88,6 +92,12 @@ class LlmGateway:
         self._in_flight[key] = future
         try:
             result = await self._complete_once(request)
+        except asyncio.CancelledError:
+            # This caller gave up (a level timeout); the ones coalesced onto it did not.
+            # They degrade normally instead of receiving a cancellation that isn't theirs.
+            future.set_exception(LlmUnavailableError("coalesced call was cancelled"))
+            future.exception()
+            raise
         except BaseException as exc:
             future.set_exception(exc)
             # Mark retrieved so a failure nobody else awaited is not logged as unhandled.
@@ -113,7 +123,8 @@ class LlmGateway:
         except BaseException:
             self._budget.settle(estimate, 0)
             raise
-        self._budget.settle(estimate, result.total_tokens)
+        # A provider that reports no usage still spent tokens; keep the estimate.
+        self._budget.settle(estimate, result.total_tokens or estimate)
         return result
 
     async def _route(self, request: CompletionRequest) -> CompletionResult:

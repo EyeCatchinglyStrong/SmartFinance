@@ -1,12 +1,16 @@
 """Composition root: builds the cascade from settings and runs the gRPC server.
 
-Level order is the cost order of ADR-0005: cache, dictionary, retrieval, LLM.
+Level order is ADR-0005's: dictionary, cache, retrieval, LLM. The dictionary comes
+before the cache because it is authoritative: a dictionary change has to take effect
+at once, and an answer it can give never needs caching.
 """
 
 import asyncio
 import contextlib
+import hashlib
 import logging
 import signal
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import grpc
@@ -23,6 +27,7 @@ from smartfinance_ai.pipeline.cache_level import CacheLevel, InMemoryPredictionC
 from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
+from smartfinance_ai.prompts import load_prompt
 from smartfinance_ai.retrieval import (
     MULTILINGUAL_E5_SMALL,
     Embedder,
@@ -34,6 +39,8 @@ from smartfinance_ai.retrieval import (
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
 
 logger = logging.getLogger(__name__)
+
+MAX_REQUEST_BYTES = 1 << 20  # 50 items are a few KB; anything near this is not a client
 
 SERVICE_NAMES = (
     "smartfinance.ai.v1.ClassifierService",
@@ -87,6 +94,11 @@ def label_anchors(taxonomy: Taxonomy) -> list[tuple[str, str]]:
     ]
 
 
+def _fingerprint(producers: Sequence[str]) -> str:
+    """Cached answers are only valid for the prompt and models that produced them."""
+    return hashlib.sha256("\n".join(producers).encode()).hexdigest()[:12]
+
+
 def build_components(
     settings: Settings,
     gateway: LlmGateway | None = None,
@@ -99,18 +111,29 @@ def build_components(
     logger.info("dictionary loaded", extra={"entries": seeded, "version": dictionary.version})
 
     gateway = gateway if gateway is not None else build_gateway(settings)
+    retrieval = build_retrieval_level(settings, taxonomy, embedder)
+    prompt = load_prompt("classify")
+    producers = (prompt.ref, *gateway.model_ids, retrieval.model_id if retrieval else "")
     levels: list[ClassificationLevel] = [
+        DictionaryLevel(dictionary, settings.dictionary_confidence),
         CacheLevel(
             InMemoryPredictionCache(settings.cache_max_entries, settings.cache_ttl_s),
-            namespace=settings.cache_namespace,
+            namespace=f"{settings.cache_namespace}:{_fingerprint(producers)}",
             taxonomy_version=taxonomy.version,
         ),
-        DictionaryLevel(dictionary, settings.dictionary_confidence),
     ]
-    retrieval = build_retrieval_level(settings, taxonomy, embedder)
     if retrieval is not None:
         levels.append(retrieval)
-    levels.append(LlmLevel(gateway, taxonomy, batch_size=settings.llm_batch_size))
+    levels.append(
+        LlmLevel(
+            gateway,
+            taxonomy,
+            batch_size=settings.llm_batch_size,
+            prompt=prompt,
+            # Inside the cascade's level timeout, so finished batches are still collected.
+            deadline_s=settings.level_timeout_s * 0.9,
+        )
+    )
     if not gateway.enabled:
         logger.warning("no LLM provider configured; cascade runs without the LLM level")
 
@@ -125,7 +148,7 @@ def build_components(
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
-    server = grpc.aio.server()
+    server = grpc.aio.server(options=[("grpc.max_receive_message_length", MAX_REQUEST_BYTES)])
     classifier_pb2_grpc.add_ClassifierServiceServicer_to_server(
         ClassifierService(components.cascade), server
     )

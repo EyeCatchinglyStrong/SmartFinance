@@ -106,3 +106,27 @@ def test_request_fingerprint_is_stable_and_content_sensitive() -> None:
 
     assert REQUEST.fingerprint() == same.fingerprint()
     assert REQUEST.fingerprint() != other.fingerprint()
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(200, text="<html>bad gateway</html>"),
+        httpx.Response(200, json=["not", "an", "object"]),
+    ],
+)
+async def test_unparseable_body_is_a_provider_error(response: httpx.Response) -> None:
+    provider, _ = _provider(lambda _: response)
+
+    with pytest.raises(ProviderError) as exc:
+        await provider.complete(REQUEST)
+
+    assert not exc.value.retryable
+
+
+async def test_null_usage_counts_as_zero() -> None:
+    provider, _ = _provider(lambda _: _ok('{"a": 1}', usage={"prompt_tokens": None}))
+
+    result = await provider.complete(REQUEST)
+
+    assert result.total_tokens == 0

@@ -32,13 +32,13 @@ are checked with the LLM level enabled too.
 
 ## Results (offline, no LLM)
 
-| metric | baseline 2026-10-18 (cache, dictionary) | + retrieval L4, 2026-10-21 |
-|---|---|---|
-| accuracy (no correction) | 60.7% | 85.7% |
-| auto-accept rate | 60.7% | 66.1% |
-| auto-accept precision | 100.0% | 100.0% |
-| uncategorized | 39.3% | 14.3% |
-| `unseen` accuracy | 0% | 68.8% |
+| metric | baseline 2026-10-18 (cache, dictionary) | + retrieval L4, 2026-10-21 | + hardening, 2026-11-04 |
+|---|---|---|---|
+| accuracy (no correction) | 60.7% | 85.7% | 91.1% |
+| auto-accept rate | 60.7% | 66.1% | 67.9% |
+| auto-accept precision | 100.0% | 100.0% | 100.0% |
+| uncategorized | 39.3% | 14.3% | 8.9% |
+| `unseen` accuracy | 0% | 68.8% | 68.8% |
 
 With retrieval the offline run needs the embedding model (`make eval` runs
 `make model` first). Indexing only the merchant seed, without the taxonomy-label
@@ -58,6 +58,6 @@ Read the retrieval numbers with care:
   harder. A held-out set of real anonymized merchants is the next step before
   trusting retrieval auto-accepts.
 
-Remaining misses (8): refunds (`direction`: the vote drops expense neighbours and
-no income neighbour is close), salary, restaurant vs cafe / pizza, payment-channel
-noise (g003), and books / clothing, whose label match stays below `t_suggest`.
+Remaining misses (5): salary, restaurant vs cafe / pizza, and books / clothing,
+whose label match stays below `t_suggest`. Refunds (a credit from a known expense
+merchant) and payment-channel noise ("پرداخت اینترنتی") are now handled.

@@ -4,6 +4,7 @@ import pytest
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge import load_taxonomy
+from smartfinance_ai.normalization import merchant_key
 from smartfinance_ai.pipeline import Direction, Item, Level
 from smartfinance_ai.server.app import build_components, build_retrieval_level, label_anchors
 from tests.retrieval.fakes import TrigramEmbedder
@@ -47,3 +48,14 @@ async def test_cascade_runs_retrieval_between_dictionary_and_llm(
         assert prediction.category_id != "health.pharmacy"
     else:
         assert (prediction.level, prediction.category_id) == (expected_level, "health.pharmacy")
+
+
+async def test_dictionary_change_beats_earlier_answers_immediately() -> None:
+    components = build_components(Settings(_env_file=None), embedder=TrigramEmbedder())
+    item = Item("1", "اسنپ", Direction.DEBIT)
+    await components.cascade.classify([item])
+
+    components.dictionary.upsert(merchant_key("اسنپ"), "food.cafe")
+    (prediction,) = await components.cascade.classify([item])
+
+    assert (prediction.category_id, prediction.level) == ("food.cafe", Level.DICTIONARY)
