@@ -17,6 +17,7 @@ failing (QA-6).
 
 import asyncio
 import logging
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
@@ -28,6 +29,7 @@ from smartfinance_ai.observability.metrics import (
     PII_GATE_HITS,
     PREDICTION_CONFIDENCE,
 )
+from smartfinance_ai.observability.tracing import mark_failed, span
 from smartfinance_ai.pipeline.levels import ClassificationLevel, LearningLevel
 from smartfinance_ai.pipeline.types import (
     Alternative,
@@ -103,6 +105,13 @@ class Cascade:
         return tuple(self._levels)
 
     async def classify(self, items: Sequence[Item]) -> list[Prediction]:
+        with span("cascade.classify", attributes={"cascade.items": len(items)}) as current:
+            predictions = await self._classify(items)
+            for level, count in Counter(str(p.level) for p in predictions).items():
+                current.set_attribute(f"cascade.answered.{level}", count)
+            return predictions
+
+    async def _classify(self, items: Sequence[Item]) -> list[Prediction]:
         self._validate(items)
         prepared = [self.prepare(item) for item in items]
         best: dict[str, Candidate] = {}
@@ -159,14 +168,23 @@ class Cascade:
     async def _ask(
         self, level: ClassificationLevel, items: Sequence[PreparedItem]
     ) -> Mapping[str, Candidate]:
-        try:
-            return await asyncio.wait_for(level.classify(items), self._level_timeout_s)
-        except TimeoutError:
-            LEVEL_FAILURES.labels(level.level, "timeout").inc()
-            logger.warning("cascade level timed out", extra={"level": level.level})
-        except Exception:
-            LEVEL_FAILURES.labels(level.level, "error").inc()
-            logger.exception("cascade level failed", extra={"level": level.level})
+        with span(
+            "cascade.level",
+            attributes={"cascade.level": str(level.level), "cascade.items": len(items)},
+        ) as current:
+            try:
+                answers = await asyncio.wait_for(level.classify(items), self._level_timeout_s)
+            except TimeoutError:
+                mark_failed(current, "timeout")
+                LEVEL_FAILURES.labels(level.level, "timeout").inc()
+                logger.warning("cascade level timed out", extra={"level": level.level})
+            except Exception as exc:
+                mark_failed(current, type(exc).__name__)
+                LEVEL_FAILURES.labels(level.level, "error").inc()
+                logger.exception("cascade level failed", extra={"level": level.level})
+            else:
+                current.set_attribute("cascade.answered", len(answers))
+                return answers
         return {}
 
     def _accept(self, item: PreparedItem, candidate: Candidate | None) -> Candidate | None:

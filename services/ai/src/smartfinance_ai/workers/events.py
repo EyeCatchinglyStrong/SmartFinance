@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from smartfinance_ai.observability.tracing import current_traceparent
+
 SOURCE = "smartfinance/ai-worker"
 CONTENT_TYPE = "application/cloudevents+json"
 
@@ -77,11 +79,15 @@ def parse_event(raw: bytes) -> CloudEvent:
 
 
 def caused_by(cause: CloudEvent, event_type: str, data: Mapping[str, Any]) -> CloudEvent:
-    """An output event with an id stable across redeliveries of ``cause``."""
+    """An output event with an id stable across redeliveries of ``cause``.
+
+    It continues the trace from the span handling ``cause``. With no active span, as when
+    tracing is not set up, the incoming trace context passes through unchanged.
+    """
     return CloudEvent(
         id=str(uuid.uuid5(_NAMESPACE, f"{cause.id}:{event_type}")),
         source=SOURCE,
         type=event_type,
         data=data,
-        traceparent=cause.traceparent,
+        traceparent=current_traceparent() or cause.traceparent,
     )

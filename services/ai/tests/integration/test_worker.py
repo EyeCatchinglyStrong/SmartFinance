@@ -34,6 +34,7 @@ from tests.retrieval.fakes import TrigramEmbedder
 pytestmark = pytest.mark.integration
 
 RABBITMQ_URL = os.environ.get("SF_AI_TEST_RABBITMQ_URL", "")
+TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
 
 
 class FakeE5(TrigramEmbedder):
@@ -113,7 +114,7 @@ async def test_backfill_job_round_trip(
             "core",
             "classify.job.requested",
             {"job_id": "job-1", "items": [{"item_id": "1", "merchant_text": "اسنپ"}]},
-            traceparent="00-trace-span-01",
+            traceparent=f"00-{TRACE_ID}-b7ad6b7169203331-01",
         )
 
         await _publish(channel, event)
@@ -121,7 +122,7 @@ async def test_backfill_job_round_trip(
 
         assert output["data"]["job_id"] == "job-1"
         assert output["data"]["predictions"][0]["category_id"] == "transport.ride_hailing"
-        assert output["traceparent"] == "00-trace-span-01"
+        assert output["traceparent"].split("-")[1] == TRACE_ID
     finally:
         rig.close()
 

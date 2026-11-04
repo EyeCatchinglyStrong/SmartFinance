@@ -19,6 +19,8 @@ import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from opentelemetry.trace import Span, SpanKind
+
 from smartfinance_ai.llm.providers import LlmProvider
 from smartfinance_ai.llm.resilience import CircuitBreaker, TokenBudget
 from smartfinance_ai.llm.types import (
@@ -33,6 +35,7 @@ from smartfinance_ai.observability.metrics import (
     LLM_COST,
     LLM_TOKENS,
 )
+from smartfinance_ai.observability.tracing import mark_failed, span
 
 logger = logging.getLogger(__name__)
 
@@ -98,10 +101,31 @@ class LlmGateway:
         return self._breakers[provider_name]
 
     async def complete(self, request: CompletionRequest) -> CompletionResult:
+        with span(
+            "llm.complete",
+            attributes={
+                "gen_ai.operation.name": "chat",
+                "llm.schema": request.schema_name,
+                "llm.estimated_tokens": request.estimated_tokens(),
+            },
+        ) as current:
+            result = await self._complete(request, current)
+            current.set_attributes(
+                {
+                    "llm.provider": result.provider,
+                    "gen_ai.response.model": result.model_id,
+                    "gen_ai.usage.input_tokens": result.input_tokens,
+                    "gen_ai.usage.output_tokens": result.output_tokens,
+                }
+            )
+            return result
+
+    async def _complete(self, request: CompletionRequest, current: Span) -> CompletionResult:
         key = request.fingerprint()
         existing = self._in_flight.get(key)
         if existing is not None:
             self.stats.coalesced += 1
+            current.set_attribute("llm.coalesced", True)
             return await asyncio.shield(existing)
 
         future: asyncio.Future[CompletionResult] = asyncio.get_running_loop().create_future()
@@ -168,7 +192,7 @@ class LlmGateway:
             for attempt in range(self._max_retries + 1):
                 stats.calls += 1
                 try:
-                    result = await provider.complete(request)
+                    result = await self._call(provider, request, attempt)
                 except ProviderError as exc:
                     stats.failures += 1
                     LLM_CALLS.labels(provider.name, "failure").inc()
@@ -189,3 +213,22 @@ class LlmGateway:
 
         self.stats.unavailable += 1
         raise LlmUnavailableError("all LLM providers failed or are open")
+
+    async def _call(
+        self, provider: LlmProvider, request: CompletionRequest, attempt: int
+    ) -> CompletionResult:
+        with span(
+            "llm.provider.call",
+            kind=SpanKind.CLIENT,
+            attributes={
+                "gen_ai.provider.name": provider.name,
+                "gen_ai.request.model": provider.model_id,
+                "llm.attempt": attempt,
+            },
+        ) as current:
+            try:
+                return await provider.complete(request)
+            except ProviderError as exc:
+                current.set_attribute("llm.retryable", exc.retryable)
+                mark_failed(current, type(exc).__name__)
+                raise

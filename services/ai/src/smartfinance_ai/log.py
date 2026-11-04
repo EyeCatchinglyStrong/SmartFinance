@@ -11,6 +11,8 @@ import sys
 from datetime import UTC, datetime
 from typing import Any
 
+from opentelemetry import trace
+
 from smartfinance_ai.config import Settings
 
 # Attributes every LogRecord has; anything else was passed via ``extra=`` and is
@@ -31,6 +33,10 @@ class JsonFormatter(logging.Formatter):
             "msg": record.getMessage(),
             **self._static,
         }
+        span_context = trace.get_current_span().get_span_context()
+        if span_context.is_valid:
+            payload["trace_id"] = trace.format_trace_id(span_context.trace_id)
+            payload["span_id"] = trace.format_span_id(span_context.span_id)
         for key, value in vars(record).items():
             if key not in _RESERVED and not key.startswith("_"):
                 payload[key] = value

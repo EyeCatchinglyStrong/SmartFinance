@@ -5,6 +5,7 @@ import logging
 import time
 
 import grpc
+from opentelemetry import trace
 
 from smartfinance.ai.v1 import (
     classifier_pb2,
@@ -28,6 +29,11 @@ from smartfinance_ai.server.convert import (
 logger = logging.getLogger(__name__)
 
 
+def _annotate_request(request_id: str) -> None:
+    """Core's correlation id on the RPC's span, so a trace can be found from it."""
+    trace.get_current_span().set_attribute("smartfinance.request_id", request_id)
+
+
 def _taxonomy_ok(requested: int, served: int) -> bool:
     """0 means the caller did not say; anything else must match what we serve."""
     return requested in (0, served)
@@ -44,6 +50,7 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
             classifier_pb2.ClassifyRequest, classifier_pb2.ClassifyResponse
         ],
     ) -> classifier_pb2.ClassifyResponse:
+        _annotate_request(request.request_id)
         served = self._cascade.taxonomy.version
         if not _taxonomy_ok(request.taxonomy_version, served):
             await context.abort(
@@ -106,6 +113,7 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             knowledge_pb2.SemanticSearchRequest, knowledge_pb2.SemanticSearchResponse
         ],
     ) -> knowledge_pb2.SemanticSearchResponse:
+        _annotate_request(request.request_id)
         served = self._dictionary.taxonomy_version
         if not _taxonomy_ok(request.taxonomy_version, served):
             await context.abort(
@@ -137,6 +145,7 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             knowledge_pb2.AnswerRequest, knowledge_pb2.AnswerResponse
         ],
     ) -> knowledge_pb2.AnswerResponse:
+        _annotate_request(request.request_id)
         if not request.question.strip():
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "question must not be empty")
         if self._assistant is None:
