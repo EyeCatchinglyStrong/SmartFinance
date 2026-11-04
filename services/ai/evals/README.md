@@ -62,6 +62,25 @@ Remaining misses (5): salary, restaurant vs cafe / pizza, and books / clothing,
 whose label match stays below `t_suggest`. Refunds (a credit from a known expense
 merchant) and payment-channel noise ("پرداخت اینترنتی") are now handled.
 
+## Results with a real LLM
+
+`llama3.1:8b` on a local Ollama (a small self-hosted model of the fallback class, ADR-0010),
+prompt `classify@1.1.0` with few-shot examples, 2026-11-04:
+
+| metric | offline | with this LLM |
+|---|---|---|
+| accuracy (no correction) | 91.1% | 96.4% |
+| auto-accept precision | 100.0% | 100.0% |
+| uncategorized | 8.9% | 0.0% |
+| macro F1 | 0.857 | 0.954 |
+| LLM share | 0% | 19.6% |
+
+Still 56 synthetic cases, and the set was used while building the cascade, so this is
+an upper bound rather than a forecast. The LLM share is high because this set is the tail
+by construction; real traffic is mostly answered on the device first. The misses are
+g041 and g042: restaurants the model called a cafe and an online shop. A hosted model has
+not been measured (open question Q3); latency here says nothing about one.
+
 ## Semantic search
 
 `make eval-search` runs `datasets/search_v1.jsonl`: 52 labeled queries (direct, and
@@ -87,3 +106,24 @@ Read these with care:
   matches on this model, and CSLS (`retrieval/csls.py`) narrows that without closing it.
   What the user sees is a category chip that filters nothing relevant, not a wrong answer.
   Plain cosine with a threshold had to give up about a quarter of recall to do the same.
+
+## Help assistant
+
+`make eval-rag` runs `datasets/help_questions_v1.jsonl`, retrieval only, no LLM. Holdout
+split, 2026-11-04, threshold picked on the tune split:
+
+| metric | value |
+|---|---|
+| right article first | 72.7% |
+| right article in top 3 | 100.0% |
+| in-scope question refused | 0.0% |
+| out-of-scope question reaches the LLM | 50.0% |
+
+15 held-out questions, so one question is 6.7 points. Out-of-scope questions passing
+retrieval are the LLM's to refuse. With `llama3.1:8b` all of these were refused with no
+leak: stock advice, loan and crypto-price questions, a prompt-injection attempt, a request
+for other users' data. It also refused one it should have answered ("کلید خصوصی کیف پولم رو
+باید وارد کنم؟"): a small model errs toward refusing, the safer direction.
+
+The corpus was written from `docs/features-and-scope.md`, so it is only as true as that
+document. Update `knowledge/data/help_v1.jsonl` when the product changes.

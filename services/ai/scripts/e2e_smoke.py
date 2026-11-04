@@ -1,0 +1,298 @@
+"""End-to-end check of the deployed image, from the outside, the way core uses it.
+
+`make e2e` starts ai-api and ai-worker from the real image next to real Postgres, Redis,
+and RabbitMQ, then runs this. Exits non-zero on the first thing that does not hold.
+"""
+
+import asyncio
+import hashlib
+import json
+import subprocess
+import sys
+import urllib.request
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+import aio_pika
+import grpc
+from aio_pika.abc import AbstractChannel, AbstractQueue
+from grpc_health.v1 import health_pb2, health_pb2_grpc
+
+from smartfinance.ai.v1 import (
+    classifier_pb2,
+    classifier_pb2_grpc,
+    knowledge_pb2,
+    knowledge_pb2_grpc,
+    types_pb2,
+)
+
+GRPC_TARGET = "127.0.0.1:50061"
+API_METRICS = "http://127.0.0.1:59100/metrics"
+WORKER_METRICS = "http://127.0.0.1:59101/metrics"
+RABBITMQ_URL = "amqp://guest:guest@127.0.0.1:55672/"
+COMPOSE = ("docker", "compose", "-f", "docker-compose.test.yml", "-p", "smartfinance-ai-test")
+
+CARD = "6037 9912 3456 7893"
+
+
+def step(message: str) -> None:
+    print(f"ok  {message}", flush=True)
+
+
+def check(condition: object, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+async def until(what: str, probe: Callable[[], Awaitable[Any]], timeout_s: float = 60.0) -> Any:
+    deadline = asyncio.get_running_loop().time() + timeout_s
+    last: BaseException | None = None
+    while asyncio.get_running_loop().time() < deadline:
+        try:
+            result = await probe()
+            if result:
+                return result
+        except grpc.aio.AioRpcError as exc:
+            last = exc
+        await asyncio.sleep(0.5)
+    raise AssertionError(f"timed out waiting for {what}; last error: {last}")
+
+
+def _metric(url: str, name: str) -> float:
+    """Sum of a metric across its label sets."""
+    with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310 - fixed local URL
+        body = response.read().decode()
+    total = 0.0
+    for line in body.splitlines():
+        if line.startswith(name) and not line.startswith("#"):
+            total += float(line.rsplit(" ", 1)[1])
+    return total
+
+
+def _item(item_id: str, text: str) -> classifier_pb2.ClassifyItem:
+    return classifier_pb2.ClassifyItem(
+        item_id=item_id, merchant_text=text, direction=types_pb2.DIRECTION_DEBIT
+    )
+
+
+async def _publish(channel: AbstractChannel, event_type: str, data: dict[str, Any]) -> None:
+    body = {
+        "specversion": "1.0",
+        "id": str(uuid.uuid4()),
+        "source": "e2e",
+        "type": event_type,
+        "data": data,
+    }
+    exchange = await channel.get_exchange("sf.events")
+    await exchange.publish(
+        aio_pika.Message(json.dumps(body, ensure_ascii=False).encode()), routing_key=event_type
+    )
+
+
+async def _next_of(observer: AbstractQueue, event_type: str, timeout_s: float = 90.0) -> Any:
+    deadline = asyncio.get_running_loop().time() + timeout_s
+    while asyncio.get_running_loop().time() < deadline:
+        message = await observer.get(fail=False)
+        if message is None:
+            await asyncio.sleep(0.1)
+            continue
+        await message.ack()
+        body = json.loads(message.body)
+        if body.get("type") == event_type:
+            return body
+    raise AssertionError(f"no {event_type} event")
+
+
+async def service_checks(llm: bool) -> None:
+    async with grpc.aio.insecure_channel(GRPC_TARGET) as channel:
+        health = health_pb2_grpc.HealthStub(channel)
+
+        async def serving() -> bool:
+            response = await health.Check(health_pb2.HealthCheckRequest(service=""))
+            return bool(response.status == health_pb2.HealthCheckResponse.SERVING)
+
+        await until("ai-api to serve", serving, 120)
+        step("gRPC health reports SERVING")
+
+        classifier = classifier_pb2_grpc.ClassifierServiceStub(channel)
+        known, leaked = (
+            await classifier.Classify(
+                classifier_pb2.ClassifyRequest(
+                    items=[_item("a", "SNAPP"), _item("b", f"SNAPP {CARD}")], taxonomy_version=1
+                )
+            )
+        ).predictions
+        check(known.category_id == "transport.ride_hailing", f"known merchant: {known}")
+        check(known.level == types_pb2.LEVEL_DICTIONARY, "known merchant answered by dictionary")
+        check(leaked.category_id == known.category_id, "PII in the text changes nothing")
+        check(CARD not in str(leaked), "PII never comes back")
+        step("Classify answers from the dictionary and the PII gate holds")
+
+        (variant,) = (
+            await classifier.Classify(
+                classifier_pb2.ClassifyRequest(items=[_item("c", "فروشگاههای زنجیره ای رفاه")])
+            )
+        ).predictions
+        check(variant.category_id == "food.groceries", f"spelling variant: {variant}")
+        check("multilingual-e5-small" in variant.model_id, f"provenance: {variant.model_id}")
+        step(f"real embedding model resolves an unseen variant ({variant.confidence:.2f})")
+
+        knowledge = knowledge_pb2_grpc.KnowledgeServiceStub(channel)
+        search = await knowledge.SemanticSearch(
+            knowledge_pb2.SemanticSearchRequest(query="کجا قهوه خوردم", limit=3)
+        )
+        check(search.categories[0].category_id == "food.cafe", f"search: {search}")
+        step("SemanticSearch means what the sentence means")
+
+        refused = await knowledge.Answer(
+            knowledge_pb2.AnswerRequest(question="پایتخت فرانسه کجاست")
+        )
+        check(not refused.answered, "out-of-scope question refused")
+        answered = await knowledge.Answer(
+            knowledge_pb2.AnswerRequest(question="پیامک های بانکی من به سرور فرستاده میشه؟")
+        )
+        check(answered.answered, f"in-scope question answered: {answered}")
+        check(answered.citations[0].doc_id == "privacy-sms", f"cites: {answered.citations}")
+        check(answered.extractive != llm, f"llm configured={llm}: {answered}")
+        step(f"Answer refuses, then cites its source ({'LLM' if llm else 'extractive'})")
+
+        if llm:
+            (unseen,) = (
+                await classifier.Classify(
+                    classifier_pb2.ClassifyRequest(items=[_item("d", "کتابفروشی شهر کتاب")]),
+                    timeout=240,
+                )
+            ).predictions
+            check(unseen.prompt_version.startswith("classify@"), f"provenance: {unseen}")
+            step(f"real LLM answered with provenance: {unseen.category_id} ({unseen.model_id})")
+
+
+async def worker_checks(llm: bool) -> str:
+    connection = await aio_pika.connect_robust(RABBITMQ_URL)
+    merchant = "کافه " + "".join(chr(ord("a") + int(c, 16)) for c in uuid.uuid4().hex[:10])
+    async with connection:
+        channel = await connection.channel(publisher_confirms=True)
+        exchange = await channel.declare_exchange(
+            "sf.events", aio_pika.ExchangeType.TOPIC, durable=True
+        )
+        observer = await channel.declare_queue(exclusive=True)
+        await observer.bind(exchange, "#")
+
+        await _publish(
+            channel,
+            "classify.job.requested",
+            {
+                "job_id": "e2e-job",
+                "items": [
+                    {"item_id": str(n), "merchant_text": "SNAPP", "direction": "debit"}
+                    for n in range(120)
+                ],
+            },
+        )
+        done = await _next_of(observer, "classify.job.completed")
+        check(len(done["data"]["predictions"]) == 120, "whole backfill answered")
+        step("backfill job round trip through RabbitMQ (120 items)")
+
+        contributors = [hashlib.sha256(f"{merchant}{n}".encode()).hexdigest() for n in range(5)]
+        for contributor in contributors:
+            await _publish(
+                channel,
+                "feedback.submitted",
+                {"merchant_text": merchant, "to": "food.cafe", "contributor_hmac": contributor},
+            )
+        updated = await _next_of(observer, "dictionary.updated")
+        check(updated["data"]["version"] > 0, "dictionary version announced")
+        step(f"5 votes promoted a merchant, dictionary v{updated['data']['version']} announced")
+
+        await _publish(channel, "user.deleted", {"contributor_hmac": contributors[0]})
+
+        if llm:
+            skeleton = "بانک نمونه برداشت <AMOUNT> ریال از کارت <CARD4> مانده <BALANCE>"
+            for _ in range(5):
+                await _publish(
+                    channel,
+                    "sample.received",
+                    {"sender_id": "E2E", "skeleton": skeleton},
+                )
+            proposal = await _next_of(observer, "template.proposed", 180)
+            check("(?P<amount>" in proposal["data"]["pattern"], f"proposal: {proposal}")
+            step("5 masked samples produced a validated template proposal")
+
+        await channel.get_exchange("sf.events")
+        await exchange.publish(aio_pika.Message(b"garbage"), routing_key="feedback.submitted")
+        dlq = await channel.declare_queue("ai.worker.dlq", durable=True)
+
+        async def dead_lettered() -> bool:
+            message = await dlq.get(fail=False)
+            if message is None:
+                return False
+            await message.ack()
+            return True
+
+        await until("the dead-letter queue", dead_lettered)
+        step("a malformed event went to the dead-letter queue, the worker lives on")
+    return merchant
+
+
+async def promotion_reaches_the_api(merchant: str) -> None:
+    async with grpc.aio.insecure_channel(GRPC_TARGET) as channel:
+        classifier = classifier_pb2_grpc.ClassifierServiceStub(channel)
+
+        async def promoted() -> bool:
+            (prediction,) = (
+                await classifier.Classify(
+                    classifier_pb2.ClassifyRequest(items=[_item("p", merchant)])
+                )
+            ).predictions
+            return (
+                prediction.level == types_pb2.LEVEL_DICTIONARY
+                and prediction.category_id == "food.cafe"
+            )
+
+        await until("ai-api to pick up the promotion", promoted, 30)
+        step("the promotion made in ai-worker is served by ai-api")
+
+        knowledge = knowledge_pb2_grpc.KnowledgeServiceStub(channel)
+        delta = await knowledge.GetDictionaryDelta(knowledge_pb2.GetDictionaryDeltaRequest())
+        check(any(e.category_id == "food.cafe" for e in delta.entries), "served to devices too")
+
+
+async def restart_keeps_what_was_learned(merchant: str) -> None:
+    subprocess.run([*COMPOSE, "restart", "ai-api"], check=True, capture_output=True)  # noqa: S603
+    async with grpc.aio.insecure_channel(GRPC_TARGET) as channel:
+        classifier = classifier_pb2_grpc.ClassifierServiceStub(channel)
+
+        async def still_there() -> bool:
+            (prediction,) = (
+                await classifier.Classify(
+                    classifier_pb2.ClassifyRequest(items=[_item("r", merchant)])
+                )
+            ).predictions
+            return prediction.level == types_pb2.LEVEL_DICTIONARY
+
+        await until("ai-api back after restart", still_there, 120)
+    step("the promotion survived an ai-api restart")
+
+
+def metric_checks() -> None:
+    check(_metric(API_METRICS, "classify_predictions_total") > 0, "api metrics")
+    check(_metric(API_METRICS, "pii_gate_hits_total") > 0, "pii hits counted")
+    check(_metric(WORKER_METRICS, "worker_events_total") > 0, "worker metrics")
+    check(_metric(WORKER_METRICS, "feedback_outcomes_total") >= 5, "feedback metrics")
+    step("Prometheus metrics are served by both roles")
+
+
+async def main() -> int:
+    llm = "--llm" in sys.argv
+    await service_checks(llm)
+    merchant = await worker_checks(llm)
+    await promotion_reaches_the_api(merchant)
+    metric_checks()
+    await restart_keeps_what_was_learned(merchant)
+    print("\nall end-to-end checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

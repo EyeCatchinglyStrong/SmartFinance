@@ -10,7 +10,7 @@ TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:5543
 	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
 	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
-.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-rag docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-rag e2e e2e-down docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -46,6 +46,14 @@ eval-search: model   ## semantic vs keyword search on labeled queries, held-out 
 
 eval-rag: model      ## help assistant retrieval on labeled questions, held-out split, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-rag --min-hit-at-3 0.8
+
+e2e: model           ## the real image with real Postgres, Redis, RabbitMQ, checked from outside
+	$(COMPOSE_TEST) --profile e2e up -d --build --wait postgres redis rabbitmq
+	$(COMPOSE_TEST) --profile e2e up -d --build ai-migrate ai-api ai-worker
+	uv run python scripts/e2e_smoke.py $(E2E_ARGS)
+
+e2e-down:            ## remove the test containers and their data
+	$(COMPOSE_TEST) --profile e2e down -v
 
 docker-build:
 	docker build --build-arg PYTHON_IMAGE=$(PYTHON_IMAGE) -t $(IMAGE) .
