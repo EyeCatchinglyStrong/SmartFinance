@@ -7,10 +7,8 @@ at once, and an answer it can give never needs caching.
 
 import asyncio
 import contextlib
-import hashlib
 import logging
 import signal
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 import grpc
@@ -50,6 +48,13 @@ from smartfinance_ai.retrieval import (
     index_pairs,
     missing_files,
 )
+from smartfinance_ai.runtime_config import (
+    RuntimeConfig,
+    cache_namespace,
+    fingerprint,
+    follow_runtime_config,
+    read_effective_settings,
+)
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.interceptors import TracingInterceptor
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
@@ -74,6 +79,7 @@ class Components:
     storage: Storage | None = None
     search: SemanticSearch | None = None
     assistant: HelpAssistant | None = None
+    runtime: RuntimeConfig | None = None
 
 
 def build_retrieval_level(
@@ -130,17 +136,13 @@ def _build_cache(settings: Settings) -> PredictionCache:
     return InMemoryPredictionCache(settings.cache_max_entries, settings.cache_ttl_s)
 
 
-def _fingerprint(producers: Sequence[str]) -> str:
-    """Cached answers are only valid for the prompt and models that produced them."""
-    return hashlib.sha256("\n".join(producers).encode()).hexdigest()[:12]
-
-
 def build_components(
     settings: Settings,
     gateway: LlmGateway | None = None,
     embedder: Embedder | None = None,
 ) -> Components:
     taxonomy = load_taxonomy(1)
+    effective, runtime_raw = read_effective_settings(settings)
 
     # With Postgres the in-memory dictionary is a replica: requests never wait on the
     # database, and the versions served to devices are the authoritative ones.
@@ -156,20 +158,25 @@ def build_components(
         "dictionary loaded", extra={"entries": len(dictionary), "version": dictionary.version}
     )
 
-    gateway = gateway if gateway is not None else build_gateway(settings)
+    injected = gateway is not None
+    gateway = gateway if gateway is not None else build_gateway(effective)
     fitted = load_calibration(settings.calibration_file) if settings.calibration_file else {}
     retrieval = build_retrieval_level(
         settings, taxonomy, embedder, fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR), storage
     )
     prompt = load_prompt("classify")
-    producers = (prompt.ref, *gateway.model_ids, retrieval.model_id if retrieval else "")
+    producers = (prompt.ref, retrieval.model_id if retrieval else "")
+    namespace = (
+        f"{settings.cache_namespace}:{fingerprint(producers, gateway.model_ids)}"
+        if injected
+        else cache_namespace(effective, producers)
+    )
+    cache = CacheLevel(
+        _build_cache(settings), namespace=namespace, taxonomy_version=taxonomy.version
+    )
     levels: list[ClassificationLevel] = [
         DictionaryLevel(dictionary, settings.dictionary_confidence),
-        CacheLevel(
-            _build_cache(settings),
-            namespace=f"{settings.cache_namespace}:{_fingerprint(producers)}",
-            taxonomy_version=taxonomy.version,
-        ),
+        cache,
     ]
     if retrieval is not None:
         levels.append(retrieval)
@@ -192,7 +199,7 @@ def build_components(
     cascade = Cascade(
         levels,
         taxonomy,
-        Thresholds(auto=settings.t_auto, suggest=settings.t_suggest),
+        Thresholds(auto=effective.t_auto, suggest=effective.t_suggest),
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
     )
@@ -205,7 +212,18 @@ def build_components(
             load_articles(),
             min_score=settings.assistant_min_score,
         )
-    return Components(cascade, dictionary, gateway, retrieval, storage, search, assistant)
+    runtime = None
+    if settings.runtime_config_file is not None:
+        runtime = RuntimeConfig(
+            settings,
+            effective,
+            runtime_raw,
+            cascade=cascade,
+            cache=cache,
+            gateway=gateway,
+            producers=producers,
+        )
+    return Components(cascade, dictionary, gateway, retrieval, storage, search, assistant, runtime)
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
@@ -275,12 +293,20 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
             )
         )
 
+    reloader = None
+    if components.runtime is not None:
+        reloader = asyncio.create_task(
+            follow_runtime_config(components.runtime, settings.runtime_config_refresh_s)
+        )
+
     await stop.wait()
     logger.info("shutting down", extra={"grace_s": shutdown_grace_s})
     set_serving(health_servicer, False)
     await server.stop(shutdown_grace_s)
     if follower is not None:
         follower.cancel()
+    if reloader is not None:
+        reloader.cancel()
     if components.storage is not None:
         components.storage.close()
     await asyncio.to_thread(flush_traces)

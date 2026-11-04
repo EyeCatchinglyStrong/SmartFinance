@@ -27,10 +27,17 @@ def _cmd_version(_: argparse.Namespace) -> int:
 
 
 def _cmd_check_config(_: argparse.Namespace) -> int:
+    from smartfinance_ai.runtime_config import RuntimeConfigError, read_effective_settings
+
     settings = get_settings()
     configure_logging(settings)
+    try:
+        effective, _raw = read_effective_settings(settings)
+    except RuntimeConfigError as exc:
+        print(f"{settings.runtime_config_file}: {exc}", file=sys.stderr)
+        return 1
     logger.info("configuration loaded", extra={"version": __version__})
-    print(json.dumps(settings.model_dump(mode="json"), indent=2))
+    print(json.dumps(effective.model_dump(mode="json"), indent=2))
     return 0
 
 

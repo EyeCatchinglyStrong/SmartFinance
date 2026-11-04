@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Environment = Literal["local", "ci", "staging", "prod"]
 LogFormat = Literal["json", "console"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+ProviderName = Literal["primary", "fallback"]
 
 
 class Settings(BaseSettings):
@@ -103,6 +104,8 @@ class Settings(BaseSettings):
     llm_fallback_base_url: str | None = None
     llm_fallback_api_key: SecretStr | None = None
     llm_fallback_model: str = ""
+    # The order providers are tried in. A provider left out gets no traffic.
+    llm_order: tuple[ProviderName, ...] = ("primary", "fallback")
     llm_timeout_s: float = Field(default=2.0, gt=0.0)
     llm_max_retries: int = Field(default=1, ge=0, le=3)
     # Per replica. With N replicas the cluster-wide cap is N times this.
@@ -117,10 +120,21 @@ class Settings(BaseSettings):
     # Labeled merchants shown per item as evidence (RAG). 0 turns it off.
     llm_few_shot_k: int = Field(default=3, ge=0, le=10)
 
+    # TOML overriding thresholds and LLM routing; a change applies without a restart.
+    # See runtime_config.py for which settings it may hold. Unset: environment only.
+    runtime_config_file: Path | None = None
+    runtime_config_refresh_s: float = Field(default=5.0, gt=0.0)
+
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
         if self.t_suggest >= self.t_auto:
             raise ValueError("t_suggest must be lower than t_auto")
+        return self
+
+    @model_validator(mode="after")
+    def _order_has_no_repeats(self) -> "Settings":
+        if len(set(self.llm_order)) != len(self.llm_order):
+            raise ValueError("llm_order must not repeat a provider")
         return self
 
 

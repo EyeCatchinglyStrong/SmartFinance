@@ -85,11 +85,16 @@ class InMemoryPredictionCache:
 class CacheLevel:
     def __init__(self, cache: PredictionCache, *, namespace: str, taxonomy_version: int) -> None:
         self._cache = cache
-        self._prefix = f"{namespace}:t{taxonomy_version}"
+        self._taxonomy_version = taxonomy_version
+        self.set_namespace(namespace)
 
     @property
     def level(self) -> Level:
         return Level.CACHE
+
+    def set_namespace(self, namespace: str) -> None:
+        """Everything cached under the old namespace is out of reach from now on."""
+        self._prefix = f"{namespace}:t{self._taxonomy_version}"
 
     def key_for(self, item: PreparedItem) -> str:
         return f"{self._prefix}:{item.item.direction}:{item.merchant_key}"
