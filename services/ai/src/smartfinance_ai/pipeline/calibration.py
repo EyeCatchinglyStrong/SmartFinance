@@ -5,14 +5,16 @@ The cascade compares them to one threshold, which only works if a score of 0.9
 means "right about 90% of the time" at every level. A calibrator maps raw scores
 to that scale.
 
-Isotonic regression fitted on the eval set produces a monotone piecewise-linear
-map, which ``PiecewiseLinearCalibrator`` represents. Until the first fit, each
-level uses a conservative prior that keeps uncalibrated scores from auto-accepting
-too easily.
+Isotonic regression fitted on labeled data (``fit_isotonic``, run through the
+``calibrate`` command) produces a monotone piecewise-linear map, which
+``PiecewiseLinearCalibrator`` represents. Until a fit is configured, each level uses
+a conservative prior that keeps uncalibrated scores from auto-accepting too easily.
 """
 
+import json
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Protocol
 
 
@@ -45,6 +47,64 @@ class PiecewiseLinearCalibrator:
         i = bisect_right(xs, raw) - 1
         x0, x1, y0, y1 = xs[i], xs[i + 1], ys[i], ys[i + 1]
         return y0 + (y1 - y0) * (raw - x0) / (x1 - x0)
+
+    @property
+    def points(self) -> list[tuple[float, float]]:
+        return list(zip(self._xs, self._ys, strict=True))
+
+
+class CalibrationError(ValueError):
+    pass
+
+
+def fit_isotonic(samples: Sequence[tuple[float, bool]]) -> PiecewiseLinearCalibrator:
+    """Pool-adjacent-violators over ``(raw score, was the answer right)``.
+
+    Each block's rate is Laplace-smoothed, so a block of three right answers maps to
+    0.8 rather than to a certainty the data cannot support.
+    """
+    if not samples:
+        raise CalibrationError("no samples to fit")
+    # Blocks of [sum of raw scores, right answers, size].
+    blocks: list[list[float]] = []
+    for raw, correct in sorted(samples, key=lambda s: s[0]):
+        blocks.append([min(max(raw, 0.0), 1.0), float(correct), 1.0])
+        while len(blocks) > 1 and _rate(blocks[-2]) >= _rate(blocks[-1]):
+            last = blocks.pop()
+            blocks[-1] = [a + b for a, b in zip(blocks[-1], last, strict=True)]
+
+    points: list[tuple[float, float]] = []
+    ceiling = 0.0
+    for raw_sum, hits, size in blocks:
+        ceiling = max(ceiling, (hits + 1.0) / (size + 2.0))
+        x = raw_sum / size
+        if not points or x > points[-1][0]:
+            points.append((x, ceiling))
+    if len(points) == 1:
+        x, y = points[0]
+        return PiecewiseLinearCalibrator(((0.0, y), (1.0, y)))
+    return PiecewiseLinearCalibrator(points)
+
+
+def _rate(block: Sequence[float]) -> float:
+    return block[1] / block[2]
+
+
+def save_calibration(path: Path, calibrators: Mapping[str, PiecewiseLinearCalibrator]) -> None:
+    payload = {level: calibrator.points for level, calibrator in calibrators.items()}
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def load_calibration(path: Path) -> dict[str, PiecewiseLinearCalibrator]:
+    """Fitted calibrators per level name. A malformed file fails at startup."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            level: PiecewiseLinearCalibrator([(float(x), float(y)) for x, y in points])
+            for level, points in raw.items()
+        }
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise CalibrationError(f"cannot load calibration from {path}: {exc}") from exc
 
 
 # LLMs are over-confident. Until fitted on eval data, a self-reported 1.0 maps to

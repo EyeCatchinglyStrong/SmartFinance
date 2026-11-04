@@ -22,8 +22,14 @@ from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, seed_pairs
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.llm import LlmGateway, build_gateway
-from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Thresholds
+from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
 from smartfinance_ai.pipeline.cache_level import CacheLevel, InMemoryPredictionCache
+from smartfinance_ai.pipeline.calibration import (
+    LLM_PRIOR,
+    RETRIEVAL_PRIOR,
+    Calibrator,
+    load_calibration,
+)
 from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
@@ -56,7 +62,10 @@ class Components:
 
 
 def build_retrieval_level(
-    settings: Settings, taxonomy: Taxonomy, embedder: Embedder | None = None
+    settings: Settings,
+    taxonomy: Taxonomy,
+    embedder: Embedder | None = None,
+    calibrator: Calibrator = RETRIEVAL_PRIOR,
 ) -> RetrievalLevel | None:
     """L4 seeded from the curated merchant seed, or None if disabled or model absent."""
     if not settings.retrieval_enabled:
@@ -78,7 +87,7 @@ def build_retrieval_level(
     index = InMemoryVectorIndex(embedder.dim)
     indexed = index_pairs(index, embedder, pairs)
     logger.info("retrieval index built", extra={"entries": indexed, "model": embedder.model_id})
-    return RetrievalLevel(embedder, index, taxonomy, k=settings.retrieval_k)
+    return RetrievalLevel(embedder, index, taxonomy, k=settings.retrieval_k, calibrator=calibrator)
 
 
 def label_anchors(taxonomy: Taxonomy) -> list[tuple[str, str]]:
@@ -111,7 +120,10 @@ def build_components(
     logger.info("dictionary loaded", extra={"entries": seeded, "version": dictionary.version})
 
     gateway = gateway if gateway is not None else build_gateway(settings)
-    retrieval = build_retrieval_level(settings, taxonomy, embedder)
+    fitted = load_calibration(settings.calibration_file) if settings.calibration_file else {}
+    retrieval = build_retrieval_level(
+        settings, taxonomy, embedder, fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR)
+    )
     prompt = load_prompt("classify")
     producers = (prompt.ref, *gateway.model_ids, retrieval.model_id if retrieval else "")
     levels: list[ClassificationLevel] = [
@@ -133,6 +145,7 @@ def build_components(
             # Inside the cascade's level timeout, so finished batches are still collected.
             deadline_s=settings.level_timeout_s * 0.9,
             examples=retrieval,
+            calibrator=fitted.get(Level.LLM, LLM_PRIOR),
             few_shot_k=settings.llm_few_shot_k,
         )
     )

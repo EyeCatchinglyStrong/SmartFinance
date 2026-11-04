@@ -12,8 +12,12 @@ Definitions (all over the full dataset unless stated):
   overall; this harness measures only what reaches the service, which is the tail
   the device could not resolve, so the number here is an upper bound.
 - ``uncategorized_rate``: share shown as uncategorized.
+- ``macro_f1``: unweighted mean F1 over categories that were expected or shown. Rare
+  categories count as much as common ones, which ``accuracy`` hides.
+- ``p95_batch_ms``: 95th percentile time per classify call.
 """
 
+import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
@@ -41,6 +45,8 @@ class EvalReport:
     auto_precision: float
     llm_share: float
     uncategorized_rate: float
+    macro_f1: float
+    p95_batch_ms: float
     by_level: dict[str, int]
     accuracy_by_tag: dict[str, float]
     misses: tuple[Miss, ...] = field(default=())
@@ -58,6 +64,8 @@ class EvalReport:
             f"| auto-accept precision | {self.auto_precision:.1%} |",
             f"| LLM share | {self.llm_share:.1%} |",
             f"| uncategorized | {self.uncategorized_rate:.1%} |",
+            f"| macro F1 | {self.macro_f1:.3f} |",
+            f"| p95 batch latency | {self.p95_batch_ms:.0f} ms |",
             "",
             "| level | items |",
             "|---|---|",
@@ -74,7 +82,38 @@ def _shown_correct(prediction: Prediction, expected: str) -> bool:
     return prediction.decision is not Decision.UNCATEGORIZED and prediction.category_id == expected
 
 
-def compute_report(cases: Sequence[EvalCase], predictions: Sequence[Prediction]) -> EvalReport:
+def _macro_f1(cases: Sequence[EvalCase], predictions: Sequence[Prediction]) -> float:
+    true_pos: Counter[str] = Counter()
+    false_pos: Counter[str] = Counter()
+    false_neg: Counter[str] = Counter()
+    for case, prediction in zip(cases, predictions, strict=True):
+        shown = "" if prediction.decision is Decision.UNCATEGORIZED else prediction.category_id
+        if shown == case.expected:
+            true_pos[shown] += 1
+            continue
+        false_neg[case.expected] += 1
+        if shown:
+            false_pos[shown] += 1
+    labels = set(true_pos) | set(false_pos) | set(false_neg)
+    scores = [
+        2 * true_pos[label] / (2 * true_pos[label] + false_pos[label] + false_neg[label])
+        for label in labels
+    ]
+    return sum(scores) / len(scores) if scores else 0.0
+
+
+def _p95(values: Sequence[float]) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, math.ceil(0.95 * len(ordered)) - 1)]
+
+
+def compute_report(
+    cases: Sequence[EvalCase],
+    predictions: Sequence[Prediction],
+    batch_ms: Sequence[float] = (),
+) -> EvalReport:
     if len(cases) != len(predictions):
         raise ValueError("one prediction per case required")
     n = len(cases)
@@ -105,6 +144,8 @@ def compute_report(cases: Sequence[EvalCase], predictions: Sequence[Prediction])
         auto_precision=correct_auto / len(auto) if auto else 1.0,
         llm_share=sum(p.level is Level.LLM for p in predictions) / n,
         uncategorized_rate=sum(p.decision is Decision.UNCATEGORIZED for p in predictions) / n,
+        macro_f1=_macro_f1(cases, predictions),
+        p95_batch_ms=_p95(batch_ms),
         by_level=dict(Counter(str(p.level) for p in predictions)),
         accuracy_by_tag={t: tag_correct[t] / tag_totals[t] for t in tag_totals},
         misses=misses,
@@ -116,6 +157,7 @@ class Gates:
     """Minimum quality a change must keep. Checked in CI (QA-10)."""
 
     min_accuracy: float = 0.0
+    min_macro_f1: float = 0.0
     min_auto_precision: float = 0.97
     max_llm_share: float = 1.0
     max_uncategorized_rate: float = 1.0
@@ -123,6 +165,7 @@ class Gates:
     def failures(self, report: EvalReport) -> list[str]:
         checks = [
             (report.accuracy >= self.min_accuracy, "accuracy", report.accuracy, self.min_accuracy),
+            (report.macro_f1 >= self.min_macro_f1, "macro_f1", report.macro_f1, self.min_macro_f1),
             (
                 report.auto_precision >= self.min_auto_precision,
                 "auto_precision",

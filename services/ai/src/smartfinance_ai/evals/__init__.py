@@ -8,8 +8,17 @@ Datasets live in ``services/ai/evals/datasets`` and contain synthetic or anonymi
 consented data only, never real messages (FS §12).
 """
 
+from smartfinance_ai.evals.calibrate import fit_levels
 from smartfinance_ai.evals.dataset import EvalCase, load_dataset
 from smartfinance_ai.evals.metrics import EvalReport, Gates, compute_report
 from smartfinance_ai.evals.runner import run_eval
 
-__all__ = ["EvalCase", "EvalReport", "Gates", "compute_report", "load_dataset", "run_eval"]
+__all__ = [
+    "EvalCase",
+    "EvalReport",
+    "Gates",
+    "compute_report",
+    "fit_levels",
+    "load_dataset",
+    "run_eval",
+]

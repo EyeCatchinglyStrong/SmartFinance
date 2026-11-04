@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +16,12 @@ from smartfinance_ai.pipeline import (
     Level,
     PreparedItem,
     Thresholds,
+)
+from smartfinance_ai.pipeline.calibration import (
+    CalibrationError,
+    fit_isotonic,
+    load_calibration,
+    save_calibration,
 )
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
 
@@ -231,3 +238,39 @@ async def test_long_merchant_text_is_cut_before_any_level_sees_it() -> None:
     await asyncio.wait_for(cascade.classify([Item("1", "ا" * 4_000_000)]), 5)
 
     assert len(level.seen[0].merchant_text) == MAX_MERCHANT_CHARS
+
+
+class TestFitIsotonic:
+    def test_is_monotone_and_never_certain(self) -> None:
+        samples = [(0.1, False)] * 10 + [(0.5, True), (0.5, False)] * 5 + [(0.9, True)] * 10
+
+        fitted = fit_isotonic(samples)
+
+        low, mid, high = fitted(0.1), fitted(0.5), fitted(0.9)
+        assert low < mid < high < 1.0
+        assert low > 0.0
+
+    def test_violating_scores_are_pooled(self) -> None:
+        # Higher raw score, worse answers: must not produce a decreasing map.
+        fitted = fit_isotonic([(0.2, True)] * 5 + [(0.8, False)] * 5)
+
+        assert fitted(0.2) == fitted(0.8)
+
+    def test_round_trip_through_file(self, tmp_path: Path) -> None:
+        fitted = fit_isotonic([(0.2, False)] * 5 + [(0.8, True)] * 5)
+        path = tmp_path / "calibration.json"
+
+        save_calibration(path, {"llm": fitted})
+
+        assert load_calibration(path)["llm"].points == fitted.points
+
+    def test_malformed_file_fails_loudly(self, tmp_path: Path) -> None:
+        path = tmp_path / "calibration.json"
+        path.write_text('{"llm": [[0.5, 0.2], [0.1, 0.9]]}')
+
+        with pytest.raises(CalibrationError):
+            load_calibration(path)
+
+    def test_no_samples(self) -> None:
+        with pytest.raises(CalibrationError):
+            fit_isotonic([])

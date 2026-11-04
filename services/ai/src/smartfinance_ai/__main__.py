@@ -69,6 +69,25 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+    from smartfinance_ai.evals import fit_levels, load_dataset
+    from smartfinance_ai.pipeline.calibration import CalibrationError, save_calibration
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    cases = load_dataset(args.dataset, components.cascade.taxonomy)
+    try:
+        fitted = asyncio.run(fit_levels(components.cascade, cases, min_samples=args.min_samples))
+    except CalibrationError as exc:
+        print(f"calibration not written: {exc}", file=sys.stderr)
+        return 1
+    save_calibration(args.out, fitted)
+    print(f"wrote {args.out}: {', '.join(sorted(fitted)) or 'no level reported raw scores'}")
+    return 0
+
+
 def _cmd_download_model(args: argparse.Namespace) -> int:
     import httpx
 
@@ -100,6 +119,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--gates", type=Path, default=None, help="JSON thresholds; exit 1 if missed")
     ev.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
     ev.set_defaults(func=_cmd_eval)
+
+    cal = sub.add_parser("calibrate", help="fit per-level confidence calibrators")
+    cal.add_argument("--dataset", type=Path, required=True, help="split the gates do not read")
+    cal.add_argument("--out", type=Path, required=True, help="use via SF_AI_CALIBRATION_FILE")
+    cal.add_argument("--min-samples", type=int, default=30)
+    cal.set_defaults(func=_cmd_calibrate)
 
     dm = sub.add_parser("download-model", help="fetch and verify the pinned embedding model")
     dm.add_argument("--dir", type=Path, default=None, help="default: SF_AI_EMBEDDING_MODEL_DIR")
