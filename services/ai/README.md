@@ -18,6 +18,7 @@ It never receives raw SMS, account numbers, balances, or user identity (INV-1, I
 ```bash
 make sync        # install locked dependencies into .venv
 make check       # lint + typecheck + tests (what CI runs)
+make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make fmt         # auto-format
 make docker-build                                             # Docker Hub
 make docker-build PYTHON_IMAGE=docker.arvancloud.ir/python:3.12-slim   # via mirror
@@ -90,6 +91,7 @@ src/smartfinance_ai/
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
+evals/            datasets, gates, and how to run evals (evals/README.md)
 ```
 
 Packages planned in `docs/architecture` §8.3 (`pipeline/`, `normalization/`,

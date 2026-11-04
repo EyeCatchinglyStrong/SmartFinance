@@ -11,6 +11,7 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from smartfinance_ai import __version__
 from smartfinance_ai.config import get_settings
@@ -41,6 +42,33 @@ def _cmd_serve(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval(args: argparse.Namespace) -> int:
+    from smartfinance_ai.evals import Gates, load_dataset, run_eval
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    cases = load_dataset(args.dataset, components.cascade.taxonomy)
+    report = asyncio.run(run_eval(components.cascade, cases))
+
+    print(report.to_markdown())
+    if report.misses:
+        print("\nmisses:")
+        for miss in report.misses:
+            print(f"  {miss.id}: expected {miss.expected}, got {miss.got or '-'} ({miss.level})")
+    if args.report:
+        args.report.write_text(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+
+    if args.gates is None:
+        return 0
+    gates = Gates(**json.loads(args.gates.read_text()))
+    failures = gates.failures(report)
+    for failure in failures:
+        print(f"GATE FAILED: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smartfinance-ai")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -50,6 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
         func=_cmd_check_config
     )
     sub.add_parser("serve", help="run the gRPC API (ai-api)").set_defaults(func=_cmd_serve)
+
+    ev = sub.add_parser("eval", help="score the cascade on a labeled dataset")
+    ev.add_argument("--dataset", type=Path, default=Path("evals/datasets/golden_v1.jsonl"))
+    ev.add_argument("--gates", type=Path, default=None, help="JSON thresholds; exit 1 if missed")
+    ev.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
+    ev.set_defaults(func=_cmd_eval)
 
     return parser
 
