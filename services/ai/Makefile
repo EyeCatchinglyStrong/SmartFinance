@@ -2,7 +2,10 @@
 IMAGE ?= smartfinance-ai:dev
 PYTHON_IMAGE ?= python:3.12-slim
 
-.PHONY: sync fmt lint typecheck test check docker-build
+PROTO_ROOT := ../../proto
+PROTO_FILES := $(shell find $(PROTO_ROOT) -name '*.proto')
+
+.PHONY: sync fmt lint typecheck test check docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -25,3 +28,15 @@ check: lint typecheck test   ## everything CI runs
 
 docker-build:
 	docker build --build-arg PYTHON_IMAGE=$(PYTHON_IMAGE) -t $(IMAGE) .
+
+proto:         ## regenerate Python code from ../../proto into src/smartfinance
+	rm -rf src/smartfinance
+	uv run python -m grpc_tools.protoc -I $(PROTO_ROOT) \
+		--python_out=src --grpc_python_out=src \
+		--mypy_out=src --mypy_grpc_out=src \
+		$(PROTO_FILES)
+	find src/smartfinance -type d -exec touch {}/__init__.py \;
+
+proto-check: proto   ## fail if committed generated code is stale
+	@test -z "$$(git status --porcelain -- src/smartfinance)" \
+		|| (echo "generated code is stale: run 'make proto' and commit"; git status --short -- src/smartfinance; exit 1)

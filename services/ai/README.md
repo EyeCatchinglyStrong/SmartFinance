@@ -20,6 +20,7 @@ make sync        # install locked dependencies into .venv
 make check       # lint + typecheck + tests (what CI runs)
 make fmt         # auto-format
 make docker-build
+make proto       # regenerate gRPC code after editing ../../proto
 ```
 
 Run the CLI:
@@ -48,6 +49,7 @@ src/smartfinance_ai/
   __main__.py     CLI: one image, one subcommand per role
   config.py       all settings (SF_AI_*)
   log.py          JSON logging for Loki
+src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
 ```
 

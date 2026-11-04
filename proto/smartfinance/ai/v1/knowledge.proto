@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// Serves the global merchant dictionary that devices use as cascade level L2.
+// Core calls this and caches the result; devices never call the AI service directly.
+service KnowledgeService {
+  rpc GetDictionaryDelta(GetDictionaryDeltaRequest) returns (GetDictionaryDeltaResponse);
+}
+
+message GetDictionaryDeltaRequest {
+  // Version the caller already has. 0 means "send a full snapshot".
+  int64 since_version = 1;
+  // Taxonomy version the caller can display.
+  int32 taxonomy_version = 2;
+}
+
+message DictionaryEntry {
+  string merchant_key = 1;
+  string category_id = 2;
+  // Dictionary version in which this entry last changed.
+  int64 version = 3;
+  // True when the entry was removed (e.g. demoted after conflicting feedback).
+  bool deleted = 4;
+}
+
+message GetDictionaryDeltaResponse {
+  repeated DictionaryEntry entries = 1;
+  int64 current_version = 2;
+  // True when the caller's version was too old and this is a full snapshot:
+  // replace local state instead of applying the delta.
+  bool full_snapshot = 3;
+}
