@@ -1,0 +1,129 @@
+"""Global merchant dictionary: merchant key → category.
+
+Authoritative in the AI service (architecture §9.1). Devices hold a snapshot and use
+it as cascade level L2. The service uses it as its own dictionary level and serves
+deltas through ``KnowledgeService.GetDictionaryDelta``.
+
+Every change bumps a monotonically increasing version and is recorded on the entry,
+so a device that has version N can be brought up to date with only the entries
+changed after N. Removed entries are kept as tombstones for the same reason.
+
+This in-memory implementation is the sprint-1 store. A Postgres-backed store with
+the same interface replaces it once feedback promotion lands.
+"""
+
+import json
+import threading
+from collections.abc import Iterable
+from dataclasses import dataclass
+from importlib import resources
+
+from smartfinance_ai.knowledge.taxonomy import Taxonomy, TaxonomyError
+from smartfinance_ai.normalization import MerchantKey, merchant_key
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryEntry:
+    merchant_key: MerchantKey
+    category_id: str
+    version: int
+    deleted: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryDelta:
+    entries: tuple[DictionaryEntry, ...]
+    current_version: int
+    full_snapshot: bool
+
+
+class MerchantDictionary:
+    def __init__(self, taxonomy: Taxonomy, *, tombstone_horizon: int = 10_000) -> None:
+        self._taxonomy = taxonomy
+        self._entries: dict[MerchantKey, DictionaryEntry] = {}
+        self._version = 0
+        # Callers older than (current - horizon) get a full snapshot, so tombstones
+        # older than that could be compacted away.
+        self._tombstone_horizon = tombstone_horizon
+        self._lock = threading.Lock()
+
+    @property
+    def version(self) -> int:
+        return self._version
+
+    @property
+    def taxonomy_version(self) -> int:
+        return self._taxonomy.version
+
+    def __len__(self) -> int:
+        return sum(not e.deleted for e in self._entries.values())
+
+    def lookup(self, key: MerchantKey) -> str | None:
+        entry = self._entries.get(key)
+        if entry is None or entry.deleted:
+            return None
+        return entry.category_id
+
+    def upsert(self, key: MerchantKey, category_id: str) -> DictionaryEntry | None:
+        """Set ``key`` to ``category_id``. Returns the new entry, or None if unchanged."""
+        if not key:
+            raise ValueError("empty merchant key")
+        if category_id not in self._taxonomy:
+            raise TaxonomyError(f"unknown category {category_id!r}")
+        with self._lock:
+            current = self._entries.get(key)
+            if current is not None and not current.deleted and current.category_id == category_id:
+                return None
+            self._version += 1
+            entry = DictionaryEntry(key, category_id, self._version)
+            self._entries[key] = entry
+            return entry
+
+    def remove(self, key: MerchantKey) -> DictionaryEntry | None:
+        with self._lock:
+            current = self._entries.get(key)
+            if current is None or current.deleted:
+                return None
+            self._version += 1
+            entry = DictionaryEntry(key, current.category_id, self._version, deleted=True)
+            self._entries[key] = entry
+            return entry
+
+    def delta(self, since_version: int) -> DictionaryDelta:
+        with self._lock:
+            entries = list(self._entries.values())
+            current = self._version
+        too_old = since_version <= 0 or since_version < current - self._tombstone_horizon
+        if too_old or since_version > current:
+            live = tuple(sorted((e for e in entries if not e.deleted), key=_by_version))
+            return DictionaryDelta(live, current, full_snapshot=True)
+        changed = tuple(sorted((e for e in entries if e.version > since_version), key=_by_version))
+        return DictionaryDelta(changed, current, full_snapshot=False)
+
+    def load(self, pairs: Iterable[tuple[str, str]]) -> int:
+        """Bulk insert ``(merchant name, category_id)``. Returns entries changed."""
+        changed = 0
+        for name, category_id in pairs:
+            key = merchant_key(name)
+            if key and self.upsert(key, category_id) is not None:
+                changed += 1
+        return changed
+
+
+def _by_version(entry: DictionaryEntry) -> int:
+    return entry.version
+
+
+def load_seed(dictionary: MerchantDictionary, version: int = 1) -> int:
+    """Load the bundled curated seed into ``dictionary``."""
+    resource = (
+        resources.files("smartfinance_ai.knowledge") / "data" / f"merchant_seed_v{version}.json"
+    )
+    raw = json.loads(resource.read_text(encoding="utf-8"))
+    if raw["taxonomy_version"] != dictionary.taxonomy_version:
+        raise TaxonomyError(
+            f"seed targets taxonomy v{raw['taxonomy_version']}, "
+            f"dictionary uses v{dictionary.taxonomy_version}"
+        )
+    pairs = [(name, entry["category_id"]) for entry in raw["entries"] for name in entry["names"]]
+    return dictionary.load(pairs)
