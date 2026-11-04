@@ -57,6 +57,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
 | `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
+| `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
 
 ## Layout
 
@@ -69,7 +70,8 @@ src/smartfinance_ai/
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
-  pipeline/       cascade orchestrator + levels: cache, dictionary (ADR-0005)
+  pipeline/       cascade orchestrator + levels: cache, dictionary, LLM; calibration
+  prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
