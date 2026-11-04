@@ -6,6 +6,7 @@ their feature branches.
 """
 
 import argparse
+import asyncio
 import json
 import logging
 import sys
@@ -31,6 +32,15 @@ def _cmd_check_config(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(_: argparse.Namespace) -> int:
+    from smartfinance_ai.server.app import serve  # heavy imports only for this role
+
+    settings = get_settings()
+    configure_logging(settings)
+    asyncio.run(serve(settings))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smartfinance-ai")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -39,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("check-config", help="load and print effective configuration").set_defaults(
         func=_cmd_check_config
     )
+    sub.add_parser("serve", help="run the gRPC API (ai-api)").set_defaults(func=_cmd_serve)
 
     return parser
 
