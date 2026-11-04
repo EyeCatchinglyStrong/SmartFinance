@@ -14,19 +14,28 @@ from smartfinance.ai.v1 import (
     knowledge_pb2_grpc,
 )
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
+from smartfinance_ai.knowledge.taxonomy import TaxonomyError
+from smartfinance_ai.learning import FeedbackAggregator
+from smartfinance_ai.normalization import MerchantKey
 from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
 from smartfinance_ai.rag import HelpAssistant
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.convert import (
     answer_to_proto,
+    conflicts_to_proto,
     delta_to_proto,
     item_from_proto,
     prediction_to_proto,
+    resolution_to_proto,
+    revert_to_proto,
     search_to_proto,
 )
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_CONFLICT_PAGE = 50
+MAX_CONFLICT_PAGE = 200
 
 
 def _annotate_request(request_id: str) -> None:
@@ -164,3 +173,76 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             },
         )
         return answer_to_proto(answer)
+
+
+class KnowledgeAdminService(knowledge_pb2_grpc.KnowledgeAdminServiceServicer):
+    """Aggregates only (INV-9). Logs never name a merchant: ids, counts, versions."""
+
+    def __init__(self, aggregator: FeedbackAggregator) -> None:
+        self._aggregator = aggregator
+
+    async def ListConflicts(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.ListConflictsRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.ListConflictsRequest, knowledge_pb2.ListConflictsResponse
+        ],
+    ) -> knowledge_pb2.ListConflictsResponse:
+        _annotate_request(request.request_id)
+        limit = max(1, min(request.limit or DEFAULT_CONFLICT_PAGE, MAX_CONFLICT_PAGE))
+        queue = await asyncio.to_thread(self._aggregator.conflict_queue, limit)
+        return conflicts_to_proto(queue)
+
+    async def ResolveConflict(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.ResolveConflictRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.ResolveConflictRequest, knowledge_pb2.ResolveConflictResponse
+        ],
+    ) -> knowledge_pb2.ResolveConflictResponse:
+        _annotate_request(request.request_id)
+        if not request.merchant_key:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "merchant_key must not be empty")
+        if bool(request.category_id) == request.dismiss:
+            await context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT, "need exactly one of category_id and dismiss"
+            )
+        try:
+            resolution = await asyncio.to_thread(
+                self._aggregator.resolve_conflict,
+                MerchantKey(request.merchant_key),
+                None if request.dismiss else request.category_id,
+            )
+        except TaxonomyError as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+        logger.info(
+            "conflict resolved",
+            extra={
+                "request_id": request.request_id,
+                "resolved": resolution.resolved,
+                "dismissed": request.dismiss,
+                "version": resolution.change.entry.version if resolution.change else None,
+            },
+        )
+        return resolution_to_proto(resolution)
+
+    async def RevertPromotion(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.RevertPromotionRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.RevertPromotionRequest, knowledge_pb2.RevertPromotionResponse
+        ],
+    ) -> knowledge_pb2.RevertPromotionResponse:
+        _annotate_request(request.request_id)
+        if not request.merchant_key:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "merchant_key must not be empty")
+        change = await asyncio.to_thread(self._aggregator.revert, MerchantKey(request.merchant_key))
+        logger.info(
+            "promotion revert",
+            extra={
+                "request_id": request.request_id,
+                "reverted": change is not None,
+                "version": change.entry.version if change else None,
+            },
+        )
+        return revert_to_proto(change)

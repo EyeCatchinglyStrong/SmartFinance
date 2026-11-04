@@ -275,6 +275,81 @@ async def restart_keeps_what_was_learned(merchant: str) -> None:
     step("the promotion survived an ai-api restart")
 
 
+async def admin_checks(merchant: str) -> None:
+    """Decisions made through ai-api reach ai-worker, which only reads them back."""
+    connection = await aio_pika.connect_robust(RABBITMQ_URL)
+    async with connection, grpc.aio.insecure_channel(GRPC_TARGET) as grpc_channel:
+        channel = await connection.channel(publisher_confirms=True)
+        exchange = await channel.get_exchange("sf.events")
+        observer = await channel.declare_queue(exclusive=True)
+        await observer.bind(exchange, "classify.job.completed")
+        classifier = classifier_pb2_grpc.ClassifierServiceStub(grpc_channel)
+        admin = knowledge_pb2_grpc.KnowledgeAdminServiceStub(grpc_channel)
+
+        async def answer(text: str) -> classifier_pb2.Prediction:
+            (prediction,) = (
+                await classifier.Classify(classifier_pb2.ClassifyRequest(items=[_item("x", text)]))
+            ).predictions
+            return prediction
+
+        async def worker_answer(text: str) -> Any:
+            job = {"job_id": "e2e", "items": [{"item_id": "1", "merchant_text": text}]}
+            await _publish(channel, "classify.job.requested", job)
+            return (await _next_of(observer, "classify.job.completed"))["data"]["predictions"][0]
+
+        key = (await answer(merchant)).merchant_key
+        reverted = await admin.RevertPromotion(
+            knowledge_pb2.RevertPromotionRequest(merchant_key=key)
+        )
+        check(reverted.reverted and reverted.dictionary_version > 0, f"revert: {reverted}")
+        check((await answer(merchant)).level != types_pb2.LEVEL_DICTIONARY, "reverted in ai-api")
+        again = await admin.RevertPromotion(knowledge_pb2.RevertPromotionRequest(merchant_key=key))
+        check(not again.reverted, "repeating a revert does nothing")
+
+        async def worker_saw_revert() -> bool:
+            return bool((await worker_answer(merchant))["level"] != "dictionary")
+
+        await until("ai-worker to pick up the revert", worker_saw_revert, 30)
+        step("RevertPromotion took effect in ai-api and in ai-worker")
+
+        disputed = "کافه " + "".join(chr(ord("a") + int(c, 16)) for c in uuid.uuid4().hex[:10])
+        secrets = [hashlib.sha256(f"{disputed}{n}".encode()).hexdigest() for n in range(6)]
+        for n, contributor in enumerate(secrets):
+            to = "food.cafe" if n < 3 else "food.restaurant"
+            await _publish(
+                channel,
+                "feedback.submitted",
+                {"merchant_text": disputed, "to": to, "contributor_hmac": contributor},
+            )
+        disputed_key = (await answer(disputed)).merchant_key
+
+        async def queued() -> Any:
+            listed = await admin.ListConflicts(knowledge_pb2.ListConflictsRequest(limit=200))
+            found = [c for c in listed.conflicts if c.merchant_key == disputed_key]
+            return (found, listed) if found else None
+
+        (conflict,), listed = await until("the conflict queue", queued, 30)
+        check(sorted(v.votes for v in conflict.votes) == [3, 3], f"votes: {conflict}")
+        wire = listed.SerializeToString()
+        check(not any(s.encode() in wire for s in secrets), "no contributor on the wire (INV-9)")
+
+        resolved = await admin.ResolveConflict(
+            knowledge_pb2.ResolveConflictRequest(
+                merchant_key=disputed_key, category_id="food.groceries"
+            )
+        )
+        check(resolved.resolved and resolved.dictionary_version > 0, f"resolve: {resolved}")
+        decided = await answer(disputed)
+        check(decided.category_id == "food.groceries", f"decision served: {decided}")
+        check(decided.level == types_pb2.LEVEL_DICTIONARY, "decision is a dictionary entry")
+
+        async def worker_saw_decision() -> bool:
+            return bool((await worker_answer(disputed))["category_id"] == "food.groceries")
+
+        await until("ai-worker to pick up the decision", worker_saw_decision, 30)
+        step("ListConflicts holds only counts, and ResolveConflict reached both roles")
+
+
 def metric_checks() -> None:
     check(_metric(API_METRICS, "classify_predictions_total") > 0, "api metrics")
     check(_metric(API_METRICS, "pii_gate_hits_total") > 0, "pii hits counted")
@@ -290,6 +365,7 @@ async def main() -> int:
     await promotion_reaches_the_api(merchant)
     metric_checks()
     await restart_keeps_what_was_learned(merchant)
+    await admin_checks(merchant)
     print("\nall end-to-end checks passed")
     return 0
 

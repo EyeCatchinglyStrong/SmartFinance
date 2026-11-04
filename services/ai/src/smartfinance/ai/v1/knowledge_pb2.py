@@ -22,9 +22,10 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"smartfinance/ai/v1/knowledge.proto\x12\x12smartfinance.ai.v1\"L\n\x19GetDictionaryDeltaRequest\x12\x15\n\rsince_version\x18\x01 \x01(\x03\x12\x18\n\x10taxonomy_version\x18\x02 \x01(\x05\"^\n\x0f\x44ictionaryEntry\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x03\x12\x0f\n\x07\x64\x65leted\x18\x04 \x01(\x08\"\x82\x01\n\x1aGetDictionaryDeltaResponse\x12\x34\n\x07\x65ntries\x18\x01 \x03(\x0b\x32#.smartfinance.ai.v1.DictionaryEntry\x12\x17\n\x0f\x63urrent_version\x18\x02 \x01(\x03\x12\x15\n\rfull_snapshot\x18\x03 \x01(\x08\"c\n\x15SemanticSearchRequest\x12\r\n\x05query\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x18\n\x10taxonomy_version\x18\x03 \x01(\x05\x12\x12\n\nrequest_id\x18\x04 \x01(\t\"3\n\rCategoryMatch\x12\x13\n\x0b\x63\x61tegory_id\x18\x01 \x01(\t\x12\r\n\x05score\x18\x02 \x01(\x02\"W\n\rMerchantMatch\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x03 \x01(\t\x12\r\n\x05score\x18\x04 \x01(\x02\"\x97\x01\n\x16SemanticSearchResponse\x12\x35\n\ncategories\x18\x01 \x03(\x0b\x32!.smartfinance.ai.v1.CategoryMatch\x12\x34\n\tmerchants\x18\x02 \x03(\x0b\x32!.smartfinance.ai.v1.MerchantMatch\x12\x10\n\x08model_id\x18\x03 \x01(\t\"5\n\rAnswerRequest\x12\x10\n\x08question\x18\x01 \x01(\t\x12\x12\n\nrequest_id\x18\x02 \x01(\t\"8\n\x08\x43itation\x12\x0e\n\x06\x64oc_id\x18\x01 \x01(\t\x12\r\n\x05title\x18\x02 \x01(\t\x12\r\n\x05score\x18\x03 \x01(\x02\"\xa1\x01\n\x0e\x41nswerResponse\x12\x0e\n\x06\x61nswer\x18\x01 \x01(\t\x12\x10\n\x08\x61nswered\x18\x02 \x01(\x08\x12/\n\tcitations\x18\x03 \x03(\x0b\x32\x1c.smartfinance.ai.v1.Citation\x12\x10\n\x08model_id\x18\x04 \x01(\t\x12\x16\n\x0eprompt_version\x18\x05 \x01(\t\x12\x12\n\nextractive\x18\x06 \x01(\x08\x32\xc1\x02\n\x10KnowledgeService\x12s\n\x12GetDictionaryDelta\x12-.smartfinance.ai.v1.GetDictionaryDeltaRequest\x1a..smartfinance.ai.v1.GetDictionaryDeltaResponse\x12g\n\x0eSemanticSearch\x12).smartfinance.ai.v1.SemanticSearchRequest\x1a*.smartfinance.ai.v1.SemanticSearchResponse\x12O\n\x06\x41nswer\x12!.smartfinance.ai.v1.AnswerRequest\x1a\".smartfinance.ai.v1.AnswerResponseBLZJgithub.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"smartfinance/ai/v1/knowledge.proto\x12\x12smartfinance.ai.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"L\n\x19GetDictionaryDeltaRequest\x12\x15\n\rsince_version\x18\x01 \x01(\x03\x12\x18\n\x10taxonomy_version\x18\x02 \x01(\x05\"^\n\x0f\x44ictionaryEntry\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x03\x12\x0f\n\x07\x64\x65leted\x18\x04 \x01(\x08\"\x82\x01\n\x1aGetDictionaryDeltaResponse\x12\x34\n\x07\x65ntries\x18\x01 \x03(\x0b\x32#.smartfinance.ai.v1.DictionaryEntry\x12\x17\n\x0f\x63urrent_version\x18\x02 \x01(\x03\x12\x15\n\rfull_snapshot\x18\x03 \x01(\x08\"c\n\x15SemanticSearchRequest\x12\r\n\x05query\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x18\n\x10taxonomy_version\x18\x03 \x01(\x05\x12\x12\n\nrequest_id\x18\x04 \x01(\t\"3\n\rCategoryMatch\x12\x13\n\x0b\x63\x61tegory_id\x18\x01 \x01(\t\x12\r\n\x05score\x18\x02 \x01(\x02\"W\n\rMerchantMatch\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x03 \x01(\t\x12\r\n\x05score\x18\x04 \x01(\x02\"\x97\x01\n\x16SemanticSearchResponse\x12\x35\n\ncategories\x18\x01 \x03(\x0b\x32!.smartfinance.ai.v1.CategoryMatch\x12\x34\n\tmerchants\x18\x02 \x03(\x0b\x32!.smartfinance.ai.v1.MerchantMatch\x12\x10\n\x08model_id\x18\x03 \x01(\t\"5\n\rAnswerRequest\x12\x10\n\x08question\x18\x01 \x01(\t\x12\x12\n\nrequest_id\x18\x02 \x01(\t\"8\n\x08\x43itation\x12\x0e\n\x06\x64oc_id\x18\x01 \x01(\t\x12\r\n\x05title\x18\x02 \x01(\t\x12\r\n\x05score\x18\x03 \x01(\x02\"\xa1\x01\n\x0e\x41nswerResponse\x12\x0e\n\x06\x61nswer\x18\x01 \x01(\t\x12\x10\n\x08\x61nswered\x18\x02 \x01(\x08\x12/\n\tcitations\x18\x03 \x03(\x0b\x32\x1c.smartfinance.ai.v1.Citation\x12\x10\n\x08model_id\x18\x04 \x01(\t\x12\x16\n\x0eprompt_version\x18\x05 \x01(\t\x12\x12\n\nextractive\x18\x06 \x01(\x08\"9\n\x14ListConflictsRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x12\n\nrequest_id\x18\x02 \x01(\t\"3\n\rCategoryVotes\x12\x13\n\x0b\x63\x61tegory_id\x18\x01 \x01(\t\x12\r\n\x05votes\x18\x02 \x01(\x05\"\xa6\x01\n\x10MerchantConflict\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x30\n\x05votes\x18\x02 \x03(\x0b\x32!.smartfinance.ai.v1.CategoryVotes\x12\x1b\n\x13\x63urrent_category_id\x18\x03 \x01(\t\x12-\n\tqueued_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"b\n\x15ListConflictsResponse\x12\x37\n\tconflicts\x18\x01 \x03(\x0b\x32$.smartfinance.ai.v1.MerchantConflict\x12\x10\n\x08has_more\x18\x02 \x01(\x08\"h\n\x16ResolveConflictRequest\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x0f\n\x07\x64ismiss\x18\x03 \x01(\x08\x12\x12\n\nrequest_id\x18\x04 \x01(\t\"G\n\x17ResolveConflictResponse\x12\x10\n\x08resolved\x18\x01 \x01(\x08\x12\x1a\n\x12\x64ictionary_version\x18\x02 \x01(\x03\"B\n\x16RevertPromotionRequest\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x12\n\nrequest_id\x18\x02 \x01(\t\"\\\n\x17RevertPromotionResponse\x12\x10\n\x08reverted\x18\x01 \x01(\x08\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x1a\n\x12\x64ictionary_version\x18\x03 \x01(\x03\x32\xc1\x02\n\x10KnowledgeService\x12s\n\x12GetDictionaryDelta\x12-.smartfinance.ai.v1.GetDictionaryDeltaRequest\x1a..smartfinance.ai.v1.GetDictionaryDeltaResponse\x12g\n\x0eSemanticSearch\x12).smartfinance.ai.v1.SemanticSearchRequest\x1a*.smartfinance.ai.v1.SemanticSearchResponse\x12O\n\x06\x41nswer\x12!.smartfinance.ai.v1.AnswerRequest\x1a\".smartfinance.ai.v1.AnswerResponse2\xd5\x02\n\x15KnowledgeAdminService\x12\x64\n\rListConflicts\x12(.smartfinance.ai.v1.ListConflictsRequest\x1a).smartfinance.ai.v1.ListConflictsResponse\x12j\n\x0fResolveConflict\x12*.smartfinance.ai.v1.ResolveConflictRequest\x1a+.smartfinance.ai.v1.ResolveConflictResponse\x12j\n\x0fRevertPromotion\x12*.smartfinance.ai.v1.RevertPromotionRequest\x1a+.smartfinance.ai.v1.RevertPromotionResponseBLZJgithub.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,26 +33,44 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'smartfinance.ai.v1.knowledg
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'ZJgithub.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1'
-  _globals['_GETDICTIONARYDELTAREQUEST']._serialized_start=58
-  _globals['_GETDICTIONARYDELTAREQUEST']._serialized_end=134
-  _globals['_DICTIONARYENTRY']._serialized_start=136
-  _globals['_DICTIONARYENTRY']._serialized_end=230
-  _globals['_GETDICTIONARYDELTARESPONSE']._serialized_start=233
-  _globals['_GETDICTIONARYDELTARESPONSE']._serialized_end=363
-  _globals['_SEMANTICSEARCHREQUEST']._serialized_start=365
-  _globals['_SEMANTICSEARCHREQUEST']._serialized_end=464
-  _globals['_CATEGORYMATCH']._serialized_start=466
-  _globals['_CATEGORYMATCH']._serialized_end=517
-  _globals['_MERCHANTMATCH']._serialized_start=519
-  _globals['_MERCHANTMATCH']._serialized_end=606
-  _globals['_SEMANTICSEARCHRESPONSE']._serialized_start=609
-  _globals['_SEMANTICSEARCHRESPONSE']._serialized_end=760
-  _globals['_ANSWERREQUEST']._serialized_start=762
-  _globals['_ANSWERREQUEST']._serialized_end=815
-  _globals['_CITATION']._serialized_start=817
-  _globals['_CITATION']._serialized_end=873
-  _globals['_ANSWERRESPONSE']._serialized_start=876
-  _globals['_ANSWERRESPONSE']._serialized_end=1037
-  _globals['_KNOWLEDGESERVICE']._serialized_start=1040
-  _globals['_KNOWLEDGESERVICE']._serialized_end=1361
+  _globals['_GETDICTIONARYDELTAREQUEST']._serialized_start=91
+  _globals['_GETDICTIONARYDELTAREQUEST']._serialized_end=167
+  _globals['_DICTIONARYENTRY']._serialized_start=169
+  _globals['_DICTIONARYENTRY']._serialized_end=263
+  _globals['_GETDICTIONARYDELTARESPONSE']._serialized_start=266
+  _globals['_GETDICTIONARYDELTARESPONSE']._serialized_end=396
+  _globals['_SEMANTICSEARCHREQUEST']._serialized_start=398
+  _globals['_SEMANTICSEARCHREQUEST']._serialized_end=497
+  _globals['_CATEGORYMATCH']._serialized_start=499
+  _globals['_CATEGORYMATCH']._serialized_end=550
+  _globals['_MERCHANTMATCH']._serialized_start=552
+  _globals['_MERCHANTMATCH']._serialized_end=639
+  _globals['_SEMANTICSEARCHRESPONSE']._serialized_start=642
+  _globals['_SEMANTICSEARCHRESPONSE']._serialized_end=793
+  _globals['_ANSWERREQUEST']._serialized_start=795
+  _globals['_ANSWERREQUEST']._serialized_end=848
+  _globals['_CITATION']._serialized_start=850
+  _globals['_CITATION']._serialized_end=906
+  _globals['_ANSWERRESPONSE']._serialized_start=909
+  _globals['_ANSWERRESPONSE']._serialized_end=1070
+  _globals['_LISTCONFLICTSREQUEST']._serialized_start=1072
+  _globals['_LISTCONFLICTSREQUEST']._serialized_end=1129
+  _globals['_CATEGORYVOTES']._serialized_start=1131
+  _globals['_CATEGORYVOTES']._serialized_end=1182
+  _globals['_MERCHANTCONFLICT']._serialized_start=1185
+  _globals['_MERCHANTCONFLICT']._serialized_end=1351
+  _globals['_LISTCONFLICTSRESPONSE']._serialized_start=1353
+  _globals['_LISTCONFLICTSRESPONSE']._serialized_end=1451
+  _globals['_RESOLVECONFLICTREQUEST']._serialized_start=1453
+  _globals['_RESOLVECONFLICTREQUEST']._serialized_end=1557
+  _globals['_RESOLVECONFLICTRESPONSE']._serialized_start=1559
+  _globals['_RESOLVECONFLICTRESPONSE']._serialized_end=1630
+  _globals['_REVERTPROMOTIONREQUEST']._serialized_start=1632
+  _globals['_REVERTPROMOTIONREQUEST']._serialized_end=1698
+  _globals['_REVERTPROMOTIONRESPONSE']._serialized_start=1700
+  _globals['_REVERTPROMOTIONRESPONSE']._serialized_end=1792
+  _globals['_KNOWLEDGESERVICE']._serialized_start=1795
+  _globals['_KNOWLEDGESERVICE']._serialized_end=2116
+  _globals['_KNOWLEDGEADMINSERVICE']._serialized_start=2119
+  _globals['_KNOWLEDGEADMINSERVICE']._serialized_end=2460
 # @@protoc_insertion_point(module_scope)

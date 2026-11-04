@@ -8,15 +8,12 @@ import signal
 from smartfinance_ai.config import Settings
 from smartfinance_ai.induction import InMemorySkeletonStore, SkeletonStore, TemplateInducer
 from smartfinance_ai.knowledge.dictionary import DictionaryStore
-from smartfinance_ai.learning import FeedbackAggregator, InMemoryLearningStore, LearningStore
-from smartfinance_ai.learning.feedback import Listener
-from smartfinance_ai.learning.indexer import RetrievalIndexer
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.retrieval import Embedder
 from smartfinance_ai.runtime_config import follow_runtime_config
-from smartfinance_ai.server.app import Components, build_components
+from smartfinance_ai.server.app import Components, build_components, follow_dictionary
 from smartfinance_ai.storage import PostgresProcessedEvents
 from smartfinance_ai.workers.consumer import run_consumer
 from smartfinance_ai.workers.handlers import Handlers, InMemoryProcessedEvents, ProcessedEvents
@@ -33,46 +30,24 @@ def build_handlers(
     worker_settings = settings.model_copy(update={"level_timeout_s": settings.worker_timeout_s})
     components = build_components(worker_settings, gateway, embedder)
 
-    store: LearningStore
     skeletons: SkeletonStore
     processed: ProcessedEvents
     dictionary: DictionaryStore
     if components.storage is not None:
-        store = components.storage.learning
         skeletons = components.storage.skeletons
         dictionary = components.storage.dictionary
         processed = PostgresProcessedEvents(components.storage.database)
     else:
-        store = InMemoryLearningStore()
         skeletons = InMemorySkeletonStore()
         dictionary = components.dictionary
         processed = InMemoryProcessedEvents()
 
-    listeners: list[Listener] = []
-    if components.retrieval is not None:
-        listeners.append(
-            RetrievalIndexer(components.retrieval.embedder, components.retrieval.index)
-        )
-    # With Postgres the replica follows the authoritative store. Cascades in this process
-    # should see a promotion at once rather than at the next restart.
-    if components.storage is not None:
-        replica = components.dictionary
-        authoritative = components.storage.dictionary
-        listeners.append(lambda _: replica.apply(authoritative.changes_since(replica.version)))
-
-    aggregator = FeedbackAggregator(
-        store,
-        dictionary,
-        k=settings.promotion_k,
-        min_agreement=settings.promotion_min_agreement,
-        listeners=listeners,
-    )
     inducer = TemplateInducer(
         skeletons, components.gateway, min_cluster=settings.induction_min_cluster
     )
     handlers = Handlers(
         components.cascade,
-        aggregator,
+        components.aggregator,
         inducer,
         dictionary,
         processed,
@@ -95,6 +70,14 @@ async def run_worker(settings: Settings) -> None:
         with contextlib.suppress(NotImplementedError):  # e.g. Windows
             loop.add_signal_handler(sig, stop.set)
 
+    # ai-api writes too (admin decisions), so this replica cannot rely on its own writes.
+    follower = None
+    if components.storage is not None:
+        follower = asyncio.create_task(
+            follow_dictionary(
+                components.storage, components.dictionary, settings.dictionary_refresh_s
+            )
+        )
     reloader = None
     if components.runtime is not None:
         reloader = asyncio.create_task(
@@ -109,6 +92,8 @@ async def run_worker(settings: Settings) -> None:
             prefetch=settings.worker_prefetch,
         )
     finally:
+        if follower is not None:
+            follower.cancel()
         if reloader is not None:
             reloader.cancel()
         if components.storage is not None:

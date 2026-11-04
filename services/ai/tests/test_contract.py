@@ -57,6 +57,13 @@ def test_knowledge_service_shape() -> None:
     assert hasattr(knowledge_pb2_grpc, "KnowledgeServiceServicer")
 
 
+def test_admin_service_shape() -> None:
+    service = knowledge_pb2.DESCRIPTOR.services_by_name["KnowledgeAdminService"]
+
+    assert set(service.methods_by_name) == {"ListConflicts", "ResolveConflict", "RevertPromotion"}
+    assert hasattr(knowledge_pb2_grpc, "KnowledgeAdminServiceServicer")
+
+
 def test_classify_request_roundtrip() -> None:
     request = classifier_pb2.ClassifyRequest(
         items=[

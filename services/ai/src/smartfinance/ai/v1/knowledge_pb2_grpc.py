@@ -202,3 +202,194 @@ class KnowledgeService:
             timeout,
             metadata,
             _registered_method=True)
+
+
+class KnowledgeAdminServiceStub:
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.ListConflicts = channel.unary_unary(
+                '/smartfinance.ai.v1.KnowledgeAdminService/ListConflicts',
+                request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsRequest.SerializeToString,
+                response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsResponse.FromString,
+                _registered_method=True)
+        self.ResolveConflict = channel.unary_unary(
+                '/smartfinance.ai.v1.KnowledgeAdminService/ResolveConflict',
+                request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictRequest.SerializeToString,
+                response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictResponse.FromString,
+                _registered_method=True)
+        self.RevertPromotion = channel.unary_unary(
+                '/smartfinance.ai.v1.KnowledgeAdminService/RevertPromotion',
+                request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionRequest.SerializeToString,
+                response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionResponse.FromString,
+                _registered_method=True)
+
+
+class KnowledgeAdminServiceServicer:
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    def ListConflicts(self, request, context):
+        """The queue of merchants waiting for a decision, oldest first.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ResolveConflict(self, request, context):
+        """Decides a queued merchant and closes it. Its votes are discarded, so it can only come
+        back through k new contributors. Repeating the call changes nothing.
+
+        Errors:
+        INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+        category_id the taxonomy does not have or that is the fallback
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RevertPromotion(self, request, context):
+        """Undoes a merchant's last promotion and discards its votes. Repeating the call changes
+        nothing. Curated entries are not reverted.
+
+        Errors:
+        INVALID_ARGUMENT  no merchant_key
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_KnowledgeAdminServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'ListConflicts': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListConflicts,
+                    request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsRequest.FromString,
+                    response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsResponse.SerializeToString,
+            ),
+            'ResolveConflict': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResolveConflict,
+                    request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictRequest.FromString,
+                    response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictResponse.SerializeToString,
+            ),
+            'RevertPromotion': grpc.unary_unary_rpc_method_handler(
+                    servicer.RevertPromotion,
+                    request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionRequest.FromString,
+                    response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'smartfinance.ai.v1.KnowledgeAdminService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('smartfinance.ai.v1.KnowledgeAdminService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class KnowledgeAdminService:
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    @staticmethod
+    def ListConflicts(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/smartfinance.ai.v1.KnowledgeAdminService/ListConflicts',
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsRequest.SerializeToString,
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ListConflictsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResolveConflict(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/smartfinance.ai.v1.KnowledgeAdminService/ResolveConflict',
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictRequest.SerializeToString,
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.ResolveConflictResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RevertPromotion(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/smartfinance.ai.v1.KnowledgeAdminService/RevertPromotion',
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionRequest.SerializeToString,
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.RevertPromotionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)

@@ -17,9 +17,18 @@ from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 from smartfinance.ai.v1 import classifier_pb2_grpc, knowledge_pb2_grpc
 from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
-from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, seed_pairs
+from smartfinance_ai.knowledge.dictionary import (
+    DictionaryStore,
+    MerchantDictionary,
+    load_seed,
+    seed_pairs,
+)
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
+from smartfinance_ai.learning import FeedbackAggregator, InMemoryLearningStore, LearningStore
+from smartfinance_ai.learning.feedback import Listener
+from smartfinance_ai.learning.indexer import RetrievalIndexer
 from smartfinance_ai.llm import LlmGateway, build_gateway
+from smartfinance_ai.normalization import merchant_key
 from smartfinance_ai.observability.metrics import DICTIONARY_VERSION, start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
@@ -57,7 +66,11 @@ from smartfinance_ai.runtime_config import (
 )
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.interceptors import TracingInterceptor
-from smartfinance_ai.server.services import ClassifierService, KnowledgeService
+from smartfinance_ai.server.services import (
+    ClassifierService,
+    KnowledgeAdminService,
+    KnowledgeService,
+)
 from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
 
 logger = logging.getLogger(__name__)
@@ -67,6 +80,7 @@ MAX_REQUEST_BYTES = 1 << 20  # 50 items are a few KB; anything near this is not 
 SERVICE_NAMES = (
     "smartfinance.ai.v1.ClassifierService",
     "smartfinance.ai.v1.KnowledgeService",
+    "smartfinance.ai.v1.KnowledgeAdminService",
 )
 
 
@@ -75,6 +89,7 @@ class Components:
     cascade: Cascade
     dictionary: MerchantDictionary
     gateway: LlmGateway
+    aggregator: FeedbackAggregator
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
     search: SemanticSearch | None = None
@@ -88,8 +103,13 @@ def build_retrieval_level(
     embedder: Embedder | None = None,
     calibrator: Calibrator = RETRIEVAL_PRIOR,
     storage: Storage | None = None,
+    dictionary: MerchantDictionary | None = None,
 ) -> RetrievalLevel | None:
-    """L4 seeded from the curated merchant seed, or None if disabled or model absent."""
+    """L4 seeded from the curated merchant seed, or None if disabled or model absent.
+
+    A seed merchant keeps the category it has in ``dictionary`` now: an admin's decision on
+    it must survive this rebuild at every restart.
+    """
     if not settings.retrieval_enabled:
         return None
     if embedder is None:
@@ -104,6 +124,10 @@ def build_retrieval_level(
         embedder = OnnxEmbedder(spec, directory, threads=settings.embedding_threads)
 
     pairs = seed_pairs(taxonomy.version)
+    if dictionary is not None:
+        pairs = [
+            (name, dictionary.lookup(merchant_key(name)) or category) for name, category in pairs
+        ]
     if settings.retrieval_label_anchors:
         pairs += label_anchors(taxonomy)
     index: VectorIndex
@@ -162,7 +186,12 @@ def build_components(
     gateway = gateway if gateway is not None else build_gateway(effective)
     fitted = load_calibration(settings.calibration_file) if settings.calibration_file else {}
     retrieval = build_retrieval_level(
-        settings, taxonomy, embedder, fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR), storage
+        settings,
+        taxonomy,
+        embedder,
+        fitted.get(Level.RETRIEVAL, RETRIEVAL_PRIOR),
+        storage,
+        dictionary,
     )
     prompt = load_prompt("classify")
     producers = (prompt.ref, retrieval.model_id if retrieval else "")
@@ -223,7 +252,46 @@ def build_components(
             gateway=gateway,
             producers=producers,
         )
-    return Components(cascade, dictionary, gateway, retrieval, storage, search, assistant, runtime)
+    return Components(
+        cascade=cascade,
+        dictionary=dictionary,
+        gateway=gateway,
+        aggregator=_build_aggregator(settings, dictionary, storage, retrieval),
+        retrieval=retrieval,
+        storage=storage,
+        search=search,
+        assistant=assistant,
+        runtime=runtime,
+    )
+
+
+def _build_aggregator(
+    settings: Settings,
+    dictionary: MerchantDictionary,
+    storage: Storage | None,
+    retrieval: RetrievalLevel | None,
+) -> FeedbackAggregator:
+    """One for each role: the worker takes votes, ai-api takes admin decisions. With Postgres
+    they share all state. Without it each has its own, which is only good for local runs."""
+    store: LearningStore = storage.learning if storage is not None else InMemoryLearningStore()
+    target: DictionaryStore = storage.dictionary if storage is not None else dictionary
+    listeners: list[Listener] = []
+    if retrieval is not None:
+        listeners.append(RetrievalIndexer(retrieval.embedder, retrieval.index))
+    # With Postgres the replica follows the authoritative store. Cascades in this process
+    # should see a change at once rather than at the next refresh.
+    if storage is not None:
+        authoritative = storage.dictionary
+        listeners.append(
+            lambda _: dictionary.apply(authoritative.changes_since(dictionary.version))
+        )
+    return FeedbackAggregator(
+        store,
+        target,
+        k=settings.promotion_k,
+        min_agreement=settings.promotion_min_agreement,
+        listeners=listeners,
+    )
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
@@ -236,6 +304,9 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
     )
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
         KnowledgeService(components.dictionary, components.search, components.assistant), server
+    )
+    knowledge_pb2_grpc.add_KnowledgeAdminServiceServicer_to_server(
+        KnowledgeAdminService(components.aggregator), server
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)

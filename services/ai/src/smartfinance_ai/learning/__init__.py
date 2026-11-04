@@ -2,6 +2,7 @@
 
 from smartfinance_ai.learning.feedback import (
     Conflict,
+    ConflictQueue,
     DictionaryChange,
     Feedback,
     FeedbackAggregator,
@@ -9,11 +10,13 @@ from smartfinance_ai.learning.feedback import (
     LearningStore,
     Outcome,
     PromotionRecord,
+    Resolution,
     SubmitResult,
 )
 
 __all__ = [
     "Conflict",
+    "ConflictQueue",
     "DictionaryChange",
     "Feedback",
     "FeedbackAggregator",
@@ -21,5 +24,6 @@ __all__ = [
     "LearningStore",
     "Outcome",
     "PromotionRecord",
+    "Resolution",
     "SubmitResult",
 ]
