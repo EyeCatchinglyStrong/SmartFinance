@@ -8,7 +8,7 @@ place to see what the service can be configured with.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "ci", "staging", "prod"]
@@ -49,6 +49,21 @@ class Settings(BaseSettings):
     cache_namespace: str = "v1"
     cache_ttl_s: int = Field(default=7 * 24 * 3600, ge=60)
     cache_max_entries: int = Field(default=100_000, ge=1)
+
+    # LLM gateway (ADR-0010). Any OpenAI-compatible endpoint works: hosted
+    # providers, or a self-hosted vLLM / Ollama as fallback. No base URL = LLM off.
+    llm_base_url: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_model: str = ""
+    llm_fallback_base_url: str | None = None
+    llm_fallback_api_key: SecretStr | None = None
+    llm_fallback_model: str = ""
+    llm_timeout_s: float = Field(default=2.0, gt=0.0)
+    llm_max_retries: int = Field(default=1, ge=0, le=3)
+    # Per replica. With N replicas the cluster-wide cap is N times this.
+    llm_daily_token_budget: int = Field(default=2_000_000, ge=0)
+    llm_breaker_failures: int = Field(default=5, ge=1)
+    llm_breaker_open_s: float = Field(default=30.0, gt=0.0)
 
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
