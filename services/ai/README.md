@@ -21,7 +21,7 @@ make check       # lint + typecheck + tests (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make fmt         # auto-format
-make test-integration  # tests against real Postgres and Redis (Docker)
+make test-integration  # tests against real Postgres, Redis, RabbitMQ (Docker)
 make docker-build                                             # Docker Hub
 make docker-build PYTHON_IMAGE=docker.arvancloud.ir/python:3.12-slim   # via mirror
 make proto       # regenerate gRPC code after editing ../../proto
@@ -33,6 +33,7 @@ Run the CLI:
 uv run smartfinance-ai version
 uv run smartfinance-ai check-config
 uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
+uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker role)
 uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
@@ -87,6 +88,30 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 
 On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
 
+## Events (`ai-worker`)
+
+RabbitMQ topic exchange `sf.events`, CloudEvents 1.0 in structured JSON (§10.3).
+
+| Routing key | Direction | `data` |
+|-------------|-----------|--------|
+| `classify.job.requested` | in | `job_id`, `items[]` (fields of `ClassifyItem`; enums as lowercase names, e.g. `debit`) |
+| `classify.job.completed` | out | `job_id`, `taxonomy_version`, `predictions[]` |
+| `feedback.submitted` | in | `merchant_text`, `to`, `contributor_hmac` |
+| `dictionary.updated` | out | `version` |
+| `sample.received` | in | `sender_id`, `skeleton`, `bundle_version` |
+| `template.proposed` | out | pattern, fixtures, cluster stats, provenance; never published without review |
+| `user.deleted` | in | `contributor_hmac` |
+
+Skeleton placeholders: `<AMOUNT> <BALANCE> <CARD4> <ACCOUNT4> <DATE> <TIME> <MERCHANT> <NAME> <NUM>`.
+A skeleton with any digit outside a placeholder is refused and not stored.
+
+A failed event is retried after 10 s, 1 min, 10 min, 10 min, then moved to
+`ai.worker.dlq`; an event that can never succeed goes there at once. Alert on DLQ
+depth > 0. Handling is at least once; `processed_events` skips repeats, and output
+event ids derive from the input, so consumers can drop a repeated output too. This
+gives the outbox's guarantee without an outbox table: nothing is acked until its
+outputs are confirmed by the broker, so a crash means redelivery, never loss.
+
 ## Configuration
 
 Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (git-ignored).
@@ -109,6 +134,11 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index; unset keeps them in memory |
 | `SF_AI_REDIS_URL` | unset | prediction cache shared across replicas |
 | `SF_AI_DICTIONARY_REFRESH_S` | `5` | how often `ai-api` picks up dictionary changes |
+| `SF_AI_RABBITMQ_URL` | unset | required by `worker` |
+| `SF_AI_WORKER_PREFETCH` | `8` | messages in flight per worker |
+| `SF_AI_WORKER_TIMEOUT_S` | `60` | per cascade level on backfill jobs |
+| `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
+| `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
 | `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
 | `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
@@ -147,6 +177,7 @@ src/smartfinance_ai/
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   server/         gRPC servicers, proto<->domain conversion, composition root
+  workers/        ai-worker: RabbitMQ topology, CloudEvents, retries, DLQ, idempotent handlers
   storage/        Postgres (schema `ai`, pgvector HNSW) and Redis; SQL migrations
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited

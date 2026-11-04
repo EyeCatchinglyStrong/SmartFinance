@@ -51,6 +51,9 @@ class DictionaryStore(Protocol):
     @property
     def taxonomy(self) -> Taxonomy: ...
 
+    @property
+    def version(self) -> int: ...
+
     def entry(self, key: MerchantKey) -> DictionaryEntry | None: ...
 
     def upsert(

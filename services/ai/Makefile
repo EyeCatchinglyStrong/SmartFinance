@@ -7,7 +7,8 @@ PROTO_FILES := $(shell find $(PROTO_ROOT) -name '*.proto')
 
 COMPOSE_TEST := docker compose -f docker-compose.test.yml -p smartfinance-ai-test
 TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:55432/sf_ai_test \
-	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0
+	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
+	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
 .PHONY: sync fmt lint typecheck test test-integration check model eval docker-build proto proto-check
 
@@ -28,7 +29,7 @@ typecheck:
 test:
 	uv run pytest --cov --cov-report=term
 
-test-integration:   ## tests against real Postgres, Redis (needs Docker; containers stay up)
+test-integration:   ## tests against real Postgres, Redis, RabbitMQ (needs Docker; containers stay up)
 	$(COMPOSE_TEST) up -d --wait
 	$(TEST_ENV) uv run pytest tests/integration
 

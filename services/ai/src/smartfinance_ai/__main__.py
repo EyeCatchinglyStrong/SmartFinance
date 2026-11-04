@@ -42,6 +42,15 @@ def _cmd_serve(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_worker(_: argparse.Namespace) -> int:
+    from smartfinance_ai.workers.app import run_worker  # heavy imports only for this role
+
+    settings = get_settings()
+    configure_logging(settings)
+    asyncio.run(run_worker(settings))
+    return 0
+
+
 def _cmd_migrate(_: argparse.Namespace) -> int:
     from smartfinance_ai.storage import Database, migrate
 
@@ -132,6 +141,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub.add_parser("serve", help="run the gRPC API (ai-api)").set_defaults(func=_cmd_serve)
 
+    sub.add_parser("worker", help="consume events from RabbitMQ (ai-worker)").set_defaults(
+        func=_cmd_worker
+    )
     sub.add_parser("migrate", help="apply pending schema migrations").set_defaults(
         func=_cmd_migrate
     )
