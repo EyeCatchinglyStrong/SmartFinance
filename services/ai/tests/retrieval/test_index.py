@@ -82,3 +82,17 @@ def test_index_pairs_embeds_in_batches() -> None:
 
     assert (written, len(index)) == (5, 5)
     assert [len(call) for call in embedder.calls] == [2, 2, 1]
+
+
+def test_remove_drops_only_the_given_keys() -> None:
+    index = InMemoryVectorIndex(2)
+    a, b = _entry("a", "food.cafe"), _entry("b", "food")
+    index.upsert([a, b], np.array([[1.0, 0.0], [0.0, 1.0]], dtype=np.float32))
+
+    index.remove([a.merchant_key, merchant_key("unknown")])
+
+    assert len(index) == 1
+    (neighbours,) = index.search(np.array([[1.0, 0.0]], dtype=np.float32), 5)
+    assert [n.entry for n in neighbours] == [b]
+    index.upsert([a], np.array([[1.0, 0.0]], dtype=np.float32))  # rows stayed consistent
+    assert index.search(np.array([[1.0, 0.0]], dtype=np.float32), 1)[0][0].entry == a

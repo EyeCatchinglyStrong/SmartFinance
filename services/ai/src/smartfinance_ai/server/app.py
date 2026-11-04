@@ -59,6 +59,7 @@ class Components:
     cascade: Cascade
     dictionary: MerchantDictionary
     gateway: LlmGateway
+    retrieval: RetrievalLevel | None = None
 
 
 def build_retrieval_level(
@@ -159,7 +160,7 @@ def build_components(
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
     )
-    return Components(cascade, dictionary, gateway)
+    return Components(cascade, dictionary, gateway, retrieval)
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:

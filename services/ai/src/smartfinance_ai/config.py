@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # Dictionary level: curated or k-anonymously promoted entries.
     dictionary_confidence: float = Field(default=0.97, gt=0.0, le=1.0)
 
+    # Feedback promotion (architecture §7.4, open question Q6).
+    promotion_k: int = Field(default=5, ge=1)
+    promotion_min_agreement: float = Field(default=0.8, gt=0.5, le=1.0)
+    vote_retention_days: int = Field(default=180, ge=1)
+
     # Prediction cache level. Bump the namespace to invalidate every cached answer,
     # e.g. after a taxonomy or prompt change that makes old answers wrong.
     cache_namespace: str = "v1"

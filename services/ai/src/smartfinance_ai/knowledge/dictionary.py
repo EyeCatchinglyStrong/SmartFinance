@@ -16,10 +16,16 @@ import json
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
+from enum import StrEnum
 from importlib import resources
 
 from smartfinance_ai.knowledge.taxonomy import Taxonomy, TaxonomyError
 from smartfinance_ai.normalization import MerchantKey, merchant_key
+
+
+class EntrySource(StrEnum):
+    CURATED = "curated"  # the bundled seed or an admin decision; votes never overwrite it
+    PROMOTED = "promoted"  # k-anonymous user feedback (learning.feedback)
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +34,7 @@ class DictionaryEntry:
     category_id: str
     version: int
     deleted: bool = False
+    source: EntrySource = EntrySource.CURATED
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +75,14 @@ class MerchantDictionary:
             return None
         return entry.category_id
 
-    def upsert(self, key: MerchantKey, category_id: str) -> DictionaryEntry | None:
+    def entry(self, key: MerchantKey) -> DictionaryEntry | None:
+        """The live entry for ``key``; tombstones count as absent."""
+        entry = self._entries.get(key)
+        return None if entry is None or entry.deleted else entry
+
+    def upsert(
+        self, key: MerchantKey, category_id: str, source: EntrySource = EntrySource.CURATED
+    ) -> DictionaryEntry | None:
         """Set ``key`` to ``category_id``. Returns the new entry, or None if unchanged."""
         if not key:
             raise ValueError("empty merchant key")
@@ -79,7 +93,7 @@ class MerchantDictionary:
             if current is not None and not current.deleted and current.category_id == category_id:
                 return None
             self._version += 1
-            entry = DictionaryEntry(key, category_id, self._version)
+            entry = DictionaryEntry(key, category_id, self._version, source=source)
             self._entries[key] = entry
             return entry
 
@@ -89,7 +103,9 @@ class MerchantDictionary:
             if current is None or current.deleted:
                 return None
             self._version += 1
-            entry = DictionaryEntry(key, current.category_id, self._version, deleted=True)
+            entry = DictionaryEntry(
+                key, current.category_id, self._version, deleted=True, source=current.source
+            )
             self._entries[key] = entry
             return entry
 
