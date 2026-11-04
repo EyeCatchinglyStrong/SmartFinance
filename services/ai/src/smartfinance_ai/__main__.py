@@ -11,6 +11,7 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from smartfinance_ai import __version__
@@ -118,6 +119,43 @@ def _cmd_eval_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval_rag(args: argparse.Namespace) -> int:
+    from smartfinance_ai.evals.rag import evaluate_retrieval, load_help_cases
+    from smartfinance_ai.rag import load_articles
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.assistant is None:
+        print("the assistant needs the embedding model: run download-model", file=sys.stderr)
+        return 1
+    ids = [a.id for a in load_articles()]
+    cases = [c for c in load_help_cases(args.dataset, ids) if c.split == args.split]
+    report = evaluate_retrieval(components.assistant, cases)
+    print(report.to_markdown())
+    if report.misses:
+        print(f"\nmisses: {', '.join(report.misses)}")
+    if report.hit_at_3 < args.min_hit_at_3:
+        print(f"GATE FAILED: hit@3 {report.hit_at_3:.3f}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_ask(args: argparse.Namespace) -> int:
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.assistant is None:
+        print("the assistant needs the embedding model: run download-model", file=sys.stderr)
+        return 1
+    answer = asyncio.run(components.assistant.answer(args.question))
+    print(json.dumps(asdict(answer), ensure_ascii=False, indent=2))
+    return 0
+
+
 def _cmd_calibrate(args: argparse.Namespace) -> int:
     from smartfinance_ai.evals import fit_levels, load_dataset
     from smartfinance_ai.pipeline.calibration import CalibrationError, save_calibration
@@ -181,6 +219,16 @@ def build_parser() -> argparse.ArgumentParser:
     es.add_argument("--split", choices=("tune", "holdout"), default="holdout")
     es.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
     es.set_defaults(func=_cmd_eval_search)
+
+    er = sub.add_parser("eval-rag", help="help assistant retrieval on labeled questions")
+    er.add_argument("--dataset", type=Path, default=Path("evals/datasets/help_questions_v1.jsonl"))
+    er.add_argument("--split", choices=("tune", "holdout"), default="holdout")
+    er.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
+    er.set_defaults(func=_cmd_eval_rag)
+
+    ask = sub.add_parser("ask", help="ask the help assistant a question (demo, debugging)")
+    ask.add_argument("question")
+    ask.set_defaults(func=_cmd_ask)
 
     cal = sub.add_parser("calibrate", help="fit per-level confidence calibrators")
     cal.add_argument("--dataset", type=Path, required=True, help="split the gates do not read")

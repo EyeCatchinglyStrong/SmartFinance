@@ -15,8 +15,10 @@ from smartfinance.ai.v1 import (
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
 from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
+from smartfinance_ai.rag import HelpAssistant
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.convert import (
+    answer_to_proto,
     delta_to_proto,
     item_from_proto,
     prediction_to_proto,
@@ -73,10 +75,14 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
 
 class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
     def __init__(
-        self, dictionary: MerchantDictionary, search: SemanticSearch | None = None
+        self,
+        dictionary: MerchantDictionary,
+        search: SemanticSearch | None = None,
+        assistant: HelpAssistant | None = None,
     ) -> None:
         self._dictionary = dictionary
         self._search = search
+        self._assistant = assistant
 
     async def GetDictionaryDelta(  # noqa: N802 - name fixed by the generated base class
         self,
@@ -123,3 +129,29 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             },
         )
         return search_to_proto(result)
+
+    async def Answer(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.AnswerRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.AnswerRequest, knowledge_pb2.AnswerResponse
+        ],
+    ) -> knowledge_pb2.AnswerResponse:
+        if not request.question.strip():
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "question must not be empty")
+        if self._assistant is None:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "embedding model not loaded")
+            raise AssertionError("abort raises")  # for the type checker: assistant is set below
+
+        answer = await self._assistant.answer(request.question)
+        # Never the question or the answer text: counts and ids only.
+        logger.info(
+            "help question",
+            extra={
+                "request_id": request.request_id,
+                "answered": answer.answered,
+                "extractive": answer.extractive,
+                "citations": [c.doc_id for c in answer.citations],
+            },
+        )
+        return answer_to_proto(answer)

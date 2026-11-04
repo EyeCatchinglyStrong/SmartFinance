@@ -21,6 +21,7 @@ make check       # lint + typecheck + tests (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make eval-search # semantic vs keyword search on labeled queries, gated
+make eval-rag    # help assistant retrieval on labeled questions, gated
 make fmt         # auto-format
 make test-integration  # tests against real Postgres, Redis, RabbitMQ (Docker)
 make docker-build                                             # Docker Hub
@@ -88,6 +89,16 @@ Categories are ranked by hubness-corrected similarity (`retrieval/csls.py`) over
 taxonomy labels and `knowledge/data/search_terms_v1.json`. Comparison with keyword search:
 [`evals/README.md`](evals/README.md#semantic-search).
 
+## Help assistant (RAG)
+
+`KnowledgeService.Answer` answers questions about the app from the help articles in
+`knowledge/data/help_v1.jsonl`, with citations. Flow: PII gate → embed → hubness-corrected
+retrieval → if nothing is close, refuse without calling the LLM → otherwise the LLM answers
+from the retrieved articles only, in a schema whose citations are an enum of article ids →
+an answer with no valid citation is not shown. If the LLM is down the top article itself is
+the answer (`extractive = true`). The corpus holds public product documentation only. Try
+it: `uv run smartfinance-ai ask "وقتی بودجه ام تموم بشه خبردار میشم؟"`.
+
 ## gRPC API
 
 Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
@@ -95,7 +106,7 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | Service | RPC |
 |---------|-----|
 | `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
-| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch` |
+| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `Answer` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
 On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
@@ -152,6 +163,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_WORKER_TIMEOUT_S` | `60` | per cascade level on backfill jobs |
 | `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
 | `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
+| `SF_AI_ASSISTANT_MIN_SCORE` | `0` | how close a question must be to an article to be in scope |
 | `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
 | `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
@@ -191,6 +203,7 @@ src/smartfinance_ai/
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
+  rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
   workers/        ai-worker: RabbitMQ topology, CloudEvents, retries, DLQ, idempotent handlers

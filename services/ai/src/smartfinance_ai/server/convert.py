@@ -8,6 +8,7 @@ from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2
 from smartfinance_ai.knowledge.dictionary import DictionaryDelta
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
+from smartfinance_ai.rag import Answer
 from smartfinance_ai.search import SearchResult
 
 _DIRECTION = {
@@ -104,4 +105,18 @@ def search_to_proto(result: SearchResult) -> knowledge_pb2.SemanticSearchRespons
             for m in result.merchants
         ],
         model_id=result.model_id,
+    )
+
+
+def answer_to_proto(answer: Answer) -> knowledge_pb2.AnswerResponse:
+    return knowledge_pb2.AnswerResponse(
+        answer=answer.text,
+        answered=answer.answered,
+        citations=[
+            knowledge_pb2.Citation(doc_id=c.doc_id, title=c.title, score=c.score)
+            for c in answer.citations
+        ],
+        model_id=answer.model_id,
+        prompt_version=answer.prompt_version,
+        extractive=answer.extractive,
     )

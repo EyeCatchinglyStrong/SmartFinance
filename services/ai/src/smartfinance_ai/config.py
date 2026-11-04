@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Masked skeletons of one format needed before the LLM is asked for a template.
     induction_min_cluster: int = Field(default=5, ge=2)
 
+    # Help assistant: how close a question must be to an article to be in scope (CSLS).
+    assistant_min_score: float = Field(default=0.0, ge=-2.0, le=2.0)
+
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None
 
