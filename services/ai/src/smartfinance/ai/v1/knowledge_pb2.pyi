@@ -100,3 +100,116 @@ class GetDictionaryDeltaResponse(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___GetDictionaryDeltaResponse: _TypeAlias = GetDictionaryDeltaResponse  # noqa: Y015
+
+@_typing.final
+class SemanticSearchRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    QUERY_FIELD_NUMBER: _builtins.int
+    LIMIT_FIELD_NUMBER: _builtins.int
+    TAXONOMY_VERSION_FIELD_NUMBER: _builtins.int
+    REQUEST_ID_FIELD_NUMBER: _builtins.int
+    query: _builtins.str
+    """Free text in Persian or English. At most 200 characters are used."""
+    limit: _builtins.int
+    """Results per kind, 1-20. 0 means 5."""
+    taxonomy_version: _builtins.int
+    """Taxonomy version the caller can display."""
+    request_id: _builtins.str
+    """Correlation id for logs and traces."""
+    def __init__(
+        self,
+        *,
+        query: _builtins.str = ...,
+        limit: _builtins.int = ...,
+        taxonomy_version: _builtins.int = ...,
+        request_id: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["limit", b"limit", "query", b"query", "request_id", b"request_id", "taxonomy_version", b"taxonomy_version"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___SemanticSearchRequest: _TypeAlias = SemanticSearchRequest  # noqa: Y015
+
+@_typing.final
+class CategoryMatch(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CATEGORY_ID_FIELD_NUMBER: _builtins.int
+    SCORE_FIELD_NUMBER: _builtins.int
+    category_id: _builtins.str
+    score: _builtins.float
+    """Embedding similarity, for ranking only. Not a calibrated confidence."""
+    def __init__(
+        self,
+        *,
+        category_id: _builtins.str = ...,
+        score: _builtins.float = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["category_id", b"category_id", "score", b"score"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CategoryMatch: _TypeAlias = CategoryMatch  # noqa: Y015
+
+@_typing.final
+class MerchantMatch(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    MERCHANT_KEY_FIELD_NUMBER: _builtins.int
+    TEXT_FIELD_NUMBER: _builtins.int
+    CATEGORY_ID_FIELD_NUMBER: _builtins.int
+    SCORE_FIELD_NUMBER: _builtins.int
+    merchant_key: _builtins.str
+    text: _builtins.str
+    category_id: _builtins.str
+    score: _builtins.float
+    def __init__(
+        self,
+        *,
+        merchant_key: _builtins.str = ...,
+        text: _builtins.str = ...,
+        category_id: _builtins.str = ...,
+        score: _builtins.float = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["category_id", b"category_id", "merchant_key", b"merchant_key", "score", b"score", "text", b"text"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___MerchantMatch: _TypeAlias = MerchantMatch  # noqa: Y015
+
+@_typing.final
+class SemanticSearchResponse(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CATEGORIES_FIELD_NUMBER: _builtins.int
+    MERCHANTS_FIELD_NUMBER: _builtins.int
+    MODEL_ID_FIELD_NUMBER: _builtins.int
+    model_id: _builtins.str
+    """Embedding model with its revision (INV-6)."""
+    @_builtins.property
+    def categories(self) -> _containers.RepeatedCompositeFieldContainer[Global___CategoryMatch]:
+        """Best first. Both lists are empty when nothing is close to the query."""
+
+    @_builtins.property
+    def merchants(self) -> _containers.RepeatedCompositeFieldContainer[Global___MerchantMatch]: ...
+    def __init__(
+        self,
+        *,
+        categories: _abc.Iterable[Global___CategoryMatch] | None = ...,
+        merchants: _abc.Iterable[Global___MerchantMatch] | None = ...,
+        model_id: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["categories", b"categories", "merchants", b"merchants", "model_id", b"model_id"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___SemanticSearchResponse: _TypeAlias = SemanticSearchResponse  # noqa: Y015

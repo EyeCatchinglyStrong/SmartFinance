@@ -8,6 +8,16 @@ option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfin
 // Core calls this and caches the result; devices never call the AI service directly.
 service KnowledgeService {
   rpc GetDictionaryDelta(GetDictionaryDeltaRequest) returns (GetDictionaryDeltaResponse);
+
+  // What a natural-language query means in the catalog. The device filters its own
+  // ledger by the result; transactions never reach the service. The query is scrubbed
+  // by the PII gate and is not stored or logged.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT     empty query
+  //   FAILED_PRECONDITION  taxonomy_version unknown to the service
+  //   UNAVAILABLE          the embedding model is not loaded on this replica
+  rpc SemanticSearch(SemanticSearchRequest) returns (SemanticSearchResponse);
 }
 
 message GetDictionaryDeltaRequest {
@@ -32,4 +42,36 @@ message GetDictionaryDeltaResponse {
   // True when the caller's version was too old and this is a full snapshot:
   // replace local state instead of applying the delta.
   bool full_snapshot = 3;
+}
+
+message SemanticSearchRequest {
+  // Free text in Persian or English. At most 200 characters are used.
+  string query = 1;
+  // Results per kind, 1-20. 0 means 5.
+  int32 limit = 2;
+  // Taxonomy version the caller can display.
+  int32 taxonomy_version = 3;
+  // Correlation id for logs and traces.
+  string request_id = 4;
+}
+
+message CategoryMatch {
+  string category_id = 1;
+  // Embedding similarity, for ranking only. Not a calibrated confidence.
+  float score = 2;
+}
+
+message MerchantMatch {
+  string merchant_key = 1;
+  string text = 2;
+  string category_id = 3;
+  float score = 4;
+}
+
+message SemanticSearchResponse {
+  // Best first. Both lists are empty when nothing is close to the query.
+  repeated CategoryMatch categories = 1;
+  repeated MerchantMatch merchants = 2;
+  // Embedding model with its revision (INV-6).
+  string model_id = 3;
 }

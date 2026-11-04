@@ -36,6 +36,16 @@ class KnowledgeServiceStub:
     @_typing.overload
     def __new__(cls, channel: _aio.Channel) -> KnowledgeServiceAsyncStub: ...
     GetDictionaryDelta: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.GetDictionaryDeltaRequest, _knowledge_pb2.GetDictionaryDeltaResponse]
+    SemanticSearch: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.SemanticSearchRequest, _knowledge_pb2.SemanticSearchResponse]
+    """What a natural-language query means in the catalog. The device filters its own
+    ledger by the result; transactions never reach the service. The query is scrubbed
+    by the PII gate and is not stored or logged.
+
+    Errors:
+      INVALID_ARGUMENT     empty query
+      FAILED_PRECONDITION  taxonomy_version unknown to the service
+      UNAVAILABLE          the embedding model is not loaded on this replica
+    """
 
 @_typing.type_check_only
 class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
@@ -45,6 +55,16 @@ class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
 
     def __init__(self, channel: _aio.Channel) -> None: ...
     GetDictionaryDelta: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.GetDictionaryDeltaRequest, _knowledge_pb2.GetDictionaryDeltaResponse]  # type: ignore[assignment]
+    SemanticSearch: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.SemanticSearchRequest, _knowledge_pb2.SemanticSearchResponse]  # type: ignore[assignment]
+    """What a natural-language query means in the catalog. The device filters its own
+    ledger by the result; transactions never reach the service. The query is scrubbed
+    by the PII gate and is not stored or logged.
+
+    Errors:
+      INVALID_ARGUMENT     empty query
+      FAILED_PRECONDITION  taxonomy_version unknown to the service
+      UNAVAILABLE          the embedding model is not loaded on this replica
+    """
 
 class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
     """Serves the global merchant dictionary that devices use as cascade level L2.
@@ -57,5 +77,21 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
         request: _knowledge_pb2.GetDictionaryDeltaRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_knowledge_pb2.GetDictionaryDeltaResponse, _abc.Awaitable[_knowledge_pb2.GetDictionaryDeltaResponse]]: ...
+
+    @_abc_1.abstractmethod
+    def SemanticSearch(
+        self,
+        request: _knowledge_pb2.SemanticSearchRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.SemanticSearchResponse, _abc.Awaitable[_knowledge_pb2.SemanticSearchResponse]]:
+        """What a natural-language query means in the catalog. The device filters its own
+        ledger by the result; transactions never reach the service. The query is scrubbed
+        by the PII gate and is not stored or logged.
+
+        Errors:
+          INVALID_ARGUMENT     empty query
+          FAILED_PRECONDITION  taxonomy_version unknown to the service
+          UNAVAILABLE          the embedding model is not loaded on this replica
+        """
 
 def add_KnowledgeServiceServicer_to_server(servicer: KnowledgeServiceServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

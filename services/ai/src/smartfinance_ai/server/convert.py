@@ -8,6 +8,7 @@ from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2
 from smartfinance_ai.knowledge.dictionary import DictionaryDelta
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
+from smartfinance_ai.search import SearchResult
 
 _DIRECTION = {
     types_pb2.DIRECTION_DEBIT: Direction.DEBIT,
@@ -84,4 +85,23 @@ def delta_to_proto(delta: DictionaryDelta) -> knowledge_pb2.GetDictionaryDeltaRe
         ],
         current_version=delta.current_version,
         full_snapshot=delta.full_snapshot,
+    )
+
+
+def search_to_proto(result: SearchResult) -> knowledge_pb2.SemanticSearchResponse:
+    return knowledge_pb2.SemanticSearchResponse(
+        categories=[
+            knowledge_pb2.CategoryMatch(category_id=c.category_id, score=c.score)
+            for c in result.categories
+        ],
+        merchants=[
+            knowledge_pb2.MerchantMatch(
+                merchant_key=m.merchant_key,
+                text=m.text,
+                category_id=m.category_id,
+                score=m.score,
+            )
+            for m in result.merchants
+        ],
+        model_id=result.model_id,
     )

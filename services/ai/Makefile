@@ -10,7 +10,7 @@ TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:5543
 	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
 	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
-.PHONY: sync fmt lint typecheck test test-integration check model eval docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -40,6 +40,9 @@ model:         ## fetch the pinned embedding model for the retrieval level (resu
 
 eval: model    ## offline eval on the golden set, gated (QA-10)
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json
+
+eval-search: model   ## semantic vs keyword search on labeled queries, held-out split, gated
+	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
 
 docker-build:
 	docker build --build-arg PYTHON_IMAGE=$(PYTHON_IMAGE) -t $(IMAGE) .

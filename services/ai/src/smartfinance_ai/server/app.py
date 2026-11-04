@@ -48,6 +48,7 @@ from smartfinance_ai.retrieval import (
     index_pairs,
     missing_files,
 )
+from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
 from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
 
@@ -68,6 +69,7 @@ class Components:
     gateway: LlmGateway
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
+    search: SemanticSearch | None = None
 
 
 def build_retrieval_level(
@@ -190,7 +192,10 @@ def build_components(
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
     )
-    return Components(cascade, dictionary, gateway, retrieval, storage)
+    search = None
+    if retrieval is not None:
+        search = SemanticSearch(retrieval.embedder, taxonomy, retrieval.index)
+    return Components(cascade, dictionary, gateway, retrieval, storage, search)
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
@@ -199,7 +204,7 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
         ClassifierService(components.cascade), server
     )
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
-        KnowledgeService(components.dictionary), server
+        KnowledgeService(components.dictionary, components.search), server
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)

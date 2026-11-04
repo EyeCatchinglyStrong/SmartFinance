@@ -20,6 +20,7 @@ make sync        # install locked dependencies into .venv
 make check       # lint + typecheck + tests (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
+make eval-search # semantic vs keyword search on labeled queries, gated
 make fmt         # auto-format
 make test-integration  # tests against real Postgres, Redis, RabbitMQ (Docker)
 make docker-build                                             # Docker Hub
@@ -76,6 +77,17 @@ Model files are not baked into the image. The image sets
 and fill it once with `download-model` (for example from an init container). If
 the files are missing, the service logs a warning and runs without retrieval.
 
+## Semantic search
+
+`KnowledgeService.SemanticSearch` answers "which categories and merchants does this
+sentence mean?" (`کجا قهوه خوردم` → `food.cafe`). The ledger stays on the device: the app
+filters its own transactions by the result, so only the query crosses the network, and
+the query goes through the PII gate and is not logged or stored.
+
+Categories are ranked by hubness-corrected similarity (`retrieval/csls.py`) over the
+taxonomy labels and `knowledge/data/search_terms_v1.json`. Comparison with keyword search:
+[`evals/README.md`](evals/README.md#semantic-search).
+
 ## gRPC API
 
 Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
@@ -83,7 +95,7 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | Service | RPC |
 |---------|-----|
 | `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
-| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta` |
+| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
 On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
@@ -179,6 +191,7 @@ src/smartfinance_ai/
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
+  search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
   workers/        ai-worker: RabbitMQ topology, CloudEvents, retries, DLQ, idempotent handlers
   storage/        Postgres (schema `ai`, pgvector HNSW) and Redis; SQL migrations
