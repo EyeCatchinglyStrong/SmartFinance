@@ -8,7 +8,7 @@ place to see what the service can be configured with.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "ci", "staging", "prod"]
@@ -33,6 +33,19 @@ class Settings(BaseSettings):
 
     grpc_host: str = "0.0.0.0"  # noqa: S104 - container listens on all interfaces
     grpc_port: int = Field(default=50051, ge=1, le=65535)
+
+    # Classification cascade (ADR-0005). Confidences are calibrated, so a threshold
+    # means the same precision at every level.
+    t_auto: float = Field(default=0.90, gt=0.0, le=1.0)
+    t_suggest: float = Field(default=0.55, ge=0.0, lt=1.0)
+    max_batch_items: int = Field(default=50, ge=1, le=500)
+    level_timeout_s: float = Field(default=2.5, gt=0.0)
+
+    @model_validator(mode="after")
+    def _thresholds_ordered(self) -> "Settings":
+        if self.t_suggest >= self.t_auto:
+            raise ValueError("t_suggest must be lower than t_auto")
+        return self
 
 
 @lru_cache(maxsize=1)

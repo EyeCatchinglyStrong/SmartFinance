@@ -41,6 +41,10 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LOG_FORMAT` | `json` | `json`, `console` |
 | `SF_AI_GRPC_HOST` | `0.0.0.0` | |
 | `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
+| `SF_AI_T_AUTO` | `0.90` | calibrated confidence to auto-accept |
+| `SF_AI_T_SUGGEST` | `0.55` | calibrated confidence to suggest; below is uncategorized |
+| `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
+| `SF_AI_LEVEL_TIMEOUT_S` | `2.5` | per cascade level; a slow level is skipped |
 
 ## Layout
 
@@ -51,6 +55,7 @@ src/smartfinance_ai/
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      global category taxonomy (data/taxonomy_v*.json), ADR-0009
+  pipeline/       cascade orchestrator + level contract (ADR-0005)
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/

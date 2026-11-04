@@ -1,0 +1,113 @@
+"""Domain types of the classification pipeline.
+
+Deliberately independent of the generated protobuf classes: the pipeline is used by
+the gRPC server, the async workers, and the eval harness, and only the server
+should know about the wire format.
+"""
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from smartfinance_ai.normalization import MerchantKey
+
+
+class Direction(StrEnum):
+    UNSPECIFIED = "unspecified"
+    DEBIT = "debit"
+    CREDIT = "credit"
+
+
+class TransactionType(StrEnum):
+    UNSPECIFIED = "unspecified"
+    PURCHASE = "purchase"
+    TRANSFER = "transfer"
+    ATM_WITHDRAWAL = "atm_withdrawal"
+    FEE = "fee"
+    SALARY = "salary"
+    BILL_PAYMENT = "bill_payment"
+    OTHER = "other"
+
+
+class Channel(StrEnum):
+    UNSPECIFIED = "unspecified"
+    SMS = "sms"
+    NOTIFICATION = "notification"
+    MANUAL = "manual"
+
+
+class Level(StrEnum):
+    """Cloud cascade levels, cheapest first. Device levels L0–L2 never reach us."""
+
+    CACHE = "cache"
+    DICTIONARY = "dictionary"
+    RETRIEVAL = "retrieval"
+    LLM = "llm"
+    NONE = "none"
+
+
+class Decision(StrEnum):
+    AUTO_ACCEPT = "auto_accept"
+    SUGGEST = "suggest"
+    UNCATEGORIZED = "uncategorized"
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    """One transaction to classify, as received (already scrubbed by the device)."""
+
+    item_id: str
+    merchant_text: str
+    direction: Direction = Direction.UNSPECIFIED
+    amount_bucket: int | None = None
+    bank_id: str = ""
+    transaction_type: TransactionType = TransactionType.UNSPECIFIED
+    channel: Channel = Channel.UNSPECIFIED
+    locale: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedItem:
+    """An item after the PII gate and normalization. This is all a level ever sees."""
+
+    item: Item
+    merchant_text: str  # redacted
+    merchant_key: MerchantKey
+
+    @property
+    def item_id(self) -> str:
+        return self.item.item_id
+
+
+@dataclass(frozen=True, slots=True)
+class Alternative:
+    category_id: str
+    confidence: float
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    """A level's answer for one item. ``confidence`` must be calibrated."""
+
+    category_id: str
+    confidence: float
+    level: Level
+    model_id: str = ""
+    prompt_version: str = ""
+    alternatives: tuple[Alternative, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.confidence <= 1.0:
+            raise ValueError(f"confidence out of range: {self.confidence}")
+
+
+@dataclass(frozen=True, slots=True)
+class Prediction:
+    item_id: str
+    merchant_key: MerchantKey
+    decision: Decision
+    level: Level
+    category_id: str = ""
+    confidence: float = 0.0
+    model_id: str = ""
+    prompt_version: str = ""
+    alternatives: tuple[Alternative, ...] = field(default=())
