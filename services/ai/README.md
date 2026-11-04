@@ -123,6 +123,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LOG_FORMAT` | `json` | `json`, `console` |
 | `SF_AI_GRPC_HOST` | `0.0.0.0` | |
 | `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
+| `SF_AI_METRICS_PORT` | `9100` | Prometheus `/metrics`; 0 turns it off |
 | `SF_AI_T_AUTO` | `0.90` | calibrated confidence to auto-accept |
 | `SF_AI_T_SUGGEST` | `0.55` | calibrated confidence to suggest; below is uncategorized |
 | `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
@@ -158,6 +159,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
 | `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
+| `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_total` |
 | `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
 
 ## Layout
@@ -169,6 +171,7 @@ src/smartfinance_ai/
   llm/            LLM gateway: OpenAI-compatible adapter, routing, retries,
                   circuit breaker, daily token budget, request coalescing (ADR-0010)
   log.py          JSON logging for Loki
+  observability/  Prometheus metrics: predictions per level, PII hits, tokens, cost, worker events
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
   induction/      template proposals for unknown SMS formats: clustering, RE2-safe lint, validation (§7.5)

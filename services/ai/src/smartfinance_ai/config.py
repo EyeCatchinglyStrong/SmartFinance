@@ -34,6 +34,8 @@ class Settings(BaseSettings):
 
     grpc_host: str = "0.0.0.0"  # noqa: S104 - container listens on all interfaces
     grpc_port: int = Field(default=50051, ge=1, le=65535)
+    # Prometheus /metrics. 0 turns it off.
+    metrics_port: int = Field(default=9100, ge=0, le=65535)
 
     # Classification cascade (ADR-0005). Confidences are calibrated, so a threshold
     # means the same precision at every level.
@@ -101,6 +103,9 @@ class Settings(BaseSettings):
     llm_breaker_failures: int = Field(default=5, ge=1)
     llm_breaker_open_s: float = Field(default=30.0, gt=0.0)
     # Distinct merchants per LLM call; the taxonomy in the prompt is paid once per batch.
+    # For llm_cost_usd_total. The fallback is assumed self-hosted, so it costs nothing.
+    llm_input_usd_per_1k: float = Field(default=0.0, ge=0.0)
+    llm_output_usd_per_1k: float = Field(default=0.0, ge=0.0)
     llm_batch_size: int = Field(default=10, ge=1, le=50)
     # Labeled merchants shown per item as evidence (RAG). 0 turns it off.
     llm_few_shot_k: int = Field(default=3, ge=0, le=10)

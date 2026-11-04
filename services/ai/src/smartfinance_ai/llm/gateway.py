@@ -16,7 +16,7 @@ Any failure to get an answer raises ``LlmUnavailableError``, which callers turn 
 import asyncio
 import logging
 import random
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from smartfinance_ai.llm.providers import LlmProvider
@@ -26,6 +26,12 @@ from smartfinance_ai.llm.types import (
     CompletionResult,
     LlmUnavailableError,
     ProviderError,
+)
+from smartfinance_ai.observability.metrics import (
+    LLM_BUDGET_REMAINING,
+    LLM_CALLS,
+    LLM_COST,
+    LLM_TOKENS,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,6 +55,14 @@ class GatewayStats:
     providers: dict[str, ProviderStats] = field(default_factory=dict)
 
 
+@dataclass(frozen=True, slots=True)
+class Price:
+    """USD per 1000 tokens. A self-hosted provider costs 0 here."""
+
+    input_per_1k: float = 0.0
+    output_per_1k: float = 0.0
+
+
 class LlmGateway:
     def __init__(
         self,
@@ -59,6 +73,7 @@ class LlmGateway:
         breaker_open_s: float = 30.0,
         max_retries: int = 1,
         backoff_s: float = 0.2,
+        prices: Mapping[str, Price] | None = None,
     ) -> None:
         self._providers = list(providers)
         self._breakers = {
@@ -67,6 +82,7 @@ class LlmGateway:
         self._budget = budget
         self._max_retries = max_retries
         self._backoff_s = backoff_s
+        self._prices = dict(prices or {})
         self._in_flight: dict[str, asyncio.Future[CompletionResult]] = {}
         self.stats = GatewayStats(providers={p.name: ProviderStats() for p in self._providers})
 
@@ -116,6 +132,7 @@ class LlmGateway:
         estimate = request.estimated_tokens()
         if not self._budget.try_reserve(estimate):
             self.stats.budget_rejections += 1
+            LLM_CALLS.labels("-", "budget_exhausted").inc()
             raise LlmUnavailableError("daily LLM token budget exhausted")
 
         try:
@@ -125,7 +142,22 @@ class LlmGateway:
             raise
         # A provider that reports no usage still spent tokens; keep the estimate.
         self._budget.settle(estimate, result.total_tokens or estimate)
+        LLM_BUDGET_REMAINING.set(self._budget.remaining)
+        self._account(result)
         return result
+
+    def _account(self, result: CompletionResult) -> None:
+        LLM_TOKENS.labels(result.provider, "input").inc(result.input_tokens)
+        LLM_TOKENS.labels(result.provider, "output").inc(result.output_tokens)
+        price = self._prices.get(result.provider)
+        if price is not None:
+            LLM_COST.labels(result.provider).inc(
+                (
+                    result.input_tokens * price.input_per_1k
+                    + result.output_tokens * price.output_per_1k
+                )
+                / 1000
+            )
 
     async def _route(self, request: CompletionRequest) -> CompletionResult:
         for provider in self._providers:
@@ -139,6 +171,7 @@ class LlmGateway:
                     result = await provider.complete(request)
                 except ProviderError as exc:
                     stats.failures += 1
+                    LLM_CALLS.labels(provider.name, "failure").inc()
                     breaker.record_failure()
                     logger.warning(
                         "llm provider call failed",
@@ -149,6 +182,7 @@ class LlmGateway:
                     await asyncio.sleep(self._backoff_s * (2**attempt) * random.uniform(0.5, 1.5))  # noqa: S311
                     continue
                 breaker.record_success()
+                LLM_CALLS.labels(provider.name, "success").inc()
                 stats.input_tokens += result.input_tokens
                 stats.output_tokens += result.output_tokens
                 return result

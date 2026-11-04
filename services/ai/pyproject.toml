@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.0",
     # Embedding inference on CPU without torch (retrieval level).
     "onnxruntime>=1.19",
+    "prometheus-client>=0.20",
     "protobuf>=5.28",
     "psycopg[binary,pool]>=3.2",
     "pydantic>=2.8",

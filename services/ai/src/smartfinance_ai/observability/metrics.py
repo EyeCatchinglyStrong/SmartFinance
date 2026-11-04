@@ -1,0 +1,73 @@
+"""Prometheus metrics of the AI service (architecture §13).
+
+Labels are low-cardinality on purpose: level, decision, provider, kind. Nothing derived
+from a merchant, a request, or a user ever becomes a label.
+"""
+
+from prometheus_client import Counter, Gauge, Histogram, start_http_server
+
+CLASSIFY_PREDICTIONS = Counter(
+    "classify_predictions_total",
+    "Predictions by the cascade level that answered. Proves the LLM share target (G4).",
+    ["level", "decision"],
+)
+PREDICTION_CONFIDENCE = Histogram(
+    "prediction_confidence",
+    "Calibrated confidence of predictions, for quality drift.",
+    ["level"],
+    buckets=(0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99, 1.0),
+)
+CLASSIFY_DURATION = Histogram(
+    "classify_duration_seconds",
+    "Time per Classify RPC.",
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0),
+)
+LEVEL_FAILURES = Counter(
+    "cascade_level_failures_total",
+    "Cascade levels skipped because they failed or timed out.",
+    ["level", "reason"],
+)
+PII_GATE_HITS = Counter(
+    "pii_gate_hits_total",
+    "PII that reached the AI service. Must stay near 0; any hit is investigated (QA-1).",
+    ["kind"],
+)
+LLM_CALLS = Counter(
+    "llm_calls_total",
+    "Provider calls by outcome.",
+    ["provider", "outcome"],
+)
+LLM_TOKENS = Counter(
+    "llm_tokens_total",
+    "Tokens spent.",
+    ["provider", "kind"],
+)
+LLM_COST = Counter(
+    "llm_cost_usd_total",
+    "Estimated spend from configured prices.",
+    ["provider"],
+)
+LLM_BUDGET_REMAINING = Gauge(
+    "llm_budget_remaining_tokens",
+    "Tokens left in today's budget on this replica. Alert at 20%.",
+)
+DICTIONARY_VERSION = Gauge(
+    "dictionary_version",
+    "Dictionary version this process serves.",
+)
+FEEDBACK_OUTCOMES = Counter(
+    "feedback_outcomes_total",
+    "What happened to submitted feedback.",
+    ["outcome"],
+)
+WORKER_EVENTS = Counter(
+    "worker_events_total",
+    "Events handled by ai-worker.",
+    ["type", "outcome"],
+)
+
+
+def start_metrics_server(port: int) -> None:
+    """Serve ``/metrics`` from a daemon thread. Port 0 turns it off."""
+    if port:
+        start_http_server(port)

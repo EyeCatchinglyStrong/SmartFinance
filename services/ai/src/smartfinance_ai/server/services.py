@@ -12,6 +12,7 @@ from smartfinance.ai.v1 import (
     knowledge_pb2_grpc,
 )
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
+from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
 from smartfinance_ai.server.convert import delta_to_proto, item_from_proto, prediction_to_proto
 
@@ -47,6 +48,7 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
         except InvalidBatchError as exc:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
 
+        CLASSIFY_DURATION.observe(time.monotonic() - started)
         logger.info(
             "classified batch",
             extra={
