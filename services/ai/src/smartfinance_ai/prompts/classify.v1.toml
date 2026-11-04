@@ -1,5 +1,5 @@
 id = "classify"
-version = "1.0.1"
+version = "1.1.0"
 description = "Batch classification of scrubbed bank transactions into the global taxonomy."
 
 system = """
@@ -12,6 +12,9 @@ You receive a JSON array of transactions. Each has:
 - "direction": "debit" (money out), "credit" (money in), or "unspecified"
 - "type": transaction type from the bank message (purchase, transfer, fee, ...)
 - "magnitude": order of magnitude of the amount in rials (e.g. 6 means 1,000,000–9,999,999), or null
+- "similar": optional. Merchants from our labeled catalog whose names look like this one,
+  each with its category, closest first. They are evidence, not the answer: a similar name
+  can be a different business.
 
 Choose exactly one category id per transaction from this list:
 {categories}

@@ -14,6 +14,7 @@ from smartfinance_ai.pipeline import (
     Cascade,
     Decision,
     Direction,
+    Example,
     Item,
     Level,
     PreparedItem,
@@ -218,3 +219,24 @@ async def test_cascade_asks_retrieval_after_the_dictionary_and_before_the_llm() 
     assert unknown.decision is Decision.UNCATEGORIZED
     assert "seed" not in llm.seen
     assert "unknown" in llm.seen
+
+
+async def test_examples_are_close_fitting_labeled_merchants_closest_first() -> None:
+    fixed = {
+        "query": unit(1, 0.1),
+        "near": unit(1, 0.2),
+        "far": unit(0, 1),
+        "income": unit(1, 0.15),
+    }
+    embedder = TrigramEmbedder(dim=4, fixed=fixed)
+    index = InMemoryVectorIndex(4)
+    index_pairs(
+        index,
+        embedder,
+        [("near", "food.cafe"), ("far", "food.groceries"), ("income", "income.salary")],
+    )
+    level = RetrievalLevel(embedder, index, TAXONOMY, k=3)
+
+    found = await level.examples([_prepared("query", "t")], limit=2)
+
+    assert found["t"] == [Example("near", "food.cafe")]  # income contradicts, far is unrelated

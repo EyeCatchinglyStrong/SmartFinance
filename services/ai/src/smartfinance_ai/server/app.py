@@ -132,6 +132,8 @@ def build_components(
             prompt=prompt,
             # Inside the cascade's level timeout, so finished batches are still collected.
             deadline_s=settings.level_timeout_s * 0.9,
+            examples=retrieval,
+            few_shot_k=settings.llm_few_shot_k,
         )
     )
     if not gateway.enabled:
