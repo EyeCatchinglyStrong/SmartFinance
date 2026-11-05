@@ -111,10 +111,10 @@
         <span class="text-faded-ink">مجموع هزینه‌های منتخب:</span>
         <span class="font-bold text-ink text-sm mr-1">۳۴,۲۰۰,۰۰۰ ریال</span>
       </div>
-      <button class="border border-ink px-2 py-0.5 bg-paper font-bold hover:bg-black hover:text-paper text-[11px] flex items-center gap-1">
+      <a href="m06_ledger_filter_modal.html" class="border border-ink px-2 py-0.5 bg-paper font-bold hover:bg-black hover:text-paper text-[11px] flex items-center gap-1 cursor-pointer">
         <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
         <span>فیلتر پیشرفته</span>
-      </button>
+      </a>
     </section>
 
     <!-- Transaction Stream Grouped by Jalali Date -->
@@ -129,7 +129,7 @@
 
         <div class="divide-y divide-dashed divide-ink/30">
           <!-- Row 1 -->
-          <div class="p-margin hover:bg-black/5 cursor-pointer">
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
             <div class="flex items-baseline justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-sm text-ink">اسنپ‌فود (سفارش ناهار)</span>
@@ -145,10 +145,10 @@
               <span>بانک سامان • ۱۰:۱۵ • کارت ۴۵۱۲</span>
               <span class="text-[11px] text-stamp-blue bg-[#E4E8F6] border border-stamp-blue px-1">هوش مصنوعی ۹۸٪</span>
             </div>
-          </div>
+          </a>
 
           <!-- Row 2 -->
-          <div class="p-margin hover:bg-black/5 cursor-pointer">
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
             <div class="flex items-baseline justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-sm text-ink">کافه ونوس</span>
@@ -164,10 +164,10 @@
               <span>بلو‌بانک • ۰۹:۴۰ • شخصی</span>
               <span>کد پیگیری: #۷۸۲۱</span>
             </div>
-          </div>
+          </a>
 
           <!-- Row 3 -->
-          <div class="p-margin hover:bg-black/5 cursor-pointer">
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
             <div class="flex items-baseline justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-sm text-ink">اسنپ (سفر کاری)</span>
@@ -183,7 +183,7 @@
               <span>بانک پاسارگاد • ۰۸:۲۰ • کارت ۱۸۹۲</span>
               <span class="text-[11px] border border-ink/30 px-1">تفکیک نشده</span>
             </div>
-          </div>
+          </a>
         </div>
       </div>
 
@@ -196,7 +196,7 @@
 
         <div class="divide-y divide-dashed divide-ink/30">
           <!-- Row 4 -->
-          <div class="p-margin hover:bg-black/5 cursor-pointer">
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
             <div class="flex items-baseline justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-sm text-ink">واریز حقوق اسفند ماه</span>
@@ -212,10 +212,10 @@
               <span>بانک ملت • ۱۶:۳۰ • حساب شرکتی</span>
               <span class="text-[11px] text-stamp-green">تأیید خودکار</span>
             </div>
-          </div>
+          </a>
 
           <!-- Row 5 -->
-          <div class="p-margin hover:bg-black/5 cursor-pointer">
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
             <div class="flex items-baseline justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="font-bold text-sm text-ink">انتقال ساتنا به کارت ملت</span>
@@ -231,7 +231,7 @@
               <span>بلو به ملت • بدون اثر در هزینه کل</span>
               <span class="text-[11px] text-faded-ink">تطبیق خودکار انتقال</span>
             </div>
-          </div>
+          </a>
         </div>
       </div>
 
@@ -239,10 +239,10 @@
 
     <!-- Quick Floating Action / Add Manual Button -->
     <div class="px-margin pt-space-lg">
-      <button class="w-full h-12 bg-ink text-paper font-bold text-sm border-2 border-ink flex items-center justify-center gap-2 hover:bg-black cursor-pointer">
+      <a href="s06_manual_entry.html" class="w-full h-12 bg-ink text-paper font-bold text-sm border-2 border-ink flex items-center justify-center gap-2 hover:bg-black cursor-pointer">
         <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>
         <span>ثبت دستی هزینه یا واریز جدید</span>
-      </button>
+      </a>
     </div>
 
     <!-- Thermal Barcode Decorator -->
@@ -253,22 +253,22 @@
     <!-- Bottom Navigation Bar (Tape Style) -->
     <nav class="bg-paper text-ink border-t-2 border-solid border-ink fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-14 max-w-md mx-auto">
       <!-- Tab 1: داشبورد -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#dashboard">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s02_dashboard.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
         <span class="text-[11px] mt-0.5">داشبورد</span>
       </a>
       <!-- Tab 2: تراکنش‌ها (Active) -->
-      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="#transactions">
+      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="s04_ledger_history.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
         <span class="text-[11px] mt-0.5">[ تراکنش‌ها ]</span>
       </a>
       <!-- Tab 3: بودجه -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#budget">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s10_budget_limits.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
         <span class="text-[11px] mt-0.5">بودجه</span>
       </a>
       <!-- Tab 4: رمزارز -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#crypto">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s08_crypto_portfolio.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
         <span class="text-[11px] mt-0.5">رمزارز</span>
       </a>

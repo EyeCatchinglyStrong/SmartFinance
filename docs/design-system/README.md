@@ -11,7 +11,8 @@ The Receipt design system is the visual source of truth for SmartFinance. It emb
    - **Specification Manifest:** [`DESIGN.md`](DESIGN.md)
 
 2. **Local Standalone Mockup Assets**:
-   - All 15 mobile screens are authored as standalone HTML and rendered to PNG screenshots under [`screens/`](screens/).
+   - All 16 mobile screens and 10 interactive modals/sheets are authored as standalone HTML and rendered to PNG screenshots under [`screens/`](screens/).
+   - Every screen and modal is interconnected with realistic clickable mock navigation (nav bars, buttons, sheet triggers, and back links).
    - Every screen is tracked in the official [Approval Register](SCREEN_CATALOG.md).
 
 ## Reference Artifacts

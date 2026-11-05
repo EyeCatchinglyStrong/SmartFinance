@@ -77,12 +77,12 @@
     <!-- Top Navigation Bar -->
     <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
       <div class="flex items-center gap-2">
-        <button class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center">
+        <a href="s04_ledger_history.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بازگشت به دفتر تراکنش‌ها">
           <!-- Back arrow for RTL (points right in Persian layout) -->
           <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14M12 5l7 7-7 7"/>
           </svg>
-        </button>
+        </a>
         <span class="text-base font-bold text-ink">جزئیات و ویرایش رسید</span>
       </div>
       <span class="text-xs font-bold text-stamp-teal border border-stamp-teal px-2 py-0.5 bg-[#DDEFF0]">
@@ -121,21 +121,21 @@
       <!-- Account / Card Picker -->
       <div class="flex justify-between items-center text-xs">
         <span class="text-faded-ink font-medium">حساب مبدأ / کارت:</span>
-        <div class="flex items-center gap-1.5 border border-ink px-2 py-1 bg-paper font-bold">
+        <a href="m08_account_picker_modal.html" class="flex items-center gap-1.5 border border-ink px-2 py-1 bg-paper font-bold hover:bg-black/5 cursor-pointer">
           <svg class="w-3.5 h-3.5 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="5" width="20" height="14" rx="0"/><line x1="2" y1="10" x2="22" y2="10"/>
           </svg>
           <span>بانک سامان • کارت ۴۵۱۲</span>
-        </div>
+        </a>
       </div>
 
       <!-- Main Category -->
       <div class="flex justify-between items-center text-xs">
         <span class="text-faded-ink font-medium">دسته‌بندی اصلی:</span>
-        <button class="flex items-center gap-1.5 border border-ink px-2 py-1 bg-paper font-bold hover:bg-black/5">
+        <a href="m01_category_picker_modal.html" class="flex items-center gap-1.5 border border-ink px-2 py-1 bg-paper font-bold hover:bg-black/5 cursor-pointer">
           <span>خرید سوپرمارکت و روزمره</span>
           <svg class="w-3.5 h-3.5 fill-none stroke-current text-faded-ink" viewBox="0 0 24 24" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        </a>
       </div>
 
       <!-- Classification Type Tag (Personal vs Business) -->
@@ -250,15 +250,15 @@
 
     <!-- Action Buttons -->
     <section class="p-margin space-y-2">
-      <button class="w-full h-11 bg-ink text-paper font-bold text-sm border-2 border-ink hover:bg-black flex items-center justify-center gap-2 cursor-pointer">
+      <a href="s04_ledger_history.html" class="w-full h-11 bg-ink text-paper font-bold text-sm border-2 border-ink hover:bg-black flex items-center justify-center gap-2 cursor-pointer">
         <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         <span>ذخیره تغییرات رسید</span>
-      </button>
+      </a>
 
-      <button class="w-full h-9 bg-paper text-stamp-red border border-stamp-red font-bold text-xs hover:bg-stamp-red/10 flex items-center justify-center gap-1.5 cursor-pointer">
+      <a href="m07_delete_confirm_modal.html" class="w-full h-9 bg-paper text-stamp-red border border-stamp-red font-bold text-xs hover:bg-stamp-red/10 flex items-center justify-center gap-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         <span>حذف یا عدم احتساب در مخارج کلی</span>
-      </button>
+      </a>
     </section>
 
     <!-- Bottom Barcode -->

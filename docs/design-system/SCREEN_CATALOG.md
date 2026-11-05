@@ -1,6 +1,6 @@
 # SmartFinance Design Screen Catalog & Approval Register
 
-This document tracks the official design status and human designer approvals for all 15 mobile screens and the web admin portal, following the **Receipt Design System** (`Ink Receipt System`) in Google Stitch (`projects/5923017220977550729`).
+This document tracks the official design status and human designer approvals for all 16 mobile screens, 10 interactive modals/sheets, and the web admin portal, following the **Receipt Design System** (`Ink Receipt System`) in Google Stitch (`projects/5923017220977550729`).
 
 ## Core Invariants Enforced in All Designs:
 1. **No "شماره برگ" and No print dates ("تاریخ")** in headers.
@@ -29,6 +29,7 @@ This document tracks the official design status and human designer approvals for
 | **S13** | Analytics & Reports | Category donut chart, monthly trends, and export | Pending | [`s13_analytics_reports.png`](screens/s13_analytics_reports.png)<br>[`s13_analytics_reports.html`](screens/s13_analytics_reports.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
 | **S14** | Settings & Security | App lock, biometric, currency toggle, and cloud sync | Pending | [`s14_settings_security.png`](screens/s14_settings_security.png)<br>[`s14_settings_security.html`](screens/s14_settings_security.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
 | **S15** | Privacy Audit & Shredding | Live PII scrubber inspector & crypto-shredding | Pending | [`s15_privacy_audit_shredding.png`](screens/s15_privacy_audit_shredding.png)<br>[`s15_privacy_audit_shredding.html`](screens/s15_privacy_audit_shredding.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **S16** | Auth Login & Signup | Phone number entry, SMS/Bale OTP verification, and guest onboarding | Pending | [`s16_auth_login_signup.png`](screens/s16_auth_login_signup.png)<br>[`s16_auth_login_signup.html`](screens/s16_auth_login_signup.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
 
 ---
 
@@ -38,6 +39,14 @@ This document tracks the official design status and human designer approvals for
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **M01** | Universal Category Selector | Bottom sheet for category picking (S03, S05, S06, S10) | [`m01_category_picker_modal.png`](screens/m01_category_picker_modal.png)<br>[`m01_category_picker_modal.html`](screens/m01_category_picker_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
 | **M02** | Crypto-Shredding Confirmation | High-security destructive right-to-be-forgotten dialog (S15) | [`m02_crypto_shred_dialog.png`](screens/m02_crypto_shred_dialog.png)<br>[`m02_crypto_shred_dialog.html`](screens/m02_crypto_shred_dialog.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+| **M03** | SMS Permission Rationale | Transparent rationale for READ_SMS & RECEIVE_SMS permissions (S01) | [`m03_sms_permission_modal.png`](screens/m03_sms_permission_modal.png)<br>[`m03_sms_permission_modal.html`](screens/m03_sms_permission_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M04** | App Lock & Quick PIN Pad | Numeric PIN pad & biometric quick unlock overlay (S02, S14) | [`m04_app_lock_modal.png`](screens/m04_app_lock_modal.png)<br>[`m04_app_lock_modal.html`](screens/m04_app_lock_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M05** | Notifications & Threshold Alerts | In-app alerts, budget warning notifications, and sync status (S02) | [`m05_notifications_modal.png`](screens/m05_notifications_modal.png)<br>[`m05_notifications_modal.html`](screens/m05_notifications_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M06** | Advanced Ledger Filter | Date range (Jalali), bank card, category, and amount range filters (S04) | [`m06_ledger_filter_modal.png`](screens/m06_ledger_filter_modal.png)<br>[`m06_ledger_filter_modal.html`](screens/m06_ledger_filter_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M07** | Delete Transaction Confirm | Destruction verification with soft-delete & undo notice (S05) | [`m07_delete_confirm_modal.png`](screens/m07_delete_confirm_modal.png)<br>[`m07_delete_confirm_modal.html`](screens/m07_delete_confirm_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M08** | Account & Wallet Selector | Bank card and cash wallet bottom sheet picker (S05, S06) | [`m08_account_picker_modal.png`](screens/m08_account_picker_modal.png)<br>[`m08_account_picker_modal.html`](screens/m08_account_picker_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M09** | Add & Edit Bank Card | Card number, masked preview, bank logo, and title modal (S07) | [`m09_add_card_modal.png`](screens/m09_add_card_modal.png)<br>[`m09_add_card_modal.html`](screens/m09_add_card_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
+| **M10** | Crypto Asset Detail Sheet | Token holdings, read-only public address, and explorer link (S08) | [`m10_crypto_asset_detail_modal.png`](screens/m10_crypto_asset_detail_modal.png)<br>[`m10_crypto_asset_detail_modal.html`](screens/m10_crypto_asset_detail_modal.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-06 |
 
 ---
 

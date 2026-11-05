@@ -59,3 +59,15 @@ SmartFinance Design System Specification · Version 1.0
 3. **Review Card**: Dashed border (`2px dashed #2A3F9E`), `#F6EBB4` background, action button for low-confidence AI transactions.
 4. **Stamps**: Rotated double-bordered badges (`3px double`, -6deg to +5deg) for "فقط‌خواندنی" (Read-only), "رد شد" (Rejected), "پیشنهاد هوشمند" (Smart Suggestion).
 5. **Bottom Navigation**: Receipt tape style with inverse active print (`[ داشبورد ]`, `[ تراکنش‌ها ]`, `[ بودجه ]`, `[ رمزارز ]`).
+
+## Interactive Mock Prototype & Navigation Architecture
+All mock screens (`s01`–`s16`) and interactive bottom sheets / modals (`m01`–`m10`) are fully linked as a zero-dependency clickable prototype.
+- **Docked Receipt Navigation Bar**: Links the 4 primary tabs: Dashboard (`s02`), Ledger (`s04`), Budget (`s10`), and Crypto (`s08`).
+- **Secondary & Modal Triggers**:
+  - Onboarding & Auth: `s01` (Splash) ↔ `s16` (Login/Signup OTP) ↔ `m03` (SMS Permission Rationale) ↔ `s02` (Dashboard).
+  - Security & Notifications: `s02` ↔ `m04` (PIN App Lock) & `m05` (In-App Notifications).
+  - Ledger & Triage: `s02` ↔ `s03` (Review Queue) & `s04` (Ledger) ↔ `m06` (Filters) ↔ `s05` (Transaction Detail) ↔ `m01` (Category Picker), `m07` (Delete Confirm), `m08` (Account Picker).
+  - Accounts & Wallets: `s02` ↔ `s07` (Cards) ↔ `m09` (Add/Edit Card) & `s04` (Ledger Filter).
+  - Crypto: `s02` ↔ `s08` (Portfolio) ↔ `s09` (Add Address QR) & `m10` (Asset Detail Sheet).
+  - Shared Spaces: `s02` ↔ `s11` (Spaces Overview) ↔ `s12` (Splitter & Settlements).
+  - Settings & Privacy: `s02` ↔ `s14` (Settings) ↔ `s15` (Privacy Audit) ↔ `m02` (Crypto-Shredding) & `s16` (Cloud Sync Account).

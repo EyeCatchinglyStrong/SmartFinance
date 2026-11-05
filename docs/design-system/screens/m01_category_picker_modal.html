@@ -67,7 +67,7 @@
     <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
       <div class="flex justify-between items-center mb-2">
         <h2 class="text-base font-bold text-ink">انتخاب دسته‌بندی تراکنش</h2>
-        <button class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center">
+        <button onclick="if(window.history.length>1){window.history.back();}else{window.location.href='s05_transaction_detail_split.html';}" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بستن">
           <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -179,10 +179,10 @@
 
     <!-- Bottom Action Button -->
     <footer class="px-margin pt-3 border-t-2 border-solid border-ink bg-paper shrink-0">
-      <button class="w-full h-11 bg-ink text-paper font-bold text-xs border-2 border-ink hover:bg-black flex items-center justify-center gap-2 cursor-pointer">
+      <a href="s05_transaction_detail_split.html" onclick="if(window.history.length>1){window.history.back();return false;}" class="w-full h-11 bg-ink text-paper font-bold text-xs border-2 border-ink hover:bg-black flex items-center justify-center gap-2 cursor-pointer">
         <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
         <span>تأیید و ثبت دسته‌بندی برای این تراکنش</span>
-      </button>
+      </a>
     </footer>
 
   </main>

@@ -76,9 +76,16 @@
 
     <!-- Header -->
     <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
-      <div>
-        <h1 class="text-base font-bold text-ink">دیدبان دارایی‌های رمزارز</h1>
-        <span class="text-[11px] text-faded-ink">نظارت بر آدرس‌های عمومی بلاکچین</span>
+      <div class="flex items-center gap-2">
+        <a href="s02_dashboard.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بازگشت به داشبورد">
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <div>
+          <h1 class="text-base font-bold text-ink">دیدبان دارایی‌های رمزارز</h1>
+          <span class="text-[11px] text-faded-ink">نظارت بر آدرس‌های عمومی بلاکچین</span>
+        </div>
       </div>
       <span class="text-xs font-bold text-stamp-teal border border-stamp-teal px-2 py-0.5 bg-[#DDEFF0]">
         فقط خواندنی
@@ -156,7 +163,7 @@
       <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider mb-1">[ جزئیات رمزارزها ]</h3>
 
       <!-- BTC Row -->
-      <div class="p-2.5 border border-ink bg-paper">
+      <a href="m10_crypto_asset_detail_modal.html" class="block p-2.5 border border-ink bg-paper hover:bg-black/5 cursor-pointer">
         <div class="flex items-baseline justify-between">
           <div class="flex items-center gap-2">
             <div class="w-6 h-6 bg-ink text-paper font-bold flex items-center justify-center text-xs">
@@ -173,10 +180,10 @@
             <div class="text-[10px] text-stamp-green font-bold">۲.۱٪+ • $۹۶۲.۸</div>
           </div>
         </div>
-      </div>
+      </a>
 
       <!-- ETH Row -->
-      <div class="p-2.5 border border-ink bg-paper">
+      <a href="m10_crypto_asset_detail_modal.html" class="block p-2.5 border border-ink bg-paper hover:bg-black/5 cursor-pointer">
         <div class="flex items-baseline justify-between">
           <div class="flex items-center gap-2">
             <div class="w-6 h-6 bg-stamp-purple text-paper font-bold flex items-center justify-center text-xs">
@@ -193,10 +200,10 @@
             <div class="text-[10px] text-stamp-green font-bold">۴.۸٪+ • $۵۱۸.۶</div>
           </div>
         </div>
-      </div>
+      </a>
 
       <!-- USDT Row -->
-      <div class="p-2.5 border border-ink bg-paper">
+      <a href="m10_crypto_asset_detail_modal.html" class="block p-2.5 border border-ink bg-paper hover:bg-black/5 cursor-pointer">
         <div class="flex items-baseline justify-between">
           <div class="flex items-center gap-2">
             <div class="w-6 h-6 bg-stamp-teal text-paper font-bold flex items-center justify-center text-xs">
@@ -213,7 +220,7 @@
             <div class="text-[10px] text-faded-ink">۰.۰٪ • $۳۷۱.۰</div>
           </div>
         </div>
-      </div>
+      </a>
 
     </section>
 
@@ -225,7 +232,7 @@
       </div>
 
       <!-- Wallet 1 -->
-      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+      <a href="m10_crypto_asset_detail_modal.html" class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01] hover:bg-black/5 cursor-pointer">
         <div>
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-ink">کیف سخت‌افزاری Ledger</span>
@@ -234,10 +241,10 @@
           <span class="text-[11px] text-faded-ink block font-mono mt-0.5">0x71C8...a49B (Ethereum)</span>
         </div>
         <span class="text-[11px] text-stamp-green font-bold">فعال</span>
-      </div>
+      </a>
 
       <!-- Wallet 2 -->
-      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+      <a href="m10_crypto_asset_detail_modal.html" class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01] hover:bg-black/5 cursor-pointer">
         <div>
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-ink">تراست والت بیت‌کوین</span>
@@ -246,10 +253,10 @@
           <span class="text-[11px] text-faded-ink block font-mono mt-0.5">bc1q9w...4f2m (Native SegWit)</span>
         </div>
         <span class="text-[11px] text-stamp-green font-bold">فعال</span>
-      </div>
+      </a>
 
       <!-- Wallet 3 -->
-      <div class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01]">
+      <a href="m10_crypto_asset_detail_modal.html" class="border border-dotted border-ink/40 p-2 text-xs flex justify-between items-center bg-black/[0.01] hover:bg-black/5 cursor-pointer">
         <div>
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-ink">کیف پول ترون تتر</span>
@@ -258,13 +265,13 @@
           <span class="text-[11px] text-faded-ink block font-mono mt-0.5">TK4f...8pX1 (TRC-20)</span>
         </div>
         <span class="text-[11px] text-stamp-green font-bold">فعال</span>
-      </div>
+      </a>
 
       <!-- Add Public Address Button -->
-      <button class="w-full mt-2 py-2 border-2 border-dashed border-ink bg-paper hover:bg-black/5 text-xs font-bold text-ink flex items-center justify-center gap-1.5 cursor-pointer">
+      <a href="s09_add_crypto_address.html" class="w-full mt-2 py-2 border-2 border-dashed border-ink bg-paper hover:bg-black/5 text-xs font-bold text-ink flex items-center justify-center gap-1.5 cursor-pointer">
         <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
         <span>افزودن آدرس عمومی جدید (با اسکن QR یا متن)</span>
-      </button>
+      </a>
     </section>
 
     <!-- Strict Read-Only Disclaimer -->
@@ -283,22 +290,22 @@
     <!-- Bottom Navigation Bar (Tape Style) -->
     <nav class="bg-paper text-ink border-t-2 border-solid border-ink fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-14 max-w-md mx-auto">
       <!-- Tab 1: داشبورد -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#dashboard">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s02_dashboard.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
         <span class="text-[11px] mt-0.5">داشبورد</span>
       </a>
       <!-- Tab 2: تراکنش‌ها -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#transactions">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s04_ledger_history.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
         <span class="text-[11px] mt-0.5">تراکنش‌ها</span>
       </a>
       <!-- Tab 3: بودجه -->
-      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="#budget">
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s10_budget_limits.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
         <span class="text-[11px] mt-0.5">بودجه</span>
       </a>
       <!-- Tab 4: رمزارز (Active) -->
-      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="#crypto">
+      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="s08_crypto_portfolio.html">
         <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
         <span class="text-[11px] mt-0.5">[ رمزارز ]</span>
       </a>

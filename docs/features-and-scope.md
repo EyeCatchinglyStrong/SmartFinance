@@ -158,28 +158,46 @@ flowchart TD
 
 ---
 
-## 4. Complete Screen Inventory (15 Mobile Screens + Admin Web)
+## 4. Complete Screen Inventory (16 Mobile Screens, 10 Interactive Modals + Admin Web)
 
-To enable the UI/UX Product Designer to build the Figma prototype and the Frontend engineers to implement all user journeys, the system specifies exactly 15 mobile screens and the web admin portal.
+To enable the UI/UX Product Designer to build the Figma prototype and the Frontend engineers to implement all user journeys, the system specifies exactly 16 mobile screens, 10 interactive modals/sheets, and the web admin portal.
 
 ### Mobile App Screens (Flutter)
 
 ```mermaid
 flowchart TD
     S01["1. Splash & Permissions"] --> S02["2. Dashboard (Home)"]
+    S01 --> S16["16. Login & Signup (Phone OTP)"]
+    S01 -.-> M03["M03. SMS Permission Rationale"]
+    S16 --> S02
+    S02 -.-> M04["M04. App Lock & Quick PIN"]
+    S02 -.-> M05["M05. Notifications & Alerts"]
     S02 --> S03["3. Review Queue (Sheet)"]
+    S03 -.-> M01["M01. Category Picker Sheet"]
     S02 --> S04["4. Ledger (List/Filter)"]
+    S04 -.-> M06["M06. Ledger Advanced Filter"]
     S04 --> S05["5. Transaction Detail / Split"]
+    S05 -.-> M01
+    S05 -.-> M07["M07. Delete Transaction Confirm"]
+    S05 -.-> M08["M08. Account & Wallet Selector"]
     S04 --> S06["6. Manual Entry Form"]
+    S06 -.-> M01
+    S06 -.-> M08
     S02 --> S07["7. Account & Cards Manager"]
+    S07 -.-> M09["M09. Add & Edit Bank Card"]
     S02 --> S08["8. Crypto Portfolio"]
+    S08 -.-> M10["M10. Crypto Asset Detail Sheet"]
     S08 --> S09["9. Add Crypto Address (QR)"]
     S02 --> S10["10. Budget & Alerts Manager"]
+    S10 -.-> M01
     S02 --> S11["11. Shared Spaces Overview"]
     S11 --> S12["12. Space Detail & Bill Splitter"]
     S02 --> S13["13. Analytics & Export"]
     S02 --> S14["14. Settings & Security"]
+    S14 --> S16
+    S14 -.-> M04
     S14 --> S15["15. Privacy & Transparency"]
+    S15 -.-> M02["M02. Crypto-Shred Dialog"]
 ```
 
 #### Screen S01: Splash & Permission Onboarding
@@ -310,6 +328,18 @@ flowchart TD
   - Dangerous Zone (Red): "Crypto-Shred & Delete All Data" button with confirmation modal (destroys SQLCipher key and purges server replica).
 - **States**: Standard audit view, Shredding in progress dialog.
 
+#### Screen S16: Auth Login & Signup (Phone OTP)
+- **Purpose**: Phone number authentication and OTP verification for optional encrypted cloud backup, multi-device synchronization, and existing account recovery.
+- **Key UI Elements**:
+  - Mobile phone input formatted for Iranian numbers (`۰۹۱۲ ۳۴۵ ۶۷۸۹`).
+  - OTP delivery channel toggle: Standard SMS vs Bale Messenger (`پیام‌رسان بله`).
+  - 5-digit verification code input blocks with auto-focus.
+  - 60-second countdown timer with resend button.
+  - "Continue as Guest / Offline Only" bypass link (`ورود به عنوان مهمان (حالت کاملاً آفلاین)`).
+  - Cryptographic end-to-end encryption privacy stamp.
+- **States**: Initial phone number entry, OTP pending entry with active timer, Expired OTP resend state, Offline guest redirect.
+- **Asset Reference**: [`s16_auth_login_signup.png`](design-system/screens/s16_auth_login_signup.png) / [`s16_auth_login_signup.html`](design-system/screens/s16_auth_login_signup.html).
+
 ---
 
 ### Key Interactive Modals & Bottom Sheets
@@ -323,6 +353,46 @@ flowchart TD
 - **Purpose**: High-security destructive confirmation prompt triggered from S15 (Privacy Audit) to guarantee user's right-to-be-forgotten.
 - **Key UI Elements**: Red alert icon, warning checklist (destruction of local AES-256 SQLCipher keys, purge of cloud replica), safety phrase input (`حذف کامل`), and dual action buttons.
 - **Asset Reference**: [`m02_crypto_shred_dialog.png`](design-system/screens/m02_crypto_shred_dialog.png) / [`m02_crypto_shred_dialog.html`](design-system/screens/m02_crypto_shred_dialog.html).
+
+#### Modal M03: SMS Permission Rationale Sheet
+- **Purpose**: Detailed technical and privacy breakdown explaining why `READ_SMS` and `RECEIVE_SMS` are requested during S01 onboarding.
+- **Key UI Elements**: Direct side-by-side comparison between SmartFinance local regex sandbox (100% on-device) and typical third-party cloud apps, bank sender filter list (`بانک‌های مجاز`), and "I Understand & Grant" button.
+- **Asset Reference**: [`m03_sms_permission_modal.png`](design-system/screens/m03_sms_permission_modal.png) / [`m03_sms_permission_modal.html`](design-system/screens/m03_sms_permission_modal.html).
+
+#### Modal M04: App Lock & Quick PIN Numeric Pad Overlay
+- **Purpose**: Fast numeric PIN unlock and biometric authentication overlay protecting sensitive financial views on S02 (Dashboard) and S14 (Settings).
+- **Key UI Elements**: 4-dot PIN entry indicator, 3x4 receipt-styled numeric keypad (`۱` to `۹`, `۰`, `پاک کردن`), and biometric fingerprint trigger button.
+- **Asset Reference**: [`m04_app_lock_modal.png`](design-system/screens/m04_app_lock_modal.png) / [`m04_app_lock_modal.html`](design-system/screens/m04_app_lock_modal.html).
+
+#### Modal M05: In-App Notifications & Financial Alerts Sheet
+- **Purpose**: Centralized alert center accessed via the top bar bell icon on S02 (Dashboard) for threshold warnings, sync events, and template updates.
+- **Key UI Elements**: Unread badge count, categorised alert items (e.g. "80% of dining budget consumed", "Parser template bundle v1.4 applied"), and "Mark All as Read" action.
+- **Asset Reference**: [`m05_notifications_modal.png`](design-system/screens/m05_notifications_modal.png) / [`m05_notifications_modal.html`](design-system/screens/m05_notifications_modal.html).
+
+#### Modal M06: Advanced Ledger Filter & Sort Bottom Sheet
+- **Purpose**: Multi-criteria filter sheet invoked from S04 (Ledger History) for precise financial queries.
+- **Key UI Elements**: Jalali date presets (این ماه، ۳ ماه اخیر، انتخاب بازه), transaction type toggle (هزینه، درآمد، انتقال), bank card picker, category filter multi-select, and amount range sliders.
+- **Asset Reference**: [`m06_ledger_filter_modal.png`](design-system/screens/m06_ledger_filter_modal.png) / [`m06_ledger_filter_modal.html`](design-system/screens/m06_ledger_filter_modal.html).
+
+#### Modal M07: Delete Transaction Confirmation Dialog
+- **Purpose**: Destructive confirmation modal triggered from S05 (Transaction Detail) to prevent accidental data loss.
+- **Key UI Elements**: Transaction summary preview (amount, merchant, date), soft-delete explanation ("قابل بازیابی از بخش سطل زباله تا ۳۰ روز"), and dual action buttons.
+- **Asset Reference**: [`m07_delete_confirm_modal.png`](design-system/screens/m07_delete_confirm_modal.png) / [`m07_delete_confirm_modal.html`](design-system/screens/m07_delete_confirm_modal.html).
+
+#### Modal M08: Account & Cash Wallet Selector Bottom Sheet
+- **Purpose**: Universal account picker sheet invoked from S05 (Transaction Detail) and S06 (Manual Entry) to reassign transaction source accounts.
+- **Key UI Elements**: Categorised list of discovered bank cards (Mellat, Melli, Saman, Pasargad, etc.) with masked numbers and live balances, alongside offline Cash Wallets.
+- **Asset Reference**: [`m08_account_picker_modal.png`](design-system/screens/m08_account_picker_modal.png) / [`m08_account_picker_modal.html`](design-system/screens/m08_account_picker_modal.html).
+
+#### Modal M09: Add & Edit Bank Card Modal
+- **Purpose**: Bank card registration and metadata customization sheet invoked from S07 (Accounts & Cards Manager).
+- **Key UI Elements**: Real-time card preview slip, 16-digit card number input with automatic BIN detection (Iranian banks), custom card nickname (`کارت حقوق`), and starting balance entry.
+- **Asset Reference**: [`m09_add_card_modal.png`](design-system/screens/m09_add_card_modal.png) / [`m09_add_card_modal.html`](design-system/screens/m09_add_card_modal.html).
+
+#### Modal M10: Crypto Asset & Public Address Detail Sheet
+- **Purpose**: Deep-dive holding sheet invoked from S08 (Crypto Portfolio) for any tracked cryptocurrency token or address.
+- **Key UI Elements**: Token balance, live price in USD and Tomans, 24h market trend, list of tracked public addresses holding the asset, and external block explorer link (e.g. Etherscan, Tronscan).
+- **Asset Reference**: [`m10_crypto_asset_detail_modal.png`](design-system/screens/m10_crypto_asset_detail_modal.png) / [`m10_crypto_asset_detail_modal.html`](design-system/screens/m10_crypto_asset_detail_modal.html).
 
 ---
 
