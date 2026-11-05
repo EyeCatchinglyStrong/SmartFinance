@@ -2,7 +2,7 @@
 
 > **File:** `docs/design-system/FIGMA_MAKE_PROMPT.md`  
 > **Target Tool:** Figma AI / Figma Make / AI Agent Design Importers  
-> **System Architecture:** 16 Mobile Screens (`S01`–`S16`), 10 Interactive Overlays & Modals (`M01`–`M10`), and 3 Desktop Admin Dashboards (`A01`–`A03`)  
+> **System Architecture:** Component Library (UI Primitives & Variants), 16 Mobile Screens (`S01`–`S16`), 10 Interactive Overlays & Modals (`M01`–`M10`), and 3 Desktop Admin Dashboards (`A01`–`A03`)  
 > **Interactive Prototyping Mode:** Enabled (Fully Wired Navigation Topology)
 
 ---
@@ -11,7 +11,9 @@
 You are an expert Principal Design Systems Architect and Senior Figma Specialist. 
 Generate a comprehensive, production-grade Figma design file for "SmartFinance" (a Local-First Iranian Personal Finance Manager).
 
-Build all 16 Mobile Screens, 10 Interactive Modals & Bottom Sheets, and 3 Desktop Web Admin Screens on the canvas in one organized run, complete with auto-layout, exact component tokens, and fully wired interactive prototyping connections between buttons, sheets, and pages.
+First, build the complete Design System UI Kit and Component Library on the canvas with auto-layout and property variants (Buttons, Inputs, Stamp Seals, Ledger Rows, Review Cards, Bank Slips, Bottom Nav, Progress Bars).
+Next, build all 16 Mobile Screens, 10 Interactive Modals & Bottom Sheets, and 3 Desktop Web Admin Screens using these components.
+Finally, wire all interactive prototyping connections between buttons, sheets, and pages into a fully functional prototype.
 
 ================================================================================
 PART 1: GLOBAL DESIGN TOKENS & VISUAL FOUNDATIONS
@@ -63,7 +65,130 @@ PART 1: GLOBAL DESIGN TOKENS & VISUAL FOUNDATIONS
    - Buttons: Sharp rectangular boxes with 2px solid #1E1E1A borders. Primary buttons use inverted black background with paper-white text.
 
 ================================================================================
-PART 2: MOBILE SCREEN INVENTORY (FRAMES S01 TO S16)
+PART 2: FIGMA COMPONENT LIBRARY & DESIGN SYSTEM SPECIFICATION (UI PRIMITIVES)
+Before building the screens, generate this dedicated "Component Library" section
+on the canvas with auto-layout, full property variants, and states.
+================================================================================
+
+1. COMPONENT SET: `Button`
+   - Sharp 0px corners, 2px solid #1E1E1A border, IBM Plex Sans Arabic Bold.
+   - Property `Variant`:
+     * `Primary`: Background #1E1E1A (Solid carbon ink), Text #F3F1EA, Border 2px solid #1E1E1A.
+     * `Secondary`: Background transparent, Text #1E1E1A, Border 2px solid #1E1E1A.
+     * `Tertiary / Ghost`: Background transparent, Text #1E1E1A, Border none, 1px dotted underline.
+     * `Danger`: Background #B3261E (Red ink), Text #F3F1EA, Border 2px solid #8A1F18.
+     * `Danger Outline`: Background transparent, Text #B3261E, Border 2px solid #B3261E.
+     * `Stamp Action`: Background #E4E8F6 (Paper tint), Text #1F2F78, Border 3px double #2A3F9E, Rotated -2°.
+   - Property `Size`:
+     * `Large`: Height 56px, Padding: 16px 24px, Font: 16px Bold (full-width mobile actions).
+     * `Medium`: Height 44px, Padding: 10px 18px, Font: 14px SemiBold (standard in-card buttons).
+     * `Small`: Height 32px, Padding: 6px 12px, Font: 12px Medium (triage & chip buttons).
+     * `Icon-Only`: 44x44px or 32x32px square box with centered icon.
+   - Property `State`:
+     * `Default`: Standard sharp look.
+     * `Hover`: Subtle 2px solid shadow offset (`2px 2px 0px #1E1E1A`).
+     * `Pressed`: Inverted colors or 1px inset displacement.
+     * `Disabled`: 40% opacity, 1px dashed border, cursor not-allowed.
+   - Properties `LeadingIcon` & `TrailingIcon`: Boolean toggles for inline icons.
+
+2. COMPONENT SET: `InputField`
+   - Sharp 0px corners, 1px solid #1E1E1A border (2px on focus), Background #F3F1EA.
+   - Property `Type`:
+     * `Text`: Standard Persian text input with right-aligned placeholder.
+     * `Search`: Leading search icon, placeholder "جستجو در نام فروشگاه، یادداشت یا مبلغ...".
+     * `Currency / Tabular`: Tabular numeric input, LTR/RTL mixed with bold Persian digits and "تومان / ریال" fixed suffix.
+     * `OTP Single Box`: 48px x 48px square box, centered 22px bold monospace digit (`IBM Plex Mono`).
+     * `Masked Card Box`: 4 discrete 4-digit mono boxes with bank logo indicator.
+     * `Textarea / Notes`: Multi-line 84px height box with 1px dashed border.
+   - Property `State`:
+     * `Empty / Default`: 1px solid #1E1E1A border, placeholder in #5E5D53.
+     * `Filled`: Tabular dark ink text.
+     * `Focused`: 2px solid #1E1E1A border with sharp focus outline.
+     * `Error`: 2px solid #B3261E border, error caption beneath in red ink.
+     * `Disabled`: Gray background tint, 1px dashed border.
+
+3. COMPONENT SET: `StampSeal` (Physical Ink Stamp Badges)
+   - Rotated double/solid bordered badge simulating physical ink stamps.
+   - Property `Color`:
+     * `Income / Green`: Tint #E3EFDF, Text #14543A, Border 2px solid #1F7A4D. Label: `[ درآمد ]`, `[ طلبکارید ]`.
+     * `Transfer / Teal`: Tint #DDEFF0, Text #0A5A62, Border 2px solid #0E7C86. Label: `[ انتقال بین‌بانکی ]`.
+     * `Crypto / Amber`: Tint #F7E7D6, Text #7A3406, Border 2px solid #A8480A. Label: `[ فقط‌خواندنی ]`.
+     * `Recurring / Purple`: Tint #ECE4F4, Text #4D2A78, Border 2px solid #6A3FA0. Label: `[ اشتراک ماهانه ]`.
+     * `AI Intelligence / Blue`: Tint #E4E8F6, Text #1F2F78, Border 3px double #2A3F9E. Label: `[ پیشنهاد هوشمند ۹۴٪ ]`.
+     * `Danger / Red`: Tint #F8E1DE, Text #8A1F18, Border 2px solid #B3261E. Label: `[ حذف قطعی ]`, `[ بدهکارید ]`.
+     * `Neutral / Carbon`: Tint #F3F1EA, Text #1E1E1A, Border 2px solid #1E1E1A. Label: `[ ۱۰۰٪ محلی و آفلاین ]`.
+   - Property `Border`: `Double-3px`, `Solid-2px`, `Dashed-1px`.
+   - Property `Rotation`: `-3°`, `0°`, `+3°`.
+
+4. COMPONENT SET: `LedgerRow` (Transaction Row)
+   - Auto-layout horizontal row (Width 380px, Padding: 10px 0, Border-bottom: 1px dashed #E5E0D5).
+   - Layout Elements:
+     * Right Side: Category icon badge (28x28px) + Column: Merchant name (14px SemiBold) + Subtitle (Bank name, card last-4, Jalali timestamp, note).
+     * Center: Dotted Leader Line (1px dotted #1E1E1A, 40% opacity, flex-grow / fill horizontal container).
+     * Left Side: Tabular Amount (15px Bold Persian tabular numerals) + Currency suffix.
+   - Property `Type`:
+     * `Expense`: Amount `-۳۴۰,۰۰۰ تومان` in carbon black or dark red ink.
+     * `Income`: Amount `+۶۵,۰۰۰,۰۰۰ تومان` in dark green ink with green stamp tag.
+     * `Transfer`: Amount `۱۵,۰۰۰,۰۰۰ تومان` in teal ink with transfer icon.
+     * `Split Parent`: Displays itemized split badge `[ ۲ قلم تفکیک‌شده ]`.
+     * `Split Child`: Indented child row with branching tree guide line `└─`.
+
+5. COMPONENT SET: `ReviewCard` (AI Triage Card)
+   - Auto-layout box (Width: 380px, Background #F6EBB4, Border: 2px dashed #2A3F9E, Padding: 16px).
+   - Top Bar: Bank badge + Jalali time + Bold amount `-۲۱۵,۰۰۰ تومان`.
+   - Merchant: "کافه کتاب فردوسی" (16px Bold).
+   - Suggestion Stamp: `[ پیشنهاد هوشمند: کافه و رستوران (اطمینان ۷۴٪) ]` (Blue ink).
+   - Action Strip (Horizontal 4-button auto-layout):
+     * Button "تأیید": Stamp Action (Green ink #1F7A4D, height 36px).
+     * Button "تغییر دسته‌بندی": Secondary outline (height 36px).
+     * Button "تفکیک": Secondary outline (height 36px).
+     * Button "نادیده گرفتن": Ghost muted link (height 36px).
+
+6. COMPONENT SET: `BankCardSlip`
+   - Thermal receipt card format (Width: 380px, Background #F3F1EA, Border: 2px solid #1E1E1A, Padding: 16px).
+   - Top Header: Bank logo (Mellat, Saman, Melli, Pasargad) + Bank Name + Stamp `[ کارت اصلی ]`.
+   - Middle Number: Masked 16-digit card number in IBM Plex Mono `۶۰۳۷ - ۹۹** - **** - ۴۵۶۷`.
+   - Bottom Row: Balance "۸۴,۲۰۰,۰۰۰ تومان" (Bold tabular digits) + Links: "ویرایش نام" | "گردش حساب".
+
+7. COMPONENT SET: `BottomNavTape` (Docked Receipt Navigation Bar)
+   - Fixed mobile footer (Width: 420px, Height: 64px, Background #F3F1EA, Top border: 2px solid #1E1E1A).
+   - 4 Nav Items (Auto-layout horizontal space-between):
+     * Item 1: `داشبورد` (Icon + Label)
+     * Item 2: `تراکنش‌ها` (Icon + Label)
+     * Item 3: `بودجه` (Icon + Label)
+     * Item 4: `رمزارز` (Icon + Label)
+   - Property `ActiveTab`: `Dashboard`, `Ledger`, `Budget`, `Crypto`.
+   - Active Tab Styling: Inverted carbon ink box with white text `[ داشبورد ]` (13px Bold).
+
+8. COMPONENT SET: `SegmentedControl`
+   - Sharp border segmented toggle strip (Height: 40px, Border: 2px solid #1E1E1A).
+   - Variants:
+     * `CurrencyToggle`: `[تومان]` (Active black) | `[ریال]` (Inactive transparent).
+     * `TransactionType`: `[هزینـه]` (Active black) | `[درآمـد]` | `[انتقـال]`.
+     * `PeriodSelector`: `[هفتگی]` | `[ماهانه]` (Active black) | `[سالانه]`.
+
+9. COMPONENT SET: `BudgetProgressBar`
+   - Linear progress bar (Height: 12px, Background #E5E0D5, Border: 1px solid #1E1E1A).
+   - Indicator Fill: Sharp 0px filled segment.
+   - Property `ProgressState`:
+     * `Safe` (<80%): Solid Green fill #1F7A4D.
+     * `Warning` (80-100%): Solid Amber fill #A8480A with dotted threshold tick.
+     * `Exceeded` (>100%): Solid Red fill #B3261E with overflow stripe.
+
+10. COMPONENT SET: `PaperTearEdge` (Zig-Zag Tear Pattern)
+    - 8px height repeating zig-zag vector pattern spanning full slip width (420px), simulating torn receipt tape.
+
+11. COMPONENT SET: `BarcodeStamp`
+    - Vertical POS thermal barcode vector graphic with centered serial numbers beneath (`||| | |||| | ||||||| | 982104-SF`).
+
+12. COMPONENT SET: `ModalSheetWrapper`
+    - Background scrim: `rgba(42, 41, 38, 0.75)` (Dimmed desk surface).
+    - Sheet Container: Width 420px, Max-height 85% viewport, Background #F3F1EA, Border: 2px solid #1E1E1A.
+    - Drag Handle: Centered 36px x 4px solid #1E1E1A rectangular bar.
+    - Header: Title (Title 2 Bold) + Close button (`×`).
+
+================================================================================
+PART 3: MOBILE SCREEN INVENTORY (FRAMES S01 TO S16)
 Frame Size: 420px width x Auto-height (Scrollable), Background: #2A2926 with centered #F3F1EA paper slip
 ================================================================================
 
@@ -359,7 +484,7 @@ Name: "S16_Auth_Login_Signup"
   * "شماره شما صرفاً جهت احراز هویت و تولید کلید همگام‌سازی سرور رمزنگاری‌شده استفاده می‌شود."
 
 ================================================================================
-PART 3: INTERACTIVE MODALS & BOTTOM SHEETS (FRAMES M01 TO M10)
+PART 4: INTERACTIVE MODALS & BOTTOM SHEETS (FRAMES M01 TO M10)
 Overlay Frame Size: 420px width x 500–700px height, Background: Dimmed translucent scrim with #F3F1EA sheet
 ================================================================================
 
@@ -476,7 +601,7 @@ Name: "M10_Crypto_Asset_Detail_Modal"
 - Close: Tap outside returns to S08.
 
 ================================================================================
-PART 4: DESKTOP WEB ADMIN PORTAL (FRAMES A01 TO A03)
+PART 5: DESKTOP WEB ADMIN PORTAL (FRAMES A01 TO A03)
 Frame Size: 1440px width x 900px height, Background: #2A2926 with 1200px centered paper slip container
 ================================================================================
 
@@ -528,7 +653,7 @@ Name: "A03_Metrics_Dashboard"
   * "سیستم مانیتورینگ کاملاً مبتنی بر متادیتای آماری و بدون دسترسی به محتوای مالی کاربران است (INV-9)."
 
 ================================================================================
-PART 5: COMPLETE INTERACTIVE PROTOTYPING GRAPH
+PART 6: COMPLETE INTERACTIVE PROTOTYPING GRAPH
 Connect the following triggers and actions across frames in Figma Prototype Mode:
 ================================================================================
 
