@@ -8,7 +8,7 @@ Summary of entities in scope for 003:
 |---|---|---|
 | Device | accounts, transactions, transaction_splits, taxonomy_versions, taxonomy_categories, user_categories, rules, raw_messages, template_bundles, merchant_dictionary, pending_classifications, crypto_wallets, crypto_assets, notifications, app_settings | budgets, spaces, space_members, space_expenses, settlements, sync_state |
 | `core` | users, devices, audit_log, taxonomy_versions, taxonomy_categories, template_bundles, outbox_events, processed_events | sync replica (accounts, transactions, splits, user_categories, rules with `user_id` + `*_enc`), monthly_rollups, template_proposals, spaces |
-| `ai` | merchants, dictionary_versions, classification_cache, llm_calls, feedback_votes, outbox_events, processed_events | unparsed_samples, template_clusters |
+| `ai` | dictionary_entries, merchant_embeddings, votes, conflicts, promotion_log, classification_log, skeleton_samples, induction_attempts, processed_events (AI service base) + outbox_events (to add) | — (template induction tables already exist in the AI service) |
 | Redis | OTP challenges, refresh tokens, rate limits, idempotency keys, crypto cache | — |
 
 State transitions:

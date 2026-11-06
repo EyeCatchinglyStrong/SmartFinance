@@ -5,7 +5,7 @@
 - **Alternatives**: ONNX/`optimum` int8 (faster, a later perf task); `multilingual-e5-small` (smaller, weaker on Persian merchant names); hosted embeddings API (sanctions, privacy).
 
 ## R2. Retrieval scoring
-- Top-k = 10 by cosine on `ai.merchants`. Category score = Σ similarity of neighbors in that category (softmax over categories with temperature τ = 0.05). Raw confidence = top category share × max similarity. Calibrated by isotonic per level (R4).
+- Top-k = 10 by cosine on `ai.merchant_embeddings`. Category score = Σ similarity of neighbors in that category (softmax over categories with temperature τ = 0.05). Raw confidence = top category share × max similarity. Calibrated by isotonic per level (R4).
 
 ## R3. LLM gateway & prompts
 - An `openai` Python SDK client pointed at `LLM_BASE_URL` (works with OpenAI, OpenRouter, vLLM, Ollama's OpenAI mode). JSON mode / `response_format` with a JSON schema whose `category_id` enum = taxonomy leaf IDs. Prompt YAML: `{id, version, system, few_shot_template, output_schema}`. Few-shot = the 5 nearest labeled merchants (RAG). Timeout 2.5 s, 1 retry on 5xx, token and cost accounting from the usage field and a price table in config.

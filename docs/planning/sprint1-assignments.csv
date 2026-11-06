@@ -60,10 +60,10 @@ feature,task,domain,story,parallel,owner,depends_on,design_gate,title
 001-repo-foundations,T059,devops,US5,,Mahziar Mirazimi,001/T053,,Wire make generate (buf generate → go tool wire ./... → Dart client → dart run build_runner build --delete-conflicting-outputs) and make …
 001-repo-foundations,T060,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_diagnostics.py with an in-process grpc.aio server: Ping echoes the message, returns service_version and …"
 001-repo-foundations,T061,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_health.py: the grpc.health.v1 check returns SERVING; the internal HTTP /healthz → 200 {""status"":""alive""} …"
-001-repo-foundations,T062,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_config.py: defaults from contracts §3 (GRPC_ADDR=:50051, HEALTH_HTTP_ADDR=:8081), and AI_DATABASE_URL is …"
-001-repo-foundations,T063,ai,US6,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/config.py with pydantic-settings (APP_ENV, GRPC_ADDR, HEALTH_HTTP_ADDR, AI_DATABASE_URL …"
+001-repo-foundations,T062,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_config.py: defaults from contracts §3 (SF_AI_GRPC_PORT=50051, SF_AI_HEALTH_PORT=8081), and SF_AI_POSTGRES_DSN …"
+001-repo-foundations,T063,ai,US6,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/config.py with pydantic-settings (APP_ENV, SF_AI_GRPC_PORT, SF_AI_HEALTH_PORT …"
 001-repo-foundations,T064,ai,US6,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/servicers/diagnostics.py (DiagnosticsServicer.Ping), and server.py + __main__.py starting a …"
-001-repo-foundations,T065,ai,US6,,Roham Izadidoost,,,Implement services/ai/src/smartfinance_ai/health_http.py: a stdlib http.server on HEALTH_HTTP_ADDR in a daemon thread serving only /healthz …
+001-repo-foundations,T065,ai,US6,,Roham Izadidoost,,,Implement services/ai/src/smartfinance_ai/health_http.py: a stdlib http.server on SF_AI_HEALTH_PORT in a daemon thread serving only …
 001-repo-foundations,T066,front,US4,P,Amirhossein Rastegar,,,Write apps/mobile/test/core/money/money_format_test.dart that loads testdata/money-format-vectors.json (read via the relative path …
 001-repo-foundations,T067,front,US4,P,Amirhossein Rastegar,,,"Write apps/mobile/test/core/theme/receipt_tokens_test.dart asserting every color in docs/design-system/DESIGN.md ""Color Palette"" (paper …"
 001-repo-foundations,T068,front,US4,P,Amirhossein Rastegar,,,Write apps/mobile/test/data/local/vault_test.dart with a fake secure store and an in-memory key check covering the data-model LocalVault …
@@ -102,7 +102,7 @@ feature,task,domain,story,parallel,owner,depends_on,design_gate,title
 002-ci-cd-local-env,T003,devops,,P,Sadra Sefidgari,,,"Add deploy/compose/versions.env with POSTGRES_IMAGE=pgvector/pgvector:pg16@sha256:<digest>, REDIS_IMAGE=redis:7-alpine@sha256:<digest> …"
 002-ci-cd-local-env,T004,devops,,P,Sadra Sefidgari,,,"Add deploy/compose/.env.example with the keys in contracts §4, all values dev-only-change-me style placeholders, and confirm .env is …"
 002-ci-cd-local-env,T005,back,,,Sadra Sefidgari,,,"Add healthcheck subcommands to services/core/cmd/api/main.go (GET http://127.0.0.1:${HTTP_ADDR port}/healthz, 2 s timeout, exit 0/1, silent …"
-002-ci-cd-local-env,T006,ai,,P,Roham Izadidoost,,,"Add services/ai/src/smartfinance_ai/healthcheck.py (python -m smartfinance_ai.healthcheck: GET the internal HEALTH_HTTP_ADDR/healthz, 2 s …"
+002-ci-cd-local-env,T006,ai,,P,Roham Izadidoost,,,"Add services/ai/src/smartfinance_ai/healthcheck.py (python -m smartfinance_ai.healthcheck: GET the internal SF_AI_HEALTH_PORT/healthz, 2 s …"
 002-ci-cd-local-env,T007,devops,US4,P,Sadra Sefidgari,,,"Write scripts/ci/tests/check-branch-name_test.sh: accepts sprint1/feat/core-otp-provider, sprint12/chore/ci-cd-local-env, main, hotfix/x …"
 002-ci-cd-local-env,T008,devops,US4,P,Mahziar Mirazimi,,,"Write scripts/ci/tests/check-commits_test.sh: accepts feat(core): add money allocation, chore(ci): release 0.2.0, fix(app)!: drop legacy …"
 002-ci-cd-local-env,T009,devops,US4,,Mahziar Mirazimi,,,"Implement scripts/ci/check-branch-name.sh (reads $BRANCH_NAME from the environment, never from argv interpolation) and …"
@@ -177,12 +177,12 @@ feature,task,domain,story,parallel,owner,depends_on,design_gate,title
 003-data-model,T024,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/migrations_roundtrip_test.go (tag integration): up → dump pg_dump --schema-only -n core → down to 0 → …
 003-data-model,T025,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/core_constraints_test.go: users.phone_hmac unique among non-deleted; role CHECK; template_bundles …
 003-data-model,T026,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/outbox_skip_locked_test.go: two concurrent transactions each SELECT … FOR UPDATE SKIP LOCKED LIMIT 50 …
-003-data-model,T027,ai,US3,P,Roham Izadidoost,,,"Write services/ai/tests/storage/test_storage.py (pytest, Postgres from AI_TEST_DATABASE_URL or testcontainers): MerchantStore.knn returns …"
+003-data-model,T027,ai,US3,P,Roham Izadidoost,,,"Extend the AI service's existing storage tests (services/ai/tests/integration/test_storage.py, Roham's PR #20) to cover: HNSW index present …"
 003-data-model,T028,back,US3,,Mohammad Yavari,,,"Write core migrations services/core/migrations/000002_core_identity, 000003_core_audit, 000004_core_catalog (taxonomy tables + …"
 003-data-model,T029,back,US3,,Mohammad Yavari,,,Implement domain entities …
 003-data-model,T030,back,US3,,Mohammad Yavari,003/T025 003/T026 003/T029,,Implement GORM models and repositories in services/core/internal/infrastructure/persistence/repository/postgres/ for the T029 ports (CRUD …
-003-data-model,T031,ai,US3,,Roham Izadidoost,,,Write ai migrations services/ai/migrations/000001_ai_merchants (merchants + HNSW index + dictionary_versions; asserts vector extension …
-003-data-model,T032,ai,US3,,Roham Izadidoost,003/T027,,"Implement services/ai/src/smartfinance_ai/storage/{db.py,merchants.py,cache.py,llm_calls.py,feedback.py} with psycopg 3 async pool + …"
+003-data-model,T031,ai,US3,,Roham Izadidoost,,,"Align the AI service migrations with data-model §4 (FR-040): add 000N_outbox_events.sql (same shape as core.outbox_events, pending partial …"
+003-data-model,T032,ai,US3,,Roham Izadidoost,003/T027,,"Split the AI service database config into SF_AI_MIGRATE_POSTGRES_DSN (owner, migrations only) and SF_AI_POSTGRES_DSN (runtime sf_ai_app …"
 003-data-model,T033,devops,US3,,Mahziar Mirazimi,002/T003 003/T035,,Add the ai-migrate service to deploy/compose/compose.yaml and MIGRATE_IMAGE to deploy/compose/versions.env (if 002 is merged; otherwise …
 003-data-model,T034,back,,P,Mohammad Yavari,,,Update specs/RUBRIC-COVERAGE.md row #13 (Database design) and #58 (DB access restriction) with links to docs/architecture/data-model.md …
 003-data-model,T035,devops,,,Mohammad Yavari,,,"Run quickstart §1–§4 end to end (SC-003) and record results under ""Measured"" in specs/003-data-model/quickstart.md"
@@ -344,7 +344,7 @@ feature,task,domain,story,parallel,owner,depends_on,design_gate,title
 007-classification-cascade,T022,back,US1,,Sadra Sefidgari,,,"Implement usecase/classify/dictionary.go + GET /v1/catalog/merchant-dictionary (paging via Knowledge, Redis cache per version, ETag) and …"
 007-classification-cascade,T023,back,US1,,Sadra Sefidgari,,,Write tests/integration/classify/async_job_test.go end to end (core-api → outbox → RabbitMQ → stub ai consumer → completed → core-worker → …
 007-classification-cascade,T024,back,US1,P,Sadra Sefidgari,,,"Add the metrics in FR-026 using the 001 metrics registry (exposed on /metrics, internal port)"
-007-classification-cascade,T025,ai,US1,,Roham Izadidoost,,,"Write tests (testcontainers RabbitMQ + Postgres), then implement worker/{main.py,jobs_consumer.py,outbox_relay.py}: consume …"
+007-classification-cascade,T025,ai,US1,,Roham Izadidoost,,,"Write tests (testcontainers RabbitMQ + Postgres), then **change the existing AI worker (Roham's PR #21) to use a transactional outbox** …"
 007-classification-cascade,T026,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/cascade_classifier.dart implementing 006's TransactionClassifier: L0 → L1 → L2 → …"
 007-classification-cascade,T027,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshold from remote config …"
 007-classification-cascade,T028,front,US1,,Sepehr Narimani,,,"Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: batches ≤ 50 distinct …"

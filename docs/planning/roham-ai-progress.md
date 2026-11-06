@@ -73,7 +73,28 @@ He also built things that are **not in our Sprint 1 task list**: template induct
 | Help assistant (RAG over docs) | not planned; RAG = classification + NL ledger search | built (#24) | Keep it: it directly satisfies rubric #59 ("API for Q&A, answers from project data") |
 | CI workflow | 002 `ci.yml` with an `ai` job | `.github/workflows/ai-service.yml` (#13, #25) | Fold his job into 002's `ci.yml` when Mahziar builds it |
 
-## 4. Recommended next steps for Roham
+## 4. Keep vs change (team lead rule, 2026-11-07)
+
+Rule: where Roham's work breaks a project invariant or architecture rule, it **must change**; where it is a reasonable alternative to what the specs proposed, **his version is the base** and the specs were updated to match.
+
+| Area | Verdict | Why |
+|---|---|---|
+| gRPC protos (`ClassifierService`, `KnowledgeService`, `KnowledgeAdminService`, `types.proto`) | ✅ Base | buf-standard, implemented, tested; specs now point to them |
+| Embedding model multilingual-e5-small (384-d, ONNX, CPU) | ✅ Base | Already evaluated; data model switched to `vector(384)` |
+| `ai` tables (`dictionary_entries`, `merchant_embeddings`, `votes`, `conflicts`, `promotion_log`, `classification_log`, skeleton tables) | ✅ Base | Matches architecture §9.1 data classes and retention; data-model §4 rewritten to these |
+| `classification_log` stores scrubbed merchant text for 30 days | ✅ Base | Allowed by architecture §9.1; no user/device IDs; the spec's "hash only" rule was stricter than needed and was relaxed |
+| Contributor = HMAC hex; k-anonymous promotion; 180-day vote retention | ✅ Base | Matches architecture §7.4/§7.7 |
+| Cache in Redis, own SQL migration runner, prompts in TOML, `SF_AI_` env prefix, stubs under `src/smartfinance/ai/v1/` | ✅ Base | Equivalent alternatives; specs updated |
+| Template induction, RAG help assistant, admin RPCs, OTel, Prometheus, hot reload | ✅ Keep | Extra scope; helps rubric #51, #59 |
+| **Worker publishes to RabbitMQ directly after DB writes** | ⚠ **Change** | Architecture §10.3 requires a transactional outbox on both producers (no dual write). Add `ai.outbox_events` + relay (003 T031, 007 T025) |
+| **Single DB login (`SF_AI_POSTGRES_DSN`) for migrations and runtime** | ⚠ **Change** | Least-privilege rule (data-model §1, rubric #58): owner role for migrations, DML-only runtime role (003 T032) |
+| Taxonomy JSON | ⚠ **Change (small)** | Regenerate from the merged `catalog/taxonomy/v1.yaml` (+3 categories, mockup labels, display groups) (003 T004) |
+| Proto additions for ledger search (`InterpretLedgerQuery`, `allow_llm`, `merchant_key`) | ⚠ **Add** | Non-breaking additions (007 T013) |
+| No HTTP health endpoints, no Sentry, PII tests not on shared vectors | ⚠ **Add** | Remaining tasks 001 T061/T065, 002 T006, 001 T082/T089 |
+
+**Mergeability check (2026-11-07)**: a simulated merge of his whole stack into PR #31 has **no conflicts**. After PR #31 merges, his stack rebases cleanly onto `main`.
+
+## 5. Recommended next steps for Roham
 
 1. Rebase the stack on current `main` (after PR #31 merges) and agree the contract changes in §3 with Sadra (Go side) and Mohammad Y. (data model).
 2. Merge the stack bottom-up in small reviews (#2 → #29), not as one giant PR.

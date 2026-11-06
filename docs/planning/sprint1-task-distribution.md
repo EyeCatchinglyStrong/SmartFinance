@@ -471,7 +471,7 @@ Waves overlap: owners start their next wave's Setup/Foundational and test-writin
 | 1 | 001/T057 | ai | Generate and commit the Python stubs plus .pyi in … |
 | 1 | 001/T060 | ai | Write services/ai/tests/test_diagnostics.py with an in-process grpc.aio server: Ping … |
 | 1 | 001/T061 | ai | Write services/ai/tests/test_health.py: the grpc.health.v1 check returns SERVING; the … |
-| 1 | 001/T062 | ai | Write services/ai/tests/test_config.py: defaults from contracts §3 (GRPC_ADDR=:50051 … |
+| 1 | 001/T062 | ai | Write services/ai/tests/test_config.py: defaults from contracts §3 … |
 | 1 | 001/T063 | ai | Implement services/ai/src/smartfinance_ai/config.py with pydantic-settings (APP_ENV … |
 | 1 | 001/T064 | ai | Implement services/ai/src/smartfinance_ai/servicers/diagnostics.py … |
 | 1 | 001/T065 | ai | Implement services/ai/src/smartfinance_ai/health_http.py: a stdlib http.server on … |
@@ -481,9 +481,9 @@ Waves overlap: owners start their next wave's Setup/Foundational and test-writin
 | 1 | 001/T091 | ai | Add pytest-cov and a make ai-coverage target failing if src/smartfinance_ai/servicers … |
 | 1 | 001/T095 | ai | Run semgrep --config p/python --config p/secrets services/ai and fix or justify every … |
 | 1 | 002/T006 | ai | Add services/ai/src/smartfinance_ai/healthcheck.py (python -m … |
-| 2 | 003/T027 | ai | Write services/ai/tests/storage/test_storage.py (pytest, Postgres from … |
-| 2 | 003/T031 | ai | Write ai migrations services/ai/migrations/000001_ai_merchants (merchants + HNSW index … |
-| 2 | 003/T032 | ai | Implement … |
+| 2 | 003/T027 | ai | Extend the AI service's existing storage tests … |
+| 2 | 003/T031 | ai | Align the AI service migrations with data-model §4 (FR-040): add 000N_outbox_events.sql … |
+| 2 | 003/T032 | ai | Split the AI service database config into SF_AI_MIGRATE_POSTGRES_DSN (owner, migrations … |
 | 4 | 007/T003 | ai | Write catalog/taxonomy/synonyms.fa.yaml (≥ 3 Persian/English synonyms per leaf, e.g. … |
 | 4 | 007/T004 | ai | Write services/ai/src/smartfinance_ai/seed/merchants_v1.yaml: ≥ 500 Iranian national … |
 | 4 | 007/T005 | ai | Write golden sets services/ai/evals/data/golden_v1.jsonl (≥ 300 items per research R4 … |
@@ -497,7 +497,7 @@ Waves overlap: owners start their next wave's Setup/Foundational and test-writin
 | 4 | 007/T013 | ai | Write tests (in-process grpc.aio + bufconn-style channel), then implement … |
 | 4 | 007/T014 | ai | Implement the eval harness evals/{runner.py,metrics.py} (accuracy per level … |
 | 4 | 007/T016 | ai | Add pytest-cov gates for cascade/, privacy/, search/, servicers/ ≥ 80% with HTML output … |
-| 4 | 007/T025 | ai | Write tests (testcontainers RabbitMQ + Postgres), then implement … |
+| 4 | 007/T025 | ai | Write tests (testcontainers RabbitMQ + Postgres), then **change the existing AI worker … |
 | 4 | 007/T038 | ai | Write tests, then implement … |
 | 4 | 007/T042 | ai | Write tests, then implement search/{jalali_ranges.py,money_phrases.py} (deterministic … |
 | 4 | 007/T043 | ai | Write prompts/search.v1.toml and tests, then implement search/interpreter.py and the … |

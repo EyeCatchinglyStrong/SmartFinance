@@ -49,10 +49,10 @@ Every log line is one JSON object with at least:
 | `CORE_DATABASE_URL` | core-api, core-worker | none | Runtime role `sf_core_app` (DML only); `search_path=core` enforced in code |
 | `CORE_MIGRATE_DATABASE_URL` | core-migrate | none | Owner role `sf_core` (DDL) |
 | `AI_GRPC_ADDR` | core-api | `localhost:50051` | |
-| `GRPC_ADDR` | ai-api | `:50051` | |
-| `HEALTH_HTTP_ADDR` | ai-api | `:8081` | internal only |
-| `AI_DATABASE_URL` | ai-api | empty | optional in 001; runtime role `sf_ai_app`, `search_path=ai` |
-| `AI_MIGRATE_DATABASE_URL` | ai-migrate | none | Owner role `sf_ai` (DDL), from feature 003 |
+| `SF_AI_GRPC_HOST` / `SF_AI_GRPC_PORT` | ai-api | `0.0.0.0` / `50051` | AI service settings use the `SF_AI_` prefix (Roham's PR #2 is the base) |
+| `SF_AI_HEALTH_PORT` | ai-api | `8081` | internal only (new; `SF_AI_METRICS_PORT` already exists) |
+| `SF_AI_POSTGRES_DSN` | ai-api | empty | runtime role `sf_ai_app`, `search_path=ai` |
+| `SF_AI_MIGRATE_POSTGRES_DSN` | ai-migrate | none | Owner role `sf_ai` (DDL), from feature 003 |
 | `SENTRY_DSN` | all | empty | empty = disabled, logs one INFO line |
 | `LOG_LEVEL` | all | `INFO` | |
 

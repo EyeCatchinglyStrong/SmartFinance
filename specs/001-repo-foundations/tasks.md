@@ -175,14 +175,14 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 ### Tests for User Story 6
 
 - [ ] T060 [P] [US6] [ai] Write `services/ai/tests/test_diagnostics.py` with an in-process `grpc.aio` server: Ping echoes the message, returns `service_version` and `server_time`, and `observed_request_id` equals the `x-request-id` metadata; a message over 256 bytes → `INVALID_ARGUMENT`
-- [ ] T061 [P] [US6] [ai] Write `services/ai/tests/test_health.py`: the `grpc.health.v1` check returns `SERVING`; the internal HTTP `/healthz` → 200 `{"status":"alive"}`; `/readyz` → 200 when `AI_DATABASE_URL` is unset, and 503 with `{"checks":{"database":"fail"}}` when it is set but unreachable (no host in the body)
-- [ ] T062 [P] [US6] [ai] Write `services/ai/tests/test_config.py`: defaults from contracts §3 (`GRPC_ADDR=:50051`, `HEALTH_HTTP_ADDR=:8081`), and `AI_DATABASE_URL` is forced to `search_path=ai` (FR-022)
+- [ ] T061 [P] [US6] [ai] Write `services/ai/tests/test_health.py`: the `grpc.health.v1` check returns `SERVING`; the internal HTTP `/healthz` → 200 `{"status":"alive"}`; `/readyz` → 200 when `SF_AI_POSTGRES_DSN` is unset, and 503 with `{"checks":{"database":"fail"}}` when it is set but unreachable (no host in the body)
+- [ ] T062 [P] [US6] [ai] Write `services/ai/tests/test_config.py`: defaults from contracts §3 (`SF_AI_GRPC_PORT=50051`, `SF_AI_HEALTH_PORT=8081`), and `SF_AI_POSTGRES_DSN` is forced to `search_path=ai` (FR-022)
 
 ### Implementation for User Story 6
 
-- [ ] T063 [US6] [ai] Implement `services/ai/src/smartfinance_ai/config.py` with `pydantic-settings` (`APP_ENV`, `GRPC_ADDR`, `HEALTH_HTTP_ADDR`, `AI_DATABASE_URL`, `SENTRY_DSN`, `LOG_LEVEL`) and `services/ai/.env.example`
+- [ ] T063 [US6] [ai] Implement `services/ai/src/smartfinance_ai/config.py` with `pydantic-settings` (`APP_ENV`, `SF_AI_GRPC_PORT`, `SF_AI_HEALTH_PORT`, `SF_AI_POSTGRES_DSN`, `SENTRY_DSN`, `LOG_LEVEL`) and `services/ai/.env.example`
 - [ ] T064 [US6] [ai] Implement `services/ai/src/smartfinance_ai/servicers/diagnostics.py` (`DiagnosticsServicer.Ping`), and `server.py` + `__main__.py` starting a `grpc.aio` server with the servicer, the standard health servicer, and server reflection disabled when `APP_ENV=production`; graceful stop on SIGTERM with a 10 s grace period
-- [ ] T065 [US6] [ai] Implement `services/ai/src/smartfinance_ai/health_http.py`: a stdlib `http.server` on `HEALTH_HTTP_ADDR` in a daemon thread serving only `/healthz` and `/readyz` (others → 404), with a 1 s DB check timeout when configured (FR-057, research R9)
+- [ ] T065 [US6] [ai] Implement `services/ai/src/smartfinance_ai/health_http.py`: a stdlib `http.server` on `SF_AI_HEALTH_PORT` in a daemon thread serving only `/healthz` and `/readyz` (others → 404), with a 1 s DB check timeout when configured (FR-057, research R9)
 
 **Checkpoint**: The AI service runs locally and answers core.
 

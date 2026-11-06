@@ -35,7 +35,7 @@ Not applicable. No user-facing screen.
 ## Phase 2: Foundational
 
 - [ ] T005 [back] Add `healthcheck` subcommands to `services/core/cmd/api/main.go` (GET `http://127.0.0.1:${HTTP_ADDR port}/healthz`, 2 s timeout, exit 0/1, silent on success) and `services/core/cmd/worker/main.go` (exit 0 if the process's internal liveness flag is set), with tests in `services/core/cmd/api/healthcheck_test.go` (contracts §3)
-- [ ] T006 [P] [ai] Add `services/ai/src/smartfinance_ai/healthcheck.py` (`python -m smartfinance_ai.healthcheck`: GET the internal `HEALTH_HTTP_ADDR/healthz`, 2 s timeout, exit 0/1) with `services/ai/tests/test_healthcheck.py`
+- [ ] T006 [P] [ai] Add `services/ai/src/smartfinance_ai/healthcheck.py` (`python -m smartfinance_ai.healthcheck`: GET the internal `SF_AI_HEALTH_PORT`/healthz`, 2 s timeout, exit 0/1) with `services/ai/tests/test_healthcheck.py`
 
 **Checkpoint**: All binaries can self-check without a shell.
 

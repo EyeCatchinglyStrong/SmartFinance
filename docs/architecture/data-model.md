@@ -369,41 +369,53 @@ Short-lived state lives in **Redis**, not Postgres (owner 005/007/010): OTP chal
 
 ## 4. Server `ai` schema (Sprint 1)
 
+**Base: the AI service's implemented schema** (Roham's PRs #20, #21, #29; migrations in `services/ai/src/smartfinance_ai/storage/migrations/`, run by the AI service's own runner as the owner role `sf_ai`). Adopted 2026-11-07. Items marked **⚠ change** violate an architecture rule and must be fixed before merge.
+
 ```mermaid
 erDiagram
-  DICTIONARY_VERSIONS ||--o{ MERCHANTS : "dictionary_version"
-  MERCHANTS ||--o{ FEEDBACK_VOTES : "merchant_key"
-  MERCHANTS {
-    uuid id PK
-    text merchant_key UK
-    text category_id
-    vector embedding "1024"
-  }
-  CLASSIFICATION_CACHE {
+  DICTIONARY_ENTRIES ||--o| MERCHANT_EMBEDDINGS : "merchant_key"
+  DICTIONARY_ENTRIES ||--o{ VOTES : "merchant_key"
+  DICTIONARY_ENTRIES ||--o{ PROMOTION_LOG : "merchant_key"
+  DICTIONARY_ENTRIES {
     text merchant_key PK
-    int taxonomy_version PK
+    text category_id
+    bigint version
   }
-  LLM_CALLS {
-    uuid id PK
-    text input_hash
-    bigint cost_micro_usd
+  MERCHANT_EMBEDDINGS {
+    text merchant_key PK
+    vector embedding "384"
   }
-  FEEDBACK_VOTES {
+  VOTES {
+    text merchant_key PK
+    text contributor PK "HMAC hex"
+  }
+  CLASSIFICATION_LOG {
+    timestamptz logged_at
+    text merchant_text "scrubbed"
+  }
+  OUTBOX_EVENTS {
     uuid id PK
-    bytea contributor_hmac
+    text event_id UK
   }
 ```
 
-| Table | Columns | Notes |
+| Table | Columns (summary) | Notes |
 |---|---|---|
-| `merchants` | `id uuid PK`; `merchant_key text UNIQUE NOT NULL`; `display_name_fa text`, `display_name_en text`; `category_id text NOT NULL` (global taxonomy ID; validated against the taxonomy copy in app config, no FK across schemas); `taxonomy_version int NOT NULL`; `source text CHECK IN ('seed','promoted','admin')`; `embedding vector(384) NOT NULL`; `embedding_model text NOT NULL` (`multilingual-e5-small@<rev>`); `dictionary_version int NOT NULL`; timestamps | `CREATE INDEX ... USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)` |
-| `dictionary_versions` | `version int PK`; `published_at`; `entry_count int` | Bumps emit `dictionary.updated` |
-| `classification_cache` | `merchant_key text`, `taxonomy_version int`, `category_id text`, `confidence real CHECK 0–1`, `level text`, `model_id text`, `prompt_version text`, `expires_at timestamptz`; `PRIMARY KEY (merchant_key, taxonomy_version)` | Cross-user cache, user-agnostic |
-| `llm_calls` | `id uuid PK`; `occurred_at timestamptz`; `input_hash bytea` (sha256 of scrubbed prompt input, never the text); `provider text`; `model text`; `prompt_version text`; `input_tokens int`, `output_tokens int`; `cost_micro_usd bigint`; `latency_ms int`; `outcome text CHECK IN ('ok','invalid_output','timeout','error')`; `pii_gate_hit boolean` | 30-day retention (daily delete job) |
-| `feedback_votes` | `id uuid PK`; `contributor_hmac bytea NOT NULL`; `merchant_key text NOT NULL`; `from_category_id text`; `to_category_id text NOT NULL`; `from_level text`; `model_ref text`; `created_at` | `UNIQUE (contributor_hmac, merchant_key)` (latest vote wins via upsert); 180-day retention; deleted on `user.deleted` |
-| `outbox_events`, `processed_events` | Same shape as `core` | Own copies (INV-5) |
+| `dictionary_entries` | `merchant_key text PK`, `category_id text`, `version bigint`, `deleted bool`, `source text`, `updated_at` | Global dictionary (L2 server + device delta source); `version` drives `GetDictionaryDelta` |
+| `merchant_embeddings` | `merchant_key text PK`, `model_id text`, `text text`, `category_id text`, `embedding vector(384)` | multilingual-e5-small; HNSW cosine index `merchant_embeddings_hnsw` |
+| `votes` | `merchant_key`, `contributor` (HMAC hex, 32–128 chars), `category_id`, `voted_at`; PK (`merchant_key`, `contributor`) | One vote per contributor per merchant; 180-day retention; deleted on `user.deleted` |
+| `conflicts` | merchants with ≥ k disagreeing votes, queued for admin review | Admin RPCs (`KnowledgeAdminService`) |
+| `promotion_log` | promotion/revert history per merchant | Audit of global knowledge changes, no user data |
+| `classification_log` | `logged_at`, scrubbed `merchant_text`, `merchant_key`, `direction`, `amount_bucket`, `bank_id`, `transaction_type`, `channel`, `locale`, `decision`, `level`, `category_id`, `confidence real`, `model_id`, `prompt_version` | 30-day retention. Scrubbed inputs are allowed here by architecture §9.1 ("Scrubbed classification inputs: … 30-day call log"); no user/device IDs |
+| `skeleton_samples`, `induction_attempts` | masked SMS skeletons and template-induction runs | Template induction (not in the Sprint 1 task list, built anyway); 90-day retention |
+| `processed_events` | consumer idempotency | |
+| **`outbox_events`** ⚠ change (missing) | same shape as `core.outbox_events` | **Required** by architecture §10.3: the worker currently publishes results straight to RabbitMQ after a DB write (dual write). Must write results + outbox row in one transaction and relay them (007 T025) |
 
-The `ai` schema holds **no** user ID, device ID, phone, or transaction amount (only merchant text that already passed two PII gates).
+Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cache_ttl_s`), not Postgres. LLM spend is tracked by a daily token budget.
+
+**Roles ⚠ change**: the AI service uses one DSN (`SF_AI_POSTGRES_DSN`). It must split into an owner DSN for migrations (`sf_ai`) and a runtime DSN (`sf_ai_app`, DML only), per §1 and research R4 of spec 003.
+
+The `ai` schema holds **no** user ID, device ID, phone, or exact amount (only scrubbed merchant text and an amount bucket).
 
 ## 5. Normalization (3NF) and deliberate denormalization
 
@@ -416,7 +428,7 @@ All tables are in 3NF: every non-key column depends on the whole key and only th
 | `crypto_assets.value_*` | Avoids big-integer math on every render | Recomputed on each price/balance refresh |
 | `transactions.merchant_text` + `merchant_key` | Display vs match key | Key is a pure function of the text (normalizer version stored in the bundle) |
 | `pending_classifications.scrubbed_merchant_text` | Proves exactly what may leave the device (INV-2 audit) | Written once by the scrubber; never edited |
-| `classification_cache` | Cross-user performance (architecture §14.2) | TTL + taxonomy version in the key |
+| Redis classification cache | Cross-user performance (architecture §14.2) | TTL + taxonomy version in the key |
 
 ## 6. Enumerations (single source)
 

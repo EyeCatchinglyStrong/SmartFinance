@@ -40,7 +40,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T007 [P] [ai] Write tests, then implement `embeddings/bge_m3.py` (load the pinned revision from the local cache, normalize, batch ≤ 64, readiness flag; tests use a tiny fake encoder via dependency injection) (research R1)
 - [ ] T008 [P] [ai] Write tests, then implement `gateway/{base.py,openai_compat.py,fake.py,budget.py}`: JSON-schema-constrained output, 2.5 s timeout, 1 retry on 5xx, token/cost accounting in integer micro-USD, Redis daily budget, deterministic fake from synonyms; `openai_compat` tested against `respx` mocks (FR-033)
 - [ ] T009 [P] [ai] Write tests, then implement `cascade/calibration.py` (isotonic breakpoints JSON loader + `apply(level, raw)` monotonic interpolation) and the offline fitter `evals/fit_calibration.py` producing `calibration/v1.json` (FR-034)
-- [ ] T010 [ai] Implement `seed/__main__.py` (`python -m smartfinance_ai.seed`): validate `merchants_v1.yaml` against the taxonomy, embed, upsert into `ai.merchants`, create dictionary version 1, export the device L2 snapshot `apps/mobile/assets/catalog/merchant_dictionary.v1.json` (keys, names, categories, aliases, confidence 0.95); add `make ai-seed` (FR-037)
+- [ ] T010 [ai] Implement `seed/__main__.py` (`python -m smartfinance_ai.seed`): validate `merchants_v1.yaml` against the taxonomy, embed, upsert into `ai.merchant_embeddings`, create dictionary version 1, export the device L2 snapshot `apps/mobile/assets/catalog/merchant_dictionary.v1.json` (keys, names, categories, aliases, confidence 0.95); add `make ai-seed` (FR-037)
 
 ---
 
@@ -52,7 +52,7 @@ description: "Task list for 007-classification-cascade"
 
 ### AI service
 
-- [ ] T011 [US1] [ai] Write tests, then implement `cascade/{cache.py,dictionary.py,retrieval.py,llm_stage.py,singleflight.py,pipeline.py}` per FR-031/FR-032/FR-035 and research R2–R3 (cache TTL rules, exact-key dictionary, top-k weighted vote, RAG few-shot from neighbors, enum-validated output with `invalid_output` fallback to retrieval, `llm_calls` row with hashed input only, provenance on every prediction)
+- [ ] T011 [US1] [ai] Write tests, then implement `cascade/{cache.py,dictionary.py,retrieval.py,llm_stage.py,singleflight.py,pipeline.py}` per FR-031/FR-032/FR-035 and research R2–R3 (cache TTL rules, exact-key dictionary, top-k weighted vote, RAG few-shot from neighbors, enum-validated output with `invalid_output` fallback to retrieval, `classification_log` row (scrubbed text only, 30-day retention), provenance on every prediction)
 - [ ] T012 [US1] [ai] Write `services/ai/prompts/classify.v1.toml` (system prompt in English with Persian examples, few-shot slot for 5 retrieved neighbors, JSON schema with taxonomy enum, temperature 0) and a prompt-render snapshot test
 - [ ] T013 [US1] [ai] Write tests (in-process grpc.aio + bufconn-style channel), then implement `servicers/classifier.py` and `servicers/knowledge.py` (paged dictionary delta with tombstones), registered next to 001's DiagnosticsService; first extend the AI service proto (non-breaking, `buf breaking` must pass): add `allow_llm` (bool) to `ClassifyRequest`, `merchant_key` (string) to `ClassifyItem`, and an `InterpretLedgerQuery` RPC with `InterpretLedgerQueryRequest/Response` (fields as in `specs/007-classification-cascade/contracts/README.md` §LedgerFilter) to `KnowledgeService`; readiness requires the model loaded and the DB reachable (FR-030)
 - [ ] T014 [US1] [ai] Implement the eval harness `evals/{runner.py,metrics.py}` (accuracy per level, coverage@t, precision@t, ECE 15-bin, LLM share, p95), run with the fake provider, fit calibration (T009) on the fit split, and commit `evals/baseline.json` + an HTML report template; add `make ai-eval` (FR-040, SC-001, SC-002)
@@ -72,7 +72,7 @@ description: "Task list for 007-classification-cascade"
 
 ### AI worker
 
-- [ ] T025 [US1] [ai] Write tests (testcontainers RabbitMQ + Postgres), then implement `worker/{main.py,jobs_consumer.py,outbox_relay.py}`: consume `classify.job.requested`, run the batched cascade (dedupe keys), write the ai outbox `classify.job.completed`, ack after commit, retry/DLQ per research R5, idempotent via `ai.processed_events`, graceful shutdown (FR-036)
+- [ ] T025 [US1] [ai] Write tests (testcontainers RabbitMQ + Postgres), then **change the existing AI worker (Roham's PR #21) to use a transactional outbox**: implement `workers/outbox_relay.py` and make `workers/handlers.py` write results to `ai.outbox_events` in the same transaction instead of publishing directly; keep consuming `classify.job.requested`, run the batched cascade (dedupe keys), write the ai outbox `classify.job.completed`, ack after commit, retry/DLQ per research R5, idempotent via `ai.processed_events`, graceful shutdown (FR-036)
 
 ### Device (Dart)
 

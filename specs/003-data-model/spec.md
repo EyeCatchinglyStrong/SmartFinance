@@ -44,6 +44,7 @@ Resolved with project defaults (ADRs + the Sprint 1 planning decisions). No user
 - Q: Is a transfer counterparty's name (shown on S03, e.g. P2P) stored? → A: Device only, in `counterparty_name`. It is never sent over the network and is scrubbed before any classification request (INV-2).
 - Q: How are "Ignore" on S03 and "no effect on totals" on S04 represented? → A: `is_excluded` (user choice) and `is_internal_transfer` (matcher). Both keep the row out of spend totals.
 - Q: Which taxonomy wins, this spec's or the AI service's (Roham's PR #6)? → A (user, 2026-11-07): One merged file. IDs follow the AI service (already used by its classifier, evals, and seed data); Persian labels follow the approved mockups; three categories were added for approved screens (`other.uncategorized`, `financial.lending`, `income.gift`); `display_groups` map the finer roots onto the M01 group headers.
+- Q: Whose `ai` schema is the base? → A (user, 2026-11-07): The AI service's implemented schema (Roham's PRs #20, #21, #29), except where it breaks an architecture rule: it must add a transactional outbox and split owner/runtime database roles.
 - Q: How are crypto balances and USD prices stored without floats? → A: The chain balance is a decimal string of the smallest on-chain unit plus `decimals`. The IRR value and price are int64 Rials, and the USD price is int64 cents (ISO 4217 minor unit), so there are no floats anywhere in money (INV-7).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -172,7 +173,7 @@ A versioned global category taxonomy (v1: 15 top-level and 47 leaf categories, g
 
 **Server `ai` schema (Sprint 1)**
 
-- **FR-040**: `ai` MUST include: `merchants` (canonical merchant key, display names, global category, taxonomy version, source, 384-dimension embedding, approximate-nearest-neighbor index), `dictionary_versions`, `classification_cache`, `llm_calls` (30-day retention, scrubbed input hash only, tokens, cost in integer micro-USD, model, prompt version, latency), `feedback_votes` (contributor HMAC, merchant key, from/to category, level, model ref), `outbox_events`, `processed_events`.
+- **FR-040**: The `ai` schema MUST follow data-model §4: the AI service's implemented tables (`dictionary_entries`, `merchant_embeddings` with `vector(384)` + HNSW, `votes`, `conflicts`, `promotion_log`, `classification_log`, `skeleton_samples`, `induction_attempts`, `processed_events`) plus an **`outbox_events`** table, which the AI service still has to add (architecture §10.3). Retention: call log 30 days, votes 180 days, skeletons 90 days. Migrations run as the owner role `sf_ai`; the service runs as `sf_ai_app`.
 - **FR-041**: `ai` tables MUST NOT contain any user ID, device ID, or phone value. Feedback contributors are identified only by HMAC (INV-4, architecture §7.7).
 
 **Taxonomy**

@@ -11,7 +11,7 @@
 ## Completeness
 
 - [ ] CHK001 Does every value on the Sprint 1 mockups have a row in the screen → column map, including derived values? [Completeness, Spec §SC-001, Model §7]
-- [ ] CHK002 Are retention periods specified for every table that holds personal or financial data (raw messages, trash, llm_calls, feedback_votes, audit_log, outbox)? [Coverage, Model §2–4]
+- [ ] CHK002 Are retention periods specified for every table that holds personal or financial data (raw messages, trash, classification_log, votes, audit_log, outbox)? [Coverage, Model §2–4]
 - [ ] CHK003 Is the owning feature listed for every table, so no table is orphaned or double-owned? [Completeness, Spec §FR-001]
 - [ ] CHK004 Are planned-but-not-built tables clearly marked, with the reason and the feature that will build them? [Clarity, Spec §FR-002]
 

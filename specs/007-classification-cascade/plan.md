@@ -16,7 +16,7 @@ Contracts are sealed: 4 proto files and 5 REST paths. Decisions are in [research
 
 **Primary Dependencies**: grpcio(aio), sentence-transformers + torch CPU, psycopg3 + pgvector, openai SDK, aio-pika, redis-py, scikit-learn (offline calibration only), structlog; Go grpc, sony/gobreaker, amqp091-go, singleflight; Flutter kit (004), workmanager
 
-**Storage**: ai schema (merchants with HNSW, cache, llm_calls, votes, outbox), core outbox/processed, Redis, device tables
+**Storage**: ai schema (dictionary_entries, merchant_embeddings with HNSW, votes, classification_log, outbox (to add); cache in Redis), core outbox/processed, Redis, device tables
 
 **Testing**: pytest (+ hypothesis for the PII gate), eval harness, Go unit/integration (testcontainers Postgres/Redis/RabbitMQ), contract tests (openapi + proto via bufconn), Flutter unit/widget/golden, patrol
 

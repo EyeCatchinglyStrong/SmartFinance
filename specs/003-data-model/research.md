@@ -27,7 +27,7 @@
 ## R3. Server migrations
 
 - **core**: `golang-migrate` SQL files in `services/core/migrations/` (001 runner). Files: `000002_core_identity.sql` (users, devices), `000003_core_audit.sql`, `000004_core_catalog.sql` (taxonomy, template_bundles + immutability trigger), `000005_core_messaging.sql` (outbox, processed_events), `000006_seed_taxonomy_v1.sql` (generated from YAML by `make generate`, committed).
-- **ai**: The same tool (`golang-migrate` CLI, language-agnostic SQL) against `services/ai/migrations/`, run as the `sf_ai` role. Locally `make ai-migrate-up` uses `go tool migrate` from the core module. In Compose, an `ai-migrate` one-shot service uses the `migrate/migrate` image pinned by digest (002 `versions.env` amendment). Files: `000001_ai_extensions.sql` (`CREATE EXTENSION IF NOT EXISTS vector` needs superuser → **moved to `scripts/db/bootstrap.sql`**, see R4), `000002_ai_merchants.sql`, `000003_ai_cache_calls.sql`, `000004_ai_feedback.sql`, `000005_ai_messaging.sql`.
+- **ai** (updated 2026-11-07): the AI service's own SQL migration runner and files (`services/ai/src/smartfinance_ai/storage/migrations/000N_*.sql`, Roham's PRs #20/#21/#29) are the base. They run as the owner role `sf_ai` (new `SF_AI_MIGRATE_POSTGRES_DSN`); the service uses `sf_ai_app`. Compose runs them in an `ai-migrate` one-shot using the `ai` image (`python -m smartfinance_ai migrate`), instead of the `migrate/migrate` image.
 - **Alternatives**: Alembic (Python-native, but ORM-centric and a second migration tool for the team); yoyo (small community).
 
 ## R4. pgvector extension and privileges

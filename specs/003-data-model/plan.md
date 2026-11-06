@@ -67,7 +67,7 @@ services/core/
 └── tests/integration/{migrations_roundtrip,schema_privacy,outbox_skip_locked}_test.go
 services/ai/
 ├── migrations/00000{1..4}_*.{up,down}.sql
-├── src/smartfinance_ai/storage/{db.py,merchants.py,cache.py,llm_calls.py,feedback.py}
+├── src/smartfinance_ai/storage/{postgres.py,redis_cache.py,database.py} (existing, AI service PR #20)
 ├── src/smartfinance_ai/catalog/taxonomy_v1.json   # generated
 └── tests/storage/**
 ```
