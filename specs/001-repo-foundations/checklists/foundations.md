@@ -33,7 +33,7 @@
 - [ ] CHK013 Is the complete list of generated paths that `check-generated` covers specified? [Completeness, Spec §FR-043, Contracts §1]
 - [ ] CHK014 Are generator versions required to be pinned, with the pin location named? [Gap, Research R10, R11]
 - [ ] CHK015 Is the breaking-change policy level (`FILE`) and its rationale documented, including how intentional breaks are approved? [Clarity, Spec §US5 AS3]
-- [ ] CHK016 Is the lint exception (`SERVICE_SUFFIX`) justified and limited in scope? [Assumption, Plan R10]
+- [ ] CHK016 Does the proto lint/breaking configuration match the AI service's `buf.yaml` exactly (STANDARD, WIRE_JSON), so both branches merge cleanly? [Consistency, Research R10]
 - [ ] CHK017 Is it specified which environments count as "non-production" for serving `/docs` and `/v1/_examples/*`, and what response production gives? [Clarity, Spec §FR-017, FR-044]
 - [ ] CHK018 Is the rule "no user identifier in any AI-package message" written as a requirement that applies to future proto changes? [Gap, Proto header, INV-4]
 

@@ -4,9 +4,6 @@ modules:
 lint:
   use:
     - STANDARD
-  except:
-    # Architecture names services Classifier and Knowledge (architecture.md §10.2).
-    - SERVICE_SUFFIX
 breaking:
   use:
-    - FILE
+    - WIRE_JSON

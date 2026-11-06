@@ -143,7 +143,7 @@ apps/mobile/
 3. **Core kernel (TDD first)** `[back]`: money (+ property tests, vectors), uuidv7, clock.
 4. **Core HTTP pipeline** `[back]`: exceptions, translation catalogs, Receive/Respond/Problem, middleware chain, NoRoute/NoMethod, example use case + controller, health/readiness, Swagger non-prod, Wire injectors, cmd entry points, migrate baseline, logger + redaction, Sentry, gRPC client + Ping wiring.
 5. **Core guards** `[back]`: archtest (imports + float money + seeded bad fixtures), golangci-lint config (depguard mirror), integration tests (readiness + schema isolation).
-6. **AI service** `[ai]`: uv project, config, structlog JSON + redaction, interceptor (request ID/trace), Diagnostics servicer, gRPC health, internal HTTP health, Sentry, tests, mypy strict.
+6. **AI service** `[ai]`: uv project, config, structlog JSON + redaction, interceptor (request ID/trace), DiagnosticsService servicer, gRPC health, internal HTTP health, Sentry, tests, mypy strict.
 7. **Mobile shell** `[front]`: Flutter project (API 26), fonts, Receipt tokens/theme, token guard, l10n fa/en RTL, Riverpod + go_router placeholder route, AppConfig (single URL + no-AI test), money formatter (vectors), vault state machine + drift DB + smoke test, capture bridge (Kotlin + Dart + fake). ADR-0015 `[front]`.
 8. **Design asset** `[design]`: add IBM Plex Mono (OFL) to `docs/design-system/fonts/` and `fonts.css`.
 9. **Close-out** `[devops]`: `make verify` green from a clean clone; timing recorded against SC-001/SC-002.

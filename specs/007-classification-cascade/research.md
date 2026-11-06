@@ -1,7 +1,7 @@
 # Research: Classification Cascade (007)
 
 ## R1. Embedding serving
-- **Decision**: BGE-M3 dense via `sentence-transformers` on CPU in a long-lived `ai-api` process (model loaded once; readiness = model loaded). Normalize embeddings (cosine). Batch encode (≤ 64). Pinned HF revision baked into the image (`HF_HUB_OFFLINE=1` at runtime, so no network). Expected ~40–80 ms per short text batch on 4 vCPU.
+- **Decision**: multilingual-e5-small dense via `sentence-transformers` on CPU in a long-lived `ai-api` process (model loaded once; readiness = model loaded). Normalize embeddings (cosine). Batch encode (≤ 64). Pinned HF revision baked into the image (`HF_HUB_OFFLINE=1` at runtime, so no network). Expected ~40–80 ms per short text batch on 4 vCPU.
 - **Alternatives**: ONNX/`optimum` int8 (faster, a later perf task); `multilingual-e5-small` (smaller, weaker on Persian merchant names); hosted embeddings API (sanctions, privacy).
 
 ## R2. Retrieval scoring
@@ -25,7 +25,7 @@
 - Backfill/large sets: one job with ≤ 500 distinct keys; poll `GET /jobs/{id}` at 2, 4, 8 … 60 s up to 10 min, then hand off to the periodic worker.
 
 ## R7. Synonyms & search normalization (M01, local search)
-- `catalog/taxonomy/synonyms.fa.yaml` (sealed with this feature): leaf ID → Persian/English synonyms (قهوه، کافی‌شاپ → `food.dining`; اسنپ، تپسی → `transport.taxi`; …). Generated into the mobile asset and the AI taxonomy-embedding text.
+- `catalog/taxonomy/synonyms.fa.yaml` (sealed with this feature): leaf ID → Persian/English synonyms (قهوه، کافی‌شاپ → `food.cafe`; اسنپ، تپسی → `transport.ride_hailing`; …). Generated into the mobile asset and the AI taxonomy-embedding text.
 
 ## R8. NL search interpretation
 - Steps: scrub → embed query → retrieve top 5 categories (taxonomy text = label_fa + description + synonyms, embedded at startup) + top 10 merchants → rule-based extraction of money (`\d+ (هزار|میلیون)? (تومان|ریال)`) and relative dates (deterministic Jalali calendar math from `today_jalali`) → LLM fills direction/text_terms and selects category IDs **only from the retrieved set** (constrained enum) → validate → explanation. Without the LLM: retrieval top categories with score ≥ 0.45 + rule-based parts.

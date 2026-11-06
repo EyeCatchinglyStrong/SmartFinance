@@ -5,7 +5,7 @@ description: "Task list for 007-classification-cascade"
 
 # Tasks: Hybrid Classification Cascade, Review Queue & NL Search Backend
 
-**Input**: `specs/007-classification-cascade/`. Sealed contracts: `proto/smartfinance/ai/v1/{classifier,knowledge,search}.proto`, `proto/smartfinance/events/v1/events.proto`, `openapi.yaml` (classify, jobs, feedback, merchant-dictionary, search).
+**Input**: `specs/007-classification-cascade/`. Sealed contracts: `proto/smartfinance/ai/v1/{classifier,knowledge,types}.proto (AI service PRs #3+)`, `specs/007-classification-cascade/contracts/events.proto.draft (moves to proto/smartfinance/events/v1/ when the AI protos merge)`, `openapi.yaml` (classify, jobs, feedback, merchant-dictionary, search).
 
 **Prerequisites**: 001–006 (tables, ai migrations/storage, kit, API client, ingestion port + pending queue writes, scrubber + merchant key vectors).
 
@@ -27,8 +27,8 @@ description: "Task list for 007-classification-cascade"
 ## Phase 1: Setup — data & contracts
 
 - [ ] T001 [P] [design] Create `docs/design-system/screens/c07_feedback_consent.{html,png}`: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس» + short explanation + switch; Receipt tokens only; catalog row Pending
-- [ ] T002 [devops] Run `make generate` for the new protos (Go stubs in `services/core/internal/infrastructure/grpc/gen/`, Python stubs in `services/ai/src/smartfinance_ai/gen/`), regenerate the Dart API client for the new REST paths, and commit; extend `check-generated` paths with `events/v1`
-- [ ] T003 [P] [ai] Write `catalog/taxonomy/synonyms.fa.yaml` (≥ 3 Persian/English synonyms per leaf, e.g. `food.dining: [قهوه, کافی‌شاپ, رستوران, فست فود, cafe]`) and extend `scripts/catalog/gen_taxonomy.py` to emit `apps/mobile/assets/catalog/category_synonyms.fa.json` and `services/ai/.../catalog/synonyms_v1.json` (research R7)
+- [ ] T002 [devops] After the AI service proto stack (PRs #3+) is on `main`: move `specs/007-classification-cascade/contracts/events.proto.draft` to `proto/smartfinance/events/v1/events.proto` (import `classifier.proto`/`types.proto`), run `make generate` for all protos (Go stubs via buf managed mode `go_package_prefix`, Python stubs where the AI service already keeps them: `services/ai/src/smartfinance/ai/v1/`), regenerate the Dart API client for the new REST paths, and commit; extend `check-generated` paths with `events/v1`
+- [ ] T003 [P] [ai] Write `catalog/taxonomy/synonyms.fa.yaml` (≥ 3 Persian/English synonyms per leaf, e.g. `food.cafe: [قهوه, کافی‌شاپ, cafe]`) and extend `scripts/catalog/gen_taxonomy.py` to emit `apps/mobile/assets/catalog/category_synonyms.fa.json` and `services/ai/.../catalog/synonyms_v1.json` (research R7)
 - [ ] T004 [P] [ai] Write `services/ai/src/smartfinance_ai/seed/merchants_v1.yaml`: ≥ 500 Iranian national merchants/chains/services (public business names only: e.g. دیجی‌کالا، اسنپ، تپسی، افق کوروش، هایپراستار، فیلیمو، ایرانسل) with `merchant_key` (mk1), aliases (Latin + Persian spellings), taxonomy category; reviewed by two teammates (FR-037)
 - [ ] T005 [P] [ai] Write golden sets `services/ai/evals/data/golden_v1.jsonl` (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in `evals/data/LABELING.md`) and `search_golden_v1.jsonl` (≥ 30 NL queries with expected filters, `today_jalali` fixed) (FR-040)
 
@@ -53,8 +53,8 @@ description: "Task list for 007-classification-cascade"
 ### AI service
 
 - [ ] T011 [US1] [ai] Write tests, then implement `cascade/{cache.py,dictionary.py,retrieval.py,llm_stage.py,singleflight.py,pipeline.py}` per FR-031/FR-032/FR-035 and research R2–R3 (cache TTL rules, exact-key dictionary, top-k weighted vote, RAG few-shot from neighbors, enum-validated output with `invalid_output` fallback to retrieval, `llm_calls` row with hashed input only, provenance on every prediction)
-- [ ] T012 [US1] [ai] Write `services/ai/prompts/classify.v1.yaml` (system prompt in English with Persian examples, few-shot slot for 5 retrieved neighbors, JSON schema with taxonomy enum, temperature 0) and a prompt-render snapshot test
-- [ ] T013 [US1] [ai] Write tests (in-process grpc.aio + bufconn-style channel), then implement `servicers/classifier.py` and `servicers/knowledge.py` (paged dictionary delta with tombstones), registered in `server.py` next to 001's Diagnostics; readiness requires the model loaded and the DB reachable (FR-030)
+- [ ] T012 [US1] [ai] Write `services/ai/prompts/classify.v1.toml` (system prompt in English with Persian examples, few-shot slot for 5 retrieved neighbors, JSON schema with taxonomy enum, temperature 0) and a prompt-render snapshot test
+- [ ] T013 [US1] [ai] Write tests (in-process grpc.aio + bufconn-style channel), then implement `servicers/classifier.py` and `servicers/knowledge.py` (paged dictionary delta with tombstones), registered next to 001's DiagnosticsService; first extend the AI service proto (non-breaking, `buf breaking` must pass): add `allow_llm` (bool) to `ClassifyRequest`, `merchant_key` (string) to `ClassifyItem`, and an `InterpretLedgerQuery` RPC with `InterpretLedgerQueryRequest/Response` (fields as in `specs/007-classification-cascade/contracts/README.md` §LedgerFilter) to `KnowledgeService`; readiness requires the model loaded and the DB reachable (FR-030)
 - [ ] T014 [US1] [ai] Implement the eval harness `evals/{runner.py,metrics.py}` (accuracy per level, coverage@t, precision@t, ECE 15-bin, LLM share, p95), run with the fake provider, fit calibration (T009) on the fit split, and commit `evals/baseline.json` + an HTML report template; add `make ai-eval` (FR-040, SC-001, SC-002)
 - [ ] T015 [US1] [devops] Wire the 002 `ai-eval` CI job to run `make ai-eval` (fake LLM) and fail on > 2-point accuracy drop or ECE > 0.08; add a nightly job running the real provider when `LLM_API_KEY` exists, uploading the report artifact (FR-041)
 - [ ] T016 [P] [US1] [ai] Add `pytest-cov` gates for `cascade/`, `privacy/`, `search/`, `servicers/` ≥ 80% with HTML output in CI artifacts (FR-042, rubric #52)
@@ -62,7 +62,7 @@ description: "Task list for 007-classification-cascade"
 ### core (Go)
 
 - [ ] T017 [P] [US1] [back] Write tests against `testdata/scrubber-vectors.json`, then implement `internal/infrastructure/scrub/scrubber.go` (parity with the Dart scrubber; blocks or masks per vectors) (FR-020)
-- [ ] T018 [P] [US1] [back] Write tests, then implement `internal/infrastructure/grpc/{ai_client.go,breaker.go}`: Classifier/Knowledge/SearchInterpreter clients with deadlines (3 s / 5 s), request-id + traceparent metadata (001 interceptor), gobreaker (5 failures, 30 s), metrics `ai_circuit_state`
+- [ ] T018 [P] [US1] [back] Write tests, then implement `internal/infrastructure/grpc/{ai_client.go,breaker.go}`: Classifier/Knowledge/KnowledgeService.InterpretLedgerQuery clients with deadlines (3 s / 5 s), request-id + traceparent metadata (001 interceptor), gobreaker (5 failures, 30 s), metrics `ai_circuit_state`
 - [ ] T019 [US1] [back] Write use-case tests (fake AI port: success, timeout, breaker open → `level=none`; quota 300/day user, 150/day guest → 429; idempotent replay returns the identical body; taxonomy mismatch → 422), then implement `usecase/classify/classify.go` + `controllers/v1/classify_controller.go` for `POST /v1/classify` (FR-020, SC-003)
 - [ ] T020 [US1] [back] Write tests (testcontainers Postgres + RabbitMQ), then implement `infrastructure/outbox/relay.go` (500 ms poll, `LockPending(100)` with SKIP LOCKED, publisher confirms, mark published/failed, retry_count, 7-day pruning cron, 10 s graceful drain) and `infrastructure/rabbitmq/{topology.go,publisher.go,consumer.go}` (topology per research R5, retry queues, DLQ, CloudEvents envelope, traceparent in headers) inside `cmd/worker` (FR-022)
 - [ ] T021 [US1] [back] Write tests, then implement `usecase/classify/jobs.go` + controller for `POST /v1/classify/jobs` (Redis job record + outbox event in one UoW, device ownership) and `GET /v1/classify/jobs/{id}`, plus the consumer `rabbitmq/consumers/classify_results.go` (processed_events idempotency, Redis results 72 h) (FR-021)
@@ -115,7 +115,7 @@ description: "Task list for 007-classification-cascade"
 ## Phase 7: User Story 5 - NL ledger search backend (Priority: P2)
 
 - [ ] T042 [P] [US5] [ai] Write tests, then implement `search/{jalali_ranges.py,money_phrases.py}` (deterministic relative Jalali ranges: امروز، دیروز، این هفته، ماه پیش، سه ماه اخیر، امسال، پارسال, explicit month names; money phrases in Persian/Latin digits with هزار/میلیون and تومان/ریال → Rials) (FR-038)
-- [ ] T043 [US5] [ai] Write `prompts/search.v1.yaml` and tests, then implement `search/interpreter.py` + `servicers/search.py` per research R8 (taxonomy text embeddings at startup, retrieval of categories/merchants, LLM constrained to retrieved IDs, retrieval-only fallback, PII gate on the query, `retrieved_ids` returned) (FR-038, US5 AS1–AS5)
+- [ ] T043 [US5] [ai] Write `prompts/search.v1.toml` and tests, then implement `search/interpreter.py` and the `KnowledgeService.InterpretLedgerQuery` handler per research R8 (taxonomy text embeddings at startup, retrieval of categories/merchants, LLM constrained to retrieved IDs, retrieval-only fallback, PII gate on the query, `retrieved_ids` returned) (FR-038, US5 AS1–AS5)
 - [ ] T044 [US5] [back] Write tests, then implement `usecase/classify/search.go` + `POST /v1/search/interpret` (scrub, 20/device/hour, 5 s deadline, 503 `search-unavailable` problem) (FR-025)
 - [ ] T045 [US5] [ai] Add `make ai-eval-search`: run `search_golden_v1.jsonl`, report category/date/amount accuracy; write `docs/ai/semantic-search.md` comparing keyword-only vs semantic retrieval on the same queries (rubric #60) and describing the RAG architecture with a sequence diagram (rubric #59) (SC-007)
 
@@ -124,7 +124,7 @@ description: "Task list for 007-classification-cascade"
 ## Phase 8: Devops & polish
 
 - [ ] T046 [devops] Add `ai-worker` (same `ai` image, `python -m smartfinance_ai.worker`) to `deploy/compose/compose.yaml`, a named volume for the HF model cache, `LLM_*` and budget env keys in `.env.example` (`LLM_PROVIDER=fake` default), and RabbitMQ health dependency for core-worker/ai-worker
-- [ ] T047 [devops] Bake the pinned BGE-M3 revision into `deploy/docker/ai.Dockerfile` (download in the builder stage with `HF_HUB_OFFLINE=0`, runtime `HF_HUB_OFFLINE=1`), and report the image size in the publish summary
+- [ ] T047 [devops] Bake the pinned multilingual-e5-small revision into `deploy/docker/ai.Dockerfile` (download in the builder stage with `HF_HUB_OFFLINE=0`, runtime `HF_HUB_OFFLINE=1`), and report the image size in the publish summary
 - [ ] T048 [P] [back] Update `docs/architecture/architecture.md` §10.2 (link to sealed protos, prefixed enum names) and §10.3 (queues/retry/DLQ table from contracts), and ADR-0005/0010 consequences with t_auto config and the fake provider
 - [ ] T049 [P] [ai] Write `docs/ai/cascade.md`: levels, thresholds, calibration method, eval metrics with the latest numbers, privacy gates, cost controls (rubric #61 explanation of the problem solved)
 - [ ] T050 [P] [back] Update `specs/RUBRIC-COVERAGE.md` rows #47, #52, #59, #60, #61 with evidence links

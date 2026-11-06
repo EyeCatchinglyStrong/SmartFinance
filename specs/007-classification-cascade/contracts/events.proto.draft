@@ -1,7 +1,10 @@
 syntax = "proto3";
 
 // RabbitMQ event payloads (CloudEvents 1.0 envelope, data = protojson of these messages).
-// Exchange sf.events (topic). Sealed by feature 007. architecture.md §10.3.
+// Exchange sf.events (topic). architecture.md §10.3.
+// DRAFT: moves to proto/smartfinance/events/v1/events.proto once the AI service protos
+// (ClassifierService + types.proto, PRs #3+) are on main. Then switch the import to
+// classifier.proto/types.proto from that stack and reconcile with services/ai workers/events.py.
 package smartfinance.events.v1;
 
 import "smartfinance/ai/v1/classifier.proto";

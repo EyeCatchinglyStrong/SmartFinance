@@ -79,7 +79,7 @@ Negative check: delete field `message` from `PingResponse` and run `buf breaking
 ```bash
 make ai-lint ai-test
 make run-ai &
-make core-ping-ai         # core's generated client calls Diagnostics/Ping with X-Request-Id: demo-req-0001
+make core-ping-ai         # core's generated client calls DiagnosticsService/Ping with X-Request-Id: demo-req-0001
 ```
 
 Expected: the response echoes the message, and `observed_request_id` = `demo-req-0001`. AI logs are JSON containing `request_id":"demo-req-0001`.

@@ -5,7 +5,7 @@ The schema is the contract between features 005–011 (device and server) and be
 | Contract | Authority file | Consumers |
 |---|---|---|
 | Table definitions, enums, screen → column map | [`docs/architecture/data-model.md`](../../../docs/architecture/data-model.md) | all features |
-| Global taxonomy v1 | [`catalog/taxonomy/v1.yaml`](../../../catalog/taxonomy/v1.yaml) (14 roots, 55 leaves; validated) | device seed, core seed + `GET /v1/catalog/taxonomy` (006), AI enum (007), M01 (007/008) |
+| Global taxonomy v1 | [`catalog/taxonomy/v1.yaml`](../../../catalog/taxonomy/v1.yaml) (15 roots, 47 leaves, M01 display groups; merged with the AI service taxonomy 2026-11-07; validated) | device seed, core seed + `GET /v1/catalog/taxonomy` (006), AI enum (007), M01 (007/008) |
 | Fingerprint formula | research R8 | 006 dedupe, 008 manual entry |
 | Proto `Level` ↔ `class_level` mapping | data-model.md §6 | 007 |
 

@@ -462,7 +462,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ClassifyResponse'}
               examples:
-                one: {value: {predictions: [{item_id: 'a1', category_id: food.groceries, confidence: 0.91, level: retrieval, model_id: 'bge-m3@5617a9f', prompt_version: '', alternatives: [{category_id: shopping.general, confidence: 0.06}]}]}}
+                one: {value: {predictions: [{item_id: 'a1', category_id: food.groceries, confidence: 0.91, level: retrieval, model_id: 'multilingual-e5-small@onnx-v1', prompt_version: '', alternatives: [{category_id: shopping.online, confidence: 0.06}]}]}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/ValidationProblem'}
@@ -526,7 +526,7 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/FeedbackRequest'}
             examples:
-              fix: {value: {merchant_text: 'کافه ونوس', merchant_key: 'کافه ونوس', from_category_id: food.groceries, to_category_id: food.dining, from_level: llm, model_ref: 'gpt-4o-mini/classify.v3', taxonomy_version: 1}}
+              fix: {value: {merchant_text: 'کافه ونوس', merchant_key: 'کافه ونوس', from_category_id: food.groceries, to_category_id: food.cafe, from_level: llm, model_ref: 'gpt-4o-mini/classify.v3', taxonomy_version: 1}}
       responses:
         '202': {description: Accepted}
         '401': {$ref: '#/components/responses/Unauthorized'}
@@ -574,7 +574,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/InterpretResponse'}
               examples:
-                coffee: {value: {filter: {category_ids: [food.dining], merchants: [], direction: debit, jalali_from: '1405-07-01', jalali_to: '1405-07-30', amount_min_minor: '2000000', amount_max_minor: '0', text_terms: ['قهوه']}, explanation_fa: 'کافه و رستوران، مهر ۱۴۰۵، بیشتر از ۲۰۰ هزار تومان', confidence: 0.86, model_id: 'gpt-4o-mini-2024-07-18', prompt_version: 'search.v1'}}
+                coffee: {value: {filter: {category_ids: [food.cafe], merchants: [], direction: debit, jalali_from: '1405-07-01', jalali_to: '1405-07-30', amount_min_minor: '2000000', amount_max_minor: '0', text_terms: ['قهوه']}, explanation_fa: 'کافه و رستوران، مهر ۱۴۰۵، بیشتر از ۲۰۰ هزار تومان', confidence: 0.86, model_id: 'gpt-4o-mini-2024-07-18', prompt_version: 'search.v1'}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/ValidationProblem'}
         '429': {$ref: '#/components/responses/TooManyRequests'}

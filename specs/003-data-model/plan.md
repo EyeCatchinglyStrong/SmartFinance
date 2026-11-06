@@ -31,7 +31,7 @@ Decisions are in [research.md](research.md).
 
 **Constraints**: INV-1 (raw body device-only), INV-2 (no PAN/holder/phone plaintext), INV-3, INV-5 (role + schema isolation), INV-6 (provenance columns), INV-7 (bigint-only money), INV-8 (public addresses only, device-only), INV-9 (audit log w/o financial data)
 
-**Scale/Scope**: 15 device tables, 8 core, 7 ai; taxonomy 69 categories
+**Scale/Scope**: 15 device tables, 8 core, 7 ai; taxonomy 62 categories
 
 ## Constitution Check
 

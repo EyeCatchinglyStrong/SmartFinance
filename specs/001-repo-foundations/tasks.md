@@ -157,7 +157,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 ### Implementation for User Story 5
 
 - [ ] T055 [US5] [devops] Write `proto/buf.gen.yaml` (v2) with **local** plugins only: `protoc-gen-go` and `protoc-gen-go-grpc` invoked via `go tool` from `services/core` → `services/core/internal/infrastructure/grpc/gen/`, and Python `grpc_tools.protoc` + `mypy-protobuf` via `uv run --project services/ai` → `services/ai/src/smartfinance_ai/gen/` through the wrapper `scripts/gen-python-proto.sh`, which buf calls as a local plugin; plugin versions pinned in `go.mod` and `uv.lock` (research R10, FR-042)
-- [ ] T056 [US5] [back] Generate and commit the Go stubs for `smartfinance.ai.v1.Diagnostics` in `services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1/`
+- [ ] T056 [US5] [back] Generate and commit the Go stubs for `smartfinance.ai.v1.DiagnosticsService` in `services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1/`
 - [ ] T057 [P] [US5] [ai] Generate and commit the Python stubs plus `.pyi` in `services/ai/src/smartfinance_ai/gen/smartfinance/ai/v1/`, with `__init__.py` files so `from smartfinance_ai.gen.smartfinance.ai.v1 import diagnostics_pb2_grpc` passes `mypy --strict`
 - [ ] T058 [P] [US5] [front] Generate and commit the Dart client with openapi-generator `dart-dio` from `services/core/api/openapi.yaml` into `apps/mobile/packages/smartfinance_api/`, with a pinned `apps/mobile/openapitools.json` config; `MinorUnits` must map to Dart `String` (never `double` or `num`); add the package as a path dependency in `apps/mobile/pubspec.yaml`
 - [ ] T059 [US5] [devops] Wire `make generate` (buf generate → `go tool wire ./...` → Dart client → `dart run build_runner build --delete-conflicting-outputs`) and `make check-generated` (generate + `git diff --exit-code` on the T053 paths), and add `openapi-spec-validator`, `buf lint`, and `buf breaking --against '.git#branch=main,subdir=proto'` to `make lint` (FR-043)
@@ -168,7 +168,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 ## Phase 7: User Story 6 - AI engineer starts on a typed, tested service (Priority: P2)
 
-**Goal**: Python 3.12 gRPC service with Diagnostics/Ping, gRPC + internal HTTP health, and JSON logs (FR-020–FR-022, FR-057).
+**Goal**: Python 3.12 gRPC service with DiagnosticsService/Ping, gRPC + internal HTTP health, and JSON logs (FR-020–FR-022, FR-057).
 
 **Independent Test**: quickstart.md §6. `make ai-lint ai-test` pass, and core's client gets a Ping response with `observed_request_id`.
 
@@ -229,14 +229,14 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 - [ ] T081 [P] [US7] [back] Write `services/core/internal/infrastructure/logger/redact_test.go` that loads `testdata/pii-redaction-vectors.json` and asserts every case through the slog `ReplaceAttr` path, plus a test that a log line has `time`, `level`, `service`, `env`, `msg`, `request_id`, `trace_id` (contracts §2)
 - [ ] T082 [P] [US7] [ai] Write `services/ai/tests/test_redaction.py` loading the same `testdata/pii-redaction-vectors.json` through the structlog processor, plus a `hypothesis` property: any Luhn-valid 16-digit string embedded in random text never survives unmasked
-- [ ] T083 [P] [US7] [back] Write `services/core/internal/infrastructure/grpc/client_test.go` with a `bufconn` fake Diagnostics server asserting outgoing metadata carries `x-request-id` and `traceparent` from the incoming HTTP request context, and that the client applies a 3 s deadline (backend-architecture §8.1)
+- [ ] T083 [P] [US7] [back] Write `services/core/internal/infrastructure/grpc/client_test.go` with a `bufconn` fake DiagnosticsService server asserting outgoing metadata carries `x-request-id` and `traceparent` from the incoming HTTP request context, and that the client applies a 3 s deadline (backend-architecture §8.1)
 - [ ] T084 [P] [US7] [back] Write `services/core/internal/infrastructure/sentry/sentry_test.go`: an empty DSN → disabled and one INFO log line `error tracking disabled`; with a test transport, a captured event has request bodies and headers stripped and the message redacted (FR-053, FR-056)
 - [ ] T085 [P] [US7] [ai] Write `services/ai/tests/test_logging.py`: the JSON line has the contracts §2 fields; `request_id` is bound from gRPC metadata via the interceptor; Sentry with an empty DSN is disabled and logs once; the `before_send` hook redacts
 
 ### Implementation for User Story 7
 
 - [ ] T086 [US7] [back] Implement `services/core/internal/infrastructure/logger/{logger.go,redact.go}`: a JSON `slog.Handler` adding `service`/`env`, a context handler adding `request_id`/`trace_id`, and `ReplaceAttr` redaction (Persian-digit normalization first) per research R8; never log bodies, `Authorization`, cookies, or crypto addresses (FR-050, FR-054, FR-055)
-- [ ] T087 [US7] [back] Implement `services/core/internal/infrastructure/grpc/{client.go,interceptors.go}`: a Diagnostics + health client with a unary interceptor forwarding `x-request-id` and W3C `traceparent` (OTel propagator), a 3 s deadline, and insecure transport for local only (TLS config hook left for 002); add the `make core-ping-ai` target that runs `go run ./cmd/api ping-ai --request-id demo-req-0001` (a `ping-ai` subcommand of the API binary) (FR-051)
+- [ ] T087 [US7] [back] Implement `services/core/internal/infrastructure/grpc/{client.go,interceptors.go}`: a DiagnosticsService + health client with a unary interceptor forwarding `x-request-id` and W3C `traceparent` (OTel propagator), a 3 s deadline, and insecure transport for local only (TLS config hook left for 002); add the `make core-ping-ai` target that runs `go run ./cmd/api ping-ai --request-id demo-req-0001` (a `ping-ai` subcommand of the API binary) (FR-051)
 - [ ] T088 [US7] [back] Implement `services/core/internal/infrastructure/sentry/sentry.go`: init when `SENTRY_DSN` is set, a `BeforeSend` that strips request data and applies the redactor, recovery middleware reporting 5xx panics with `request_id` as a tag (FR-053, FR-056)
 - [ ] T089 [US7] [ai] Implement `services/ai/src/smartfinance_ai/{logging.py,redact.py,interceptors.py,sentry.py}`: structlog JSON renderer with the contracts §2 fields, a redaction processor sharing the same patterns, a server interceptor binding `request_id`/`traceparent` contextvars, and Sentry init with `before_send` redaction (FR-050, FR-053, FR-054, FR-056)
 

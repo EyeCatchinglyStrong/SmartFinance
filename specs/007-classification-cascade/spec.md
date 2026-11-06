@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: "Implement S03 (and M01) with all their front, back, AI, and devops dependencies." Decisions (2026-11-06): LLM via a provider-agnostic OpenAI-compatible gateway plus a deterministic fake; embeddings BGE-M3 + pgvector; **natural-language ledger search** (AI/backend here, S04 UI in 008) for rubric #59/#60; async jobs through outbox → RabbitMQ for rubric #47.
+**Input**: "Implement S03 (and M01) with all their front, back, AI, and devops dependencies." Decisions (2026-11-06): LLM via a provider-agnostic OpenAI-compatible gateway plus a deterministic fake; embeddings multilingual-e5-small + pgvector; **natural-language ledger search** (AI/backend here, S04 UI in 008) for rubric #59/#60; async jobs through outbox → RabbitMQ for rubric #47.
 
 ## Design Readiness *(required for user-facing work)*
 
@@ -27,7 +27,7 @@ Transactions arrive from 006 with amount and merchant but often without a reliab
 It escalates only the rest, as scrubbed merchant text with an amount bucket (never the amount), to `core-api`, which proxies over gRPC to the AI service:
 - **cache**: cross-user;
 - **dictionary**: global;
-- **retrieval**: kNN over labeled merchants with BGE-M3 + pgvector;
+- **retrieval**: kNN over labeled merchants with multilingual-e5-small + pgvector;
 - **LLM**: few-shot with retrieved neighbors as context (RAG), structured enum output, calibrated confidence.
 
 Results below 0.80 confidence go to the S03 review queue. The user confirms, changes (M01), splits (S05 in 008), or ignores each one. Every correction becomes a personal L0 rule and, with consent, an anonymous vote that can promote global knowledge after k-anonymity (k = 5, 80% agreement).
@@ -40,7 +40,7 @@ The same AI service powers natural-language ledger search: a short scrubbed quer
 
 - Q: What is the auto-accept threshold? → A: Calibrated confidence ≥ 0.80 → `status = auto`. Below that → `needs_review` (S03 copy «کمتر از ۸۰٪»). The threshold is config (`CLASSIFY_T_AUTO`), not hard-coded.
 - Q: When does the LLM run? → A: Only when retrieval's calibrated confidence is < 0.80 and the daily LLM budget allows (`allow_llm`). Target LLM share < 10% of server-escalated items (architecture G4).
-- Q: Which LLM and embedding models? → A: Embeddings: BGE-M3 (1024-d) served in the AI service on CPU. LLM: any OpenAI-compatible endpoint configured by env (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), plus a deterministic fake for CI/evals. The model and prompt version are recorded on every prediction (INV-6).
+- Q: Which LLM and embedding models? → A: Embeddings: multilingual-e5-small (384-d, ONNX) served in the AI service on CPU. LLM: any OpenAI-compatible endpoint configured by env (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), plus a deterministic fake for CI/evals. The model and prompt version are recorded on every prediction (INV-6).
 - Q: How is calibration done? → A: Isotonic regression per level, fitted offline on the labeled eval set and shipped as a versioned JSON artifact. Reported with ECE.
 - Q: Is consent for sending feedback votes on by default? → A: Off. A consent toggle appears once in M01 after the first correction («کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس»). That copy needs designer approval as a tiny M01 variant (design task). Until approved, the toggle exists only in the debug menu.
 - Q: What seed data teaches the system Iranian merchants? → A: A curated public list of ~500 national merchants and chains (names are public business names, not personal data) with their taxonomy categories, embedded at AI startup or migration, plus the same list as the L2 device snapshot.
@@ -172,25 +172,25 @@ A device sends a short query such as «قهوه‌های ماه پیش بالا�
 
 **core-api / core-worker (Go)**
 
-- **FR-020**: `POST /v1/classify` MUST validate the request, scrub again (core scrubber, same vectors), check per-device quota (300 items/day; guest 150), call `Classifier.Classify` with a 3 s deadline and a circuit breaker (sony/gobreaker; open after 5 consecutive failures, 30 s half-open), and on failure return `level = none` for all items (200). Responses are idempotent per `Idempotency-Key` (Redis 24 h).
+- **FR-020**: `POST /v1/classify` MUST validate the request, scrub again (core scrubber, same vectors), check per-device quota (300 items/day; guest 150), call `ClassifierService.Classify` with a 3 s deadline and a circuit breaker (sony/gobreaker; open after 5 consecutive failures, 30 s half-open), and on failure return `level = none` for all items (200). Responses are idempotent per `Idempotency-Key` (Redis 24 h).
 - **FR-021**: `POST /v1/classify/jobs` MUST write a `classify_jobs` record (Redis, 72 h) and an outbox event `classify.job.requested` in one transaction. **Note**: the job record lives in Redis plus an outbox row; no new Postgres table is needed beyond outbox (data model unchanged). `GET /v1/classify/jobs/{id}` returns status and results only to the creating device.
 - **FR-022**: core-worker MUST run the outbox relay (backend-architecture §5: 500 ms poll, `SKIP LOCKED`, 100/batch, retries, 7-day pruning, graceful drain), declare the RabbitMQ topology (exchange `sf.events`, queues per consumer, retry queues 10 s/1 m/10 m, DLQ after 5), and consume `classify.job.completed` (idempotent via `processed_events`) to store results in Redis.
 - **FR-023**: `POST /v1/feedback` MUST require consent (the client only sends with consent; the server rate-limits 50/device/day), compute `contributor_hmac = HMAC(FEEDBACK_KEY, user_id or device_id)`, and emit `feedback.submitted` via the outbox.
 - **FR-024**: `GET /v1/catalog/merchant-dictionary` MUST page through `Knowledge.GetDictionaryDelta` with a Redis cache per version, invalidated on `dictionary.updated`.
-- **FR-025**: `POST /v1/search/interpret` MUST scrub, rate-limit (20/device/hour), and call `SearchInterpreter.Interpret` (5 s deadline). Unavailable → 503 problem `search-unavailable`, and the device falls back to plain text search.
+- **FR-025**: `POST /v1/search/interpret` MUST scrub, rate-limit (20/device/hour), and call `KnowledgeService.InterpretLedgerQuery` (5 s deadline). Unavailable → 503 problem `search-unavailable`, and the device falls back to plain text search.
 - **FR-026**: core MUST export metrics for later dashboards: `classify_predictions_total{level}`, `classify_latency_seconds`, `ai_circuit_state`, `outbox_lag_seconds`, `dlq_depth`.
 
 **AI service (Python)**
 
-- **FR-030**: The AI service MUST serve `Classifier`, `Knowledge`, and `SearchInterpreter` over gRPC (grpc.aio), user-agnostic, behind an independent PII gate that blocks items whose text matches the shared redaction/scrubber vectors (INV-2 second gate) and counts `pii_gate_hits_total`.
-- **FR-031**: The server cascade MUST run cache → dictionary (exact `merchant_key`) → retrieval (BGE-M3 embedding of `merchant_text`, HNSW top-k = 10, weighted vote, calibrated) → LLM (only if retrieval < t_auto and `allow_llm`), and MUST cache results by (`merchant_key`, `taxonomy_version`) with a 30-day TTL (7 days for LLM results with confidence < 0.6).
-- **FR-032**: The LLM stage MUST use a versioned prompt file (`services/ai/prompts/classify.v1.yaml`) with few-shot examples retrieved from the top-k neighbors (RAG), structured JSON output constrained to the taxonomy enum, temperature 0, and record `llm_calls` (hashed input, tokens, cost in micro-USD, latency, outcome).
+- **FR-030**: The AI service MUST serve `ClassifierService` and `KnowledgeService` (incl. `InterpretLedgerQuery`) over gRPC (grpc.aio), user-agnostic, behind an independent PII gate that blocks items whose text matches the shared redaction/scrubber vectors (INV-2 second gate) and counts `pii_gate_hits_total`.
+- **FR-031**: The server cascade MUST run cache → dictionary (exact `merchant_key`) → retrieval (multilingual-e5-small embedding of `merchant_text`, HNSW top-k = 10, weighted vote, calibrated) → LLM (only if retrieval < t_auto and `allow_llm`), and MUST cache results by (`merchant_key`, `taxonomy_version`) with a 30-day TTL (7 days for LLM results with confidence < 0.6).
+- **FR-032**: The LLM stage MUST use a versioned prompt file (`services/ai/prompts/classify.v1.toml`) with few-shot examples retrieved from the top-k neighbors (RAG), structured JSON output constrained to the taxonomy enum, temperature 0, and record `llm_calls` (hashed input, tokens, cost in micro-USD, latency, outcome).
 - **FR-033**: A provider-agnostic gateway (ADR-0010) MUST support any OpenAI-compatible chat-completions endpoint plus a deterministic `fake` provider (keyword rules) used in CI and evals, with a daily budget (`LLM_DAILY_BUDGET_MICRO_USD`) enforced in Redis.
 - **FR-034**: Calibration MUST map raw scores per level to calibrated probabilities using an isotonic model loaded from `services/ai/calibration/v{n}.json`. Every prediction carries `{level, model_id, prompt_version, calibrated_confidence}` (INV-6).
 - **FR-035**: Singleflight MUST coalesce concurrent identical `merchant_key` lookups across requests.
 - **FR-036**: ai-worker MUST consume `classify.job.requested` (batched cascade) → publish `classify.job.completed` via the ai outbox; consume `feedback.submitted` → upsert votes and promote at k ≥ 5 distinct contributors and ≥ 80% agreement → bump the dictionary version → emit `dictionary.updated`; consume `user.deleted` → delete votes. All consumers are idempotent (`ai.processed_events`).
 - **FR-037**: The seed dictionary MUST contain ≥ 500 Iranian national merchants/chains with categories, aliases, and embeddings, loaded by a CLI (`python -m smartfinance_ai.seed`). The same list (keys, names, categories) is exported as the device L2 snapshot asset.
-- **FR-038**: `SearchInterpreter` MUST embed the query, retrieve the top taxonomy categories (embedded labels + descriptions + synonyms) and merchants, and prompt the LLM (`prompts/search.v1.yaml`) with that context to produce a `LedgerFilter` JSON (validated against the schema, IDs must come from the retrieved set or taxonomy). Without the LLM, it returns retrieval-only results. Jalali relative dates resolve deterministically in code, not by the LLM.
+- **FR-038**: `KnowledgeService.InterpretLedgerQuery` MUST embed the query, retrieve the top taxonomy categories (embedded labels + descriptions + synonyms) and merchants, and prompt the LLM (`prompts/search.v1.toml`) with that context to produce a `LedgerFilter` JSON (validated against the schema, IDs must come from the retrieved set or taxonomy). Without the LLM, it returns retrieval-only results. Jalali relative dates resolve deterministically in code, not by the LLM.
 
 **Evaluation & quality gates**
 
@@ -218,6 +218,6 @@ Uses 003: device `transactions` (provenance columns), `rules`, `merchant_diction
 
 - 006 provides the classifier port, pending-queue writes, scrubber, and merchant key; 003 provides tables; 005 provides tokens and API client; 004 provides widgets and routes.
 - An LLM endpoint reachable from the server is provided by the team (any OpenAI-compatible provider or a self-hosted model). Without it, everything works with retrieval-only plus the fake LLM in CI.
-- BGE-M3 weights are downloaded at a pinned revision during the AI image build (image size is reported, not gated).
+- multilingual-e5-small weights are downloaded at a pinned revision during the AI image build (image size is reported, not gated).
 - RabbitMQ and Redis come from the 002 Compose stack.
 - The consent toggle copy for M01 needs designer approval before it ships in non-debug builds.

@@ -6,7 +6,7 @@
 
 - **Device**: L0–L2 cascade behind 006's port, a pending queue synced via sync/async endpoints, prediction application rules, corrections → rules, dictionary deltas, S03 review queue, M01 picker.
 - **core**: classify proxy (scrub, quota, idempotency, 3 s deadline, circuit breaker), jobs via outbox → RabbitMQ, the core-worker relay and consumers, feedback, dictionary proxy, and NL-search proxy.
-- **AI**: gRPC servicers, PII gate, cache → dictionary → BGE-M3/pgvector retrieval → RAG LLM with calibration, singleflight, budget, ai-worker (jobs, votes with k-anonymous promotion, user deletion), seed merchants, eval harness and CI gate, NL search interpreter.
+- **AI**: gRPC servicers, PII gate, cache → dictionary → multilingual-e5-small/pgvector retrieval → RAG LLM with calibration, singleflight, budget, ai-worker (jobs, votes with k-anonymous promotion, user deletion), seed merchants, eval harness and CI gate, NL search interpreter.
 
 Contracts are sealed: 4 proto files and 5 REST paths. Decisions are in [research.md](research.md).
 
@@ -41,7 +41,7 @@ Contracts are sealed: 4 proto files and 5 REST paths. Decisions are in [research
 ## Project Structure
 
 ```text
-proto/smartfinance/ai/v1/{classifier,knowledge,search}.proto  proto/smartfinance/events/v1/events.proto
+proto/smartfinance/ai/v1/{classifier,knowledge,types}.proto (AI service PRs #3+)  specs/007-classification-cascade/contracts/events.proto.draft (moves to proto/smartfinance/events/v1/ when the AI protos merge)
 catalog/taxonomy/synonyms.fa.yaml
 services/ai/src/smartfinance_ai/
 ├── servicers/{classifier.py,knowledge.py,search.py}
@@ -52,7 +52,7 @@ services/ai/src/smartfinance_ai/
 ├── search/{interpreter.py,jalali_ranges.py,money_phrases.py}
 ├── worker/{main.py,jobs_consumer.py,feedback_consumer.py,user_deleted_consumer.py,outbox_relay.py,promotion.py}
 ├── seed/{__main__.py,merchants_v1.yaml}
-├── prompts/{classify.v1.yaml,search.v1.yaml}
+├── prompts/{classify.v1.toml,search.v1.toml}
 ├── calibration/v1.json
 └── evals/{runner.py,metrics.py,data/golden_v1.jsonl,data/search_golden_v1.jsonl,baseline.json}
 services/core/internal/
@@ -80,7 +80,7 @@ apps/mobile/lib/
 
 | Risk | Mitigation |
 |---|---|
-| BGE-M3 CPU latency/memory (~2.3 GB RAM) | Resource limits; batch; int8 ONNX later (perf feature) |
+| multilingual-e5-small CPU latency/memory (~2.3 GB RAM) | Resource limits; batch; int8 ONNX later (perf feature) |
 | LLM provider access from Iran / sanctions | Provider-agnostic gateway; self-hosted OpenAI-compatible option; fake keeps CI green |
 | Calibration overfits small golden set | Report CIs; re-fit as labeled data grows; t_auto configurable |
 | RabbitMQ complexity for a small team | Shared topology code, integration tests with testcontainers RabbitMQ, DLQ alerts documented |

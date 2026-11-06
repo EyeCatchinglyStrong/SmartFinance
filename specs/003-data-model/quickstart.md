@@ -14,7 +14,7 @@ cd apps/mobile && dart run drift_dev schema steps lib/data/local/app_database.da
 ```
 
 The suite must show:
-- fresh DB → all 15 tables + taxonomy v1 rows (14 roots, 55 leaves);
+- fresh DB → all 15 tables + taxonomy v1 rows (15 roots and 47 leaves);
 - `replaceSplits` with Σ ≠ parent → throws, nothing written;
 - an amount of `0` on a purchase → constraint error;
 - duplicate content hash → one `raw_messages` row;
@@ -29,7 +29,7 @@ The suite must show:
 make stack-up                     # 002; runs core-migrate + ai-migrate
 make core-test-integration        # schema_privacy_test, migration round-trip, isolation, outbox SKIP LOCKED
 make ai-migrate-down-all && make ai-migrate-up
-psql "$CORE_DATABASE_URL" -c 'SELECT count(*) FROM core.taxonomy_categories'   # 69
+psql "$CORE_DATABASE_URL" -c 'SELECT count(*) FROM core.taxonomy_categories'   # 62
 psql "$CORE_DATABASE_URL" -c 'SELECT * FROM ai.merchants LIMIT 1'              # permission denied
 psql "$CORE_DATABASE_URL" -c 'UPDATE core.audit_log SET action = action'       # permission denied (sf_core_app)
 ```

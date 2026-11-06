@@ -31,6 +31,6 @@
 
 ## Notes
 
-1. Model/infra names (BGE-M3, pgvector, RabbitMQ) appear because rubric items #47/#59/#60 are graded on them. Accepted exception.
+1. Model/infra names (multilingual-e5-small, pgvector, RabbitMQ) appear because rubric items #47/#59/#60 are graded on them. Accepted exception.
 2. User decision 2026-11-06: NL ledger search for #59/#60.
 3. Validation pass 1: all items pass.

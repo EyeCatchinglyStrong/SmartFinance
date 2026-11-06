@@ -37,7 +37,7 @@
 
 ## R5. Vector index
 
-- **Decision**: HNSW, `vector_cosine_ops`, `m=16`, `ef_construction=64`, query-time `SET hnsw.ef_search = 40`. BGE-M3 dense output is 1024-d, which is within pgvector's 2000-dim HNSW limit.
+- **Decision**: HNSW, `vector_cosine_ops`, `m=16`, `ef_construction=64`, query-time `SET hnsw.ef_search = 40`. multilingual-e5-small dense output is 384-d, which is within pgvector's 2000-dim HNSW limit.
 - **Alternatives**: IVFFlat (needs data before building lists; worse recall at small N).
 
 ## R6. Taxonomy seed generation

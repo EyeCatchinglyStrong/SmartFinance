@@ -599,7 +599,7 @@ The core financial ledger record.
 - `status` (VARCHAR(32), Enum: `CONFIRMED`, `NEEDS_REVIEW`, `INTERNAL_TRANSFER`, `SPLIT`)
 - `transfer_group_id` (UUIDv7, nullable, links matching debit and credit transfers)
 - `calibrated_confidence` (FLOAT4, range 0.0 to 1.0)
-- `prediction_provenance` (JSONB, e.g. `{"level": "L3_KNN", "model_id": "bge-m3", "score": 0.88}`)
+- `prediction_provenance` (JSONB, e.g. `{"level": "L3_KNN", "model_id": "multilingual-e5-small", "score": 0.88}`)
 - `notes` (TEXT, user custom notes, nullable)
 - `is_business` (BOOLEAN, default FALSE)
 - `created_at` (TIMESTAMPTZ, default NOW())
@@ -727,7 +727,7 @@ For the comprehensive, item-by-item scorecard tracking all 78 metrics, points, d
 | **Track 2: High-Performance** | Backend Performance Baseline & Optimization | 23 | `[back]` | Load testing report (k6 / vegeta), singleflight caching |
 | **Track 2: High-Performance** | Contingent Design Patterns | 10 | `[back]` | Clean Architecture, UnitOfWork, RepositoryFactory, Strategy |
 | **Track 3: Applied AI** | RAG (Retrieval Augmented Generation) | 10 | `[ai]` | Merchant retrieval via `pgvector` HNSW into LLM prompt |
-| **Track 3: Applied AI** | Semantic Search & Embeddings | 8 | `[ai]` | BGE-M3 multilingual sentence embeddings for Iranian merchants |
+| **Track 3: Applied AI** | Semantic Search & Embeddings | 8 | `[ai]` | multilingual-e5-small multilingual sentence embeddings for Iranian merchants |
 | **Track 3: Applied AI** | Core AI Feature (Hybrid Cascade) | 8 | `[ai]` | 4-tier categorization cascade with calibrated confidence |
 
 ---

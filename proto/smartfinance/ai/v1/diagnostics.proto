@@ -7,12 +7,12 @@ package smartfinance.ai.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1;aiv1";
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
 
-// Diagnostics is a placeholder service used to prove code generation, connectivity,
+// DiagnosticsService is a placeholder service used to prove code generation, connectivity,
 // and request-id / traceparent propagation end to end. Real services
-// (Classifier, Knowledge) arrive in feature 007.
-service Diagnostics {
+// (ClassifierService, KnowledgeService) live next to this file (AI service PRs #3+).
+service DiagnosticsService {
   // Ping echoes the message back with server metadata.
   rpc Ping(PingRequest) returns (PingResponse);
 }

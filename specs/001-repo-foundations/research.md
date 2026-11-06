@@ -65,9 +65,9 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Versions a
 
 ## R10. Protobuf generation
 
-- **Decision**: `buf` v2 config at `proto/buf.yaml` with `lint: STANDARD` except `SERVICE_SUFFIX`, so the architecture's `Classifier`/`Knowledge` names stay valid, and `breaking: FILE`. `buf.gen.yaml` uses **local** plugins only: `protoc-gen-go` and `protoc-gen-go-grpc` via `go tool`, plus `grpc_tools.protoc` and `mypy-protobuf` via `uv run` for Python. Output goes to `services/core/internal/infrastructure/grpc/gen/` and `services/ai/src/smartfinance_ai/gen/`. Generated code is committed (clarification Q1).
+- **Decision**: `buf` v2 config at `proto/buf.yaml` with `lint: STANDARD` (no exceptions; every service ends in `Service`, matching the AI service's `ClassifierService`/`KnowledgeService`) and `breaking: WIRE_JSON` (identical to the AI service's `proto/buf.yaml`), and `breaking: FILE`. `buf.gen.yaml` uses **local** plugins only: `protoc-gen-go` and `protoc-gen-go-grpc` via `go tool`, plus `grpc_tools.protoc` and `mypy-protobuf` via `uv run` for Python. Output goes to `services/core/internal/infrastructure/grpc/gen/` and `services/ai/src/smartfinance_ai/gen/`. Generated code is committed (clarification Q1).
 - **Rationale**: Remote BSR plugins need network access to buf.build, which is unreliable from Iranian networks. Local plugins are deterministic and work offline.
-- **Placeholder RPC**: `smartfinance.ai.v1.Diagnostics/Ping`, sealed in `proto/smartfinance/ai/v1/diagnostics.proto`.
+- **Placeholder RPC**: `smartfinance.ai.v1.DiagnosticsService/Ping`, sealed in `proto/smartfinance/ai/v1/diagnostics.proto`.
 
 ## R11. OpenAPI, Swagger UI, and the Dart client
 

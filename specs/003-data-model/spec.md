@@ -43,6 +43,7 @@ Resolved with project defaults (ADRs + the Sprint 1 planning decisions). No user
 - Q: Is the full 16-digit card number ever stored? → A: No. M09 uses it only in memory for BIN detection and Luhn validation, then keeps BIN-6 + last-4.
 - Q: Is a transfer counterparty's name (shown on S03, e.g. P2P) stored? → A: Device only, in `counterparty_name`. It is never sent over the network and is scrubbed before any classification request (INV-2).
 - Q: How are "Ignore" on S03 and "no effect on totals" on S04 represented? → A: `is_excluded` (user choice) and `is_internal_transfer` (matcher). Both keep the row out of spend totals.
+- Q: Which taxonomy wins, this spec's or the AI service's (Roham's PR #6)? → A (user, 2026-11-07): One merged file. IDs follow the AI service (already used by its classifier, evals, and seed data); Persian labels follow the approved mockups; three categories were added for approved screens (`other.uncategorized`, `financial.lending`, `income.gift`); `display_groups` map the finer roots onto the M01 group headers.
 - Q: How are crypto balances and USD prices stored without floats? → A: The chain balance is a decimal string of the smallest on-chain unit plus `decimals`. The IRR value and price are int64 Rials, and the USD price is int64 cents (ISO 4217 minor unit), so there are no floats anywhere in money (INV-7).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -106,7 +107,7 @@ Running the core migrations creates the Sprint 1 server tables in `core`. The AI
 
 ### User Story 4 - Taxonomy seeded and shared (Priority: P2)
 
-A versioned global category taxonomy (v1: 14 top-level and 55 leaf categories, growing toward ADR-0009's ~20/~80 by version, with Persian and English labels, icons, and colors from the Receipt palette) is seeded identically on the device and in `core`, matching the groups on M01.
+A versioned global category taxonomy (v1: 15 top-level and 47 leaf categories, growing toward ADR-0009's ~20/~80 by version, with Persian and English labels, icons, and colors from the Receipt palette) is seeded identically on the device and in `core`, matching the groups on M01.
 
 **Why this priority**: Classification (007), the ledger (008), and the dashboard (011) need the same category IDs, and the AI service may only predict IDs from this list.
 
@@ -114,9 +115,9 @@ A versioned global category taxonomy (v1: 14 top-level and 55 leaf categories, g
 
 **Acceptance Scenarios**:
 
-1. **Given** the taxonomy seed file (`catalog/taxonomy/v1.yaml`), **Then** it has a version number, at least 14 roots and 55 leaves, and every leaf has exactly one root parent.
+1. **Given** the taxonomy seed file (`catalog/taxonomy/v1.yaml`), **Then** it has a version number, at least 15 roots and 47 leaves, and every leaf has exactly one root parent.
 2. **Given** IDs, **Then** they are stable dotted lowercase strings (`food.groceries`), unique, and never reused for a different meaning.
-3. **Given** the approved M01 mockup groups («مخارج مصرفی و روزمره», «امور منزل و قبوض», «سلامت، درمان و پوشاک») and items (خوراک و سوپرمارکت، کافه و رستوران، حمل‌ونقل و تاکسی، قبوض و اینترنت، اجاره و شارژ ساختمان، پزشکی، دارو و درمان، پوشاک و خرید شخصی), plus the S03/S06 categories (قرض و بدهی، هدیه و خانواده، کارمزد و خدمات مالی، حقوق، سرگرمی، رمزارز), **Then** each appears with matching Persian labels.
+3. **Given** the approved M01 mockup groups («مخارج مصرفی و روزمره», «امور منزل و قبوض», «سلامت، درمان و پوشاک») and the matching items (خوراک و سوپرمارکت، کافه و کافی‌شاپ، رستوران و فست‌فود، حمل‌ونقل و تاکسی اینترنتی، قبوض و اینترنت، اجاره و شارژ ساختمان، پزشکی و درمان، پوشاک و خرید شخصی), plus the S03/S06 categories (قرض و بدهی، هدیه و خانواده، کارمزد و خدمات مالی، حقوق، سرگرمی، رمزارز), **Then** each appears with matching Persian labels.
 4. **Given** a root `other` and a leaf `other.uncategorized`, **Then** every user category can map to a global parent (ADR-0009).
 5. **Given** a taxonomy change in a later version, **Then** the seed format supports an `old_id → new_id` mapping list.
 
@@ -171,12 +172,12 @@ A versioned global category taxonomy (v1: 14 top-level and 55 leaf categories, g
 
 **Server `ai` schema (Sprint 1)**
 
-- **FR-040**: `ai` MUST include: `merchants` (canonical merchant key, display names, global category, taxonomy version, source, 1024-dimension embedding, approximate-nearest-neighbor index), `dictionary_versions`, `classification_cache`, `llm_calls` (30-day retention, scrubbed input hash only, tokens, cost in integer micro-USD, model, prompt version, latency), `feedback_votes` (contributor HMAC, merchant key, from/to category, level, model ref), `outbox_events`, `processed_events`.
+- **FR-040**: `ai` MUST include: `merchants` (canonical merchant key, display names, global category, taxonomy version, source, 384-dimension embedding, approximate-nearest-neighbor index), `dictionary_versions`, `classification_cache`, `llm_calls` (30-day retention, scrubbed input hash only, tokens, cost in integer micro-USD, model, prompt version, latency), `feedback_votes` (contributor HMAC, merchant key, from/to category, level, model ref), `outbox_events`, `processed_events`.
 - **FR-041**: `ai` tables MUST NOT contain any user ID, device ID, or phone value. Feedback contributors are identified only by HMAC (INV-4, architecture §7.7).
 
 **Taxonomy**
 
-- **FR-050**: A versioned taxonomy seed file MUST be the single source for the device seed and the core seed, (`catalog/taxonomy/v1.yaml`, sealed in plan) with ≥ 14 roots and ≥ 55 leaves in v1, Persian/English labels, Material icon names, and Receipt stamp-ink color tokens (token names, not hex).
+- **FR-050**: A versioned taxonomy seed file MUST be the single source for the device seed and the core seed, (`catalog/taxonomy/v1.yaml`, sealed in plan) with ≥ 15 roots and ≥ 47 leaves in v1, Persian/English labels, Material icon names, and Receipt stamp-ink color tokens (token names, not hex).
 - **FR-051**: The seed MUST include every group and item in the approved M01 mockup and the root `other` with leaf `other.uncategorized`.
 
 **Verification**
@@ -216,6 +217,6 @@ Full definitions live in `docs/architecture/data-model.md` (plan phase output). 
 
 - Feature 001 provides the encrypted drift database, the core migrate runner, `bootstrap.sql` roles, and the money kernel.
 - The AI service picks its migration tool in this feature (plan phase). It must run SQL migrations owned by `sf_ai` only.
-- The embedding model is BGE-M3 (1024 dimensions) per the rubric map (#60) and `features-and-scope.md`. Changing it later changes only the vector dimension through a migration.
+- The embedding model is multilingual-e5-small (384 dimsensions) per the rubric map (#60) and `features-and-scope.md`. Changing it later changes only the vector dimension through a migration.
 - Sync, spaces, budgets, template induction, and admin web are out of Sprint 1 and only appear in the ERD as planned.
 - All seed and fixture data is synthetic.
