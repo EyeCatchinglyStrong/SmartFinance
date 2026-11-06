@@ -1,0 +1,91 @@
+# Sprint 1 Rubric Coverage Map
+
+Maps each committed rubric metric (`docs/grading-rubric.md`: Mandatory Core + Tracks 1–3) to the spec-kit feature that delivers it. Track 4 (Product Analytics, SEO & Frontend Architecture) is not committed and is not tracked here.
+
+Updated as each feature's spec and tasks are written. Status: **Planned** (feature + task IDs exist), **Partial** (some definition-of-done bullets missing, gap noted), **Deferred** (decided out of Sprint 1 planning, 2026-11-06), **Open** (no owner yet).
+
+## Mandatory Core
+
+| # | Metric | Pts | Feature(s) | Status | Notes / gaps |
+|---|---|:-:|---|---|---|
+| 1 | Figma prototype, all major screens | 10 | — (design done) | Partial | HTML/PNG mockups approved; a Figma link in README is still needed (`docs/design-system/FIGMA_MAKE_PROMPT.md`) |
+| 2 | RBAC (User/Admin, 403) | 8 | 005 | Planned | 005 must define the Admin role, one admin-only endpoint, and 403 tests |
+| 3 | Software architecture | 7 | docs | Done | `docs/architecture/architecture.md` |
+| 4 | Live API docs (Swagger, try-it-out, 200 + 400 examples) | 7 | 001 (Swagger UI) + every API feature | Planned | Every endpoint needs 200 and 4xx `examples` in `openapi.yaml` |
+| 5 | VPS provisioning | 6 | — | Deferred | |
+| 6 | CI/CD (build, test, deploy, rollback, dashboard) | 6 | 002 | Partial | Build/test/publish done; deploy + rollback deferred |
+| 7 | C4 diagrams | 6 | docs | Partial | Check that Context, Container, and one Component diagram exist as files |
+| 8 | Design consistency | 6 | 004 | Planned | Receipt tokens + UI kit |
+| 9 | Backend unit tests (≥ 70% business, ≥ 15 tests, HTML report) | 5 | 001 + all `[back]` | Planned | 001 gate: business packages ≥ 80%, HTML coverage artifact |
+| 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
+| 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 008, 011 | Planned | Flutter `integration_test`/Patrol on an emulator instead of a browser; justify in test docs |
+| 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001 + all | Planned | Unit suites must stay < 30 s; integration suites run separately |
+| 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Planned | `docs/architecture/data-model.md` written in plan (ERD, keys, 3NF §5); PNG export T005; migrations T028/T031 |
+| 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
+| 15 | PR process & code review | 5 | 002 | Planned | Template, CODEOWNERS, required checks, branch protection doc |
+| 16 | Issue tracking (board, assignees, labels, PR links) | 5 | export step | Partial | Labels + milestones by export; team assigns people and sets up the board by hand |
+| 17 | Reliability & transactions (≥ 2 atomic ops, rollback proof) | 5 | 005, 007 | Planned | UoW + outbox; 005 OTP verify + session, 007 classify job + outbox |
+| 18 | Dockerization (Dockerfile per service, < 500 MB, .dockerignore, no hard-coded env) | 4 | 002 | Planned | |
+| 19 | Compose (one command; frontend, backend, db, nginx; volumes) | 4 | 002 | Planned | "frontend" = nginx-served placeholder web root (admin web is later) |
+| 20 | Branching strategy (protected main, README) | 4 | 002 + docs | Planned | README links to git-workflow |
+| 21 | Project structure & modularity | 4 | 001 | Planned | |
+| 22 | Nginx reverse proxy (`/api` → backend, `/` → frontend, no direct backend port) | 3 | 002 | Planned | |
+| 23 | Domain & HTTPS | 3 | — | Deferred | |
+| 24 | Env vars & secrets (.env per service, .env.example) | 3 | 001 + 002 | Planned | |
+| 25 | Automated tests in CI | 3 | 002 | Planned | |
+| 26 | Structured logging (JSON, levels, request_id, user_id, masking, stdout) | 3 | 001 (+005 adds user_id) | Planned | |
+| 27 | Sentry (stack trace, user id, URL; front and back separate; alerts; demo error) | 3 | 001 | Planned | Mobile Sentry added to 001; alert rule + demo error in 001 polish |
+| 28 | Health/readiness (`/health`, `/ready`, `/live`, muted logs, 200/503) | 3 | 001 | Planned | Rubric paths added as aliases |
+| 29 | Token security (expiry, strong key, revocation) | 3 | 005 | Planned | |
+| 30 | Password & sensitive data (hashing, encryption at rest) | 3 | 005, 009 | Planned | No user passwords (OTP); OTP codes hashed; card data masked and encrypted on device |
+| 31 | Input validation & injection | 3 | 001 + all | Planned | Receive[T] validation, GORM parameterized queries; payload tests in 005 |
+| 32 | Conventional commits (+ issue refs) | 3 | 002 | Planned | Governance job |
+| 33 | UFW firewall | 2 | — | Deferred | |
+| 34 | HTTPS enforcement | 2 | — | Deferred | |
+| 35 | CORS policy | 2 | 002 | Planned | Explicit allow-list, methods, headers, preflight |
+
+## Track 1: Cloud Infrastructure & Resilience
+
+| # | Metric | Pts | Feature | Status |
+|---|---|:-:|---|---|
+| 36 | Kubernetes | 15 | — | Deferred |
+| 37 | Prometheus & Grafana | 8 | — | Deferred |
+| 38 | DB backup cron | 4 | — | Deferred |
+| 39 | Multi-stage Dockerfile (+ documented size difference) | 4 | 002 | Planned |
+| 40 | Loki/ELK | 4 | — | Deferred |
+| 41 | OWASP ZAP scan + committed report | 3 | 002 | Planned (nightly baseline against Compose stack) |
+| 42 | Restart policies | 2 | 002 | Planned (`restart: always`) |
+| 43 | Dependency vuln scanning + review doc | 2 | 002 | Planned |
+
+## Track 2: High-Performance Backend
+
+| # | Metric | Pts | Feature | Status |
+|---|---|:-:|---|---|
+| 44 | Backend performance optimization | 15 | — | Deferred |
+| 45 | Design patterns (≥ 3, documented) | 10 | — | Deferred (patterns exist in design: UoW, Repository Factory, Outbox, Strategy, Circuit Breaker; doc not written) |
+| 46 | Baseline benchmark | 8 | — | Deferred |
+| 47 | RabbitMQ async (producer/consumer, durable) | 8 | 007 | Planned (classify jobs via outbox → RabbitMQ) |
+| 48 | Load testing (k6, ≥ 50 VUs) | 5 | — | Deferred |
+| 49 | NFR documentation | 5 | — | Deferred |
+| 50 | Performance report | 5 | — | Deferred |
+| 51 | API metrics monitoring | 4 | — | Deferred |
+| 52 | Coverage reporting (HTML, ≥ 80% critical, Codecov) | 3 | 001 + 002 | Planned |
+| 53 | Test documentation | 3 | 001 | Planned (`docs/testing/strategy.md`) |
+| 54 | Release tags, semver, changelog, image tags aligned | 3 | 002 | Planned (release-please + publish semver tags) |
+| 55 | Rate limiting (429, Redis, headers) | 3 | 005 | Planned (OTP send/verify) |
+| 56 | Secure HTTP headers | 2 | 002 | Planned (HSTS only once TLS exists) |
+| 57 | Error handling w/o leakage | 2 | 001 | Planned |
+| 58 | DB access restriction | 2 | 001 + 002 + 003 | Planned (owner vs runtime roles `sf_core_app`/`sf_ai_app`, 127.0.0.1 binding, separate networks) |
+
+## Track 3: Applied AI & Search
+
+| # | Metric | Pts | Feature | Status | Notes |
+|---|---|:-:|---|---|---|
+| 59 | RAG in product | 10 | 007 | Planned | Retrieved labeled merchants injected into the LLM prompt; architecture doc required |
+| 60 | Semantic search (natural-language query) | 8 | 007 / 008 | Open | Needs a user-facing semantic search. Options: merchant/category semantic search on public catalog data (no user data leaves device). Decide in 007/008 clarify |
+| 61 | AI-powered feature | 8 | 007 | Planned | Hybrid cascade + review queue |
+| 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Planned | OTP send; server-side verification; fallback when the provider is down |
+
+## Deferred total
+
+Deferred (decided 2026-11-06): #5, #6 deploy part, #23, #33, #34, #36, #37, #38, #40, #44, #45, #46, #48, #49, #50, #51. Roughly 100 points, to plan in a later round.
