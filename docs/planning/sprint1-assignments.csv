@@ -1,441 +1,441 @@
-feature,task,domain,story,parallel,owner,depends_on,design_gate,title
-001-repo-foundations,T001,devops,,,Mahziar Mirazimi,,,"Create the top-level directory skeleton from plan.md ""Source Code"": services/core/, services/ai/, apps/mobile/, scripts/, testdata/ (keep …"
-001-repo-foundations,T002,devops,,P,Mahziar Mirazimi,,,"Add .editorconfig at repo root: LF, final newline, UTF-8; 2-space indent for *.{yaml,yml,json,dart,md}, tabs for *.go and Makefile, 4 …"
-001-repo-foundations,T003,devops,,P,Mahziar Mirazimi,,,"Extend .gitignore for Go (/services/core/bin/), Python (.venv/, __pycache__/, .mypy_cache/, .ruff_cache/), Flutter (.dart_tool/, build/ …"
-001-repo-foundations,T004,devops,,P,Mahziar Mirazimi,,,"Add .tool-versions pinning go 1.24+ (minimum), python 3.12, flutter stable (exact version), buf 1.75.0, golangci-lint 2.11.x, java 17+, uv …"
-001-repo-foundations,T005,design,,P,Mohammad Yavari,,,Add IBM Plex Mono 400 and 500 TTF files plus OFL.txt to docs/design-system/fonts/ and add matching @font-face rules to …
-001-repo-foundations,T006,back,,,Sadra Sefidgari,,,Initialize Go module github.com/EyeCatchinglyStrong/SmartFinance/services/core with go 1.24 in services/core/go.mod; add tool directives …
-001-repo-foundations,T007,back,,P,Sadra Sefidgari,,,Create the empty layer packages with a doc.go stating each layer's allowed imports (copied from docs/architecture/backend-architecture.md …
-001-repo-foundations,T008,ai,,P,Roham Izadidoost,,,"Initialize the uv project in services/ai/pyproject.toml (name smartfinance-ai, requires-python = "">=3.12,<3.13"", src layout …"
-001-repo-foundations,T009,ai,,P,Roham Izadidoost,,,"Configure [tool.ruff] (line length 100, rules E,F,I,B,UP,S,ASYNC,RUF, exclude src/smartfinance_ai/gen/), [tool.mypy] (strict = true …"
-001-repo-foundations,T010,front,,P,Amirhossein Rastegar,,,"Create the Flutter Android-only app in apps/mobile/ (org ir.smartfinance, project smartfinance, platforms android), set minSdk = 26 in …"
-001-repo-foundations,T011,front,,P,Amirhossein Rastegar,,,"Add very_good_analysis and enable it in apps/mobile/analysis_options.yaml, excluding packages/smartfinance_api/** and **/*.g.dart"
-001-repo-foundations,T012,devops,,P,Mahziar Mirazimi,,,"Write testdata/money-format-vectors.json: ≥ 20 cases of {rials (string int64), toman_display_fa, rial_display_fa} covering 0, 1, 9, 10 …"
-001-repo-foundations,T013,devops,,P,Mahziar Mirazimi,,,"Write testdata/pii-redaction-vectors.json: ≥ 25 {input, expected} cases covering 16-digit Luhn-valid card numbers with and without -/space …"
-001-repo-foundations,T014,devops,,,Mahziar Mirazimi,,,"Write scripts/db/bootstrap.sql: create owner roles sf_core and sf_ai (LOGIN, used only by migrations) and runtime roles sf_core_app and …"
-001-repo-foundations,T015,devops,US1,P,Mahziar Mirazimi,,,Write the POSIX sh test scripts/tests/check-toolchain_test.sh (fake tools on a temp PATH) asserting: all tools present → exit 0; a missing …
-001-repo-foundations,T016,devops,US1,,Mahziar Mirazimi,001/T015,,"Implement scripts/check-toolchain.sh reading .tool-versions and comparing go version, python3.12 --version (or uv python find 3.12) …"
-001-repo-foundations,T017,devops,US1,,Mahziar Mirazimi,,,Write the root Makefile with the targets and exit-code contract in specs/001-repo-foundations/contracts/README.md §1 (help default via ## …
-001-repo-foundations,T018,devops,US1,,Mahziar Mirazimi,,,Add .tools/ download logic to make setup for the pinned openapi-generator-cli 7.x jar with a SHA-256 check and an OPENAPI_GENERATOR_URL …
-001-repo-foundations,T019,devops,US1,P,Mahziar Mirazimi,,,"Add .pre-commit-config.yaml with pinned revs: trailing-whitespace, end-of-file-fixer, check-yaml, gofmt/goimports (local hook via go tool) …"
-001-repo-foundations,T020,devops,US1,,Mahziar Mirazimi,,,"Write CONTRIBUTING.md at repo root: prerequisites (mise install), make setup, make verify, folder layout (link to AGENTS.md §2), pre-commit …"
-001-repo-foundations,T021,back,US3,P,Mohammad Yavari,,,Write table tests in services/core/internal/kernel/money/money_test.go: same-currency Add/Sub/MulInt; ErrCurrencyMismatch on IRR+USD …
-001-repo-foundations,T022,back,US3,P,Mohammad Yavari,,,Write property tests with pgregory.net/rapid in services/core/internal/kernel/money/money_prop_test.go: Add is commutative and associative …
-001-repo-foundations,T023,back,US3,P,Mohammad Yavari,,,Write services/core/internal/kernel/money/format_test.go that loads testdata/money-format-vectors.json (path resolved from the module root) …
-001-repo-foundations,T024,back,US3,P,Mohammad Yavari,,,"Write services/core/internal/kernel/uuidv7/uuidv7_test.go (version nibble = 7, variant = RFC 9562, 1,000 sequential IDs strictly …"
-001-repo-foundations,T025,back,US3,,Mohammad Yavari,,,"Implement services/core/internal/kernel/money/money.go and currency.go: Money{amount int64; currency Currency}, FromMinor, Add, Sub …"
-001-repo-foundations,T026,back,US3,,Mohammad Yavari,001/T023,,"Implement the test-only display helpers in services/core/internal/kernel/money/format.go (Persian digits, ٬ grouping, Toman = integer …"
-001-repo-foundations,T027,back,US3,P,Mohammad Yavari,,,"Implement services/core/internal/kernel/uuidv7/uuidv7.go (Generator interface, default backed by github.com/google/uuid.NewV7, Fake for …"
-001-repo-foundations,T028,back,US3,,Mohammad Yavari,,,Implement services/core/scripts/coverage-gate.sh and a core-coverage Makefile delegate that fail if internal/kernel/money statement …
-001-repo-foundations,T029,back,US2,P,Mohammad Yavari,,,Write archtest in services/core/tests/archtest/arch_test.go using golang.org/x/tools/go/packages: the import matrix from …
-001-repo-foundations,T030,back,US2,P,Mohammad Yavari,,,"Add seeded bad fixtures under services/core/tests/archtest/testdata/ (a domain package importing gin, a usecase importing gorm, an entity …"
-001-repo-foundations,T031,back,US2,P,Mohammad Yavari,,,Write services/core/internal/presentation/middleware/recovery_test.go and localization_test.go with httptest: a ValidationError maps to 422 …
-001-repo-foundations,T032,back,US2,P,Mohammad Yavari,,,"Write services/core/internal/presentation/controllers/receive_test.go covering JSON + URI + query binding, validator tag errors mapped to …"
-001-repo-foundations,T033,back,US2,P,Mohammad Yavari,,,"Write services/core/internal/usecase/examples/allocate_test.go for the allocate use case: valid split 1000 by [1,1,1] → 334,333,333; empty …"
-001-repo-foundations,T034,back,US2,P,Mohammad Yavari,,,Write services/core/internal/presentation/controllers/v1/examples_controller_test.go driving POST /v1/_examples/money:allocate end to end …
-001-repo-foundations,T035,back,US2,P,Mohammad Yavari,,,Write services/core/internal/presentation/routes/routes_test.go: an unknown route → 404 problem+json; a wrong method → 405 …
-001-repo-foundations,T036,back,US2,P,Mohammad Yavari,,,Write services/core/internal/infrastructure/health/checks_test.go and an integration test services/core/tests/integration/readiness_test.go …
-001-repo-foundations,T037,back,US2,P,Mohammad Yavari,,,"Write services/core/tests/integration/schema_isolation_test.go (tag integration): connected as sf_core or sf_core_app, SELECT on a table …"
-001-repo-foundations,T038,back,US2,P,Mohammad Yavari,,,"Implement typed exceptions in services/core/internal/domain/exceptions/exceptions.go (ValidationError with field errors, NotFoundError …"
-001-repo-foundations,T039,back,US2,P,Mohammad Yavari,,,"Implement translation catalogs services/core/internal/infrastructure/translation/{fa.go,en.go,translator.go} on …"
-001-repo-foundations,T040,back,US2,,Mohammad Yavari,,,"Implement services/core/internal/presentation/controllers/{receive.go,respond.go,problem.go}: generic Receive[T] (bind JSON with …"
-001-repo-foundations,T041,back,US2,,Mohammad Yavari,,,"Implement middleware services/core/internal/presentation/middleware/{request_id.go,localization.go,recovery.go,access_log.go}: request ID …"
-001-repo-foundations,T042,back,US2,,Mohammad Yavari,,,Implement the example use case services/core/internal/usecase/examples/allocate.go and controller …
-001-repo-foundations,T043,back,US2,,Mohammad Yavari,,,Implement services/core/internal/infrastructure/health/checks.go (DB ping with a 1 s timeout; AI check via the gRPC health client …
-001-repo-foundations,T044,back,US2,,Mohammad Yavari,,,"Implement services/core/internal/infrastructure/persistence/{postgres.go,unit_of_work.go,repository_factory.go}: pgx pool + GORM with …"
-001-repo-foundations,T045,back,US2,,Mohammad Yavari,,,"Vendor swagger-ui-dist (pinned version, MIT license file kept) into services/core/internal/presentation/docs/swagger-ui/, and implement …"
-001-repo-foundations,T046,back,US2,,Mohammad Yavari,,,Implement services/core/internal/presentation/routes/routes.go registering middleware order (request ID → localization → recovery → access …
-001-repo-foundations,T047,back,US2,,Mohammad Yavari,,,"Implement services/core/bootstrap/{config.go,bootstrap.go,constants.go} reading the env vars in contracts/README.md §3 (APP_ENV, HTTP_ADDR …"
-001-repo-foundations,T048,back,US2,,Mohammad Yavari,,,"Implement Wire in services/core/wire/{sets.go,wire_api.go,wire_worker.go} with separate InitializeAPI and InitializeWorker injectors (the …"
-001-repo-foundations,T049,back,US2,,Mohammad Yavari,,,"Implement entry points services/core/cmd/api/main.go (graceful shutdown on SIGTERM/SIGINT, 10 s drain), services/core/cmd/worker/main.go …"
-001-repo-foundations,T050,back,US2,P,Mohammad Yavari,,,Add the baseline migration services/core/migrations/000001_baseline.up.sql and 000001_baseline.down.sql (SELECT 1; markers) (research R15)
-001-repo-foundations,T051,back,US2,P,Mohammad Yavari,,,"Add services/core/.golangci.yml (v2 config) enabling govet, staticcheck, errcheck, gosec, revive, depguard (mirror of the archtest import …"
-001-repo-foundations,T052,back,US2,,Mohammad Yavari,,,Update docs/architecture/backend-architecture.md §7.1 so the sample shows kernel-owned errors (no exceptions import from kernel) and §11.2 …
-001-repo-foundations,T053,devops,US5,P,Mahziar Mirazimi,,,Write scripts/tests/check-generated_test.sh: run make generate twice and assert git status --porcelain lists no changes under the generated …
-001-repo-foundations,T054,back,US5,P,Sadra Sefidgari,,,Write services/core/tests/contract/proto_userid_test.go that parses every .proto under proto/smartfinance/ai/ via buf build -o - …
-001-repo-foundations,T055,devops,US5,,Mahziar Mirazimi,,,Write proto/buf.gen.yaml (v2) with **local** plugins only: protoc-gen-go and protoc-gen-go-grpc invoked via go tool from services/core → …
-001-repo-foundations,T056,back,US5,,Sadra Sefidgari,,,Generate and commit the Go stubs for smartfinance.ai.v1.DiagnosticsService in …
-001-repo-foundations,T057,ai,US5,P,Roham Izadidoost,,,"Generate and commit the Python stubs plus .pyi in services/ai/src/smartfinance_ai/gen/smartfinance/ai/v1/, with __init__.py files so from …"
-001-repo-foundations,T058,front,US5,P,Amirhossein Rastegar,,,Generate and commit the Dart client with openapi-generator dart-dio from services/core/api/openapi.yaml into …
-001-repo-foundations,T059,devops,US5,,Mahziar Mirazimi,001/T053,,Wire make generate (buf generate → go tool wire ./... → Dart client → dart run build_runner build --delete-conflicting-outputs) and make …
-001-repo-foundations,T060,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_diagnostics.py with an in-process grpc.aio server: Ping echoes the message, returns service_version and …"
-001-repo-foundations,T061,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_health.py: the grpc.health.v1 check returns SERVING; the internal HTTP /healthz → 200 {""status"":""alive""} …"
-001-repo-foundations,T062,ai,US6,P,Roham Izadidoost,,,"Write services/ai/tests/test_config.py: defaults from contracts §3 (SF_AI_GRPC_PORT=50051, SF_AI_HEALTH_PORT=8081), and SF_AI_POSTGRES_DSN …"
-001-repo-foundations,T063,ai,US6,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/config.py with pydantic-settings (APP_ENV, SF_AI_GRPC_PORT, SF_AI_HEALTH_PORT …"
-001-repo-foundations,T064,ai,US6,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/servicers/diagnostics.py (DiagnosticsServicer.Ping), and server.py + __main__.py starting a …"
-001-repo-foundations,T065,ai,US6,,Roham Izadidoost,,,Implement services/ai/src/smartfinance_ai/health_http.py: a stdlib http.server on SF_AI_HEALTH_PORT in a daemon thread serving only …
-001-repo-foundations,T066,front,US4,P,Amirhossein Rastegar,,,Write apps/mobile/test/core/money/money_format_test.dart that loads testdata/money-format-vectors.json (read via the relative path …
-001-repo-foundations,T067,front,US4,P,Amirhossein Rastegar,,,"Write apps/mobile/test/core/theme/receipt_tokens_test.dart asserting every color in docs/design-system/DESIGN.md ""Color Palette"" (paper …"
-001-repo-foundations,T068,front,US4,P,Amirhossein Rastegar,,,Write apps/mobile/test/data/local/vault_test.dart with a fake secure store and an in-memory key check covering the data-model LocalVault …
-001-repo-foundations,T069,front,US4,P,Amirhossein Rastegar,,,"Write apps/mobile/test/core/config/app_config_test.dart: CORE_API_BASE_URL defaults to http://10.0.2.2:8080/api, and no config key …"
-001-repo-foundations,T070,front,US4,P,Amirhossein Rastegar,,,"Write apps/mobile/integration_test/vault_smoke_test.dart for an Android emulator: open the vault, write a row to a smoke table, close …"
-001-repo-foundations,T071,front,US4,P,Amirhossein Rastegar,,,"Write scripts/tests/check-design-tokens_test.sh with fixture Dart files proving scripts/check-design-tokens.sh flags Color(0x…), Colors.* …"
-001-repo-foundations,T072,front,US4,,Amirhossein Rastegar,,,Write ADR docs/architecture/adr/0015-flutter-riverpod-go-router.md from docs/architecture/adr/template.md (context: architecture.md Q8 …
-001-repo-foundations,T073,front,US4,,Amirhossein Rastegar,,,Copy the IBM Plex Sans Arabic (400/500/600/700) and Plex Mono (400/500) TTFs into apps/mobile/assets/fonts/ and declare the families in …
-001-repo-foundations,T074,front,US4,,Amirhossein Rastegar,001/T067,,Implement apps/mobile/lib/core/theme/receipt_tokens.dart (all tokens from T067) and receipt_theme.dart (ThemeData with IBM Plex Sans …
-001-repo-foundations,T075,front,US4,,Amirhossein Rastegar,,,Implement scripts/check-design-tokens.sh and add it to make lint (FR-031)
-001-repo-foundations,T076,front,US4,,Amirhossein Rastegar,,,"Set up l10n: apps/mobile/l10n.yaml, apps/mobile/lib/core/l10n/app_fa.arb (template) and app_en.arb, flutter_localizations …"
-001-repo-foundations,T077,front,US4,,Amirhossein Rastegar,001/T066 001/T069,,"Implement apps/mobile/lib/core/config/app_config.dart (CORE_API_BASE_URL from String.fromEnvironment, nothing else) and …"
-001-repo-foundations,T078,front,US4,,Amirhossein Rastegar,,,"Implement apps/mobile/lib/app.dart, main.dart, and lib/core/router/app_router.dart with ProviderScope, MaterialApp.router, the Receipt …"
-001-repo-foundations,T079,front,US4,,Amirhossein Rastegar,,,"Implement apps/mobile/lib/data/local/{vault.dart,app_database.dart}: flutter_secure_storage key store (Android Keystore), drift …"
-001-repo-foundations,T080,front,US4,P,Amirhossein Rastegar,,,Implement the capture stub: apps/mobile/android/app/src/main/kotlin/ir/smartfinance/capture/CapturePlugin.kt registering …
-001-repo-foundations,T081,back,US7,P,Sadra Sefidgari,,,Write services/core/internal/infrastructure/logger/redact_test.go that loads testdata/pii-redaction-vectors.json and asserts every case …
-001-repo-foundations,T082,ai,US7,P,Roham Izadidoost,,,"Write services/ai/tests/test_redaction.py loading the same testdata/pii-redaction-vectors.json through the structlog processor, plus a …"
-001-repo-foundations,T083,back,US7,P,Sadra Sefidgari,,,Write services/core/internal/infrastructure/grpc/client_test.go with a bufconn fake DiagnosticsService server asserting outgoing metadata …
-001-repo-foundations,T084,back,US7,P,Sadra Sefidgari,,,Write services/core/internal/infrastructure/sentry/sentry_test.go: an empty DSN → disabled and one INFO log line error tracking disabled …
-001-repo-foundations,T085,ai,US7,P,Roham Izadidoost,,,Write services/ai/tests/test_logging.py: the JSON line has the contracts §2 fields; request_id is bound from gRPC metadata via the …
-001-repo-foundations,T086,back,US7,,Sadra Sefidgari,,,"Implement services/core/internal/infrastructure/logger/{logger.go,redact.go}: a JSON slog.Handler adding service/env, a context handler …"
-001-repo-foundations,T087,back,US7,,Sadra Sefidgari,,,"Implement services/core/internal/infrastructure/grpc/{client.go,interceptors.go}: a DiagnosticsService + health client with a unary …"
-001-repo-foundations,T088,back,US7,,Sadra Sefidgari,,,"Implement services/core/internal/infrastructure/sentry/sentry.go: init when SENTRY_DSN is set, a BeforeSend that strips request data and …"
-001-repo-foundations,T089,ai,US7,,Roham Izadidoost,,,"Implement services/ai/src/smartfinance_ai/{logging.py,redact.py,interceptors.py,sentry.py}: structlog JSON renderer with the contracts §2 …"
-001-repo-foundations,T090,front,US7,P,Amirhossein Rastegar,,,Write apps/mobile/test/core/observability/crash_reporting_test.dart and implement apps/mobile/lib/core/observability/crash_reporting.dart …
-001-repo-foundations,T091,ai,US7,P,Roham Izadidoost,,,Add pytest-cov and a make ai-coverage target failing if src/smartfinance_ai/servicers coverage < 80% or total < 75% (excluding gen/) …
-001-repo-foundations,T092,devops,,,Mahziar Mirazimi,,,"Complete make verify (format-check lint check-generated test) so it runs every story's checks, and make make test skip integration-tagged …"
-001-repo-foundations,T093,devops,,,Mahziar Mirazimi,,,Run the quickstart.md validation end to end from a fresh clone on the SC-002 baseline machine; record cold- and warm-cache make setup and …
-001-repo-foundations,T094,back,,P,Sadra Sefidgari,,,Run semgrep --config p/golang --config p/secrets services/core and fix or justify every finding (fp-check before reporting)
-001-repo-foundations,T095,ai,,P,Roham Izadidoost,,,Run semgrep --config p/python --config p/secrets services/ai and fix or justify every finding
-001-repo-foundations,T096,back,,P,Sadra Sefidgari,,,"Write docs/testing/strategy.md: test levels per service (unit, property, archtest, integration, contract, mobile widget, emulator …"
-001-repo-foundations,T097,devops,,,Sadra Sefidgari,,,"Create Sentry projects smartfinance-core, smartfinance-ai, smartfinance-mobile (or one project with service tags), add an alert rule that …"
-001-repo-foundations,T098,devops,,P,Mahziar Mirazimi,,,"Update CLAUDE.md ""Repo state right now"" and ""Commands"" so they list the real make targets now that services/, apps/, and proto/ exist"
-002-ci-cd-local-env,T001,devops,,,Mahziar Mirazimi,,,"Create directories deploy/docker/, deploy/compose/{postgres,nginx/templates,nginx/html}/, scripts/ci/tests/ …"
-002-ci-cd-local-env,T002,devops,,P,Sadra Sefidgari,,,"Add root .dockerignore excluding .git, **/.env, **/node_modules, **/.venv, **/__pycache__, **/.dart_tool, **/build, .tools/, .agents/ …"
-002-ci-cd-local-env,T003,devops,,P,Sadra Sefidgari,,,"Add deploy/compose/versions.env with POSTGRES_IMAGE=pgvector/pgvector:pg16@sha256:<digest>, REDIS_IMAGE=redis:7-alpine@sha256:<digest> …"
-002-ci-cd-local-env,T004,devops,,P,Sadra Sefidgari,,,"Add deploy/compose/.env.example with the keys in contracts §4, all values dev-only-change-me style placeholders, and confirm .env is …"
-002-ci-cd-local-env,T005,back,,,Sadra Sefidgari,,,"Add healthcheck subcommands to services/core/cmd/api/main.go (GET http://127.0.0.1:${HTTP_ADDR port}/healthz, 2 s timeout, exit 0/1, silent …"
-002-ci-cd-local-env,T006,ai,,P,Roham Izadidoost,,,"Add services/ai/src/smartfinance_ai/healthcheck.py (python -m smartfinance_ai.healthcheck: GET the internal SF_AI_HEALTH_PORT/healthz, 2 s …"
-002-ci-cd-local-env,T007,devops,US4,P,Sadra Sefidgari,,,"Write scripts/ci/tests/check-branch-name_test.sh: accepts sprint1/feat/core-otp-provider, sprint12/chore/ci-cd-local-env, main, hotfix/x …"
-002-ci-cd-local-env,T008,devops,US4,P,Mahziar Mirazimi,,,"Write scripts/ci/tests/check-commits_test.sh: accepts feat(core): add money allocation, chore(ci): release 0.2.0, fix(app)!: drop legacy …"
-002-ci-cd-local-env,T009,devops,US4,,Mahziar Mirazimi,,,"Implement scripts/ci/check-branch-name.sh (reads $BRANCH_NAME from the environment, never from argv interpolation) and …"
-002-ci-cd-local-env,T010,devops,US4,P,Sadra Sefidgari,,,Write .github/pull_request_template.md with the six sections and checklist in contracts §6 (FR-050)
-002-ci-cd-local-env,T011,devops,US4,P,Sadra Sefidgari,,,"Write issue forms .github/ISSUE_TEMPLATE/{task.yml,bug.yml,spike.yml} (each with a required domain dropdown front|back|devops|ai|design, a …"
-002-ci-cd-local-env,T012,devops,US4,P,Mahziar Mirazimi,,,"Write .github/CODEOWNERS covering services/core/**, services/ai/**, apps/mobile/**, proto/** + services/core/api/** (back + consuming …"
-002-ci-cd-local-env,T013,devops,US4,P,Sadra Sefidgari,,,"Write .github/labels.yml with every label, color, and description in contracts §5 (FR-051)"
-002-ci-cd-local-env,T014,devops,US4,P,Sadra Sefidgari,,,"Write .github/dependabot.yml: weekly Saturday 06:00 Asia/Tehran; ecosystems gomod (/services/core, prefix chore(core)), uv (/services/ai …"
-002-ci-cd-local-env,T015,devops,US4,P,Mahziar Mirazimi,,,"Write docs/security/dependency-review.md: scanners and triggers (research R11 table), severity policy, triage steps, suppression format …"
-002-ci-cd-local-env,T016,devops,US4,,Mahziar Mirazimi,,,"Add a ""Required checks & branch protection"" section to docs/guidelines/git-workflow.md: require ci-ok, 1 approving review, code-owner …"
-002-ci-cd-local-env,T017,devops,US1,P,Sadra Sefidgari,,,"Write scripts/ci/tests/contracts-breaking_test.sh using a temp git repo: no openapi.yaml on base → exit 0 with ""initial version""; field …"
-002-ci-cd-local-env,T018,devops,US1,,Sadra Sefidgari,,,"Implement scripts/ci/contracts-breaking.sh (buf breaking against .git#branch=main,subdir=proto with an initial-version check; oasdiff …"
-002-ci-cd-local-env,T019,devops,US1,,Mahziar Mirazimi,,,Write .github/workflows/ci.yml skeleton: triggers pull_request (branches main) + push (branches main); top-level permissions: contents …
-002-ci-cd-local-env,T020,devops,US1,,Mahziar Mirazimi,,,Add job governance to ci.yml: passes github.head_ref and the base SHA through env: into scripts/ci/check-branch-name.sh and …
-002-ci-cd-local-env,T021,devops,US1,,Mahziar Mirazimi,,,"Add job contracts to ci.yml: mise toolchain → make proto-lint, OpenAPI validation, make contracts-breaking, make check-generated; on …"
-002-ci-cd-local-env,T022,devops,US1,,Mahziar Mirazimi,,,Add job backend to ci.yml (if core): services.postgres with ${{ env.POSTGRES_IMAGE }} loaded from deploy/compose/versions.env in a prior …
-002-ci-cd-local-env,T023,devops,US1,,Mahziar Mirazimi,,,Add job ai to ci.yml (if ai): mise → make ai-format-check ai-lint ai-test ai-coverage; upload htmlcov/ and coverage.xml + JUnit XML …
-002-ci-cd-local-env,T024,devops,US1,,Mahziar Mirazimi,,,Add job mobile to ci.yml (if mobile): mise (Flutter + Java) with pub and Gradle caches → make mobile-format-check mobile-lint mobile-test …
-002-ci-cd-local-env,T025,devops,US1,,Mahziar Mirazimi,,,"Add Codecov upload steps to backend, ai, and mobile, guarded by if: env.CODECOV_TOKEN != '' with the token mapped from secrets into env (so …"
-002-ci-cd-local-env,T026,devops,US1,,Mahziar Mirazimi,,,"Add job security to ci.yml with permissions: contents: read, security-events: write: gitleaks with --redact on the PR diff range; semgrep …"
-002-ci-cd-local-env,T027,devops,US1,P,Sadra Sefidgari,,,Implement scripts/ci/dep-scan-python.sh with a test fixture lock in scripts/ci/tests/dep-scan-python_test.sh (one known-vulnerable pinned …
-002-ci-cd-local-env,T028,devops,US1,,Mahziar Mirazimi,,,"Add jobs workflow-lint (actionlint + zizmor --min-severity medium .github/workflows, both pinned) and ai-eval (no-op step printing ""eval …"
-002-ci-cd-local-env,T029,devops,US1,,Mahziar Mirazimi,,,"Add job ci-ok to ci.yml: needs every job above, if: always(), fails when any needed job's result is failure or cancelled, passes on success …"
-002-ci-cd-local-env,T030,devops,US1,,Mahziar Mirazimi,,,Run the seeded bad-PR matrix from quickstart §3 on throwaway branches sprint1/test/ci-seed-<n>; record each PR link and outcome in …
-002-ci-cd-local-env,T031,devops,US2,,Mahziar Mirazimi,,,Write deploy/docker/core.Dockerfile (multi-stage per research R7: builder golang:1.24-bookworm@sha256:… with CGO_ENABLED=0 -trimpath …
-002-ci-cd-local-env,T032,devops,US2,P,Mahziar Mirazimi,,,Write deploy/docker/ai.Dockerfile (builder ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:… with uv sync --frozen --no-dev …
-002-ci-cd-local-env,T033,devops,US2,,Sadra Sefidgari,,,"Write deploy/compose/postgres/01-bootstrap.sh, which runs scripts/db/bootstrap.sql with psql -v sf_core_password=""$SF_CORE_PASSWORD"" -v …"
-002-ci-cd-local-env,T034,devops,US2,,Mahziar Mirazimi,,,"Write deploy/compose/nginx/templates/default.conf.template per research R10 and FR-032/FR-033: listen 80, server_tokens off, /api/ → …"
-002-ci-cd-local-env,T035,devops,US2,,Mahziar Mirazimi,,,"Write deploy/compose/compose.yaml per research R9 table: project smartfinance; networks edge and backend; volumes pgdata, redisdata …"
-002-ci-cd-local-env,T036,devops,US2,,Mahziar Mirazimi,,,"Add make stack-up (docker compose … up -d --build --wait --wait-timeout 180), stack-down, stack-reset (down -v), stack-logs, stack-ps, and …"
-002-ci-cd-local-env,T037,devops,US2,,Sadra Sefidgari,,,"Update docs/architecture/architecture.md §12.1 (Local row) from restart: unless-stopped to restart: always, and add a ""Local stack"" section …"
-002-ci-cd-local-env,T038,devops,US2,,Mahziar Mirazimi,,,Run quickstart §1 on the baseline machine; record time-to-healthy and the port listing in specs/002-ci-cd-local-env/quickstart.md under …
-002-ci-cd-local-env,T039,devops,US3,P,Sadra Sefidgari,,,"Write scripts/ci/tests/image-size-gate_test.sh with a stubbed docker buildx imagetools inspect JSON: 39 MB → pass, 41 MB → fail with the …"
-002-ci-cd-local-env,T040,devops,US3,,Sadra Sefidgari,,,Implement scripts/ci/image-size-gate.sh <image-ref> <max-mb> (sums compressed layer sizes from the manifest; prints a Markdown row for the …
-002-ci-cd-local-env,T041,devops,US3,,Mahziar Mirazimi,,,"Write .github/workflows/publish.yml: triggers push to main and tags v*.*.*; top-level contents: read; job images (matrix core, ai) with …"
-002-ci-cd-local-env,T042,front,US3,P,Amirhossein Rastegar,,,Write deploy/docker/mobile-build.Dockerfile on ghcr.io/cirruslabs/flutter:<pinned>@sha256:… that runs flutter pub get and flutter build apk …
-002-ci-cd-local-env,T043,devops,US3,,Mahziar Mirazimi,,,Add job apk-release to publish.yml (main only): build the release APK via deploy/docker/mobile-build.Dockerfile (BUILD_MODE=release …
-002-ci-cd-local-env,T044,devops,US3,,Mahziar Mirazimi,,,"Add release-please: .github/workflows/release.yml (SHA-pinned googleapis/release-please-action, contents: write, pull-requests: write only …"
-002-ci-cd-local-env,T045,devops,US3,P,Mahziar Mirazimi,,,"Write measurement-only deploy/docker/core.single-stage.Dockerfile and ai.single-stage.Dockerfile, the make image-size-report target, and …"
-002-ci-cd-local-env,T046,devops,US3,,Mahziar Mirazimi,,,"Merge a trivial change and tag v0.1.0 (via the release PR); verify quickstart §4 (GHCR tags, attestation verify, SARIF in code scanning) …"
-002-ci-cd-local-env,T047,devops,US5,,Mahziar Mirazimi,,,"Write .github/workflows/nightly.yml (cron 30 2 * * * + workflow_dispatch, contents: read): (a) make stack-up, then the ZAP API scan on …"
-002-ci-cd-local-env,T048,devops,US5,P,Sadra Sefidgari,,,Write .zap/rules.tsv (start empty except documented false positives) and docs/security/zap/README.md explaining how to read reports and the …
-002-ci-cd-local-env,T049,devops,US5,P,Mahziar Mirazimi,,,Write .github/workflows/labels.yml (workflow_dispatch + push to main touching .github/labels.yml; SHA-pinned EndBug/label-sync with …
-002-ci-cd-local-env,T050,devops,US5,,Mahziar Mirazimi,,,"Audit every workflow: confirm every uses: is SHA-pinned with a version comment, no ${{ github.event.* }} appears inside run:, there is no …"
-002-ci-cd-local-env,T051,devops,,,Mahziar Mirazimi,,,"Run the nightly workflow once manually; commit the first ZAP report to docs/security/zap/2026-MM-DD.md, and fix or justify every High …"
-002-ci-cd-local-env,T052,devops,,P,Sadra Sefidgari,,,"Update CLAUDE.md ""Commands"" with make stack-*, make images, make apk, make contracts-breaking, make ci-governance"
-002-ci-cd-local-env,T053,devops,,,Mahziar Mirazimi,,,Run the labels.yml workflow once so labels exist before the Sprint 1 issue export; replace CODEOWNERS placeholders once the team gives …
-002-ci-cd-local-env,T054,devops,,P,Mahziar Mirazimi,,,"Update specs/RUBRIC-COVERAGE.md rows #6, #15, #18–#20, #22, #24, #25, #32, #35, #39, #41–#43, #52, #54, #56 from Planned to Done with links …"
-003-data-model,T001,design,,,Mohammad Yavari,,,"Review the edited docs/design-system/screens/m07_delete_confirm_modal.{html,png} (30-day trash copy; also decide whether the red ✕ bullet …"
-003-data-model,T002,devops,,P,Mahziar Mirazimi,,,"Add catalog/ and generated seed paths (services/core/migrations/000006_seed_taxonomy_v1.*.sql, apps/mobile/assets/catalog/taxonomy.v1.json …"
-003-data-model,T003,devops,,,Mohammad Yavari,,,"Write scripts/catalog/test_gen_taxonomy.py (pytest): rejects duplicate IDs, a leaf whose ID doesn't start with its root, an ID not matching …"
-003-data-model,T004,devops,,,Mohammad Yavari,,,"Implement scripts/catalog/gen_taxonomy.py per research R6, writing services/core/migrations/000006_seed_taxonomy_v1.up.sql (INSERT into …"
-003-data-model,T005,back,US1,P,Mohammad Yavari,,,Add make docs-diagrams (pinned npx --yes @mermaid-js/mermaid-cli@11) that renders the three Mermaid blocks in …
-003-data-model,T006,back,US1,,Mohammad Yavari,,,Replace docs/features-and-scope.md §5 table definitions with a summary plus a link to docs/architecture/data-model.md; keep the …
-003-data-model,T007,back,US1,,Mohammad Yavari,,,"Update docs/architecture/architecture.md §9.2 (replace the ERD with a link + summary of decisions), §9.3 (lifecycle states → …"
-003-data-model,T008,back,US1,P,Mohammad Yavari,,,"Add the review table ""five random mockup values → column"" to specs/003-data-model/quickstart.md under ""Measured"", done by a teammate who …"
-003-data-model,T009,devops,US4,,Mohammad Yavari,,,Run make generate; commit the three generated taxonomy files; add a test scripts/catalog/test_parity.py that hashes the three outputs' …
-003-data-model,T010,front,US2,P,Sepehr Narimani,,,Write apps/mobile/test/data/local/schema_test.dart: a fresh in-memory DB has all 15 tables from data-model §2 with the listed indexes …
-003-data-model,T011,front,US2,P,Sepehr Narimani,,,Write apps/mobile/test/data/local/transaction_repository_test.dart: insertCaptured with the same fingerprint twice → one row; amount 0 on …
-003-data-model,T012,front,US2,P,Sepehr Narimani,,,Write apps/mobile/test/data/local/split_repository_test.dart: Σ splits ≠ parent → throws and leaves existing splits unchanged; a single …
-003-data-model,T013,front,US2,P,Sepehr Narimani,,,"Write apps/mobile/test/data/local/account_repository_test.dart: upsertDiscovered with the same (bank, kind, last4) → one account; same …"
-003-data-model,T014,front,US2,P,Sepehr Narimani,,,"Write apps/mobile/test/data/local/raw_message_repository_test.dart: the same (sender, body, received_at) twice → one row; purgeExpired at …"
-003-data-model,T015,front,US2,P,Sepehr Narimani,,,Write apps/mobile/test/data/local/crypto_repository_test.dart (duplicate address per chain+network rejected; replaceAssets computes …
-003-data-model,T016,front,US2,P,Sepehr Narimani,,,Write apps/mobile/test/data/local/migration_test.dart using drift's generated schema verifier against …
-003-data-model,T017,front,US2,,Sepehr Narimani,,,"Implement drift tables in apps/mobile/lib/data/local/tables/*.dart exactly as data-model §2.1–§2.13 (column names, nullability, defaults …"
-003-data-model,T018,front,US2,,Sepehr Narimani,,,"Implement onCreate in apps/mobile/lib/data/local/app_database.dart: create all, then seed taxonomy_versions + taxonomy_categories from …"
-003-data-model,T019,front,US2,,Sepehr Narimani,,,"Implement TransactionRepository, SplitRepository, AccountRepository in apps/mobile/lib/data/local/repositories/ per contracts/README.md …"
-003-data-model,T020,front,US2,P,Sepehr Narimani,,,"Implement CategoryRepository, RuleRepository, RawMessageRepository, CryptoRepository, NotificationRepository, SettingsRepository in …"
-003-data-model,T021,front,US2,,Sepehr Narimani,,,"Implement apps/mobile/lib/data/local/maintenance.dart, a daily workmanager job (unique name local-maintenance) calling purgeExpired (raw …"
-003-data-model,T022,front,US2,,Sepehr Narimani,,,Run dart run drift_dev schema dump to create apps/mobile/drift_schemas/drift_schema_v1.json and generated verifier helpers in …
-003-data-model,T023,front,US2,P,Sepehr Narimani,,,Add scripts/check-table-access.sh (wired into make mobile-lint) failing if any file outside apps/mobile/lib/data/local/ imports tables/ or …
-003-data-model,T024,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/migrations_roundtrip_test.go (tag integration): up → dump pg_dump --schema-only -n core → down to 0 → …
-003-data-model,T025,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/core_constraints_test.go: users.phone_hmac unique among non-deleted; role CHECK; template_bundles …
-003-data-model,T026,back,US3,P,Mohammad Yavari,,,Write services/core/tests/integration/outbox_skip_locked_test.go: two concurrent transactions each SELECT … FOR UPDATE SKIP LOCKED LIMIT 50 …
-003-data-model,T027,ai,US3,P,Roham Izadidoost,,,"Extend the AI service's existing storage tests (services/ai/tests/integration/test_storage.py, Roham's PR #20) to cover: HNSW index present …"
-003-data-model,T028,back,US3,,Mohammad Yavari,,,"Write core migrations services/core/migrations/000002_core_identity, 000003_core_audit, 000004_core_catalog (taxonomy tables + …"
-003-data-model,T029,back,US3,,Mohammad Yavari,,,Implement domain entities …
-003-data-model,T030,back,US3,,Mohammad Yavari,003/T025 003/T026 003/T029,,Implement GORM models and repositories in services/core/internal/infrastructure/persistence/repository/postgres/ for the T029 ports (CRUD …
-003-data-model,T031,ai,US3,,Roham Izadidoost,,,"Align the AI service migrations with data-model §4 (FR-040): add 000N_outbox_events.sql (same shape as core.outbox_events, pending partial …"
-003-data-model,T032,ai,US3,,Roham Izadidoost,003/T027,,"Split the AI service database config into SF_AI_MIGRATE_POSTGRES_DSN (owner, migrations only) and SF_AI_POSTGRES_DSN (runtime sf_ai_app …"
-003-data-model,T033,devops,US3,,Mahziar Mirazimi,002/T003 003/T035,,Add the ai-migrate service to deploy/compose/compose.yaml and MIGRATE_IMAGE to deploy/compose/versions.env (if 002 is merged; otherwise …
-003-data-model,T034,back,,P,Mohammad Yavari,,,Update specs/RUBRIC-COVERAGE.md row #13 (Database design) and #58 (DB access restriction) with links to docs/architecture/data-model.md …
-003-data-model,T035,devops,,,Mohammad Yavari,,,"Run quickstart §1–§4 end to end (SC-003) and record results under ""Measured"" in specs/003-data-model/quickstart.md"
-004-receipt-ui-kit,T001,design,US5,P,Mohammad Yavari,,,"Create docs/design-system/screens/c01_jalali_date_picker.{html,png}: bottom sheet with month header (Jalali month + year), weekday row (ش ی …"
-004-receipt-ui-kit,T002,design,US5,P,Mohammad Yavari,,,"Create docs/design-system/screens/c02_loading_skeleton.{html,png}: skeleton ledger rows (merchant bar, leader, amount bar) and a skeleton …"
-004-receipt-ui-kit,T003,design,US5,P,Mohammad Yavari,,,"Create docs/design-system/screens/c03_empty_states.{html,png}: empty slips for the dashboard (welcome: waiting for the first bank SMS, with …"
-004-receipt-ui-kit,T004,design,US5,P,Mohammad Yavari,,,"Create docs/design-system/screens/c04_error_snackbar.{html,png}: inline error banner (red ink, retry) and snackbar on the desk edge …"
-004-receipt-ui-kit,T005,design,US5,P,Mohammad Yavari,,,"Create docs/design-system/screens/c05_budget_placeholder.{html,png}: Budget tab body with a receipt slip «بودجه‌بندی به‌زودی» explaining …"
-004-receipt-ui-kit,T006,devops,,,Mohammad Yavari,,,"Add a ""Components & States"" table to docs/design-system/SCREEN_CATALOG.md with rows c01–c05 (status **Pending**, assets linked); only the …"
-004-receipt-ui-kit,T007,front,,P,Aria Doostkhah,,,"Write testdata/jalali-vectors.json (≥ 30 cases per research R2: 1403-12-30 leap day, Nowruz 1404 boundary at 2025-03-20T20:30Z, 23:30 UTC …"
-004-receipt-ui-kit,T008,front,,P,Aria Doostkhah,,,"Write apps/mobile/test/core/format/money_test.dart against testdata/money-format-vectors.json (Rial and Toman modes, sign placement …"
-004-receipt-ui-kit,T009,front,,,Aria Doostkhah,004/T007 004/T008,,"Implement apps/mobile/lib/core/format/{digits.dart,money.dart,jalali.dart,crypto_quantity.dart} per contracts §2 (shamsi_date wrapped …"
-004-receipt-ui-kit,T010,front,,,Aria Doostkhah,,,Implement apps/mobile/lib/core/settings/currency_mode_provider.dart (Riverpod Notifier<CurrencyMode> persisted via 003 SettingsRepository …
-004-receipt-ui-kit,T011,front,,,Aria Doostkhah,,,"Add alchemist + test font loading in apps/mobile/test/flutter_test_config.dart (bundled Plex Sans Arabic + Mono, 420 px phone frame, DPR 2 …"
-004-receipt-ui-kit,T012,front,US2,,Aria Doostkhah,,,"Write tests + goldens, then implement lib/ui/receipt/text/{amount_text.dart,jalali_date_text.dart,leader_row.dart} (AmountText sizes …"
-004-receipt-ui-kit,T013,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/surface/{receipt_slip.dart,desk_background.dart,section_header.dart,receipt_divider.dart} and …"
-004-receipt-ui-kit,T014,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/action/{receipt_button.dart,receipt_icon_button.dart} (variants primary/secondary/destructive/ghost × …"
-004-receipt-ui-kit,T015,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/action/{segmented_toggle.dart,receipt_chip.dart,check_row.dart,radio_row.dart,switch_row.dart} …"
-004-receipt-ui-kit,T016,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/input/{receipt_text_field.dart,amount_field.dart,search_field.dart} (AmountField holds int minor …"
-004-receipt-ui-kit,T017,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/input/{numeric_keypad.dart,pin_dots.dart,otp_boxes.dart} (keypad amount variant with ۰۰۰, pin variant …"
-004-receipt-ui-kit,T018,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/data/{receipt_stamp.dart,category_badge.dart,confidence_meter.dart,count_badge.dart} (stamp inks + …"
-004-receipt-ui-kit,T019,front,US1,,Aria Doostkhah,004/T012 004/T018,,"Tests + goldens, then lib/ui/receipt/data/{ledger_row.dart,review_card.dart} (LedgerRow per contracts §1 incl. long merchant ellipsis …"
-004-receipt-ui-kit,T020,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/data/bank_card_slip.dart (bank monogram square, alias, masked number in Persian digits, last-reported …"
-004-receipt-ui-kit,T021,front,US1,P,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/data/{receipt_progress_bar.dart,donut_chart.dart} and …"
-004-receipt-ui-kit,T022,front,US1,P,Aria Doostkhah,,,"Implement lib/ui/receipt/util/{ltr_island.dart,modal_pages.dart} (bidi isolation helper; ModalBottomSheetPage<T> and DialogPage<T> for …"
-004-receipt-ui-kit,T023,front,US1,,Aria Doostkhah,004/T013 004/T014 004/T022,,"Tests + goldens, then lib/ui/receipt/container/{receipt_sheet.dart,confirm_dialog.dart,receipt_top_bar.dart} (ReceiptSheet …"
-004-receipt-ui-kit,T024,front,US1,,Aria Doostkhah,,,Write lib/ui/receipt/receipt.dart barrel export and extend scripts/check-design-tokens.sh to scan lib/ui/ and lib/features/ (allow-list …
-004-receipt-ui-kit,T025,front,US1,,Aria Doostkhah,,,"Write test/ui/receipt/reconstruction/s04_test.dart: rebuild the static S04 content (header, chips, total strip, two day groups with the …"
-004-receipt-ui-kit,T026,front,US1,,Aria Doostkhah,,,Add a widget-coverage gate make mobile-coverage failing if lib/ui/receipt/** + lib/core/format/** coverage < 85 % (SC-004)
-004-receipt-ui-kit,T027,front,US3,,Aria Doostkhah,,,"Tests + goldens, then lib/ui/receipt/container/receipt_tape_nav.dart (4 tabs, inverse print [ داشبورد ] for active, labels shrink-to-fit at …"
-004-receipt-ui-kit,T028,front,US3,,Aria Doostkhah,,,Write test/app/shell_test.dart (tab switch keeps each branch's stack and scroll; deep link /ledger/<id> activates tab 1 and back returns to …
-004-receipt-ui-kit,T029,front,US3,,Aria Doostkhah,,,"Implement lib/app/{routes.dart,shell.dart,placeholders.dart} with StatefulShellRoute.indexedStack (branches /dashboard, /ledger, /budget …"
-004-receipt-ui-kit,T030,front,US3,,Aria Doostkhah,004/T005,yes,Implement lib/features/budget/budget_placeholder_page.dart exactly per approved c05_budget_placeholder (blocked by T005 approval) with a …
-004-receipt-ui-kit,T031,front,US5,,Aria Doostkhah,004/T002,yes,"(Blocked by T002 approval) Tests + goldens, then lib/ui/receipt/state/{skeleton_row.dart,skeleton_slip.dart} with a 1.2 s pulse that …"
-004-receipt-ui-kit,T032,front,US5,,Aria Doostkhah,004/T003,yes,"(Blocked by T003 approval) Tests + goldens, then lib/ui/receipt/state/empty_slip.dart with the five approved copy variants as named …"
-004-receipt-ui-kit,T033,front,US5,,Aria Doostkhah,004/T004,yes,"(Blocked by T004 approval) Tests + goldens, then lib/ui/receipt/state/{inline_error_banner.dart,receipt_snackbar.dart,stale_banner.dart} …"
-004-receipt-ui-kit,T034,front,US5,,Aria Doostkhah,004/T001 004/T009,yes,"(Blocked by T001 approval) Tests + goldens, then lib/ui/receipt/input/jalali_date_time_field.dart and showJalaliPicker() (month paging …"
-004-receipt-ui-kit,T035,front,US5,,Aria Doostkhah,004/T031 004/T034,,Add the T031–T034 widgets to the barrel export and the gallery
-004-receipt-ui-kit,T036,front,US4,,Aria Doostkhah,,,"Implement lib/dev/gallery/ (/_gallery route registered only when bool.fromEnvironment('SF_GALLERY')), listing every catalog widget grouped …"
-004-receipt-ui-kit,T037,devops,US4,,Mahziar Mirazimi,,,"In the 002 mobile CI job, on PRs that change test/**/goldens/**, upload a goldens-diff artifact (alchemist failure images + changed PNGs) …"
-004-receipt-ui-kit,T038,front,,P,Aria Doostkhah,,,"Add apps/mobile/lib/ui/receipt/README.md: how to compose screens, the ""no raw colors"" rule, how to add a widget (mockup → approval → …"
-004-receipt-ui-kit,T039,back,,P,Mohammad Yavari,,,"Update specs/RUBRIC-COVERAGE.md row #8 (Design consistency) with links to the kit, gallery, and golden artifact"
-004-receipt-ui-kit,T040,front,,,Aria Doostkhah,,,"Run quickstart §1–§6 and record results under ""Measured"" in specs/004-receipt-ui-kit/quickstart.md"
-005-onboarding-auth,T001,design,,P,Mohammad Yavari,,,"Create docs/design-system/screens/c06_onboarding_auth_states.{html,png} with three panels: (a) M04 layout in ""set PIN"" and ""confirm PIN"" …"
-005-onboarding-auth,T002,devops,,P,Mahziar Mirazimi,,,"Add make dev-secrets (scripts/dev/gen-secrets.sh) generating an Ed25519 JWT key, OTP HMAC key, phone pepper, KEK, and ALTCHA key into …"
-005-onboarding-auth,T003,back,,P,Amirhossein Rastegar,,,"Add Go dependencies (golang-jwt/jwt/v5, altcha-lib-go, redis/go-redis/v9, go-redis/redis_rate/v10) and …"
-005-onboarding-auth,T004,back,,P,Amirhossein Rastegar,,,"Write tests, then implement internal/infrastructure/crypto/envelope.go (NewDEK, wrap/unwrap with AES-256-GCM under KEK_ID, Encrypt/Decrypt …"
-005-onboarding-auth,T005,back,,P,Amirhossein Rastegar,,,"Write tests, then implement internal/infrastructure/tokens/jwt/issuer.go (EdDSA, claims per FR-031, kid, accepts the previous public key …"
-005-onboarding-auth,T006,back,,P,Amirhossein Rastegar,,,"Write tests (miniredis + real Redis integration), then implement internal/infrastructure/tokens/refresh_redis/store.go per research R5 …"
-005-onboarding-auth,T007,back,,P,Amirhossein Rastegar,,,"Write tests, then implement internal/infrastructure/ratelimit/redis/limiter.go (GCRA via redis_rate) and …"
-005-onboarding-auth,T008,back,,P,Amirhossein Rastegar,,,"Write tests, then implement internal/presentation/middleware/{auth.go,require_role.go}: bearer parsing, signature/exp/aud checks …"
-005-onboarding-auth,T009,back,,,Amirhossein Rastegar,,,"Add problem types (unauthorized, forbidden, rate-limited, captcha-required, captcha-invalid, otp-invalid with remaining_attempts …"
-005-onboarding-auth,T010,back,US4,P,Amirhossein Rastegar,,,Write contract tests tests/contract/auth_openapi_test.go validating every 005 response against openapi.yaml (kin-openapi openapi3filter) …
-005-onboarding-auth,T011,back,US4,P,Amirhossein Rastegar,,,Write internal/usecase/auth/register_device_test.go (valid signature → device + guest pair; reused nonce → nonce-invalid; bad signature → …
-005-onboarding-auth,T012,back,US4,P,Amirhossein Rastegar,,,Write internal/usecase/auth/send_otp_test.go (missing/reused/invalid CAPTCHA → 422; limits per FR-051 → 429 with retry-after; provider 5xx …
-005-onboarding-auth,T013,back,US4,P,Amirhossein Rastegar,,,Write internal/usecase/auth/verify_otp_test.go (correct code → user created + DEK + device linked + audit in one UoW; injected failure on …
-005-onboarding-auth,T014,back,US4,P,Amirhossein Rastegar,,,"Write tests/integration/auth/flow_test.go (testcontainers Postgres + Redis, fake provider, httptest Ferz for the adapter test): full …"
-005-onboarding-auth,T015,back,US4,P,Amirhossein Rastegar,,,"Write tests/integration/auth/privacy_scan_test.go: after the flow test, scan captured logs, core.* tables, audit meta, and Redis values for …"
-005-onboarding-auth,T016,back,US4,,Amirhossein Rastegar,,,"Implement internal/infrastructure/captcha/altcha/verifier.go (challenge with expiry in salt params, verify, single-use marker in Redis …"
-005-onboarding-auth,T017,back,US4,P,Amirhossein Rastegar,,,"Implement internal/infrastructure/otp/fake/provider.go (masked log line, last-code store for the testhooks build tag) and the test hook GET …"
-005-onboarding-auth,T018,back,US4,P,Amirhossein Rastegar,,,Implement internal/infrastructure/otp/ferz/provider.go per research R1 with httptest contract tests in provider_test.go (request body for …
-005-onboarding-auth,T019,back,US4,,Amirhossein Rastegar,005/T011 005/T013,,"Implement use cases internal/usecase/auth/{register_device.go,send_otp.go,verify_otp.go,refresh.go,logout.go,me.go} so T011–T013 pass (UoW …"
-005-onboarding-auth,T020,back,US4,,Amirhossein Rastegar,,,"Implement controllers internal/presentation/controllers/v1/{devices_controller.go,auth_controller.go,me_controller.go} and routes with …"
-005-onboarding-auth,T021,back,US4,,Amirhossein Rastegar,,,"Implement internal/usecase/admin/stats.go + controllers/admin/stats_controller.go (/admin/v1/stats, aud=admin, RequireRole(admin) …"
-005-onboarding-auth,T022,back,US4,,Amirhossein Rastegar,,,"Wire everything in wire/sets.go (provider selection by OTP_PROVIDER), regenerate wire_gen.go, and add the Swagger ""Authorize"" bearer button …"
-005-onboarding-auth,T023,front,US1,P,Amirhossein Rastegar,,,Write test/features/onboarding/onboarding_controller_test.dart (fake permission + channel APIs): grant-all → full; SMS denied + …
-005-onboarding-auth,T024,front,US1,P,Amirhossein Rastegar,,,"Write golden + widget tests for SplashPermissionsPage (S01) and SmsRationaleSheet (M03) against the approved mockups, plus …"
-005-onboarding-auth,T025,front,US1,P,Amirhossein Rastegar,,,"Write test/features/onboarding/no_network_test.dart: with an HTTP client that throws on any call, completing onboarding by all three paths …"
-005-onboarding-auth,T026,front,US1,,Amirhossein Rastegar,,,"Add the Android manifest permissions READ_SMS, RECEIVE_SMS, and a NotificationListenerService declaration (empty service class …"
-005-onboarding-auth,T027,front,US1,,Amirhossein Rastegar,,,"Implement lib/features/onboarding/{onboarding_controller.dart,splash_permissions_page.dart,sms_rationale_sheet.dart} with …"
-005-onboarding-auth,T028,front,US1,,Amirhossein Rastegar,,,Implement lib/app/redirect.dart and register it in the 004 router hook (FR-006)
-005-onboarding-auth,T029,front,US1,,Amirhossein Rastegar,005/T001,yes,(Blocked by T001 approval) Implement the permission-denied state on S01 per c06(b) with golden tests
-005-onboarding-auth,T030,front,US2,P,Amirhossein Rastegar,,,"Write test/features/auth/phone_normalizer_test.dart: 09123456789, ۰۹۱۲۳۴۵۶۷۸۹, ٠٩١٢٣٤٥٦٧٨٩, +98 912 345 6789, 0098912…, 912-345-6789 → …"
-005-onboarding-auth,T031,front,US2,P,Amirhossein Rastegar,,,"Write test/core/identity/{device_identity_test.dart,token_store_test.dart,auth_interceptor_test.dart}: key pair generated once and …"
-005-onboarding-auth,T032,front,US2,P,Amirhossein Rastegar,,,Write test/features/auth/altcha_solver_test.dart: solves a server-format challenge in an isolate; matches a Go-generated fixture …
-005-onboarding-auth,T033,front,US2,P,Amirhossein Rastegar,,,"Write widget + golden tests for LoginPage (S16): channel toggle, disabled send on invalid phone, countdown 60 → 0 enables resend, OTP paste …"
-005-onboarding-auth,T034,front,US2,,Amirhossein Rastegar,,,"Implement lib/core/identity/{device_identity.dart,token_store.dart,auth_interceptor.dart} and authStateProvider + apiClientProvider …"
-005-onboarding-auth,T035,front,US2,,Amirhossein Rastegar,,,"Implement lib/features/auth/{phone_normalizer.dart,altcha_solver.dart,auth_controller.dart,login_page.dart} matching S16 (FR-010–FR-012)"
-005-onboarding-auth,T036,front,US2,,Amirhossein Rastegar,005/T001,yes,"(Blocked by T001 approval) Implement S16 error states per c06(c): wrong code with remaining tries, expired with resend, rate-limited with …"
-005-onboarding-auth,T037,front,US2,,Amirhossein Rastegar,,,"Add a debug-menu entry (debug/staging builds) for ""sign in"" and ""logout"" until S14 exists; logout calls /v1/auth/logout, wipes tokens …"
-005-onboarding-auth,T038,front,US3,P,Mohammad Amin Bahari,,,"Write test/features/lock/app_lock_controller_test.dart (FakeClock + fake lifecycle): background 59 s → unlocked, 61 s → locked; cold start …"
-005-onboarding-auth,T039,front,US3,P,Mohammad Amin Bahari,,,"Write test/features/lock/pin_hasher_test.dart: Argon2id with the research R8 parameters, random salt, verify ok/fail, hash never equals …"
-005-onboarding-auth,T040,front,US3,P,Mohammad Amin Bahari,,,"Write golden + widget tests for LockPage (M04): PinDots states, keypad delete, biometric button shown only when available and enrolled …"
-005-onboarding-auth,T041,front,US3,,Mohammad Amin Bahari,005/T001,yes,(Blocked by T001 approval) Implement lib/features/lock/pin_setup_page.dart per c06(a) (set + confirm + mismatch)
-005-onboarding-auth,T042,front,US3,,Mohammad Amin Bahari,,,"Implement lib/features/lock/{pin_hasher.dart,app_lock_controller.dart,lock_page.dart} with local_auth (strong only), the lifecycle …"
-005-onboarding-auth,T043,front,,P,Amirhossein Rastegar,,,"Write patrol E2E tests apps/mobile/integration_test/{onboarding_skip_test.dart,onboarding_grant_test.dart,sign_in_test.dart} with …"
-005-onboarding-auth,T044,devops,,,Mahziar Mirazimi,,,"Extend the 002 nightly.yml emulator job: start the stack with APP_ENV=ci and a core image built with -tags testhooks, run the patrol suite …"
-005-onboarding-auth,T045,devops,,P,Amirhossein Rastegar,,,"Write docs/security/abuse-protection.md: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure …"
-005-onboarding-auth,T046,back,,P,Amirhossein Rastegar,,,"Add a k6 smoke script services/core/tests/load/auth_verify.js (50 VUs, fake provider, 2 min) and record p95 in quickstart ""Measured"" …"
-005-onboarding-auth,T047,back,,,Amirhossein Rastegar,,,"Update specs/RUBRIC-COVERAGE.md rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links"
-005-onboarding-auth,T048,devops,,,Amirhossein Rastegar,,,Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
-006-sms-ingestion,T001,back,,P,Sadra Sefidgari,,,"Write catalog/templates/banks.yaml for blubank, bank-mellat, bank-melli, bank-pasargad, bank-saderat, bank-tejarat (Persian label, SMS …"
-006-sms-ingestion,T002,devops,,P,Mahziar Mirazimi,,,"Implement scripts/catalog/scrub_check.py per FR-040 (Luhn 16-digit, IR+24, Iranian mobiles, names not in …"
-006-sms-ingestion,T003,front,,P,Sepehr Narimani,,,"Write testdata/scrubber-vectors.json (≥ 40 synthetic cases: cards with separators, Luhn-invalid look-alikes kept, IBANs, mobiles in three …"
-006-sms-ingestion,T004,back,,P,Sadra Sefidgari,,,"Draft a constitution clarification PR text in docs/governance/proposals/2026-11-constitution-fixtures.md changing Art. VI §2 ""committed …"
-006-sms-ingestion,T005,back,,,Sadra Sefidgari,,,"Write tests, then implement services/core/internal/infrastructure/catalog/{loader.go,re2lint.go,fixtures.go}: load YAMLs → validate against …"
-006-sms-ingestion,T006,back,,,Sadra Sefidgari,,,"Write tests, then implement internal/infrastructure/catalog/signer.go (JCS canonicalization, Ed25519 sign/verify, key_id) and …"
-006-sms-ingestion,T007,devops,,,Mahziar Mirazimi,006/T014,,"Add a catalog CI job (runs when catalog/** changes): api catalog validate, scrub-check, and the Dart fixture parity test (T014). Add the …"
-006-sms-ingestion,T008,back,US5,P,Sadra Sefidgari,,,Write integration + contract tests tests/integration/catalog/endpoints_test.go: GET /v1/catalog/taxonomy 200 with ETag then 304 with …
-006-sms-ingestion,T009,back,US5,,Sadra Sefidgari,,,"Implement internal/usecase/catalog/{get_taxonomy.go,get_bundle.go}, controllers/v1/catalog_controller.go, Redis caching and ETags per …"
-006-sms-ingestion,T010,front,US5,P,Sepehr Narimani,,,"Write test/core/catalog/bundle_service_test.dart: valid signed bundle v2 → active; bad signature → rejected, v1 kept; version ≤ active → …"
-006-sms-ingestion,T011,front,US5,,Sepehr Narimani,,,"Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online and ≥ 6 h since …"
-006-sms-ingestion,T012,devops,US5,,Mahziar Mirazimi,006/T015 006/T020,,"Produce the first signed baseline apps/mobile/assets/catalog/bundle.v1.json through catalog-release.yml once T015–T020 templates merge, and …"
-006-sms-ingestion,T013,back,US1,P,Sadra Sefidgari,,,"Write catalog/templates/ignore.yaml (ads, loan offers, OTP/2FA with purge_body: true, ""new message"" notifications) with ≥ 3 fixtures per …"
-006-sms-ingestion,T014,front,US1,,Sepehr Narimani,006/T021,,Write apps/mobile/test/ingestion/template_fixtures_test.dart that loads every template and fixture (YAML → JSON via make generate into …
-006-sms-ingestion,T015,back,US1,P,Sadra Sefidgari,,,"Write catalog/templates/bank-mellat.yaml: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee …"
-006-sms-ingestion,T016,back,US1,P,Sadra Sefidgari,006/T015,,Write catalog/templates/bank-melli.yaml (same message-type coverage as T015)
-006-sms-ingestion,T017,back,US1,P,Sadra Sefidgari,,,Write catalog/templates/blubank.yaml (SMS and in-app notification formats)
-006-sms-ingestion,T018,back,US1,P,Sadra Sefidgari,,,Write catalog/templates/bank-pasargad.yaml (SMS + Vipod notification formats)
-006-sms-ingestion,T019,back,US1,P,Sadra Sefidgari,,,Write catalog/templates/bank-saderat.yaml
-006-sms-ingestion,T020,back,US1,P,Sadra Sefidgari,,,Write catalog/templates/bank-tejarat.yaml
-006-sms-ingestion,T021,front,US1,,Sepehr Narimani,006/T014,,"Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research R2 (whole-message …"
-006-sms-ingestion,T022,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest amount-like number …"
-006-sms-ingestion,T023,front,US1,P,Sepehr Narimani,,,"Write tests against testdata/scrubber-vectors.json + pii-redaction-vectors.json, then implement lib/ingestion/privacy/scrubber.dart per …"
-006-sms-ingestion,T024,front,US1,P,Sepehr Narimani,,,"Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (FR-015)"
-006-sms-ingestion,T025,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template, newer-message-only …"
-006-sms-ingestion,T026,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → deterministic level …"
-006-sms-ingestion,T027,front,US1,,Sepehr Narimani,,,"Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback/ignore → scrub → …"
-006-sms-ingestion,T028,front,US1,P,Sepehr Narimani,,,"Write JVM unit tests, then implement capture/AllowList.kt and capture/NativeInbox.kt (Keystore AES-GCM row encryption, append …"
-006-sms-ingestion,T029,front,US1,,Sepehr Narimani,,,"Implement capture/SmsReceiver.kt (manifest-registered, sender check before body read, multipart concat, goAsync, append, enqueue unique …"
-006-sms-ingestion,T030,front,US1,,Sepehr Narimani,,,"Register the workmanager callback dispatcher → ingestMain, foreground drain on app resume and on the captured event, guarded by …"
-006-sms-ingestion,T031,front,US1,,Sepehr Narimani,,,Write the instrumented test android/app/src/androidTest/.../SmsCaptureTest.kt + patrol integration_test/ingestion_test.dart using adb emu …
-006-sms-ingestion,T032,front,US2,P,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/ledger/deduper.dart (fingerprint current + adjacent bucket, merge rule per research R4 …"
-006-sms-ingestion,T033,front,US2,,Sepehr Narimani,,,"Implement capture/FinanceNotificationListener.kt (allow-listed packages, title + big text, skip group summaries/ongoing, content hash from …"
-006-sms-ingestion,T034,front,US2,,Sepehr Narimani,,,Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tools/notify_helper/) …
-006-sms-ingestion,T035,front,US3,,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/ledger/transfer_matcher.dart per research R4 (10 min window, closest first, deterministic …"
-006-sms-ingestion,T036,front,US4,,Sepehr Narimani,,,"Implement readSmsInbox in CapturePlugin.kt (ContentResolver query on allow-listed senders, date >= since, paged by _id) with an …"
-006-sms-ingestion,T037,front,US4,,Sepehr Narimani,,,"Write tests, then implement lib/ingestion/backfill.dart (90 days, batches of 50 in a background isolate, resumable backfill_cursor, same …"
-006-sms-ingestion,T038,front,US4,,Sepehr Narimani,,,Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → income_received) …
-006-sms-ingestion,T039,front,US4,,Sepehr Narimani,,,Add scripts/dev/seed-sms-inbox.sh (writes N synthetic fixture messages into the emulator inbox via adb shell content insert) and a patrol …
-006-sms-ingestion,T040,front,,,Sepehr Narimani,,,"Add the debug ingestion log page to the 004 gallery (lib/dev/gallery/ingestion_log.dart): hash, sender, template ID, status, timings only …"
-006-sms-ingestion,T041,devops,,,Mahziar Mirazimi,,,"Write scripts/dev/sms-soak.sh (1,000 synthetic messages, random am force-stop and emulator reboot) and run it in the nightly emulator job …"
-006-sms-ingestion,T042,back,,P,Sadra Sefidgari,,,"Record fixture parse rates per bank in specs/006-sms-ingestion/quickstart.md ""Measured"" (SC-001)"
-006-sms-ingestion,T043,front,,P,Sepehr Narimani,,,Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCapturedAt check exposed …
-006-sms-ingestion,T044,back,,P,Sadra Sefidgari,,,"Update docs/architecture/architecture.md §9.4 (template bundle format → link to bundle.schema.json) and the ADR-0006 ""Consequences"" with …"
-006-sms-ingestion,T045,back,,P,Sadra Sefidgari,,,"Update specs/RUBRIC-COVERAGE.md (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)"
-006-sms-ingestion,T046,back,,,Sadra Sefidgari,006/T004,,Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
-007-classification-cascade,T001,design,,P,Mohammad Yavari,,,"Create docs/design-system/screens/c07_feedback_consent.{html,png}: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی …"
-007-classification-cascade,T002,devops,,,Mahziar Mirazimi,,,After the AI service proto stack (PRs #3+) is on main: move specs/007-classification-cascade/contracts/events.proto.draft to …
-007-classification-cascade,T003,ai,,P,Roham Izadidoost,,,"Write catalog/taxonomy/synonyms.fa.yaml (≥ 3 Persian/English synonyms per leaf, e.g. food.cafe: [قهوه, کافی‌شاپ, cafe]) and extend …"
-007-classification-cascade,T004,ai,,P,Roham Izadidoost,,,Write services/ai/src/smartfinance_ai/seed/merchants_v1.yaml: ≥ 500 Iranian national merchants/chains/services (public business names only …
-007-classification-cascade,T005,ai,,P,Roham Izadidoost,,,"Write golden sets services/ai/evals/data/golden_v1.jsonl (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in …"
-007-classification-cascade,T006,ai,,P,Roham Izadidoost,,,Write tests (shared testdata/pii-redaction-vectors.json + scrubber-vectors.json + a ≥ 50-string red-team list in …
-007-classification-cascade,T007,ai,,P,Roham Izadidoost,,,"Write tests, then implement embeddings/bge_m3.py (load the pinned revision from the local cache, normalize, batch ≤ 64, readiness flag …"
-007-classification-cascade,T008,ai,,P,Roham Izadidoost,,,"Write tests, then implement gateway/{base.py,openai_compat.py,fake.py,budget.py}: JSON-schema-constrained output, 2.5 s timeout, 1 retry on …"
-007-classification-cascade,T009,ai,,P,Roham Izadidoost,,,"Write tests, then implement cascade/calibration.py (isotonic breakpoints JSON loader + apply(level, raw) monotonic interpolation) and the …"
-007-classification-cascade,T010,ai,,,Roham Izadidoost,,,"Implement seed/__main__.py (python -m smartfinance_ai.seed): validate merchants_v1.yaml against the taxonomy, embed, upsert into …"
-007-classification-cascade,T011,ai,US1,,Roham Izadidoost,,,"Write tests, then implement cascade/{cache.py,dictionary.py,retrieval.py,llm_stage.py,singleflight.py,pipeline.py} per FR-031/FR-032/FR-035 …"
-007-classification-cascade,T012,ai,US1,,Roham Izadidoost,,,"Write services/ai/prompts/classify.v1.toml (system prompt in English with Persian examples, few-shot slot for 5 retrieved neighbors, JSON …"
-007-classification-cascade,T013,ai,US1,,Roham Izadidoost,,,"Write tests (in-process grpc.aio + bufconn-style channel), then implement servicers/classifier.py and servicers/knowledge.py (paged …"
-007-classification-cascade,T014,ai,US1,,Roham Izadidoost,007/T009,,"Implement the eval harness evals/{runner.py,metrics.py} (accuracy per level, coverage@t, precision@t, ECE 15-bin, LLM share, p95), run with …"
-007-classification-cascade,T015,devops,US1,,Mahziar Mirazimi,,,Wire the 002 ai-eval CI job to run make ai-eval (fake LLM) and fail on > 2-point accuracy drop or ECE > 0.08; add a nightly job running the …
-007-classification-cascade,T016,ai,US1,P,Roham Izadidoost,,,"Add pytest-cov gates for cascade/, privacy/, search/, servicers/ ≥ 80% with HTML output in CI artifacts (FR-042, rubric #52)"
-007-classification-cascade,T017,back,US1,P,Sadra Sefidgari,,,"Write tests against testdata/scrubber-vectors.json, then implement internal/infrastructure/scrub/scrubber.go (parity with the Dart …"
-007-classification-cascade,T018,back,US1,P,Sadra Sefidgari,,,"Write tests, then implement internal/infrastructure/grpc/{ai_client.go,breaker.go} …"
-007-classification-cascade,T019,back,US1,,Sadra Sefidgari,,,"Write use-case tests (fake AI port: success, timeout, breaker open → level=none; quota 300/day user, 150/day guest → 429; idempotent replay …"
-007-classification-cascade,T020,back,US1,,Sadra Sefidgari,,,"Write tests (testcontainers Postgres + RabbitMQ), then implement infrastructure/outbox/relay.go (500 ms poll, LockPending(100) with SKIP …"
-007-classification-cascade,T021,back,US1,,Sadra Sefidgari,,,"Write tests, then implement usecase/classify/jobs.go + controller for POST /v1/classify/jobs (Redis job record + outbox event in one UoW …"
-007-classification-cascade,T022,back,US1,,Sadra Sefidgari,,,"Implement usecase/classify/dictionary.go + GET /v1/catalog/merchant-dictionary (paging via Knowledge, Redis cache per version, ETag) and …"
-007-classification-cascade,T023,back,US1,,Sadra Sefidgari,,,Write tests/integration/classify/async_job_test.go end to end (core-api → outbox → RabbitMQ → stub ai consumer → completed → core-worker → …
-007-classification-cascade,T024,back,US1,P,Sadra Sefidgari,,,"Add the metrics in FR-026 using the 001 metrics registry (exposed on /metrics, internal port)"
-007-classification-cascade,T025,ai,US1,,Roham Izadidoost,,,"Write tests (testcontainers RabbitMQ + Postgres), then **change the existing AI worker (Roham's PR #21) to use a transactional outbox** …"
-007-classification-cascade,T026,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/cascade_classifier.dart implementing 006's TransactionClassifier: L0 → L1 → L2 → …"
-007-classification-cascade,T027,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshold from remote config …"
-007-classification-cascade,T028,front,US1,,Sepehr Narimani,,,"Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: batches ≤ 50 distinct …"
-007-classification-cascade,T029,front,US1,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/dictionary_sync.dart (seed from merchant_dictionary.v1.json asset on first run; daily delta …"
-007-classification-cascade,T030,front,US1,,Sepehr Narimani,,,Replace 006's TemplateHintClassifier binding with CascadeClassifier in the ingestion provider graph and add an integration test running 006 …
-007-classification-cascade,T031,front,US3,P,Sepehr Narimani,,,"Write tests, then implement lib/features/category_picker/category_search.dart (normalization ی/ي ک/ك ZWNJ, label + description + synonyms …"
-007-classification-cascade,T032,front,US3,,Sepehr Narimani,,,"Write widget + golden tests against m01_category_picker_modal.png, then implement category_picker_sheet.dart on ReceiptSheet: root groups [ …"
-007-classification-cascade,T033,front,US2,P,Sepehr Narimani,,,"Write tests, then implement lib/classification/corrections.dart: confirm, change (manual + L0 rule learned + relabel non-confirmed same-key …"
-007-classification-cascade,T034,front,US2,,Sepehr Narimani,,,"Write tests, then implement lib/features/review/review_controller.dart (watch needs_review newest first, card view-models incl. reason line …"
-007-classification-cascade,T035,front,US2,,Sepehr Narimani,,,"Write widget + golden tests against s03_review_queue.png, then implement review_queue_page.dart with ReviewCards, swipe right/left …"
-007-classification-cascade,T036,front,US2,,Sepehr Narimani,,,Patrol E2E integration_test/review_queue_test.dart: 5 seeded reviews → triage all four ways → empty state; screenshots on failure; record …
-007-classification-cascade,T037,back,US4,P,Sadra Sefidgari,,,"Write tests, then implement usecase/classify/feedback.go + POST /v1/feedback (validation, idempotency, 50/device/day, contributor_hmac from …"
-007-classification-cascade,T038,ai,US4,,Roham Izadidoost,,,"Write tests, then implement worker/{feedback_consumer.py,promotion.py,user_deleted_consumer.py}: upsert vote (one per …"
-007-classification-cascade,T039,back,US4,P,Sadra Sefidgari,,,Emit user.deleted from the existing account deletion path when it exists (placeholder use case usecase/account/delete.go writing only the …
-007-classification-cascade,T040,front,US4,,Sepehr Narimani,007/T001,,"Implement consent-gated feedback sending in corrections.dart (app_settings.cloud_feedback_consent, default off; debug-menu toggle until …"
-007-classification-cascade,T041,back,US4,,Sadra Sefidgari,,,Integration test tests/integration/classify/learning_loop_test.go: 5 contributors vote → dictionary v2 → core cache invalidated → GET …
-007-classification-cascade,T042,ai,US5,P,Roham Izadidoost,,,"Write tests, then implement search/{jalali_ranges.py,money_phrases.py} (deterministic relative Jalali ranges: امروز، دیروز، این هفته، ماه …"
-007-classification-cascade,T043,ai,US5,,Roham Izadidoost,,,"Write prompts/search.v1.toml and tests, then implement search/interpreter.py and the KnowledgeService.InterpretLedgerQuery handler per …"
-007-classification-cascade,T044,back,US5,,Sadra Sefidgari,,,"Write tests, then implement usecase/classify/search.go + POST /v1/search/interpret (scrub, 20/device/hour, 5 s deadline, 503 …"
-007-classification-cascade,T045,ai,US5,,Roham Izadidoost,,,"Add make ai-eval-search: run search_golden_v1.jsonl, report category/date/amount accuracy; write docs/ai/semantic-search.md comparing …"
-007-classification-cascade,T046,devops,,,Mahziar Mirazimi,,,"Add ai-worker (same ai image, python -m smartfinance_ai.worker) to deploy/compose/compose.yaml, a named volume for the HF model cache …"
-007-classification-cascade,T047,devops,,,Mahziar Mirazimi,,,Bake the pinned multilingual-e5-small revision into deploy/docker/ai.Dockerfile (download in the builder stage with HF_HUB_OFFLINE=0 …
-007-classification-cascade,T048,back,,P,Sadra Sefidgari,,,"Update docs/architecture/architecture.md §10.2 (link to sealed protos, prefixed enum names) and §10.3 (queues/retry/DLQ table from …"
-007-classification-cascade,T049,ai,,P,Roham Izadidoost,,,"Write docs/ai/cascade.md: levels, thresholds, calibration method, eval metrics with the latest numbers, privacy gates, cost controls …"
-007-classification-cascade,T050,back,,P,Sadra Sefidgari,,,"Update specs/RUBRIC-COVERAGE.md rows #47, #52, #59, #60, #61 with evidence links"
-007-classification-cascade,T051,front,,,Sepehr Narimani,,,Run quickstart steps 1–6 and record measurements (SC-001…SC-007) in specs/007-classification-cascade/quickstart.md
-008-ledger,T001,design,,P,Mohammad Yavari,,,"Create docs/design-system/screens/c08_ledger_search_and_trash.{html,png}: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» …"
-008-ledger,T002,front,,P,Mohammad Amin Bahari,,,"Write testdata/money-allocate-vectors.json (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go …"
-008-ledger,T003,back,,,Mohammad Yavari,,,"Add ledger_fts (FTS5 derived table, device only, owner 008) to docs/architecture/data-model.md §2 with columns and the trigger rules"
-008-ledger,T004,front,,,Mohammad Amin Bahari,,,"Write test/data/local/ledger_queries_test.dart with a 40-case filter matrix (range presets, directions, multi-account, root vs leaf …"
-008-ledger,T005,front,,P,Mohammad Amin Bahari,,,"Write tests, then implement lib/data/local/fts.dart: FTS5 ledger_fts creation in a drift migration step (schema v2 + migration test from …"
-008-ledger,T006,front,,P,Mohammad Amin Bahari,,,"Write tests, then implement lib/data/local/balances.dart + computedBalanceProvider(accountId) (initial + credits − debits, excluding …"
-008-ledger,T007,front,US1,,Mohammad Amin Bahari,,,"Write widget + golden tests against s04_ledger_history.png (populated, loading skeleton, empty, empty-search), then implement …"
-008-ledger,T008,front,US1,,Mohammad Amin Bahari,,,"Write widget + golden tests against m06_ledger_filter_modal.png, then implement ledger_filter_sheet.dart: presets, c01 custom range …"
-008-ledger,T009,front,US1,,Mohammad Amin Bahari,,,"Add a perf test integration_test/ledger_perf_test.dart (2,000 seeded rows via scripts/dev/seed_ledger.dart): first page < 300 ms, frame …"
-008-ledger,T010,front,US6,,Mohammad Amin Bahari,,,"Write widget + golden tests against m08_account_picker_modal.png, then implement lib/features/accounts/account_picker_sheet.dart (cards …"
-008-ledger,T011,front,US3,P,Mohammad Amin Bahari,,,"Write tests, then implement lib/features/transaction/split_draft.dart (int-only remainder, validity rules, equal split via allocate …"
-008-ledger,T012,front,US3,,Mohammad Amin Bahari,,,"Write widget + golden tests against s05_transaction_detail_split.png (single-category, split balanced, split unbalanced, transfer pair …"
-008-ledger,T013,front,US5,,Mohammad Amin Bahari,,,"Write widget + golden tests against s06_manual_entry.png (clean, filled, validation error, transfer mode), then implement …"
-008-ledger,T014,front,US5,,Mohammad Amin Bahari,,,"Patrol E2E integration_test/manual_entry_test.dart: offline expense, income, and transfer; verify totals unchanged by the transfer; record …"
-008-ledger,T015,front,US2,P,Mohammad Amin Bahari,,,"Write tests, then implement lib/features/ledger/ledger_search.dart (local FTS search box behavior, 250 ms debounce, Toman-aware amount …"
-008-ledger,T016,front,US2,,Mohammad Amin Bahari,,,"Write tests (fake API: success, 429, 503, offline; asserts the request body contains only query/locale/today_jalali/taxonomy_version and …"
-008-ledger,T017,front,US2,,Mohammad Amin Bahari,008/T001,yes,"(Blocked by T001 approval) Implement the smart-search UI state on S04 per c08(a): «جستجوی هوشمند» action, interpretation chips (removable) …"
-008-ledger,T018,front,US2,,Mohammad Amin Bahari,,,Patrol E2E integration_test/nl_search_test.dart against the running stack with seeded data: 007 golden queries → expected row sets …
-008-ledger,T019,front,US4,P,Mohammad Amin Bahari,,,"Write tests, then implement lib/features/transaction/delete_flow.dart (soft delete txn + splits, unlink transfer pair, undo restore within …"
-008-ledger,T020,front,US4,,Mohammad Amin Bahari,003/T001,yes,(Blocked by M07 re-approval in 003 T001) Implement the M07 dialog per the re-approved mockup with ConfirmDialog summary rows and wire it to …
-008-ledger,T021,front,US4,,Mohammad Amin Bahari,008/T001,yes,"(Blocked by T001 approval) Implement trash_page.dart per c08(b) (S04 overflow entry, days-left label, restore) with goldens; FakeClock test …"
-008-ledger,T022,front,,P,Mohammad Amin Bahari,,,"Run the token guard and a static float-money check over lib/features/{ledger,transaction,manual_entry,accounts}/ (FR-061, SC-003)"
-008-ledger,T023,back,,P,Mohammad Yavari,,,"Update specs/RUBRIC-COVERAGE.md rows #11 (ledger E2E flows), #60 (UI surface for semantic search)"
-008-ledger,T024,front,,,Mohammad Amin Bahari,,,"Run quickstart steps 1–6 and record results under ""Measured"" in specs/008-ledger/quickstart.md"
-009-accounts,T001,front,,,Aria Doostkhah,,,"Write the migration test v2 → v3, then add archived_at to the drift accounts table (schema step v3, snapshot …"
-009-accounts,T002,front,,P,Aria Doostkhah,,,"Write tests, then implement lib/features/accounts/luhn.dart and bin_lookup.dart (map built from the active bundle on activation; all bundle …"
-009-accounts,T003,front,,P,Aria Doostkhah,,,"Write tests, then implement lib/core/settings/hide_balances_provider.dart and make 004 AmountText render •••••• when it is on (S07, M08 …"
-009-accounts,T004,front,US1,,Aria Doostkhah,,,"Write a 15-case balance test matrix (reported only, computed only, both, archived, negative deposit, cash) for accounts_controller.dart …"
-009-accounts,T005,front,US1,,Aria Doostkhah,,,"Write widget + golden tests against s07_accounts_cards.png (populated, hidden balances, empty c03, archived section collapsed), then …"
-009-accounts,T006,front,US2,,Aria Doostkhah,,,"Write tests for the M09 controller: normalization of Persian/Latin digits and separators, Luhn states, BIN detection and unknown-BIN bank …"
-009-accounts,T007,front,US2,,Aria Doostkhah,,yes,"(Blocked by M09 re-approval) Write widget + golden tests against the re-approved m09_add_card_modal.png, then implement …"
-009-accounts,T008,front,US2,,Aria Doostkhah,,,"Write test/features/accounts/pan_leak_test.dart: after adding cards with synthetic numbers, scan the DB file contents (decrypted test DB) …"
-009-accounts,T009,front,US3,,Aria Doostkhah,,yes,"(Blocked by M09 re-approval; reuses its layout) Write tests, then implement cash wallet create (kind cash, alias, initial balance ≥ 0) and …"
-009-accounts,T010,front,US4,,Aria Doostkhah,,,"Write tests, then add archive (accounts with transactions) and soft delete (without) actions to S07's overflow, with the archived section …"
-009-accounts,T011,front,,,Aria Doostkhah,,,Patrol E2E integration_test/accounts_test.dart: add card → appears in S07 and M08 → «گردش کارت» opens a filtered S04; record SC-001 timings …
-009-accounts,T012,front,,P,Aria Doostkhah,,,Confirm every screen uses only kit widgets with goldens per state (token guard) (FR-040)
-010-crypto-portfolio,T001,devops,,,Mahziar Mirazimi,,,"Add ETHERSCAN_API_KEY_FILE, TRONGRID_API_KEY_FILE, provider base URLs, CRYPTO_PROVIDERS=fake|real, and CRYPTO_RATE_* to make dev-secrets …"
-010-crypto-portfolio,T002,back,,P,Mohammad Yavari,,,"Write testdata/crypto-address-vectors.json (≥ 40 cases from public EIP-55/BIP-173/BIP-350/base58 test vectors + Tron examples: valid, bad …"
-010-crypto-portfolio,T003,back,,P,Mohammad Yavari,,,"Write services/core/config/crypto_tokens.yaml (USDT/USDC contracts + decimals on ethereum, arbitrum, polygon, bsc, tron) with a startup …"
-010-crypto-portfolio,T004,back,,P,Mohammad Yavari,,,"Write tests against the vectors, then implement internal/infrastructure/crypto/address/validate.go (EIP-55, bech32/bech32m, base58check …"
-010-crypto-portfolio,T005,front,,P,Sepehr Narimani,,,"Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and secret_guard.dart …"
-010-crypto-portfolio,T006,back,US4,,Mohammad Yavari,,,"Write tests (httptest providers), then implement provider adapters …"
-010-crypto-portfolio,T007,back,US4,,Mohammad Yavari,,,"Write tests, then implement cache.go (fresh 5 min / stale 24 h under sha256(network:address)), limits.go (per-provider token buckets), and …"
-010-crypto-portfolio,T008,back,US4,,Mohammad Yavari,,,"Write use-case tests (partial failure, stale, all-unavailable → 503, invalid address item, index-only results), then implement …"
-010-crypto-portfolio,T009,back,US4,,Mohammad Yavari,,,"Add address redaction: a slog ReplaceAttr rule and Sentry scrubbing for the crypto routes, metrics labels limited to network; integration …"
-010-crypto-portfolio,T010,back,US4,,Mohammad Yavari,,,Integration test tests/integration/crypto/proxy_test.go: 20 concurrent identical requests → 1 provider call; cache hit p95; stale fallback …
-010-crypto-portfolio,T011,front,US1,,Sepehr Narimani,,,"Write tests, then implement qr_scan.dart (mobile_scanner camera with torch + gallery analyzeImage, camera-permission rationale and denied …"
-010-crypto-portfolio,T012,front,US1,,Sepehr Narimani,,,"Write widget + golden tests against s09_add_crypto_address.png (empty, valid EVM, invalid checksum, secret refused, duplicate), then …"
-010-crypto-portfolio,T013,front,US2,P,Sepehr Narimani,,,"Write tests against crypto-valuation-expected.json, then implement valuation.dart (BigInt formulas from research R5, weighted 24h change …"
-010-crypto-portfolio,T014,front,US2,,Sepehr Narimani,,,"Write tests (fake API), then implement crypto_sync.dart (batches ≤ 20, prices for held symbols, update crypto_assets, refresh policy, stale …"
-010-crypto-portfolio,T015,front,US2,,Sepehr Narimani,,,"Write widget + golden tests against s08_crypto_portfolio.png (populated, stale banner, partial unavailable, empty c03), then implement …"
-010-crypto-portfolio,T016,front,US3,,Sepehr Narimani,,,"Write widget + golden tests against m10_crypto_asset_detail_modal.png, then implement asset_detail_sheet.dart (exact quantity, USD unit …"
-010-crypto-portfolio,T017,front,,,Sepehr Narimani,,,Patrol E2E integration_test/crypto_test.dart with fake providers: add address via gallery QR image → S08 totals → M10 → delete; record …
-010-crypto-portfolio,T018,devops,,,Mohammad Yavari,,,"Staging check: real providers reachable from the deployment host (record latency and any blocks); if a provider is blocked, configure an …"
-010-crypto-portfolio,T019,back,,P,Mohammad Yavari,,,"Update specs/RUBRIC-COVERAGE.md (#12 mocking external services, #55 rate limiting on crypto routes) and backend-architecture §8.2 with the …"
-011-dashboard,T001,front,,,Aria Doostkhah,,,"Write test/features/dashboard/fixtures/dashboard_expected.json + a 20-case matrix test, then implement net_worth_provider.dart …"
-011-dashboard,T002,front,,P,Aria Doostkhah,,,"Write tests (month boundary on the 1st, only one/two categories, transfers/excluded/splits), then implement month_spend_provider.dart …"
-011-dashboard,T003,front,US1,,Aria Doostkhah,,,"Write widget + golden tests against s02_dashboard.png (populated, hidden balances, stale crypto, Toman mode), then implement …"
-011-dashboard,T004,front,US1,,Aria Doostkhah,,,"Wire ReceiptTopBar: lock button → 005 (/lock when enabled, PIN setup when not), «ریال | تومان» toggle → currencyModeProvider, bell → …"
-011-dashboard,T005,front,US1,,Aria Doostkhah,,,"Add a perf + live-update patrol test integration_test/dashboard_test.dart (2,000 seeded txns; first frame < 500 ms; adb emu sms send with …"
-011-dashboard,T006,front,US1,,Aria Doostkhah,,yes,"(Blocked by c03 dashboard approval in 004) Implement the dashboard empty state with «اجازه دسترسی» (when SMS isn't granted, → S01 …"
-011-dashboard,T007,front,US2,,Aria Doostkhah,,,"Write widget + golden tests (count > 0, count 0 hidden), then add the review banner slice bound to 007 reviewBannerProvider with «بررسی و …"
-011-dashboard,T008,front,US3,P,Aria Doostkhah,,,"Add ARB keys notif_<kind>_title/body (fa + en) for review_needed, income_received, template_updated and write tests, then implement …"
-011-dashboard,T009,front,US3,,Aria Doostkhah,,,"Write widget + golden tests against m05_notifications_modal.png (items, empty), then implement notifications_sheet.dart (unread count …"
-011-dashboard,T010,front,US3,,Aria Doostkhah,,,"Add the template_updated hook in 006 bundle_service.dart (one notification per activated version) with a test (FR-011, US3 AS4)"
-011-dashboard,T011,front,,P,Aria Doostkhah,,,Confirm goldens for every S02/M05 state listed in FR-021 and the token guard pass
-011-dashboard,T012,front,,,Aria Doostkhah,,,"Usability check with 3 teammates for SC-003 and record results in specs/011-dashboard/quickstart.md ""Measured"""
-011-dashboard,T013,back,,P,Mohammad Yavari,,,Update specs/RUBRIC-COVERAGE.md row #11 (dashboard E2E) and #1/#64 notes (approved prototype linkage S02 ↔ M04/M05)
+feature,task,domain,story,parallel,owner,depends_on,size,careful_h,trust_h,design_gate,title
+001-repo-foundations,T001,devops,,,Mahziar Mirazimi,,M,0.9,0.4,,"Create the top-level directory skeleton from plan.md ""Source Code"": services/core/, services/ai/, apps/mobile/, scripts/, testdata/ (keep …"
+001-repo-foundations,T002,devops,,P,Mahziar Mirazimi,,M,0.9,0.4,,"Add .editorconfig at repo root: LF, final newline, UTF-8; 2-space indent for *.{yaml,yml,json,dart,md}, tabs for *.go and Makefile, 4 …"
+001-repo-foundations,T003,devops,,P,Mahziar Mirazimi,,M,0.9,0.4,,"Extend .gitignore for Go (/services/core/bin/), Python (.venv/, __pycache__/, .mypy_cache/, .ruff_cache/), Flutter (.dart_tool/, build/ …"
+001-repo-foundations,T004,devops,,P,Mahziar Mirazimi,,M,0.9,0.4,,"Add .tool-versions pinning go 1.24+ (minimum), python 3.12, flutter stable (exact version), buf 1.75.0, golangci-lint 2.11.x, java 17+, uv …"
+001-repo-foundations,T005,design,,P,Mohammad Yavari,,design,0.6,0.1,,Add IBM Plex Mono 400 and 500 TTF files plus OFL.txt to docs/design-system/fonts/ and add matching @font-face rules to …
+001-repo-foundations,T006,back,,,Sadra Sefidgari,,M+,1.3,0.7,,Initialize Go module github.com/EyeCatchinglyStrong/SmartFinance/services/core with go 1.24 in services/core/go.mod; add tool directives …
+001-repo-foundations,T007,back,,P,Sadra Sefidgari,,M,0.9,0.4,,Create the empty layer packages with a doc.go stating each layer's allowed imports (copied from docs/architecture/backend-architecture.md …
+001-repo-foundations,T008,ai,,P,Roham Izadidoost,,M,0.1,0.1,,"Initialize the uv project in services/ai/pyproject.toml (name smartfinance-ai, requires-python = "">=3.12,<3.13"", src layout …"
+001-repo-foundations,T009,ai,,P,Roham Izadidoost,,M,0.1,0.1,,"Configure [tool.ruff] (line length 100, rules E,F,I,B,UP,S,ASYNC,RUF, exclude src/smartfinance_ai/gen/), [tool.mypy] (strict = true …"
+001-repo-foundations,T010,front,,P,Amirhossein Rastegar,,M,0.9,0.4,,"Create the Flutter Android-only app in apps/mobile/ (org ir.smartfinance, project smartfinance, platforms android), set minSdk = 26 in …"
+001-repo-foundations,T011,front,,P,Amirhossein Rastegar,,M,0.9,0.4,,"Add very_good_analysis and enable it in apps/mobile/analysis_options.yaml, excluding packages/smartfinance_api/** and **/*.g.dart"
+001-repo-foundations,T012,devops,,P,Mahziar Mirazimi,,data,1.5,0.8,,"Write testdata/money-format-vectors.json: ≥ 20 cases of {rials (string int64), toman_display_fa, rial_display_fa} covering 0, 1, 9, 10 …"
+001-repo-foundations,T013,devops,,P,Mahziar Mirazimi,,data,1.5,0.8,,"Write testdata/pii-redaction-vectors.json: ≥ 25 {input, expected} cases covering 16-digit Luhn-valid card numbers with and without -/space …"
+001-repo-foundations,T014,devops,,,Mahziar Mirazimi,,M,0.9,0.4,,"Write scripts/db/bootstrap.sql: create owner roles sf_core and sf_ai (LOGIN, used only by migrations) and runtime roles sf_core_app and …"
+001-repo-foundations,T015,devops,US1,P,Mahziar Mirazimi,,M,0.9,0.4,,Write the POSIX sh test scripts/tests/check-toolchain_test.sh (fake tools on a temp PATH) asserting: all tools present → exit 0; a missing …
+001-repo-foundations,T016,devops,US1,,Mahziar Mirazimi,001/T015,M,0.9,0.4,,"Implement scripts/check-toolchain.sh reading .tool-versions and comparing go version, python3.12 --version (or uv python find 3.12) …"
+001-repo-foundations,T017,devops,US1,,Mahziar Mirazimi,,M,0.9,0.4,,Write the root Makefile with the targets and exit-code contract in specs/001-repo-foundations/contracts/README.md §1 (help default via ## …
+001-repo-foundations,T018,devops,US1,,Mahziar Mirazimi,,M,0.9,0.4,,Add .tools/ download logic to make setup for the pinned openapi-generator-cli 7.x jar with a SHA-256 check and an OPENAPI_GENERATOR_URL …
+001-repo-foundations,T019,devops,US1,P,Mahziar Mirazimi,,M,0.9,0.4,,"Add .pre-commit-config.yaml with pinned revs: trailing-whitespace, end-of-file-fixer, check-yaml, gofmt/goimports (local hook via go tool) …"
+001-repo-foundations,T020,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,"Write CONTRIBUTING.md at repo root: prerequisites (mise install), make setup, make verify, folder layout (link to AGENTS.md §2), pre-commit …"
+001-repo-foundations,T021,back,US3,P,Mohammad Yavari,,M,0.9,0.4,,Write table tests in services/core/internal/kernel/money/money_test.go: same-currency Add/Sub/MulInt; ErrCurrencyMismatch on IRR+USD …
+001-repo-foundations,T022,back,US3,P,Mohammad Yavari,,M,0.9,0.4,,Write property tests with pgregory.net/rapid in services/core/internal/kernel/money/money_prop_test.go: Add is commutative and associative …
+001-repo-foundations,T023,back,US3,P,Mohammad Yavari,,data,1.5,0.8,,Write services/core/internal/kernel/money/format_test.go that loads testdata/money-format-vectors.json (path resolved from the module root) …
+001-repo-foundations,T024,back,US3,P,Mohammad Yavari,,M,0.9,0.4,,"Write services/core/internal/kernel/uuidv7/uuidv7_test.go (version nibble = 7, variant = RFC 9562, 1,000 sequential IDs strictly …"
+001-repo-foundations,T025,back,US3,,Mohammad Yavari,,L,1.8,0.8,,"Implement services/core/internal/kernel/money/money.go and currency.go: Money{amount int64; currency Currency}, FromMinor, Add, Sub …"
+001-repo-foundations,T026,back,US3,,Mohammad Yavari,001/T023,M,0.9,0.4,,"Implement the test-only display helpers in services/core/internal/kernel/money/format.go (Persian digits, ٬ grouping, Toman = integer …"
+001-repo-foundations,T027,back,US3,P,Mohammad Yavari,,M,0.9,0.4,,"Implement services/core/internal/kernel/uuidv7/uuidv7.go (Generator interface, default backed by github.com/google/uuid.NewV7, Fake for …"
+001-repo-foundations,T028,back,US3,,Mohammad Yavari,,M+,1.3,0.7,,Implement services/core/scripts/coverage-gate.sh and a core-coverage Makefile delegate that fail if internal/kernel/money statement …
+001-repo-foundations,T029,back,US2,P,Mohammad Yavari,,M+,1.3,0.7,,Write archtest in services/core/tests/archtest/arch_test.go using golang.org/x/tools/go/packages: the import matrix from …
+001-repo-foundations,T030,back,US2,P,Mohammad Yavari,,M+,1.3,0.7,,"Add seeded bad fixtures under services/core/tests/archtest/testdata/ (a domain package importing gin, a usecase importing gorm, an entity …"
+001-repo-foundations,T031,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,Write services/core/internal/presentation/middleware/recovery_test.go and localization_test.go with httptest: a ValidationError maps to 422 …
+001-repo-foundations,T032,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,"Write services/core/internal/presentation/controllers/receive_test.go covering JSON + URI + query binding, validator tag errors mapped to …"
+001-repo-foundations,T033,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,"Write services/core/internal/usecase/examples/allocate_test.go for the allocate use case: valid split 1000 by [1,1,1] → 334,333,333; empty …"
+001-repo-foundations,T034,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,Write services/core/internal/presentation/controllers/v1/examples_controller_test.go driving POST /v1/_examples/money:allocate end to end …
+001-repo-foundations,T035,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,Write services/core/internal/presentation/routes/routes_test.go: an unknown route → 404 problem+json; a wrong method → 405 …
+001-repo-foundations,T036,back,US2,P,Mohammad Yavari,,M+,1.3,0.7,,Write services/core/internal/infrastructure/health/checks_test.go and an integration test services/core/tests/integration/readiness_test.go …
+001-repo-foundations,T037,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,"Write services/core/tests/integration/schema_isolation_test.go (tag integration): connected as sf_core or sf_core_app, SELECT on a table …"
+001-repo-foundations,T038,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,"Implement typed exceptions in services/core/internal/domain/exceptions/exceptions.go (ValidationError with field errors, NotFoundError …"
+001-repo-foundations,T039,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,"Implement translation catalogs services/core/internal/infrastructure/translation/{fa.go,en.go,translator.go} on …"
+001-repo-foundations,T040,back,US2,,Mohammad Yavari,,M,0.9,0.4,,"Implement services/core/internal/presentation/controllers/{receive.go,respond.go,problem.go}: generic Receive[T] (bind JSON with …"
+001-repo-foundations,T041,back,US2,,Mohammad Yavari,,M,0.9,0.4,,"Implement middleware services/core/internal/presentation/middleware/{request_id.go,localization.go,recovery.go,access_log.go}: request ID …"
+001-repo-foundations,T042,back,US2,,Mohammad Yavari,,M,0.9,0.4,,Implement the example use case services/core/internal/usecase/examples/allocate.go and controller …
+001-repo-foundations,T043,back,US2,,Mohammad Yavari,,L,1.8,0.8,,Implement services/core/internal/infrastructure/health/checks.go (DB ping with a 1 s timeout; AI check via the gRPC health client …
+001-repo-foundations,T044,back,US2,,Mohammad Yavari,,M,0.9,0.4,,"Implement services/core/internal/infrastructure/persistence/{postgres.go,unit_of_work.go,repository_factory.go}: pgx pool + GORM with …"
+001-repo-foundations,T045,back,US2,,Mohammad Yavari,,M+,1.3,0.7,,"Vendor swagger-ui-dist (pinned version, MIT license file kept) into services/core/internal/presentation/docs/swagger-ui/, and implement …"
+001-repo-foundations,T046,back,US2,,Mohammad Yavari,,M,0.9,0.4,,Implement services/core/internal/presentation/routes/routes.go registering middleware order (request ID → localization → recovery → access …
+001-repo-foundations,T047,back,US2,,Mohammad Yavari,,M,0.9,0.4,,"Implement services/core/bootstrap/{config.go,bootstrap.go,constants.go} reading the env vars in contracts/README.md §3 (APP_ENV, HTTP_ADDR …"
+001-repo-foundations,T048,back,US2,,Mohammad Yavari,,M+,1.3,0.7,,"Implement Wire in services/core/wire/{sets.go,wire_api.go,wire_worker.go} with separate InitializeAPI and InitializeWorker injectors (the …"
+001-repo-foundations,T049,back,US2,,Mohammad Yavari,,M,0.9,0.4,,"Implement entry points services/core/cmd/api/main.go (graceful shutdown on SIGTERM/SIGINT, 10 s drain), services/core/cmd/worker/main.go …"
+001-repo-foundations,T050,back,US2,P,Mohammad Yavari,,M,0.9,0.4,,Add the baseline migration services/core/migrations/000001_baseline.up.sql and 000001_baseline.down.sql (SELECT 1; markers) (research R15)
+001-repo-foundations,T051,back,US2,P,Mohammad Yavari,,M+,1.3,0.7,,"Add services/core/.golangci.yml (v2 config) enabling govet, staticcheck, errcheck, gosec, revive, depguard (mirror of the archtest import …"
+001-repo-foundations,T052,back,US2,,Mohammad Yavari,,S,0.3,0.1,,Update docs/architecture/backend-architecture.md §7.1 so the sample shows kernel-owned errors (no exceptions import from kernel) and §11.2 …
+001-repo-foundations,T053,devops,US5,P,Mahziar Mirazimi,,M+,1.3,0.7,,Write scripts/tests/check-generated_test.sh: run make generate twice and assert git status --porcelain lists no changes under the generated …
+001-repo-foundations,T054,back,US5,P,Sadra Sefidgari,,M,0.9,0.4,,Write services/core/tests/contract/proto_userid_test.go that parses every .proto under proto/smartfinance/ai/ via buf build -o - …
+001-repo-foundations,T055,devops,US5,,Mahziar Mirazimi,,M,0.9,0.4,,Write proto/buf.gen.yaml (v2) with **local** plugins only: protoc-gen-go and protoc-gen-go-grpc invoked via go tool from services/core → …
+001-repo-foundations,T056,back,US5,,Sadra Sefidgari,,M,0.9,0.4,,Generate and commit the Go stubs for smartfinance.ai.v1.DiagnosticsService in …
+001-repo-foundations,T057,ai,US5,P,Roham Izadidoost,,M,0.5,0.2,,"Generate and commit the Python stubs plus .pyi in services/ai/src/smartfinance_ai/gen/smartfinance/ai/v1/, with __init__.py files so from …"
+001-repo-foundations,T058,front,US5,P,Amirhossein Rastegar,,M,0.9,0.4,,Generate and commit the Dart client with openapi-generator dart-dio from services/core/api/openapi.yaml into …
+001-repo-foundations,T059,devops,US5,,Mahziar Mirazimi,001/T053,M+,1.3,0.7,,Wire make generate (buf generate → go tool wire ./... → Dart client → dart run build_runner build --delete-conflicting-outputs) and make …
+001-repo-foundations,T060,ai,US6,P,Roham Izadidoost,,M,0.9,0.4,,"Write services/ai/tests/test_diagnostics.py with an in-process grpc.aio server: Ping echoes the message, returns service_version and …"
+001-repo-foundations,T061,ai,US6,P,Roham Izadidoost,,M,0.5,0.2,,"Write services/ai/tests/test_health.py: the grpc.health.v1 check returns SERVING; the internal HTTP /healthz → 200 {""status"":""alive""} …"
+001-repo-foundations,T062,ai,US6,P,Roham Izadidoost,,M,0.1,0.1,,"Write services/ai/tests/test_config.py: defaults from contracts §3 (SF_AI_GRPC_PORT=50051, SF_AI_HEALTH_PORT=8081), and SF_AI_POSTGRES_DSN …"
+001-repo-foundations,T063,ai,US6,,Roham Izadidoost,,M,0.1,0.1,,"Implement services/ai/src/smartfinance_ai/config.py with pydantic-settings (APP_ENV, SF_AI_GRPC_PORT, SF_AI_HEALTH_PORT …"
+001-repo-foundations,T064,ai,US6,,Roham Izadidoost,,M,0.5,0.2,,"Implement services/ai/src/smartfinance_ai/servicers/diagnostics.py (DiagnosticsServicer.Ping), and server.py + __main__.py starting a …"
+001-repo-foundations,T065,ai,US6,,Roham Izadidoost,,M,0.9,0.4,,Implement services/ai/src/smartfinance_ai/health_http.py: a stdlib http.server on SF_AI_HEALTH_PORT in a daemon thread serving only …
+001-repo-foundations,T066,front,US4,P,Amirhossein Rastegar,,data+,1.5,0.8,,Write apps/mobile/test/core/money/money_format_test.dart that loads testdata/money-format-vectors.json (read via the relative path …
+001-repo-foundations,T067,front,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write apps/mobile/test/core/theme/receipt_tokens_test.dart asserting every color in docs/design-system/DESIGN.md ""Color Palette"" (paper …"
+001-repo-foundations,T068,front,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Write apps/mobile/test/data/local/vault_test.dart with a fake secure store and an in-memory key check covering the data-model LocalVault …
+001-repo-foundations,T069,front,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write apps/mobile/test/core/config/app_config_test.dart: CORE_API_BASE_URL defaults to http://10.0.2.2:8080/api, and no config key …"
+001-repo-foundations,T070,front,US4,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write apps/mobile/integration_test/vault_smoke_test.dart for an Android emulator: open the vault, write a row to a smoke table, close …"
+001-repo-foundations,T071,front,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write scripts/tests/check-design-tokens_test.sh with fixture Dart files proving scripts/check-design-tokens.sh flags Color(0x…), Colors.* …"
+001-repo-foundations,T072,front,US4,,Amirhossein Rastegar,,M,0.9,0.4,,Write ADR docs/architecture/adr/0015-flutter-riverpod-go-router.md from docs/architecture/adr/template.md (context: architecture.md Q8 …
+001-repo-foundations,T073,front,US4,,Amirhossein Rastegar,,M,0.9,0.4,,Copy the IBM Plex Sans Arabic (400/500/600/700) and Plex Mono (400/500) TTFs into apps/mobile/assets/fonts/ and declare the families in …
+001-repo-foundations,T074,front,US4,,Amirhossein Rastegar,001/T067,M,0.9,0.4,,Implement apps/mobile/lib/core/theme/receipt_tokens.dart (all tokens from T067) and receipt_theme.dart (ThemeData with IBM Plex Sans …
+001-repo-foundations,T075,front,US4,,Amirhossein Rastegar,,M,0.9,0.4,,Implement scripts/check-design-tokens.sh and add it to make lint (FR-031)
+001-repo-foundations,T076,front,US4,,Amirhossein Rastegar,,M,0.9,0.4,,"Set up l10n: apps/mobile/l10n.yaml, apps/mobile/lib/core/l10n/app_fa.arb (template) and app_en.arb, flutter_localizations …"
+001-repo-foundations,T077,front,US4,,Amirhossein Rastegar,001/T066 001/T069,M,0.9,0.4,,"Implement apps/mobile/lib/core/config/app_config.dart (CORE_API_BASE_URL from String.fromEnvironment, nothing else) and …"
+001-repo-foundations,T078,front,US4,,Amirhossein Rastegar,,M,0.9,0.4,,"Implement apps/mobile/lib/app.dart, main.dart, and lib/core/router/app_router.dart with ProviderScope, MaterialApp.router, the Receipt …"
+001-repo-foundations,T079,front,US4,,Amirhossein Rastegar,,L+,2.5,1.3,,"Implement apps/mobile/lib/data/local/{vault.dart,app_database.dart}: flutter_secure_storage key store (Android Keystore), drift …"
+001-repo-foundations,T080,front,US4,P,Amirhossein Rastegar,,L+,2.5,1.3,,Implement the capture stub: apps/mobile/android/app/src/main/kotlin/ir/smartfinance/capture/CapturePlugin.kt registering …
+001-repo-foundations,T081,back,US7,P,Sadra Sefidgari,,data,1.5,0.8,,Write services/core/internal/infrastructure/logger/redact_test.go that loads testdata/pii-redaction-vectors.json and asserts every case …
+001-repo-foundations,T082,ai,US7,P,Roham Izadidoost,,data+,0.8,0.4,,"Write services/ai/tests/test_redaction.py loading the same testdata/pii-redaction-vectors.json through the structlog processor, plus a …"
+001-repo-foundations,T083,back,US7,P,Sadra Sefidgari,,M,0.9,0.4,,Write services/core/internal/infrastructure/grpc/client_test.go with a bufconn fake DiagnosticsService server asserting outgoing metadata …
+001-repo-foundations,T084,back,US7,P,Sadra Sefidgari,,M,0.9,0.4,,Write services/core/internal/infrastructure/sentry/sentry_test.go: an empty DSN → disabled and one INFO log line error tracking disabled …
+001-repo-foundations,T085,ai,US7,P,Roham Izadidoost,,M,0.5,0.2,,Write services/ai/tests/test_logging.py: the JSON line has the contracts §2 fields; request_id is bound from gRPC metadata via the …
+001-repo-foundations,T086,back,US7,,Sadra Sefidgari,,M,0.9,0.4,,"Implement services/core/internal/infrastructure/logger/{logger.go,redact.go}: a JSON slog.Handler adding service/env, a context handler …"
+001-repo-foundations,T087,back,US7,,Sadra Sefidgari,,L,1.8,0.8,,"Implement services/core/internal/infrastructure/grpc/{client.go,interceptors.go}: a DiagnosticsService + health client with a unary …"
+001-repo-foundations,T088,back,US7,,Sadra Sefidgari,,M,0.9,0.4,,"Implement services/core/internal/infrastructure/sentry/sentry.go: init when SENTRY_DSN is set, a BeforeSend that strips request data and …"
+001-repo-foundations,T089,ai,US7,,Roham Izadidoost,,M,0.5,0.2,,"Implement services/ai/src/smartfinance_ai/{logging.py,redact.py,interceptors.py,sentry.py}: structlog JSON renderer with the contracts §2 …"
+001-repo-foundations,T090,front,US7,P,Amirhossein Rastegar,,M,0.9,0.4,,Write apps/mobile/test/core/observability/crash_reporting_test.dart and implement apps/mobile/lib/core/observability/crash_reporting.dart …
+001-repo-foundations,T091,ai,US7,P,Roham Izadidoost,,M,0.5,0.2,,Add pytest-cov and a make ai-coverage target failing if src/smartfinance_ai/servicers coverage < 80% or total < 75% (excluding gen/) …
+001-repo-foundations,T092,devops,,,Mahziar Mirazimi,,M,0.9,0.4,,"Complete make verify (format-check lint check-generated test) so it runs every story's checks, and make make test skip integration-tagged …"
+001-repo-foundations,T093,devops,,,Mahziar Mirazimi,,S,0.3,0.1,,Run the quickstart.md validation end to end from a fresh clone on the SC-002 baseline machine; record cold- and warm-cache make setup and …
+001-repo-foundations,T094,back,,P,Sadra Sefidgari,,M,0.9,0.4,,Run semgrep --config p/golang --config p/secrets services/core and fix or justify every finding (fp-check before reporting)
+001-repo-foundations,T095,ai,,P,Roham Izadidoost,,M,0.9,0.4,,Run semgrep --config p/python --config p/secrets services/ai and fix or justify every finding
+001-repo-foundations,T096,back,,P,Sadra Sefidgari,,M+,1.3,0.7,,"Write docs/testing/strategy.md: test levels per service (unit, property, archtest, integration, contract, mobile widget, emulator …"
+001-repo-foundations,T097,devops,,,Sadra Sefidgari,,M,0.9,0.4,,"Create Sentry projects smartfinance-core, smartfinance-ai, smartfinance-mobile (or one project with service tags), add an alert rule that …"
+001-repo-foundations,T098,devops,,P,Mahziar Mirazimi,,S,0.3,0.1,,"Update CLAUDE.md ""Repo state right now"" and ""Commands"" so they list the real make targets now that services/, apps/, and proto/ exist"
+002-ci-cd-local-env,T001,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,"Create directories deploy/docker/, deploy/compose/{postgres,nginx/templates,nginx/html}/, scripts/ci/tests/ …"
+002-ci-cd-local-env,T002,devops,,P,Sadra Sefidgari,,M,0.9,0.4,,"Add root .dockerignore excluding .git, **/.env, **/node_modules, **/.venv, **/__pycache__, **/.dart_tool, **/build, .tools/, .agents/ …"
+002-ci-cd-local-env,T003,devops,,P,Sadra Sefidgari,,L+,2.5,1.3,,"Add deploy/compose/versions.env with POSTGRES_IMAGE=pgvector/pgvector:pg16@sha256:<digest>, REDIS_IMAGE=redis:7-alpine@sha256:<digest> …"
+002-ci-cd-local-env,T004,devops,,P,Sadra Sefidgari,,M,0.9,0.4,,"Add deploy/compose/.env.example with the keys in contracts §4, all values dev-only-change-me style placeholders, and confirm .env is …"
+002-ci-cd-local-env,T005,back,,,Sadra Sefidgari,,M,0.9,0.4,,"Add healthcheck subcommands to services/core/cmd/api/main.go (GET http://127.0.0.1:${HTTP_ADDR port}/healthz, 2 s timeout, exit 0/1, silent …"
+002-ci-cd-local-env,T006,ai,,P,Roham Izadidoost,,M,0.9,0.4,,"Add services/ai/src/smartfinance_ai/healthcheck.py (python -m smartfinance_ai.healthcheck: GET the internal SF_AI_HEALTH_PORT/healthz, 2 s …"
+002-ci-cd-local-env,T007,devops,US4,P,Sadra Sefidgari,,M,0.9,0.4,,"Write scripts/ci/tests/check-branch-name_test.sh: accepts sprint1/feat/core-otp-provider, sprint12/chore/ci-cd-local-env, main, hotfix/x …"
+002-ci-cd-local-env,T008,devops,US4,P,Mahziar Mirazimi,,M,0.9,0.4,,"Write scripts/ci/tests/check-commits_test.sh: accepts feat(core): add money allocation, chore(ci): release 0.2.0, fix(app)!: drop legacy …"
+002-ci-cd-local-env,T009,devops,US4,,Mahziar Mirazimi,,M,0.9,0.4,,"Implement scripts/ci/check-branch-name.sh (reads $BRANCH_NAME from the environment, never from argv interpolation) and …"
+002-ci-cd-local-env,T010,devops,US4,P,Sadra Sefidgari,,M,0.9,0.4,,Write .github/pull_request_template.md with the six sections and checklist in contracts §6 (FR-050)
+002-ci-cd-local-env,T011,devops,US4,P,Sadra Sefidgari,,M,0.9,0.4,,"Write issue forms .github/ISSUE_TEMPLATE/{task.yml,bug.yml,spike.yml} (each with a required domain dropdown front|back|devops|ai|design, a …"
+002-ci-cd-local-env,T012,devops,US4,P,Mahziar Mirazimi,,M,0.9,0.4,,"Write .github/CODEOWNERS covering services/core/**, services/ai/**, apps/mobile/**, proto/** + services/core/api/** (back + consuming …"
+002-ci-cd-local-env,T013,devops,US4,P,Sadra Sefidgari,,M,0.9,0.4,,"Write .github/labels.yml with every label, color, and description in contracts §5 (FR-051)"
+002-ci-cd-local-env,T014,devops,US4,P,Sadra Sefidgari,,M,0.9,0.4,,"Write .github/dependabot.yml: weekly Saturday 06:00 Asia/Tehran; ecosystems gomod (/services/core, prefix chore(core)), uv (/services/ai …"
+002-ci-cd-local-env,T015,devops,US4,P,Mahziar Mirazimi,,M,0.9,0.4,,"Write docs/security/dependency-review.md: scanners and triggers (research R11 table), severity policy, triage steps, suppression format …"
+002-ci-cd-local-env,T016,devops,US4,,Mahziar Mirazimi,,L+,2.5,1.3,,"Add a ""Required checks & branch protection"" section to docs/guidelines/git-workflow.md: require ci-ok, 1 approving review, code-owner …"
+002-ci-cd-local-env,T017,devops,US1,P,Sadra Sefidgari,,M,0.9,0.4,,"Write scripts/ci/tests/contracts-breaking_test.sh using a temp git repo: no openapi.yaml on base → exit 0 with ""initial version""; field …"
+002-ci-cd-local-env,T018,devops,US1,,Sadra Sefidgari,,M,0.9,0.4,,"Implement scripts/ci/contracts-breaking.sh (buf breaking against .git#branch=main,subdir=proto with an initial-version check; oasdiff …"
+002-ci-cd-local-env,T019,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,Write .github/workflows/ci.yml skeleton: triggers pull_request (branches main) + push (branches main); top-level permissions: contents …
+002-ci-cd-local-env,T020,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,Add job governance to ci.yml: passes github.head_ref and the base SHA through env: into scripts/ci/check-branch-name.sh and …
+002-ci-cd-local-env,T021,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,"Add job contracts to ci.yml: mise toolchain → make proto-lint, OpenAPI validation, make contracts-breaking, make check-generated; on …"
+002-ci-cd-local-env,T022,devops,US1,,Mahziar Mirazimi,,L+,2.5,1.3,,Add job backend to ci.yml (if core): services.postgres with ${{ env.POSTGRES_IMAGE }} loaded from deploy/compose/versions.env in a prior …
+002-ci-cd-local-env,T023,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,Add job ai to ci.yml (if ai): mise → make ai-format-check ai-lint ai-test ai-coverage; upload htmlcov/ and coverage.xml + JUnit XML …
+002-ci-cd-local-env,T024,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,Add job mobile to ci.yml (if mobile): mise (Flutter + Java) with pub and Gradle caches → make mobile-format-check mobile-lint mobile-test …
+002-ci-cd-local-env,T025,devops,US1,,Mahziar Mirazimi,,M,0.9,0.4,,"Add Codecov upload steps to backend, ai, and mobile, guarded by if: env.CODECOV_TOKEN != '' with the token mapped from secrets into env (so …"
+002-ci-cd-local-env,T026,devops,US1,,Mahziar Mirazimi,,L+,2.5,1.3,,"Add job security to ci.yml with permissions: contents: read, security-events: write: gitleaks with --redact on the PR diff range; semgrep …"
+002-ci-cd-local-env,T027,devops,US1,P,Sadra Sefidgari,,M,0.9,0.4,,Implement scripts/ci/dep-scan-python.sh with a test fixture lock in scripts/ci/tests/dep-scan-python_test.sh (one known-vulnerable pinned …
+002-ci-cd-local-env,T028,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,"Add jobs workflow-lint (actionlint + zizmor --min-severity medium .github/workflows, both pinned) and ai-eval (no-op step printing ""eval …"
+002-ci-cd-local-env,T029,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,"Add job ci-ok to ci.yml: needs every job above, if: always(), fails when any needed job's result is failure or cancelled, passes on success …"
+002-ci-cd-local-env,T030,devops,US1,,Mahziar Mirazimi,,S,0.3,0.1,,Run the seeded bad-PR matrix from quickstart §3 on throwaway branches sprint1/test/ci-seed-<n>; record each PR link and outcome in …
+002-ci-cd-local-env,T031,devops,US2,,Mahziar Mirazimi,,M+,1.3,0.7,,Write deploy/docker/core.Dockerfile (multi-stage per research R7: builder golang:1.24-bookworm@sha256:… with CGO_ENABLED=0 -trimpath …
+002-ci-cd-local-env,T032,devops,US2,P,Mahziar Mirazimi,,M+,1.3,0.7,,Write deploy/docker/ai.Dockerfile (builder ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:… with uv sync --frozen --no-dev …
+002-ci-cd-local-env,T033,devops,US2,,Sadra Sefidgari,,M,0.9,0.4,,"Write deploy/compose/postgres/01-bootstrap.sh, which runs scripts/db/bootstrap.sql with psql -v sf_core_password=""$SF_CORE_PASSWORD"" -v …"
+002-ci-cd-local-env,T034,devops,US2,,Mahziar Mirazimi,,M,0.9,0.4,,"Write deploy/compose/nginx/templates/default.conf.template per research R10 and FR-032/FR-033: listen 80, server_tokens off, /api/ → …"
+002-ci-cd-local-env,T035,devops,US2,,Mahziar Mirazimi,,M+,1.3,0.7,,"Write deploy/compose/compose.yaml per research R9 table: project smartfinance; networks edge and backend; volumes pgdata, redisdata …"
+002-ci-cd-local-env,T036,devops,US2,,Mahziar Mirazimi,,M,0.9,0.4,,"Add make stack-up (docker compose … up -d --build --wait --wait-timeout 180), stack-down, stack-reset (down -v), stack-logs, stack-ps, and …"
+002-ci-cd-local-env,T037,devops,US2,,Sadra Sefidgari,,S,0.3,0.1,,"Update docs/architecture/architecture.md §12.1 (Local row) from restart: unless-stopped to restart: always, and add a ""Local stack"" section …"
+002-ci-cd-local-env,T038,devops,US2,,Mahziar Mirazimi,,S,0.3,0.1,,Run quickstart §1 on the baseline machine; record time-to-healthy and the port listing in specs/002-ci-cd-local-env/quickstart.md under …
+002-ci-cd-local-env,T039,devops,US3,P,Sadra Sefidgari,,M,0.9,0.4,,"Write scripts/ci/tests/image-size-gate_test.sh with a stubbed docker buildx imagetools inspect JSON: 39 MB → pass, 41 MB → fail with the …"
+002-ci-cd-local-env,T040,devops,US3,,Sadra Sefidgari,,M,0.9,0.4,,Implement scripts/ci/image-size-gate.sh <image-ref> <max-mb> (sums compressed layer sizes from the manifest; prints a Markdown row for the …
+002-ci-cd-local-env,T041,devops,US3,,Mahziar Mirazimi,,M+,1.3,0.7,,"Write .github/workflows/publish.yml: triggers push to main and tags v*.*.*; top-level contents: read; job images (matrix core, ai) with …"
+002-ci-cd-local-env,T042,front,US3,P,Amirhossein Rastegar,,M+,1.3,0.7,,Write deploy/docker/mobile-build.Dockerfile on ghcr.io/cirruslabs/flutter:<pinned>@sha256:… that runs flutter pub get and flutter build apk …
+002-ci-cd-local-env,T043,devops,US3,,Mahziar Mirazimi,,M+,1.3,0.7,,Add job apk-release to publish.yml (main only): build the release APK via deploy/docker/mobile-build.Dockerfile (BUILD_MODE=release …
+002-ci-cd-local-env,T044,devops,US3,,Mahziar Mirazimi,,M+,1.3,0.7,,"Add release-please: .github/workflows/release.yml (SHA-pinned googleapis/release-please-action, contents: write, pull-requests: write only …"
+002-ci-cd-local-env,T045,devops,US3,P,Mahziar Mirazimi,,M+,1.3,0.7,,"Write measurement-only deploy/docker/core.single-stage.Dockerfile and ai.single-stage.Dockerfile, the make image-size-report target, and …"
+002-ci-cd-local-env,T046,devops,US3,,Mahziar Mirazimi,,S,0.3,0.1,,"Merge a trivial change and tag v0.1.0 (via the release PR); verify quickstart §4 (GHCR tags, attestation verify, SARIF in code scanning) …"
+002-ci-cd-local-env,T047,devops,US5,,Mahziar Mirazimi,,M+,1.3,0.7,,"Write .github/workflows/nightly.yml (cron 30 2 * * * + workflow_dispatch, contents: read): (a) make stack-up, then the ZAP API scan on …"
+002-ci-cd-local-env,T048,devops,US5,P,Sadra Sefidgari,,M,0.9,0.4,,Write .zap/rules.tsv (start empty except documented false positives) and docs/security/zap/README.md explaining how to read reports and the …
+002-ci-cd-local-env,T049,devops,US5,P,Mahziar Mirazimi,,M+,1.3,0.7,,Write .github/workflows/labels.yml (workflow_dispatch + push to main touching .github/labels.yml; SHA-pinned EndBug/label-sync with …
+002-ci-cd-local-env,T050,devops,US5,,Mahziar Mirazimi,,M+,1.3,0.7,,"Audit every workflow: confirm every uses: is SHA-pinned with a version comment, no ${{ github.event.* }} appears inside run:, there is no …"
+002-ci-cd-local-env,T051,devops,,,Mahziar Mirazimi,,S+,0.3,0.1,,"Run the nightly workflow once manually; commit the first ZAP report to docs/security/zap/2026-MM-DD.md, and fix or justify every High …"
+002-ci-cd-local-env,T052,devops,,P,Sadra Sefidgari,,S,0.3,0.1,,"Update CLAUDE.md ""Commands"" with make stack-*, make images, make apk, make contracts-breaking, make ci-governance"
+002-ci-cd-local-env,T053,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,Run the labels.yml workflow once so labels exist before the Sprint 1 issue export; replace CODEOWNERS placeholders once the team gives …
+002-ci-cd-local-env,T054,devops,,P,Mahziar Mirazimi,,S+,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md rows #6, #15, #18–#20, #22, #24, #25, #32, #35, #39, #41–#43, #52, #54, #56 from Planned to Done with links …"
+003-data-model,T001,design,,,Mohammad Yavari,,design,0.6,0.1,,"Review the edited docs/design-system/screens/m07_delete_confirm_modal.{html,png} (30-day trash copy; also decide whether the red ✕ bullet …"
+003-data-model,T002,devops,,P,Mahziar Mirazimi,,M,0.9,0.4,,"Add catalog/ and generated seed paths (services/core/migrations/000006_seed_taxonomy_v1.*.sql, apps/mobile/assets/catalog/taxonomy.v1.json …"
+003-data-model,T003,devops,,,Mohammad Yavari,,M,0.9,0.4,,"Write scripts/catalog/test_gen_taxonomy.py (pytest): rejects duplicate IDs, a leaf whose ID doesn't start with its root, an ID not matching …"
+003-data-model,T004,devops,,,Mohammad Yavari,,L+,2.5,1.3,,"Implement scripts/catalog/gen_taxonomy.py per research R6, writing services/core/migrations/000006_seed_taxonomy_v1.up.sql (INSERT into …"
+003-data-model,T005,back,US1,P,Mohammad Yavari,,M,0.9,0.4,,Add make docs-diagrams (pinned npx --yes @mermaid-js/mermaid-cli@11) that renders the three Mermaid blocks in …
+003-data-model,T006,back,US1,,Mohammad Yavari,,M,0.9,0.4,,Replace docs/features-and-scope.md §5 table definitions with a summary plus a link to docs/architecture/data-model.md; keep the …
+003-data-model,T007,back,US1,,Mohammad Yavari,,S,0.3,0.1,,"Update docs/architecture/architecture.md §9.2 (replace the ERD with a link + summary of decisions), §9.3 (lifecycle states → …"
+003-data-model,T008,back,US1,P,Mohammad Yavari,,S,0.3,0.1,,"Add the review table ""five random mockup values → column"" to specs/003-data-model/quickstart.md under ""Measured"", done by a teammate who …"
+003-data-model,T009,devops,US4,,Mohammad Yavari,,S,0.3,0.1,,Run make generate; commit the three generated taxonomy files; add a test scripts/catalog/test_parity.py that hashes the three outputs' …
+003-data-model,T010,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,Write apps/mobile/test/data/local/schema_test.dart: a fresh in-memory DB has all 15 tables from data-model §2 with the listed indexes …
+003-data-model,T011,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,Write apps/mobile/test/data/local/transaction_repository_test.dart: insertCaptured with the same fingerprint twice → one row; amount 0 on …
+003-data-model,T012,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,Write apps/mobile/test/data/local/split_repository_test.dart: Σ splits ≠ parent → throws and leaves existing splits unchanged; a single …
+003-data-model,T013,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,"Write apps/mobile/test/data/local/account_repository_test.dart: upsertDiscovered with the same (bank, kind, last4) → one account; same …"
+003-data-model,T014,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,"Write apps/mobile/test/data/local/raw_message_repository_test.dart: the same (sender, body, received_at) twice → one row; purgeExpired at …"
+003-data-model,T015,front,US2,P,Sepehr Narimani,,M+,1.3,0.7,,Write apps/mobile/test/data/local/crypto_repository_test.dart (duplicate address per chain+network rejected; replaceAssets computes …
+003-data-model,T016,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,Write apps/mobile/test/data/local/migration_test.dart using drift's generated schema verifier against …
+003-data-model,T017,front,US2,,Sepehr Narimani,,M,0.9,0.4,,"Implement drift tables in apps/mobile/lib/data/local/tables/*.dart exactly as data-model §2.1–§2.13 (column names, nullability, defaults …"
+003-data-model,T018,front,US2,,Sepehr Narimani,,M,0.9,0.4,,"Implement onCreate in apps/mobile/lib/data/local/app_database.dart: create all, then seed taxonomy_versions + taxonomy_categories from …"
+003-data-model,T019,front,US2,,Sepehr Narimani,,M,0.9,0.4,,"Implement TransactionRepository, SplitRepository, AccountRepository in apps/mobile/lib/data/local/repositories/ per contracts/README.md …"
+003-data-model,T020,front,US2,P,Sepehr Narimani,,M,0.9,0.4,,"Implement CategoryRepository, RuleRepository, RawMessageRepository, CryptoRepository, NotificationRepository, SettingsRepository in …"
+003-data-model,T021,front,US2,,Sepehr Narimani,,M+,1.3,0.7,,"Implement apps/mobile/lib/data/local/maintenance.dart, a daily workmanager job (unique name local-maintenance) calling purgeExpired (raw …"
+003-data-model,T022,front,US2,,Sepehr Narimani,,M,0.9,0.4,,Run dart run drift_dev schema dump to create apps/mobile/drift_schemas/drift_schema_v1.json and generated verifier helpers in …
+003-data-model,T023,front,US2,P,Sepehr Narimani,,M+,1.3,0.7,,Add scripts/check-table-access.sh (wired into make mobile-lint) failing if any file outside apps/mobile/lib/data/local/ imports tables/ or …
+003-data-model,T024,back,US3,P,Mohammad Yavari,,M+,1.3,0.7,,Write services/core/tests/integration/migrations_roundtrip_test.go (tag integration): up → dump pg_dump --schema-only -n core → down to 0 → …
+003-data-model,T025,back,US3,P,Mohammad Yavari,,M,0.9,0.4,,Write services/core/tests/integration/core_constraints_test.go: users.phone_hmac unique among non-deleted; role CHECK; template_bundles …
+003-data-model,T026,back,US3,P,Mohammad Yavari,,M+,1.3,0.7,,Write services/core/tests/integration/outbox_skip_locked_test.go: two concurrent transactions each SELECT … FOR UPDATE SKIP LOCKED LIMIT 50 …
+003-data-model,T027,ai,US3,P,Roham Izadidoost,,L+,0.4,0.2,,"Extend the AI service's existing storage tests (services/ai/tests/integration/test_storage.py, Roham's PR #20) to cover: HNSW index present …"
+003-data-model,T028,back,US3,,Mohammad Yavari,,M+,1.3,0.7,,"Write core migrations services/core/migrations/000002_core_identity, 000003_core_audit, 000004_core_catalog (taxonomy tables + …"
+003-data-model,T029,back,US3,,Mohammad Yavari,,L+,2.5,1.3,,Implement domain entities …
+003-data-model,T030,back,US3,,Mohammad Yavari,003/T025 003/T026 003/T029,M+,1.3,0.7,,Implement GORM models and repositories in services/core/internal/infrastructure/persistence/repository/postgres/ for the T029 ports (CRUD …
+003-data-model,T031,ai,US3,,Roham Izadidoost,,M+,0.6,0.3,,"Align the AI service migrations with data-model §4 (FR-040): add 000N_outbox_events.sql (same shape as core.outbox_events, pending partial …"
+003-data-model,T032,ai,US3,,Roham Izadidoost,003/T027,M,0.1,0.1,,"Split the AI service database config into SF_AI_MIGRATE_POSTGRES_DSN (owner, migrations only) and SF_AI_POSTGRES_DSN (runtime sf_ai_app …"
+003-data-model,T033,devops,US3,,Mahziar Mirazimi,002/T003 003/T035,M+,1.3,0.7,,Add the ai-migrate service to deploy/compose/compose.yaml and MIGRATE_IMAGE to deploy/compose/versions.env (if 002 is merged; otherwise …
+003-data-model,T034,back,,P,Mohammad Yavari,,S,0.3,0.1,,Update specs/RUBRIC-COVERAGE.md row #13 (Database design) and #58 (DB access restriction) with links to docs/architecture/data-model.md …
+003-data-model,T035,devops,,,Mohammad Yavari,,S,0.3,0.1,,"Run quickstart §1–§4 end to end (SC-003) and record results under ""Measured"" in specs/003-data-model/quickstart.md"
+004-receipt-ui-kit,T001,design,US5,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c01_jalali_date_picker.{html,png}: bottom sheet with month header (Jalali month + year), weekday row (ش ی …"
+004-receipt-ui-kit,T002,design,US5,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c02_loading_skeleton.{html,png}: skeleton ledger rows (merchant bar, leader, amount bar) and a skeleton …"
+004-receipt-ui-kit,T003,design,US5,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c03_empty_states.{html,png}: empty slips for the dashboard (welcome: waiting for the first bank SMS, with …"
+004-receipt-ui-kit,T004,design,US5,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c04_error_snackbar.{html,png}: inline error banner (red ink, retry) and snackbar on the desk edge …"
+004-receipt-ui-kit,T005,design,US5,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c05_budget_placeholder.{html,png}: Budget tab body with a receipt slip «بودجه‌بندی به‌زودی» explaining …"
+004-receipt-ui-kit,T006,devops,,,Mohammad Yavari,,M,0.9,0.4,,"Add a ""Components & States"" table to docs/design-system/SCREEN_CATALOG.md with rows c01–c05 (status **Pending**, assets linked); only the …"
+004-receipt-ui-kit,T007,front,,P,Aria Doostkhah,,data,1.5,0.8,,"Write testdata/jalali-vectors.json (≥ 30 cases per research R2: 1403-12-30 leap day, Nowruz 1404 boundary at 2025-03-20T20:30Z, 23:30 UTC …"
+004-receipt-ui-kit,T008,front,,P,Aria Doostkhah,,data,1.5,0.8,,"Write apps/mobile/test/core/format/money_test.dart against testdata/money-format-vectors.json (Rial and Toman modes, sign placement …"
+004-receipt-ui-kit,T009,front,,,Aria Doostkhah,004/T007 004/T008,M,0.9,0.4,,"Implement apps/mobile/lib/core/format/{digits.dart,money.dart,jalali.dart,crypto_quantity.dart} per contracts §2 (shamsi_date wrapped …"
+004-receipt-ui-kit,T010,front,,,Aria Doostkhah,,M,0.9,0.4,,Implement apps/mobile/lib/core/settings/currency_mode_provider.dart (Riverpod Notifier<CurrencyMode> persisted via 003 SettingsRepository …
+004-receipt-ui-kit,T011,front,,,Aria Doostkhah,,M+,1.3,0.7,,"Add alchemist + test font loading in apps/mobile/test/flutter_test_config.dart (bundled Plex Sans Arabic + Mono, 420 px phone frame, DPR 2 …"
+004-receipt-ui-kit,T012,front,US2,,Aria Doostkhah,,L+,2.5,1.3,,"Write tests + goldens, then implement lib/ui/receipt/text/{amount_text.dart,jalali_date_text.dart,leader_row.dart} (AmountText sizes …"
+004-receipt-ui-kit,T013,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/surface/{receipt_slip.dart,desk_background.dart,section_header.dart,receipt_divider.dart} and …"
+004-receipt-ui-kit,T014,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/action/{receipt_button.dart,receipt_icon_button.dart} (variants primary/secondary/destructive/ghost × …"
+004-receipt-ui-kit,T015,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/action/{segmented_toggle.dart,receipt_chip.dart,check_row.dart,radio_row.dart,switch_row.dart} …"
+004-receipt-ui-kit,T016,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/input/{receipt_text_field.dart,amount_field.dart,search_field.dart} (AmountField holds int minor …"
+004-receipt-ui-kit,T017,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/input/{numeric_keypad.dart,pin_dots.dart,otp_boxes.dart} (keypad amount variant with ۰۰۰, pin variant …"
+004-receipt-ui-kit,T018,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/data/{receipt_stamp.dart,category_badge.dart,confidence_meter.dart,count_badge.dart} (stamp inks + …"
+004-receipt-ui-kit,T019,front,US1,,Aria Doostkhah,004/T012 004/T018,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/data/{ledger_row.dart,review_card.dart} (LedgerRow per contracts §1 incl. long merchant ellipsis …"
+004-receipt-ui-kit,T020,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/data/bank_card_slip.dart (bank monogram square, alias, masked number in Persian digits, last-reported …"
+004-receipt-ui-kit,T021,front,US1,P,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/data/{receipt_progress_bar.dart,donut_chart.dart} and …"
+004-receipt-ui-kit,T022,front,US1,P,Aria Doostkhah,,M,0.9,0.4,,"Implement lib/ui/receipt/util/{ltr_island.dart,modal_pages.dart} (bidi isolation helper; ModalBottomSheetPage<T> and DialogPage<T> for …"
+004-receipt-ui-kit,T023,front,US1,,Aria Doostkhah,004/T013 004/T014 004/T022,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/container/{receipt_sheet.dart,confirm_dialog.dart,receipt_top_bar.dart} (ReceiptSheet …"
+004-receipt-ui-kit,T024,front,US1,,Aria Doostkhah,,M,0.9,0.4,,Write lib/ui/receipt/receipt.dart barrel export and extend scripts/check-design-tokens.sh to scan lib/ui/ and lib/features/ (allow-list …
+004-receipt-ui-kit,T025,front,US1,,Aria Doostkhah,,M+,1.3,0.7,,"Write test/ui/receipt/reconstruction/s04_test.dart: rebuild the static S04 content (header, chips, total strip, two day groups with the …"
+004-receipt-ui-kit,T026,front,US1,,Aria Doostkhah,,M,0.9,0.4,,Add a widget-coverage gate make mobile-coverage failing if lib/ui/receipt/** + lib/core/format/** coverage < 85 % (SC-004)
+004-receipt-ui-kit,T027,front,US3,,Aria Doostkhah,,L+,2.5,1.3,,"Tests + goldens, then lib/ui/receipt/container/receipt_tape_nav.dart (4 tabs, inverse print [ داشبورد ] for active, labels shrink-to-fit at …"
+004-receipt-ui-kit,T028,front,US3,,Aria Doostkhah,,M,0.9,0.4,,Write test/app/shell_test.dart (tab switch keeps each branch's stack and scroll; deep link /ledger/<id> activates tab 1 and back returns to …
+004-receipt-ui-kit,T029,front,US3,,Aria Doostkhah,,M,0.9,0.4,,"Implement lib/app/{routes.dart,shell.dart,placeholders.dart} with StatefulShellRoute.indexedStack (branches /dashboard, /ledger, /budget …"
+004-receipt-ui-kit,T030,front,US3,,Aria Doostkhah,004/T005,M+,1.3,0.7,yes,Implement lib/features/budget/budget_placeholder_page.dart exactly per approved c05_budget_placeholder (blocked by T005 approval) with a …
+004-receipt-ui-kit,T031,front,US5,,Aria Doostkhah,004/T002,M+,1.3,0.7,yes,"(Blocked by T002 approval) Tests + goldens, then lib/ui/receipt/state/{skeleton_row.dart,skeleton_slip.dart} with a 1.2 s pulse that …"
+004-receipt-ui-kit,T032,front,US5,,Aria Doostkhah,004/T003,M+,1.3,0.7,yes,"(Blocked by T003 approval) Tests + goldens, then lib/ui/receipt/state/empty_slip.dart with the five approved copy variants as named …"
+004-receipt-ui-kit,T033,front,US5,,Aria Doostkhah,004/T004,M+,1.3,0.7,yes,"(Blocked by T004 approval) Tests + goldens, then lib/ui/receipt/state/{inline_error_banner.dart,receipt_snackbar.dart,stale_banner.dart} …"
+004-receipt-ui-kit,T034,front,US5,,Aria Doostkhah,004/T001 004/T009,M+,1.3,0.7,yes,"(Blocked by T001 approval) Tests + goldens, then lib/ui/receipt/input/jalali_date_time_field.dart and showJalaliPicker() (month paging …"
+004-receipt-ui-kit,T035,front,US5,,Aria Doostkhah,004/T031 004/T034,M,0.9,0.4,,Add the T031–T034 widgets to the barrel export and the gallery
+004-receipt-ui-kit,T036,front,US4,,Aria Doostkhah,,M,0.9,0.4,,"Implement lib/dev/gallery/ (/_gallery route registered only when bool.fromEnvironment('SF_GALLERY')), listing every catalog widget grouped …"
+004-receipt-ui-kit,T037,devops,US4,,Mahziar Mirazimi,,M+,1.3,0.7,,"In the 002 mobile CI job, on PRs that change test/**/goldens/**, upload a goldens-diff artifact (alchemist failure images + changed PNGs) …"
+004-receipt-ui-kit,T038,front,,P,Aria Doostkhah,,M+,1.3,0.7,,"Add apps/mobile/lib/ui/receipt/README.md: how to compose screens, the ""no raw colors"" rule, how to add a widget (mockup → approval → …"
+004-receipt-ui-kit,T039,back,,P,Mohammad Yavari,,S+,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md row #8 (Design consistency) with links to the kit, gallery, and golden artifact"
+004-receipt-ui-kit,T040,front,,,Aria Doostkhah,,S,0.3,0.1,,"Run quickstart §1–§6 and record results under ""Measured"" in specs/004-receipt-ui-kit/quickstart.md"
+005-onboarding-auth,T001,design,,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c06_onboarding_auth_states.{html,png} with three panels: (a) M04 layout in ""set PIN"" and ""confirm PIN"" …"
+005-onboarding-auth,T002,devops,,P,Mahziar Mirazimi,,M+,1.3,0.7,,"Add make dev-secrets (scripts/dev/gen-secrets.sh) generating an Ed25519 JWT key, OTP HMAC key, phone pepper, KEK, and ALTCHA key into …"
+005-onboarding-auth,T003,back,,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Add Go dependencies (golang-jwt/jwt/v5, altcha-lib-go, redis/go-redis/v9, go-redis/redis_rate/v10) and …"
+005-onboarding-auth,T004,back,,P,Amirhossein Rastegar,,L,1.8,0.8,,"Write tests, then implement internal/infrastructure/crypto/envelope.go (NewDEK, wrap/unwrap with AES-256-GCM under KEK_ID, Encrypt/Decrypt …"
+005-onboarding-auth,T005,back,,P,Amirhossein Rastegar,,L+,2.5,1.3,,"Write tests, then implement internal/infrastructure/tokens/jwt/issuer.go (EdDSA, claims per FR-031, kid, accepts the previous public key …"
+005-onboarding-auth,T006,back,,P,Amirhossein Rastegar,,L+,2.5,1.3,,"Write tests (miniredis + real Redis integration), then implement internal/infrastructure/tokens/refresh_redis/store.go per research R5 …"
+005-onboarding-auth,T007,back,,P,Amirhossein Rastegar,,L,1.8,0.8,,"Write tests, then implement internal/infrastructure/ratelimit/redis/limiter.go (GCRA via redis_rate) and …"
+005-onboarding-auth,T008,back,,P,Amirhossein Rastegar,,L,1.8,0.8,,"Write tests, then implement internal/presentation/middleware/{auth.go,require_role.go}: bearer parsing, signature/exp/aud checks …"
+005-onboarding-auth,T009,back,,,Amirhossein Rastegar,,M,0.9,0.4,,"Add problem types (unauthorized, forbidden, rate-limited, captcha-required, captcha-invalid, otp-invalid with remaining_attempts …"
+005-onboarding-auth,T010,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Write contract tests tests/contract/auth_openapi_test.go validating every 005 response against openapi.yaml (kin-openapi openapi3filter) …
+005-onboarding-auth,T011,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Write internal/usecase/auth/register_device_test.go (valid signature → device + guest pair; reused nonce → nonce-invalid; bad signature → …
+005-onboarding-auth,T012,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Write internal/usecase/auth/send_otp_test.go (missing/reused/invalid CAPTCHA → 422; limits per FR-051 → 429 with retry-after; provider 5xx …
+005-onboarding-auth,T013,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Write internal/usecase/auth/verify_otp_test.go (correct code → user created + DEK + device linked + audit in one UoW; injected failure on …
+005-onboarding-auth,T014,back,US4,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write tests/integration/auth/flow_test.go (testcontainers Postgres + Redis, fake provider, httptest Ferz for the adapter test): full …"
+005-onboarding-auth,T015,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write tests/integration/auth/privacy_scan_test.go: after the flow test, scan captured logs, core.* tables, audit meta, and Redis values for …"
+005-onboarding-auth,T016,back,US4,,Amirhossein Rastegar,,M+,1.3,0.7,,"Implement internal/infrastructure/captcha/altcha/verifier.go (challenge with expiry in salt params, verify, single-use marker in Redis …"
+005-onboarding-auth,T017,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,"Implement internal/infrastructure/otp/fake/provider.go (masked log line, last-code store for the testhooks build tag) and the test hook GET …"
+005-onboarding-auth,T018,back,US4,P,Amirhossein Rastegar,,M,0.9,0.4,,Implement internal/infrastructure/otp/ferz/provider.go per research R1 with httptest contract tests in provider_test.go (request body for …
+005-onboarding-auth,T019,back,US4,,Amirhossein Rastegar,005/T011 005/T013,M+,1.3,0.7,,"Implement use cases internal/usecase/auth/{register_device.go,send_otp.go,verify_otp.go,refresh.go,logout.go,me.go} so T011–T013 pass (UoW …"
+005-onboarding-auth,T020,back,US4,,Amirhossein Rastegar,,M,0.9,0.4,,"Implement controllers internal/presentation/controllers/v1/{devices_controller.go,auth_controller.go,me_controller.go} and routes with …"
+005-onboarding-auth,T021,back,US4,,Amirhossein Rastegar,,M,0.9,0.4,,"Implement internal/usecase/admin/stats.go + controllers/admin/stats_controller.go (/admin/v1/stats, aud=admin, RequireRole(admin) …"
+005-onboarding-auth,T022,back,US4,,Amirhossein Rastegar,,M+,1.3,0.7,,"Wire everything in wire/sets.go (provider selection by OTP_PROVIDER), regenerate wire_gen.go, and add the Swagger ""Authorize"" bearer button …"
+005-onboarding-auth,T023,front,US1,P,Amirhossein Rastegar,,M,0.9,0.4,,Write test/features/onboarding/onboarding_controller_test.dart (fake permission + channel APIs): grant-all → full; SMS denied + …
+005-onboarding-auth,T024,front,US1,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write golden + widget tests for SplashPermissionsPage (S01) and SmsRationaleSheet (M03) against the approved mockups, plus …"
+005-onboarding-auth,T025,front,US1,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write test/features/onboarding/no_network_test.dart: with an HTTP client that throws on any call, completing onboarding by all three paths …"
+005-onboarding-auth,T026,front,US1,,Amirhossein Rastegar,,M,0.9,0.4,,"Add the Android manifest permissions READ_SMS, RECEIVE_SMS, and a NotificationListenerService declaration (empty service class …"
+005-onboarding-auth,T027,front,US1,,Amirhossein Rastegar,,M,0.9,0.4,,"Implement lib/features/onboarding/{onboarding_controller.dart,splash_permissions_page.dart,sms_rationale_sheet.dart} with …"
+005-onboarding-auth,T028,front,US1,,Amirhossein Rastegar,,M,0.9,0.4,,Implement lib/app/redirect.dart and register it in the 004 router hook (FR-006)
+005-onboarding-auth,T029,front,US1,,Amirhossein Rastegar,005/T001,M+,1.3,0.7,yes,(Blocked by T001 approval) Implement the permission-denied state on S01 per c06(b) with golden tests
+005-onboarding-auth,T030,front,US2,P,Amirhossein Rastegar,,M,0.9,0.4,,"Write test/features/auth/phone_normalizer_test.dart: 09123456789, ۰۹۱۲۳۴۵۶۷۸۹, ٠٩١٢٣٤٥٦٧٨٩, +98 912 345 6789, 0098912…, 912-345-6789 → …"
+005-onboarding-auth,T031,front,US2,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write test/core/identity/{device_identity_test.dart,token_store_test.dart,auth_interceptor_test.dart}: key pair generated once and …"
+005-onboarding-auth,T032,front,US2,P,Amirhossein Rastegar,,M+,1.3,0.7,,Write test/features/auth/altcha_solver_test.dart: solves a server-format challenge in an isolate; matches a Go-generated fixture …
+005-onboarding-auth,T033,front,US2,P,Amirhossein Rastegar,,L+,2.5,1.3,,"Write widget + golden tests for LoginPage (S16): channel toggle, disabled send on invalid phone, countdown 60 → 0 enables resend, OTP paste …"
+005-onboarding-auth,T034,front,US2,,Amirhossein Rastegar,,M+,1.3,0.7,,"Implement lib/core/identity/{device_identity.dart,token_store.dart,auth_interceptor.dart} and authStateProvider + apiClientProvider …"
+005-onboarding-auth,T035,front,US2,,Amirhossein Rastegar,,M+,1.3,0.7,,"Implement lib/features/auth/{phone_normalizer.dart,altcha_solver.dart,auth_controller.dart,login_page.dart} matching S16 (FR-010–FR-012)"
+005-onboarding-auth,T036,front,US2,,Amirhossein Rastegar,005/T001,M,0.9,0.4,yes,"(Blocked by T001 approval) Implement S16 error states per c06(c): wrong code with remaining tries, expired with resend, rate-limited with …"
+005-onboarding-auth,T037,front,US2,,Amirhossein Rastegar,,M,0.9,0.4,,"Add a debug-menu entry (debug/staging builds) for ""sign in"" and ""logout"" until S14 exists; logout calls /v1/auth/logout, wipes tokens …"
+005-onboarding-auth,T038,front,US3,P,Mohammad Amin Bahari,,M,0.9,0.4,,"Write test/features/lock/app_lock_controller_test.dart (FakeClock + fake lifecycle): background 59 s → unlocked, 61 s → locked; cold start …"
+005-onboarding-auth,T039,front,US3,P,Mohammad Amin Bahari,,M,0.9,0.4,,"Write test/features/lock/pin_hasher_test.dart: Argon2id with the research R8 parameters, random salt, verify ok/fail, hash never equals …"
+005-onboarding-auth,T040,front,US3,P,Mohammad Amin Bahari,,M+,1.3,0.7,,"Write golden + widget tests for LockPage (M04): PinDots states, keypad delete, biometric button shown only when available and enrolled …"
+005-onboarding-auth,T041,front,US3,,Mohammad Amin Bahari,005/T001,M,0.9,0.4,yes,(Blocked by T001 approval) Implement lib/features/lock/pin_setup_page.dart per c06(a) (set + confirm + mismatch)
+005-onboarding-auth,T042,front,US3,,Mohammad Amin Bahari,,M,0.9,0.4,,"Implement lib/features/lock/{pin_hasher.dart,app_lock_controller.dart,lock_page.dart} with local_auth (strong only), the lifecycle …"
+005-onboarding-auth,T043,front,,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write patrol E2E tests apps/mobile/integration_test/{onboarding_skip_test.dart,onboarding_grant_test.dart,sign_in_test.dart} with …"
+005-onboarding-auth,T044,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,"Extend the 002 nightly.yml emulator job: start the stack with APP_ENV=ci and a core image built with -tags testhooks, run the patrol suite …"
+005-onboarding-auth,T045,devops,,P,Amirhossein Rastegar,,M+,1.3,0.7,,"Write docs/security/abuse-protection.md: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure …"
+005-onboarding-auth,T046,back,,P,Amirhossein Rastegar,,M,0.9,0.4,,"Add a k6 smoke script services/core/tests/load/auth_verify.js (50 VUs, fake provider, 2 min) and record p95 in quickstart ""Measured"" …"
+005-onboarding-auth,T047,back,,,Amirhossein Rastegar,,S,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links"
+005-onboarding-auth,T048,devops,,,Amirhossein Rastegar,,S,0.3,0.1,,Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
+006-sms-ingestion,T001,back,,P,Sadra Sefidgari,,M,0.9,0.4,,"Write catalog/templates/banks.yaml for blubank, bank-mellat, bank-melli, bank-pasargad, bank-saderat, bank-tejarat (Persian label, SMS …"
+006-sms-ingestion,T002,devops,,P,Mahziar Mirazimi,,M,0.9,0.4,,"Implement scripts/catalog/scrub_check.py per FR-040 (Luhn 16-digit, IR+24, Iranian mobiles, names not in …"
+006-sms-ingestion,T003,front,,P,Sepehr Narimani,,data,1.5,0.8,,"Write testdata/scrubber-vectors.json (≥ 40 synthetic cases: cards with separators, Luhn-invalid look-alikes kept, IBANs, mobiles in three …"
+006-sms-ingestion,T004,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Draft a constitution clarification PR text in docs/governance/proposals/2026-11-constitution-fixtures.md changing Art. VI §2 ""committed …"
+006-sms-ingestion,T005,back,,,Sadra Sefidgari,,L,1.8,0.8,,"Write tests, then implement services/core/internal/infrastructure/catalog/{loader.go,re2lint.go,fixtures.go}: load YAMLs → validate against …"
+006-sms-ingestion,T006,back,,,Sadra Sefidgari,,L,1.8,0.8,,"Write tests, then implement internal/infrastructure/catalog/signer.go (JCS canonicalization, Ed25519 sign/verify, key_id) and …"
+006-sms-ingestion,T007,devops,,,Mahziar Mirazimi,006/T014,L+,2.5,1.3,,"Add a catalog CI job (runs when catalog/** changes): api catalog validate, scrub-check, and the Dart fixture parity test (T014). Add the …"
+006-sms-ingestion,T008,back,US5,P,Sadra Sefidgari,,M,0.9,0.4,,Write integration + contract tests tests/integration/catalog/endpoints_test.go: GET /v1/catalog/taxonomy 200 with ETag then 304 with …
+006-sms-ingestion,T009,back,US5,,Sadra Sefidgari,,M,0.9,0.4,,"Implement internal/usecase/catalog/{get_taxonomy.go,get_bundle.go}, controllers/v1/catalog_controller.go, Redis caching and ETags per …"
+006-sms-ingestion,T010,front,US5,P,Sepehr Narimani,,M+,1.3,0.7,,"Write test/core/catalog/bundle_service_test.dart: valid signed bundle v2 → active; bad signature → rejected, v1 kept; version ≤ active → …"
+006-sms-ingestion,T011,front,US5,,Sepehr Narimani,,M+,1.3,0.7,,"Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online and ≥ 6 h since …"
+006-sms-ingestion,T012,devops,US5,,Mahziar Mirazimi,006/T015 006/T020,M,0.9,0.4,,"Produce the first signed baseline apps/mobile/assets/catalog/bundle.v1.json through catalog-release.yml once T015–T020 templates merge, and …"
+006-sms-ingestion,T013,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,"Write catalog/templates/ignore.yaml (ads, loan offers, OTP/2FA with purge_body: true, ""new message"" notifications) with ≥ 3 fixtures per …"
+006-sms-ingestion,T014,front,US1,,Sepehr Narimani,006/T021,M,0.9,0.4,,Write apps/mobile/test/ingestion/template_fixtures_test.dart that loads every template and fixture (YAML → JSON via make generate into …
+006-sms-ingestion,T015,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,"Write catalog/templates/bank-mellat.yaml: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee …"
+006-sms-ingestion,T016,back,US1,P,Sadra Sefidgari,006/T015,data,1.5,0.8,,Write catalog/templates/bank-melli.yaml (same message-type coverage as T015)
+006-sms-ingestion,T017,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,Write catalog/templates/blubank.yaml (SMS and in-app notification formats)
+006-sms-ingestion,T018,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,Write catalog/templates/bank-pasargad.yaml (SMS + Vipod notification formats)
+006-sms-ingestion,T019,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,Write catalog/templates/bank-saderat.yaml
+006-sms-ingestion,T020,back,US1,P,Sadra Sefidgari,,data,1.5,0.8,,Write catalog/templates/bank-tejarat.yaml
+006-sms-ingestion,T021,front,US1,,Sepehr Narimani,006/T014,L,1.8,0.8,,"Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research R2 (whole-message …"
+006-sms-ingestion,T022,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest amount-like number …"
+006-sms-ingestion,T023,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests against testdata/scrubber-vectors.json + pii-redaction-vectors.json, then implement lib/ingestion/privacy/scrubber.dart per …"
+006-sms-ingestion,T024,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (FR-015)"
+006-sms-ingestion,T025,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template, newer-message-only …"
+006-sms-ingestion,T026,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → deterministic level …"
+006-sms-ingestion,T027,front,US1,,Sepehr Narimani,,L+,2.5,1.3,,"Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback/ignore → scrub → …"
+006-sms-ingestion,T028,front,US1,P,Sepehr Narimani,,L+,2.5,1.3,,"Write JVM unit tests, then implement capture/AllowList.kt and capture/NativeInbox.kt (Keystore AES-GCM row encryption, append …"
+006-sms-ingestion,T029,front,US1,,Sepehr Narimani,,M+,1.3,0.7,,"Implement capture/SmsReceiver.kt (manifest-registered, sender check before body read, multipart concat, goAsync, append, enqueue unique …"
+006-sms-ingestion,T030,front,US1,,Sepehr Narimani,,M+,1.3,0.7,,"Register the workmanager callback dispatcher → ingestMain, foreground drain on app resume and on the captured event, guarded by …"
+006-sms-ingestion,T031,front,US1,,Sepehr Narimani,,M+,1.3,0.7,,Write the instrumented test android/app/src/androidTest/.../SmsCaptureTest.kt + patrol integration_test/ingestion_test.dart using adb emu …
+006-sms-ingestion,T032,front,US2,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/ledger/deduper.dart (fingerprint current + adjacent bucket, merge rule per research R4 …"
+006-sms-ingestion,T033,front,US2,,Sepehr Narimani,,M,0.9,0.4,,"Implement capture/FinanceNotificationListener.kt (allow-listed packages, title + big text, skip group summaries/ongoing, content hash from …"
+006-sms-ingestion,T034,front,US2,,Sepehr Narimani,,M+,1.3,0.7,,Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tools/notify_helper/) …
+006-sms-ingestion,T035,front,US3,,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/ledger/transfer_matcher.dart per research R4 (10 min window, closest first, deterministic …"
+006-sms-ingestion,T036,front,US4,,Sepehr Narimani,,M,0.9,0.4,,"Implement readSmsInbox in CapturePlugin.kt (ContentResolver query on allow-listed senders, date >= since, paged by _id) with an …"
+006-sms-ingestion,T037,front,US4,,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/ingestion/backfill.dart (90 days, batches of 50 in a background isolate, resumable backfill_cursor, same …"
+006-sms-ingestion,T038,front,US4,,Sepehr Narimani,,M,0.9,0.4,,Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → income_received) …
+006-sms-ingestion,T039,front,US4,,Sepehr Narimani,,M+,1.3,0.7,,Add scripts/dev/seed-sms-inbox.sh (writes N synthetic fixture messages into the emulator inbox via adb shell content insert) and a patrol …
+006-sms-ingestion,T040,front,,,Sepehr Narimani,,M,0.9,0.4,,"Add the debug ingestion log page to the 004 gallery (lib/dev/gallery/ingestion_log.dart): hash, sender, template ID, status, timings only …"
+006-sms-ingestion,T041,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,"Write scripts/dev/sms-soak.sh (1,000 synthetic messages, random am force-stop and emulator reboot) and run it in the nightly emulator job …"
+006-sms-ingestion,T042,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Record fixture parse rates per bank in specs/006-sms-ingestion/quickstart.md ""Measured"" (SC-001)"
+006-sms-ingestion,T043,front,,P,Sepehr Narimani,,M,0.9,0.4,,Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCapturedAt check exposed …
+006-sms-ingestion,T044,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Update docs/architecture/architecture.md §9.4 (template bundle format → link to bundle.schema.json) and the ADR-0006 ""Consequences"" with …"
+006-sms-ingestion,T045,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)"
+006-sms-ingestion,T046,back,,,Sadra Sefidgari,006/T004,S,0.3,0.1,,Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
+007-classification-cascade,T001,design,,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c07_feedback_consent.{html,png}: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی …"
+007-classification-cascade,T002,devops,,,Mahziar Mirazimi,,M,0.9,0.4,,After the AI service proto stack (PRs #3+) is on main: move specs/007-classification-cascade/contracts/events.proto.draft to …
+007-classification-cascade,T003,ai,,P,Roham Izadidoost,,data,0.8,0.4,,"Write catalog/taxonomy/synonyms.fa.yaml (≥ 3 Persian/English synonyms per leaf, e.g. food.cafe: [قهوه, کافی‌شاپ, cafe]) and extend …"
+007-classification-cascade,T004,ai,,P,Roham Izadidoost,,data,0.8,0.4,,Write services/ai/src/smartfinance_ai/seed/merchants_v1.yaml: ≥ 500 Iranian national merchants/chains/services (public business names only …
+007-classification-cascade,T005,ai,,P,Roham Izadidoost,,data+,0.8,0.4,,"Write golden sets services/ai/evals/data/golden_v1.jsonl (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in …"
+007-classification-cascade,T006,ai,,P,Roham Izadidoost,,L,0.3,0.1,,Write tests (shared testdata/pii-redaction-vectors.json + scrubber-vectors.json + a ≥ 50-string red-team list in …
+007-classification-cascade,T007,ai,,P,Roham Izadidoost,,L+,0.4,0.2,,"Write tests, then implement embeddings/bge_m3.py (load the pinned revision from the local cache, normalize, batch ≤ 64, readiness flag …"
+007-classification-cascade,T008,ai,,P,Roham Izadidoost,,L,0.3,0.1,,"Write tests, then implement gateway/{base.py,openai_compat.py,fake.py,budget.py}: JSON-schema-constrained output, 2.5 s timeout, 1 retry on …"
+007-classification-cascade,T009,ai,,P,Roham Izadidoost,,L+,0.4,0.2,,"Write tests, then implement cascade/calibration.py (isotonic breakpoints JSON loader + apply(level, raw) monotonic interpolation) and the …"
+007-classification-cascade,T010,ai,,,Roham Izadidoost,,M+,0.6,0.3,,"Implement seed/__main__.py (python -m smartfinance_ai.seed): validate merchants_v1.yaml against the taxonomy, embed, upsert into …"
+007-classification-cascade,T011,ai,US1,,Roham Izadidoost,,L+,0.4,0.2,,"Write tests, then implement cascade/{cache.py,dictionary.py,retrieval.py,llm_stage.py,singleflight.py,pipeline.py} per FR-031/FR-032/FR-035 …"
+007-classification-cascade,T012,ai,US1,,Roham Izadidoost,,M,0.1,0.1,,"Write services/ai/prompts/classify.v1.toml (system prompt in English with Persian examples, few-shot slot for 5 retrieved neighbors, JSON …"
+007-classification-cascade,T013,ai,US1,,Roham Izadidoost,,L+,0.4,0.2,,"Write tests (in-process grpc.aio + bufconn-style channel), then implement servicers/classifier.py and servicers/knowledge.py (paged …"
+007-classification-cascade,T014,ai,US1,,Roham Izadidoost,007/T009,M+,0.2,0.1,,"Implement the eval harness evals/{runner.py,metrics.py} (accuracy per level, coverage@t, precision@t, ECE 15-bin, LLM share, p95), run with …"
+007-classification-cascade,T015,devops,US1,,Mahziar Mirazimi,,M+,1.3,0.7,,Wire the 002 ai-eval CI job to run make ai-eval (fake LLM) and fail on > 2-point accuracy drop or ECE > 0.08; add a nightly job running the …
+007-classification-cascade,T016,ai,US1,P,Roham Izadidoost,,M,0.5,0.2,,"Add pytest-cov gates for cascade/, privacy/, search/, servicers/ ≥ 80% with HTML output in CI artifacts (FR-042, rubric #52)"
+007-classification-cascade,T017,back,US1,P,Sadra Sefidgari,,L,1.8,0.8,,"Write tests against testdata/scrubber-vectors.json, then implement internal/infrastructure/scrub/scrubber.go (parity with the Dart …"
+007-classification-cascade,T018,back,US1,P,Sadra Sefidgari,,L,1.8,0.8,,"Write tests, then implement internal/infrastructure/grpc/{ai_client.go,breaker.go} …"
+007-classification-cascade,T019,back,US1,,Sadra Sefidgari,,L,1.8,0.8,,"Write use-case tests (fake AI port: success, timeout, breaker open → level=none; quota 300/day user, 150/day guest → 429; idempotent replay …"
+007-classification-cascade,T020,back,US1,,Sadra Sefidgari,,L+,2.5,1.3,,"Write tests (testcontainers Postgres + RabbitMQ), then implement infrastructure/outbox/relay.go (500 ms poll, LockPending(100) with SKIP …"
+007-classification-cascade,T021,back,US1,,Sadra Sefidgari,,L+,2.5,1.3,,"Write tests, then implement usecase/classify/jobs.go + controller for POST /v1/classify/jobs (Redis job record + outbox event in one UoW …"
+007-classification-cascade,T022,back,US1,,Sadra Sefidgari,,M,0.9,0.4,,"Implement usecase/classify/dictionary.go + GET /v1/catalog/merchant-dictionary (paging via Knowledge, Redis cache per version, ETag) and …"
+007-classification-cascade,T023,back,US1,,Sadra Sefidgari,,M+,1.3,0.7,,Write tests/integration/classify/async_job_test.go end to end (core-api → outbox → RabbitMQ → stub ai consumer → completed → core-worker → …
+007-classification-cascade,T024,back,US1,P,Sadra Sefidgari,,M,0.9,0.4,,"Add the metrics in FR-026 using the 001 metrics registry (exposed on /metrics, internal port)"
+007-classification-cascade,T025,ai,US1,,Roham Izadidoost,,M+,0.2,0.1,,"Write tests (testcontainers RabbitMQ + Postgres), then **change the existing AI worker (Roham's PR #21) to use a transactional outbox** …"
+007-classification-cascade,T026,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/classification/cascade_classifier.dart implementing 006's TransactionClassifier: L0 → L1 → L2 → …"
+007-classification-cascade,T027,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshold from remote config …"
+007-classification-cascade,T028,front,US1,,Sepehr Narimani,,L+,2.5,1.3,,"Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: batches ≤ 50 distinct …"
+007-classification-cascade,T029,front,US1,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/classification/dictionary_sync.dart (seed from merchant_dictionary.v1.json asset on first run; daily delta …"
+007-classification-cascade,T030,front,US1,,Sepehr Narimani,,M,0.9,0.4,,Replace 006's TemplateHintClassifier binding with CascadeClassifier in the ingestion provider graph and add an integration test running 006 …
+007-classification-cascade,T031,front,US3,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/features/category_picker/category_search.dart (normalization ی/ي ک/ك ZWNJ, label + description + synonyms …"
+007-classification-cascade,T032,front,US3,,Sepehr Narimani,,L+,2.5,1.3,,"Write widget + golden tests against m01_category_picker_modal.png, then implement category_picker_sheet.dart on ReceiptSheet: root groups [ …"
+007-classification-cascade,T033,front,US2,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/classification/corrections.dart: confirm, change (manual + L0 rule learned + relabel non-confirmed same-key …"
+007-classification-cascade,T034,front,US2,,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement lib/features/review/review_controller.dart (watch needs_review newest first, card view-models incl. reason line …"
+007-classification-cascade,T035,front,US2,,Sepehr Narimani,,L+,2.5,1.3,,"Write widget + golden tests against s03_review_queue.png, then implement review_queue_page.dart with ReviewCards, swipe right/left …"
+007-classification-cascade,T036,front,US2,,Sepehr Narimani,,M+,1.3,0.7,,Patrol E2E integration_test/review_queue_test.dart: 5 seeded reviews → triage all four ways → empty state; screenshots on failure; record …
+007-classification-cascade,T037,back,US4,P,Sadra Sefidgari,,L+,2.5,1.3,,"Write tests, then implement usecase/classify/feedback.go + POST /v1/feedback (validation, idempotency, 50/device/day, contributor_hmac from …"
+007-classification-cascade,T038,ai,US4,,Roham Izadidoost,,L+,0.4,0.2,,"Write tests, then implement worker/{feedback_consumer.py,promotion.py,user_deleted_consumer.py}: upsert vote (one per …"
+007-classification-cascade,T039,back,US4,P,Sadra Sefidgari,,M+,1.3,0.7,,Emit user.deleted from the existing account deletion path when it exists (placeholder use case usecase/account/delete.go writing only the …
+007-classification-cascade,T040,front,US4,,Sepehr Narimani,007/T001,M,0.9,0.4,,"Implement consent-gated feedback sending in corrections.dart (app_settings.cloud_feedback_consent, default off; debug-menu toggle until …"
+007-classification-cascade,T041,back,US4,,Sadra Sefidgari,,M,0.9,0.4,,Integration test tests/integration/classify/learning_loop_test.go: 5 contributors vote → dictionary v2 → core cache invalidated → GET …
+007-classification-cascade,T042,ai,US5,P,Roham Izadidoost,,L,1.8,0.8,,"Write tests, then implement search/{jalali_ranges.py,money_phrases.py} (deterministic relative Jalali ranges: امروز، دیروز، این هفته، ماه …"
+007-classification-cascade,T043,ai,US5,,Roham Izadidoost,,L+,1.3,0.7,,"Write prompts/search.v1.toml and tests, then implement search/interpreter.py and the KnowledgeService.InterpretLedgerQuery handler per …"
+007-classification-cascade,T044,back,US5,,Sadra Sefidgari,,L,1.8,0.8,,"Write tests, then implement usecase/classify/search.go + POST /v1/search/interpret (scrub, 20/device/hour, 5 s deadline, 503 …"
+007-classification-cascade,T045,ai,US5,,Roham Izadidoost,,data+,0.8,0.4,,"Add make ai-eval-search: run search_golden_v1.jsonl, report category/date/amount accuracy; write docs/ai/semantic-search.md comparing …"
+007-classification-cascade,T046,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,"Add ai-worker (same ai image, python -m smartfinance_ai.worker) to deploy/compose/compose.yaml, a named volume for the HF model cache …"
+007-classification-cascade,T047,devops,,,Mahziar Mirazimi,,M+,1.3,0.7,,Bake the pinned multilingual-e5-small revision into deploy/docker/ai.Dockerfile (download in the builder stage with HF_HUB_OFFLINE=0 …
+007-classification-cascade,T048,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Update docs/architecture/architecture.md §10.2 (link to sealed protos, prefixed enum names) and §10.3 (queues/retry/DLQ table from …"
+007-classification-cascade,T049,ai,,P,Roham Izadidoost,,M,0.9,0.4,,"Write docs/ai/cascade.md: levels, thresholds, calibration method, eval metrics with the latest numbers, privacy gates, cost controls …"
+007-classification-cascade,T050,back,,P,Sadra Sefidgari,,S,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md rows #47, #52, #59, #60, #61 with evidence links"
+007-classification-cascade,T051,front,,,Sepehr Narimani,,S,0.3,0.1,,Run quickstart steps 1–6 and record measurements (SC-001…SC-007) in specs/007-classification-cascade/quickstart.md
+008-ledger,T001,design,,P,Mohammad Yavari,,design,0.6,0.1,,"Create docs/design-system/screens/c08_ledger_search_and_trash.{html,png}: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» …"
+008-ledger,T002,front,,P,Mohammad Amin Bahari,,data,1.5,0.8,,"Write testdata/money-allocate-vectors.json (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go …"
+008-ledger,T003,back,,,Mohammad Yavari,,M+,1.3,0.7,,"Add ledger_fts (FTS5 derived table, device only, owner 008) to docs/architecture/data-model.md §2 with columns and the trigger rules"
+008-ledger,T004,front,,,Mohammad Amin Bahari,,L,1.8,0.8,,"Write test/data/local/ledger_queries_test.dart with a 40-case filter matrix (range presets, directions, multi-account, root vs leaf …"
+008-ledger,T005,front,,P,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write tests, then implement lib/data/local/fts.dart: FTS5 ledger_fts creation in a drift migration step (schema v2 + migration test from …"
+008-ledger,T006,front,,P,Mohammad Amin Bahari,,L,1.8,0.8,,"Write tests, then implement lib/data/local/balances.dart + computedBalanceProvider(accountId) (initial + credits − debits, excluding …"
+008-ledger,T007,front,US1,,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write widget + golden tests against s04_ledger_history.png (populated, loading skeleton, empty, empty-search), then implement …"
+008-ledger,T008,front,US1,,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write widget + golden tests against m06_ledger_filter_modal.png, then implement ledger_filter_sheet.dart: presets, c01 custom range …"
+008-ledger,T009,front,US1,,Mohammad Amin Bahari,,M,0.9,0.4,,"Add a perf test integration_test/ledger_perf_test.dart (2,000 seeded rows via scripts/dev/seed_ledger.dart): first page < 300 ms, frame …"
+008-ledger,T010,front,US6,,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write widget + golden tests against m08_account_picker_modal.png, then implement lib/features/accounts/account_picker_sheet.dart (cards …"
+008-ledger,T011,front,US3,P,Mohammad Amin Bahari,,L,1.8,0.8,,"Write tests, then implement lib/features/transaction/split_draft.dart (int-only remainder, validity rules, equal split via allocate …"
+008-ledger,T012,front,US3,,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write widget + golden tests against s05_transaction_detail_split.png (single-category, split balanced, split unbalanced, transfer pair …"
+008-ledger,T013,front,US5,,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write widget + golden tests against s06_manual_entry.png (clean, filled, validation error, transfer mode), then implement …"
+008-ledger,T014,front,US5,,Mohammad Amin Bahari,,M+,1.3,0.7,,"Patrol E2E integration_test/manual_entry_test.dart: offline expense, income, and transfer; verify totals unchanged by the transfer; record …"
+008-ledger,T015,front,US2,P,Mohammad Amin Bahari,,L+,2.5,1.3,,"Write tests, then implement lib/features/ledger/ledger_search.dart (local FTS search box behavior, 250 ms debounce, Toman-aware amount …"
+008-ledger,T016,front,US2,,Mohammad Amin Bahari,,L,1.8,0.8,,"Write tests (fake API: success, 429, 503, offline; asserts the request body contains only query/locale/today_jalali/taxonomy_version and …"
+008-ledger,T017,front,US2,,Mohammad Amin Bahari,008/T001,M+,1.3,0.7,yes,"(Blocked by T001 approval) Implement the smart-search UI state on S04 per c08(a): «جستجوی هوشمند» action, interpretation chips (removable) …"
+008-ledger,T018,front,US2,,Mohammad Amin Bahari,,M+,1.3,0.7,,Patrol E2E integration_test/nl_search_test.dart against the running stack with seeded data: 007 golden queries → expected row sets …
+008-ledger,T019,front,US4,P,Mohammad Amin Bahari,,L,1.8,0.8,,"Write tests, then implement lib/features/transaction/delete_flow.dart (soft delete txn + splits, unlink transfer pair, undo restore within …"
+008-ledger,T020,front,US4,,Mohammad Amin Bahari,003/T001,M+,1.3,0.7,yes,(Blocked by M07 re-approval in 003 T001) Implement the M07 dialog per the re-approved mockup with ConfirmDialog summary rows and wire it to …
+008-ledger,T021,front,US4,,Mohammad Amin Bahari,008/T001,M+,1.3,0.7,yes,"(Blocked by T001 approval) Implement trash_page.dart per c08(b) (S04 overflow entry, days-left label, restore) with goldens; FakeClock test …"
+008-ledger,T022,front,,P,Mohammad Amin Bahari,,M,0.9,0.4,,"Run the token guard and a static float-money check over lib/features/{ledger,transaction,manual_entry,accounts}/ (FR-061, SC-003)"
+008-ledger,T023,back,,P,Mohammad Yavari,,S,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md rows #11 (ledger E2E flows), #60 (UI surface for semantic search)"
+008-ledger,T024,front,,,Mohammad Amin Bahari,,S,0.3,0.1,,"Run quickstart steps 1–6 and record results under ""Measured"" in specs/008-ledger/quickstart.md"
+009-accounts,T001,front,,,Aria Doostkhah,,M,0.9,0.4,,"Write the migration test v2 → v3, then add archived_at to the drift accounts table (schema step v3, snapshot …"
+009-accounts,T002,front,,P,Aria Doostkhah,,L,1.8,0.8,,"Write tests, then implement lib/features/accounts/luhn.dart and bin_lookup.dart (map built from the active bundle on activation; all bundle …"
+009-accounts,T003,front,,P,Aria Doostkhah,,L,1.8,0.8,,"Write tests, then implement lib/core/settings/hide_balances_provider.dart and make 004 AmountText render •••••• when it is on (S07, M08 …"
+009-accounts,T004,front,US1,,Aria Doostkhah,,M,0.9,0.4,,"Write a 15-case balance test matrix (reported only, computed only, both, archived, negative deposit, cash) for accounts_controller.dart …"
+009-accounts,T005,front,US1,,Aria Doostkhah,,L+,2.5,1.3,,"Write widget + golden tests against s07_accounts_cards.png (populated, hidden balances, empty c03, archived section collapsed), then …"
+009-accounts,T006,front,US2,,Aria Doostkhah,,M,0.9,0.4,,"Write tests for the M09 controller: normalization of Persian/Latin digits and separators, Luhn states, BIN detection and unknown-BIN bank …"
+009-accounts,T007,front,US2,,Aria Doostkhah,,L+,2.5,1.3,yes,"(Blocked by M09 re-approval) Write widget + golden tests against the re-approved m09_add_card_modal.png, then implement …"
+009-accounts,T008,front,US2,,Aria Doostkhah,,M,0.9,0.4,,"Write test/features/accounts/pan_leak_test.dart: after adding cards with synthetic numbers, scan the DB file contents (decrypted test DB) …"
+009-accounts,T009,front,US3,,Aria Doostkhah,,L,1.8,0.8,yes,"(Blocked by M09 re-approval; reuses its layout) Write tests, then implement cash wallet create (kind cash, alias, initial balance ≥ 0) and …"
+009-accounts,T010,front,US4,,Aria Doostkhah,,M,0.9,0.4,,"Write tests, then add archive (accounts with transactions) and soft delete (without) actions to S07's overflow, with the archived section …"
+009-accounts,T011,front,,,Aria Doostkhah,,M+,1.3,0.7,,Patrol E2E integration_test/accounts_test.dart: add card → appears in S07 and M08 → «گردش کارت» opens a filtered S04; record SC-001 timings …
+009-accounts,T012,front,,P,Aria Doostkhah,,S+,0.3,0.1,,Confirm every screen uses only kit widgets with goldens per state (token guard) (FR-040)
+010-crypto-portfolio,T001,devops,,,Mahziar Mirazimi,,M,0.9,0.4,,"Add ETHERSCAN_API_KEY_FILE, TRONGRID_API_KEY_FILE, provider base URLs, CRYPTO_PROVIDERS=fake|real, and CRYPTO_RATE_* to make dev-secrets …"
+010-crypto-portfolio,T002,back,,P,Mohammad Yavari,,data+,1.5,0.8,,"Write testdata/crypto-address-vectors.json (≥ 40 cases from public EIP-55/BIP-173/BIP-350/base58 test vectors + Tron examples: valid, bad …"
+010-crypto-portfolio,T003,back,,P,Mohammad Yavari,,M,0.9,0.4,,"Write services/core/config/crypto_tokens.yaml (USDT/USDC contracts + decimals on ethereum, arbitrum, polygon, bsc, tron) with a startup …"
+010-crypto-portfolio,T004,back,,P,Mohammad Yavari,,L+,2.5,1.3,,"Write tests against the vectors, then implement internal/infrastructure/crypto/address/validate.go (EIP-55, bech32/bech32m, base58check …"
+010-crypto-portfolio,T005,front,,P,Sepehr Narimani,,L,1.8,0.8,,"Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and secret_guard.dart …"
+010-crypto-portfolio,T006,back,US4,,Mohammad Yavari,,L,1.8,0.8,,"Write tests (httptest providers), then implement provider adapters …"
+010-crypto-portfolio,T007,back,US4,,Mohammad Yavari,,L+,2.5,1.3,,"Write tests, then implement cache.go (fresh 5 min / stale 24 h under sha256(network:address)), limits.go (per-provider token buckets), and …"
+010-crypto-portfolio,T008,back,US4,,Mohammad Yavari,,L,1.8,0.8,,"Write use-case tests (partial failure, stale, all-unavailable → 503, invalid address item, index-only results), then implement …"
+010-crypto-portfolio,T009,back,US4,,Mohammad Yavari,,M,0.9,0.4,,"Add address redaction: a slog ReplaceAttr rule and Sentry scrubbing for the crypto routes, metrics labels limited to network; integration …"
+010-crypto-portfolio,T010,back,US4,,Mohammad Yavari,,M,0.9,0.4,,Integration test tests/integration/crypto/proxy_test.go: 20 concurrent identical requests → 1 provider call; cache hit p95; stale fallback …
+010-crypto-portfolio,T011,front,US1,,Sepehr Narimani,,L,1.8,0.8,,"Write tests, then implement qr_scan.dart (mobile_scanner camera with torch + gallery analyzeImage, camera-permission rationale and denied …"
+010-crypto-portfolio,T012,front,US1,,Sepehr Narimani,,L+,2.5,1.3,,"Write widget + golden tests against s09_add_crypto_address.png (empty, valid EVM, invalid checksum, secret refused, duplicate), then …"
+010-crypto-portfolio,T013,front,US2,P,Sepehr Narimani,,L+,2.5,1.3,,"Write tests against crypto-valuation-expected.json, then implement valuation.dart (BigInt formulas from research R5, weighted 24h change …"
+010-crypto-portfolio,T014,front,US2,,Sepehr Narimani,,L+,2.5,1.3,,"Write tests (fake API), then implement crypto_sync.dart (batches ≤ 20, prices for held symbols, update crypto_assets, refresh policy, stale …"
+010-crypto-portfolio,T015,front,US2,,Sepehr Narimani,,L+,2.5,1.3,,"Write widget + golden tests against s08_crypto_portfolio.png (populated, stale banner, partial unavailable, empty c03), then implement …"
+010-crypto-portfolio,T016,front,US3,,Sepehr Narimani,,L+,2.5,1.3,,"Write widget + golden tests against m10_crypto_asset_detail_modal.png, then implement asset_detail_sheet.dart (exact quantity, USD unit …"
+010-crypto-portfolio,T017,front,,,Sepehr Narimani,,M+,1.3,0.7,,Patrol E2E integration_test/crypto_test.dart with fake providers: add address via gallery QR image → S08 totals → M10 → delete; record …
+010-crypto-portfolio,T018,devops,,,Mohammad Yavari,,S,0.3,0.1,,"Staging check: real providers reachable from the deployment host (record latency and any blocks); if a provider is blocked, configure an …"
+010-crypto-portfolio,T019,back,,P,Mohammad Yavari,,S,0.3,0.1,,"Update specs/RUBRIC-COVERAGE.md (#12 mocking external services, #55 rate limiting on crypto routes) and backend-architecture §8.2 with the …"
+011-dashboard,T001,front,,,Aria Doostkhah,,L,1.8,0.8,,"Write test/features/dashboard/fixtures/dashboard_expected.json + a 20-case matrix test, then implement net_worth_provider.dart …"
+011-dashboard,T002,front,,P,Aria Doostkhah,,L,1.8,0.8,,"Write tests (month boundary on the 1st, only one/two categories, transfers/excluded/splits), then implement month_spend_provider.dart …"
+011-dashboard,T003,front,US1,,Aria Doostkhah,,L+,2.5,1.3,,"Write widget + golden tests against s02_dashboard.png (populated, hidden balances, stale crypto, Toman mode), then implement …"
+011-dashboard,T004,front,US1,,Aria Doostkhah,,M+,1.3,0.7,,"Wire ReceiptTopBar: lock button → 005 (/lock when enabled, PIN setup when not), «ریال | تومان» toggle → currencyModeProvider, bell → …"
+011-dashboard,T005,front,US1,,Aria Doostkhah,,M+,1.3,0.7,,"Add a perf + live-update patrol test integration_test/dashboard_test.dart (2,000 seeded txns; first frame < 500 ms; adb emu sms send with …"
+011-dashboard,T006,front,US1,,Aria Doostkhah,,M+,1.3,0.7,yes,"(Blocked by c03 dashboard approval in 004) Implement the dashboard empty state with «اجازه دسترسی» (when SMS isn't granted, → S01 …"
+011-dashboard,T007,front,US2,,Aria Doostkhah,,L+,2.5,1.3,,"Write widget + golden tests (count > 0, count 0 hidden), then add the review banner slice bound to 007 reviewBannerProvider with «بررسی و …"
+011-dashboard,T008,front,US3,P,Aria Doostkhah,,L,1.8,0.8,,"Add ARB keys notif_<kind>_title/body (fa + en) for review_needed, income_received, template_updated and write tests, then implement …"
+011-dashboard,T009,front,US3,,Aria Doostkhah,,L+,2.5,1.3,,"Write widget + golden tests against m05_notifications_modal.png (items, empty), then implement notifications_sheet.dart (unread count …"
+011-dashboard,T010,front,US3,,Aria Doostkhah,,M,0.9,0.4,,"Add the template_updated hook in 006 bundle_service.dart (one notification per activated version) with a test (FR-011, US3 AS4)"
+011-dashboard,T011,front,,P,Aria Doostkhah,,S+,0.3,0.1,,Confirm goldens for every S02/M05 state listed in FR-021 and the token guard pass
+011-dashboard,T012,front,,,Aria Doostkhah,,S,0.3,0.1,,"Usability check with 3 teammates for SC-003 and record results in specs/011-dashboard/quickstart.md ""Measured"""
+011-dashboard,T013,back,,P,Mohammad Yavari,,S,0.3,0.1,,Update specs/RUBRIC-COVERAGE.md row #11 (dashboard E2E) and #1/#64 notes (approved prototype linkage S02 ↔ M04/M05)
