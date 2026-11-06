@@ -1,0 +1,2 @@
+# Personal agent configuration may include authentication-bearing MCP URLs.
+.agents/mcp_config.json

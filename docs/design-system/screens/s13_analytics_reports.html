@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - گزارش‌ها، نمودارها و خروجی داده</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-8">
+
+    <!-- Top Navigation Bar -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-2">
+        <a href="s02_dashboard.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بازگشت به داشبورد">
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <span class="text-base font-bold text-ink">تحلیل، نمودارها و خروجی</span>
+      </div>
+      <span class="text-xs font-bold text-faded-ink border border-ink/40 px-2 py-0.5 bg-paper">
+        مهر ۱۴۰۳
+      </span>
+    </header>
+
+    <!-- Period Filter Selector -->
+    <section class="border-b-2 border-solid border-ink bg-paper">
+      <div class="grid grid-cols-4 divide-x divide-x-reverse divide-ink text-xs font-bold text-center">
+        <button class="py-2 hover:bg-black/5 text-ink">هفتگی</button>
+        <button class="py-2 bg-ink text-paper">ماهانه (مهر)</button>
+        <button class="py-2 hover:bg-black/5 text-ink">فصلی</button>
+        <button class="py-2 hover:bg-black/5 text-ink">سال ۱۴۰۳</button>
+      </div>
+    </section>
+
+    <!-- Financial Performance Highlights -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40">
+      <div class="grid grid-cols-2 gap-3 mb-2">
+        <div>
+          <span class="text-xs text-faded-ink">مجموع درآمد دریافتی</span>
+          <div class="text-lg font-bold text-stamp-green flex items-baseline gap-1 mt-0.5">
+            <span>۸۵,۰۰۰,۰۰۰+</span>
+            <span class="text-[10px] text-faded-ink font-normal">ریال</span>
+          </div>
+        </div>
+        <div>
+          <span class="text-xs text-faded-ink">مجموع هزینه‌های قطعی</span>
+          <div class="text-lg font-bold text-stamp-red flex items-baseline gap-1 mt-0.5">
+            <span>۵۱,۴۰۰,۰۰۰-</span>
+            <span class="text-[10px] text-faded-ink font-normal">ریال</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Net Savings Banner -->
+      <div class="pt-2 border-t border-dotted border-ink/40 flex justify-between items-center text-xs">
+        <div>
+          <span class="text-faded-ink">پس‌انداز خالص دوره:</span>
+          <span class="font-bold text-ink mr-1">۳۳,۶۰۰,۰۰۰ ریال</span>
+        </div>
+        <span class="text-stamp-green font-bold bg-[#E3EFDF] border border-stamp-green px-1.5 py-0.5 text-[11px]">
+          نرخ پس‌انداز: ۳۹.۵٪
+        </span>
+      </div>
+    </section>
+
+    <!-- Category Spending Distribution (Thermal Progress & Legend) -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-2.5">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ سهم دسته‌بندی‌ها در مخارج ]</h3>
+        <span class="text-[11px] text-faded-ink">۵ دسته‌بندی برتر</span>
+      </div>
+
+      <!-- Stacked Visual Bar -->
+      <div class="w-full h-3.5 bg-paper border border-ink flex overflow-hidden">
+        <div class="bg-ink h-full" style="width: 38%" title="خوراک: ۳۸٪"></div>
+        <div class="bg-stamp-amber h-full" style="width: 20%" title="کافه: ۲۰٪"></div>
+        <div class="bg-stamp-teal h-full" style="width: 18%" title="حمل‌ونقل: ۱۸٪"></div>
+        <div class="bg-stamp-purple h-full" style="width: 14%" title="قبوض: ۱۴٪"></div>
+        <div class="bg-outline-variant h-full" style="width: 10%" title="سایر: ۱۰٪"></div>
+      </div>
+
+      <!-- Itemized Distribution Rows -->
+      <div class="space-y-1.5 text-xs">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 bg-ink inline-block"></span>
+            <span class="font-bold text-ink">خوراک و سوپرمارکت (۳۸٪)</span>
+          </div>
+          <span class="font-bold text-ink">۱۹,۵۳۲,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 bg-stamp-amber inline-block"></span>
+            <span class="font-bold text-ink">کافه و رستوران (۲۰٪)</span>
+          </div>
+          <span class="font-bold text-ink">۱۰,۲۸۰,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 bg-stamp-teal inline-block"></span>
+            <span class="font-bold text-ink">حمل‌ونقل و سفر (۱۸٪)</span>
+          </div>
+          <span class="font-bold text-ink">۹,۲۵۲,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 bg-stamp-purple inline-block"></span>
+            <span class="font-bold text-ink">قبوض و خدمات منزل (۱۴٪)</span>
+          </div>
+          <span class="font-bold text-ink">۷,۱۹۶,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center text-faded-ink">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 bg-outline-variant inline-block"></span>
+            <span>سایر موارد متفرقه (۱۰٪)</span>
+          </div>
+          <span>۵,۱۴۰,۰۰۰ ریال</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Weekly Spending Trend (Barcode Histogram Style) -->
+    <section class="p-margin border-b-2 border-solid border-ink">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ روند مخارج ۴ هفته مهر ]</h3>
+        <span class="text-[11px] text-faded-ink">میانگین: ۱۲,۸۵۰,۰۰۰ ریال/هفته</span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 text-center text-xs">
+        <div>
+          <div class="h-20 bg-black/[0.04] border border-ink flex flex-col justify-end p-1">
+            <div class="bg-ink w-full" style="height: 60%"></div>
+          </div>
+          <span class="block mt-1 font-bold text-[11px]">هفته ۱</span>
+          <span class="text-[10px] text-faded-ink">۱۱.۲ م</span>
+        </div>
+
+        <div>
+          <div class="h-20 bg-black/[0.04] border border-ink flex flex-col justify-end p-1">
+            <div class="bg-ink w-full" style="height: 80%"></div>
+          </div>
+          <span class="block mt-1 font-bold text-[11px]">هفته ۲</span>
+          <span class="text-[10px] text-faded-ink">۱۴.۸ م</span>
+        </div>
+
+        <div>
+          <div class="h-20 bg-black/[0.04] border border-ink flex flex-col justify-end p-1">
+            <div class="bg-stamp-red w-full" style="height: 95%"></div>
+          </div>
+          <span class="block mt-1 font-bold text-[11px] text-stamp-red">هفته ۳</span>
+          <span class="text-[10px] text-stamp-red font-bold">۱۶.۴ م</span>
+        </div>
+
+        <div>
+          <div class="h-20 bg-black/[0.04] border border-ink flex flex-col justify-end p-1">
+            <div class="bg-stamp-green w-full" style="height: 50%"></div>
+          </div>
+          <span class="block mt-1 font-bold text-[11px]">هفته ۴</span>
+          <span class="text-[10px] text-faded-ink">۹.۰ م</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export & Document Generation Section -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-2.5">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ خروجی و گزارش‌های رسمی ]</h3>
+        <span class="text-[11px] text-stamp-teal font-bold">تولید محلی در گوشی</span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <!-- Excel Export Option -->
+        <button class="w-full p-2.5 border border-ink bg-paper hover:bg-black/5 flex justify-between items-center text-right cursor-pointer">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-stamp-green text-paper font-bold flex items-center justify-center text-xs">
+              XLS
+            </div>
+            <div>
+              <span class="font-bold text-ink block">خروجی اکسل استاندارد (.xlsx)</span>
+              <span class="text-[11px] text-faded-ink">جدول کامل تراکنش‌ها، دسته‌بندی و کد پیگیری</span>
+            </div>
+          </div>
+          <svg class="w-4 h-4 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+
+        <!-- PDF Export Option -->
+        <button class="w-full p-2.5 border border-ink bg-paper hover:bg-black/5 flex justify-between items-center text-right cursor-pointer">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-stamp-red text-paper font-bold flex items-center justify-center text-xs">
+              PDF
+            </div>
+            <div>
+              <span class="font-bold text-ink block">گزارش خلاصه وضعیت مالی (PDF)</span>
+              <span class="text-[11px] text-faded-ink">طراحی فاکتور رسمی مناسب بایگانی یا ارائه</span>
+            </div>
+          </div>
+          <svg class="w-4 h-4 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+
+        <!-- Raw CSV / JSON -->
+        <button class="w-full p-2.5 border border-ink bg-paper hover:bg-black/5 flex justify-between items-center text-right cursor-pointer">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-ink text-paper font-bold flex items-center justify-center text-xs">
+              CSV
+            </div>
+            <div>
+              <span class="font-bold text-ink block">پشتیبان‌گیری خام داده‌ها (CSV / JSON)</span>
+              <span class="text-[11px] text-faded-ink">استخراج ۱۰۰٪ داده‌ها برای تحلیل شخصی در پایتون</span>
+            </div>
+          </div>
+          <svg class="w-4 h-4 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+  </main>
+</body>
+</html>

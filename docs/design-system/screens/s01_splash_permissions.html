@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - شروع و دسترسی‌ها</title>
+  <!-- Google Fonts: IBM Plex Sans Arabic & Icons -->
+  
+  
+  
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-blue': '#2A3F9E',
+            'stamp-purple': '#6A3FA0',
+            'stamp-red': '#B3261E',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+    .stamp-double-border {
+      border: 3px double #1F7A4D;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 1px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+      min-width: 12px;
+    }
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame on Dark Desk Background -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-12 border-t-4 border-ink">
+
+    <!-- Brand Header -->
+    <header class="pt-space-xl px-margin pb-space-sm border-b border-dashed border-ink text-center">
+      <div class="inline-flex items-center justify-center gap-space-xs mb-space-xs">
+        <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <h1 class="text-3xl font-bold text-ink">هوش‌مالی</h1>
+      </div>
+      <p class="text-sm text-faded-ink font-medium">مدیریت دخل و خرج شخصی؛ امن و هوشمند</p>
+
+      <!-- Clean Seal -->
+      <div class="my-space-md flex justify-center">
+        <div class="transform -rotate-2 stamp-double-border bg-[#E3EFDF] px-space-md py-space-xs text-center inline-block">
+          <div class="text-sm font-bold text-[#14543A] flex items-center justify-center gap-space-xs">
+            <span>✓</span>
+            <span>تمام اطلاعات فقط روی گوشی شما می‌ماند</span>
+          </div>
+          <p class="text-xs text-stamp-green font-medium mt-0.5">
+            بدون ارسال هیچ‌گونه اطلاعات به سرور
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Clear Privacy Points -->
+    <section class="px-margin py-space-md">
+      <div class="space-y-space-md">
+        <!-- Principle 1 -->
+        <article class="border-b border-dashed border-outline-variant pb-space-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.7 9C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+              <h3 class="text-sm font-bold text-ink">پیامک‌های بانکی خارج نمی‌شوند</h3>
+            </div>
+            <div class="leader-line"></div>
+            <span class="text-xs font-bold text-stamp-green bg-[#E3EFDF] px-2 py-0.5 border border-stamp-green">
+              روی گوشی
+            </span>
+          </div>
+          <p class="text-xs text-faded-ink mt-space-xs pr-7 leading-relaxed">
+            خواندن و ثبت پیامک‌های تراکنش کاملاً داخل دستگاه انجام می‌شود و به جایی فرستاده نمی‌شود.
+          </p>
+        </article>
+
+        <!-- Principle 2 -->
+        <article class="border-b border-dashed border-outline-variant pb-space-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/><circle cx="12" cy="12" r="10"/></svg>
+              <h3 class="text-sm font-bold text-ink">حذف خودکار شماره کارت و نام</h3>
+            </div>
+            <div class="leader-line"></div>
+            <span class="text-xs font-bold text-stamp-blue bg-[#DEE5F7] px-2 py-0.5 border border-stamp-blue">
+              محرمانه
+            </span>
+          </div>
+          <p class="text-xs text-faded-ink mt-space-xs pr-7 leading-relaxed">
+            شماره حساب، شماره کارت و نام اشخاص پیش از هرگونه تحلیل کاملاً سانسور و محافظت می‌شوند.
+          </p>
+        </article>
+
+        <!-- Principle 3 -->
+        <article class="pb-space-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="0"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <h3 class="text-sm font-bold text-ink">رمزنگاری حافظه داخلی</h3>
+            </div>
+            <div class="leader-line"></div>
+            <span class="text-xs font-bold text-stamp-purple bg-[#EFE8F7] px-2 py-0.5 border border-stamp-purple">
+              قفل اختصاصی
+            </span>
+          </div>
+          <p class="text-xs text-faded-ink mt-space-xs pr-7 leading-relaxed">
+            داده‌های ذخیره‌شده با قفل رمزنگاری شده روی حافظه گوشی محافظت می‌شوند.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Permission Box -->
+    <section class="px-margin mb-space-md">
+      <div class="border-2 border-dashed border-ink bg-marker-soft-yellow p-space-md">
+        <div class="flex items-center justify-between border-b border-ink pb-space-xs mb-space-md">
+          <div class="flex items-center gap-space-xs">
+            <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg>
+            <h3 class="text-xs font-bold text-ink">
+              برای ثبت خودکار، به این دسترسی‌ها نیاز است:
+            </h3>
+          </div>
+          <!-- Link to M03 SMS Permission Transparency Modal -->
+          <a href="m03_sms_permission_modal.html" class="text-[11px] font-bold text-stamp-teal hover:underline flex items-center gap-1">
+            <span>چرا پیامک؟</span>
+            <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </a>
+        </div>
+
+        <!-- Permission 1: SMS -->
+        <div class="bg-paper border border-ink p-space-sm mb-space-sm">
+          <div class="flex items-start gap-space-sm">
+            <label class="relative flex items-center cursor-pointer pt-0.5">
+              <input checked="" class="sr-only peer" id="perm-sms" type="checkbox"/>
+              <div class="w-5 h-5 border-2 border-ink bg-paper peer-checked:bg-ink flex items-center justify-center text-paper transition-none">
+                <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+            </label>
+            <div class="flex-1">
+              <div class="flex justify-between items-center">
+                <label class="text-sm font-bold text-ink cursor-pointer" for="perm-sms">
+                  پیامک‌های بانکی
+                </label>
+                <span class="text-[11px] font-bold text-stamp-green bg-[#E3EFDF] border border-stamp-green px-1.5 py-0.5">
+                  واریز و برداشت
+                </span>
+              </div>
+              <p class="text-xs text-faded-ink mt-space-xs leading-relaxed">
+                تشخیص خودکار و ثبت مبلغ و نام فروشگاه از روی پیامک‌های ارسالی بانک.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Permission 2: Notifications -->
+        <div class="bg-paper border border-ink p-space-sm">
+          <div class="flex items-start gap-space-sm">
+            <label class="relative flex items-center cursor-pointer pt-0.5">
+              <input checked="" class="sr-only peer" id="perm-notif" type="checkbox"/>
+              <div class="w-5 h-5 border-2 border-ink bg-paper peer-checked:bg-ink flex items-center justify-center text-paper transition-none">
+                <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+            </label>
+            <div class="flex-1">
+              <div class="flex justify-between items-center">
+                <label class="text-sm font-bold text-ink cursor-pointer" for="perm-notif">
+                  اعلان‌های اپلیکیشن‌های بانکی
+                </label>
+                <span class="text-[11px] font-bold text-stamp-blue bg-[#DEE5F7] border border-stamp-blue px-1.5 py-0.5">
+                  بلوبانک، ویپاد و...
+                </span>
+              </div>
+              <p class="text-xs text-faded-ink mt-space-xs leading-relaxed">
+                ثبت آنی خریدهایی که رسید آن‌ها به صورت نوتیفیکیشن می‌آید.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Buttons -->
+    <section class="px-margin space-y-space-sm pb-space-xl">
+      <!-- Primary Grant Button -->
+      <a href="s02_dashboard.html" class="w-full h-14 bg-ink text-paper text-base font-bold border-2 border-ink flex items-center justify-center gap-space-sm hover:bg-black active:bg-paper active:text-ink cursor-pointer transition-none">
+        <span>تأیید دسترسی‌ها و ورود</span>
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </a>
+
+      <!-- Secondary Skip Button -->
+      <a href="s02_dashboard.html" class="w-full py-space-sm bg-transparent text-ink text-sm font-medium border border-dashed border-faded-ink flex flex-col items-center justify-center hover:bg-black/5 cursor-pointer">
+        <span class="font-bold">فعلاً بدون دسترسی ادامه بده</span>
+        <span class="text-xs text-faded-ink mt-0.5">می‌توانید هزینه‌ها را دستی وارد کنید و بعداً دسترسی بدهید</span>
+      </a>
+
+      <!-- Login / Restore Account Option -->
+      <a href="s16_auth_login_signup.html" class="w-full py-2 bg-paper text-ink text-xs font-bold border border-solid border-ink hover:bg-black/5 flex items-center justify-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>قبلاً حساب کاربری داشته‌اید؟ ورود یا بازیابی نسخه پشتیبان</span>
+      </a>
+    </section>
+
+  </main>
+</body>
+</html>

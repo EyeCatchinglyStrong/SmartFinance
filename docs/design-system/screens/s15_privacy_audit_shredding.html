@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - ممیزی حریم خصوصی و امحای اطلاعات</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-8">
+
+    <!-- Top Navigation Bar -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-2">
+        <a href="s14_settings_security.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بازگشت به تنظیمات">
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <span class="text-base font-bold text-ink">ممیزی حریم خصوصی و شفافیت</span>
+      </div>
+      <span class="text-xs font-bold text-stamp-teal border border-stamp-teal px-2 py-0.5 bg-[#DDEFF0]">
+        تضمین امنیت
+      </span>
+    </header>
+
+    <!-- Top Assurance Voucher -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40">
+      <div class="flex items-center gap-2 mb-1">
+        <svg class="w-5 h-5 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <h2 class="text-sm font-bold text-ink">قانون محرمانگی داده‌های بانکی شما</h2>
+      </div>
+      <p class="text-xs text-faded-ink leading-relaxed">
+        متن خام هیچ پیامکی هرگز از گوشی شما خارج نمی‌شود. تمام نام‌های اشخاص، شماره کارت‌ها و مانده حساب‌ها پیش از پردازش کاملاً پاک‌سازی می‌شوند.
+      </p>
+    </section>
+
+    <!-- Interactive Live Scrubber Inspector -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ آزمایش زنده فیلتر پاک‌سازی پیامک ]</h3>
+        <span class="text-[11px] text-stamp-blue font-bold">فیلتر دو مرحله‌ای</span>
+      </div>
+
+      <!-- Raw Inbound SMS (Local Only) -->
+      <div class="border border-ink bg-black/[0.03] p-2.5 text-xs">
+        <div class="flex justify-between items-center text-[11px] font-bold text-faded-ink mb-1">
+          <span>۱. متن اولیه پیامک بانکی (فقط روی حافظه گوشی):</span>
+          <span class="text-stamp-red border border-stamp-red px-1 bg-paper text-[10px]">حاوی اطلاعات حساس</span>
+        </div>
+        <p class="text-ink font-mono text-[11px] leading-relaxed p-1 bg-paper border border-ink/30 select-all">
+          بانک سامان: برداشت ۲۸۴,۰۰۰ ریال از کارت ۵۰۲۲••••۹۸۲۱ به نام محمد یاوری. مانده: ۴۵,۲۰۰,۰۰۰ ریال. رهگیری: ۸۲۹۱۸۲
+        </p>
+      </div>
+
+      <!-- Arrow Down Indicator -->
+      <div class="flex justify-center -my-1 text-stamp-teal">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      </div>
+
+      <!-- Scrubbed Output Result -->
+      <div class="border-2 border-stamp-green bg-[#E3EFDF]/40 p-2.5 text-xs">
+        <div class="flex justify-between items-center text-[11px] font-bold text-stamp-green mb-1">
+          <span>۲. داده‌های استخراج‌شده پس از پاک‌سازی کامل:</span>
+          <span class="text-stamp-green border border-stamp-green px-1 bg-paper text-[10px]">کاملاً پالایش‌شده</span>
+        </div>
+
+        <div class="space-y-1 text-[11px] font-mono text-ink">
+          <div class="flex justify-between border-b border-dotted border-ink/20 pb-0.5">
+            <span class="text-faded-ink">نام شخص / دارنده کارت:</span>
+            <span class="text-stamp-red font-bold">[حذف شد]</span>
+          </div>
+          <div class="flex justify-between border-b border-dotted border-ink/20 pb-0.5">
+            <span class="text-faded-ink">مانده کل حساب:</span>
+            <span class="text-stamp-red font-bold">[حذف شد]</span>
+          </div>
+          <div class="flex justify-between border-b border-dotted border-ink/20 pb-0.5">
+            <span class="text-faded-ink">شماره کامل کارت یا شبا:</span>
+            <span class="text-stamp-red font-bold">[حذف شد]</span>
+          </div>
+          <div class="flex justify-between pt-0.5 font-bold">
+            <span class="text-ink">شناسه پذیرنده و مبلغ:</span>
+            <span class="text-stamp-green">۲۸۴,۰۰۰ ریال • اسنپ‌فود</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local Storage Statistics -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-2">
+      <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider mb-1">[ وضعیت مخزن داده روی دستگاه ]</h3>
+
+      <div class="border border-ink bg-paper p-2.5 text-xs space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-faded-ink">الگوریتم رمزنگاری پایگاه داده:</span>
+          <span class="font-bold text-ink">AES-256 (رمزنگاری سخت‌افزاری فعال)</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-faded-ink">تعداد کل تراکنش‌های ذخیره شده:</span>
+          <span class="font-bold text-ink">۴۲ تراکنش</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-faded-ink">حجم کل دیتابیس روی حافظه گوشی:</span>
+          <span class="font-bold text-ink">۲.۴ مگابایت</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-faded-ink">الگوهای بانکی ذخیره شده آفلاین:</span>
+          <span class="font-bold text-ink">۱۸ الگوی معتبر</span>
+        </div>
+      </div>
+
+      <!-- Export Full Vault -->
+      <button class="w-full mt-2 py-2 border border-ink bg-paper hover:bg-black/5 text-xs font-bold text-ink flex items-center justify-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>دانلود نسخه کامل پشتیبان اطلاعات من (فایل محلی JSON)</span>
+      </button>
+    </section>
+
+    <!-- Dangerous Zone: Crypto-Shredding (Right to be Forgotten) -->
+    <section class="p-margin border-b-2 border-solid border-ink bg-stamp-red/[0.04] space-y-2">
+      <div class="flex items-center gap-1.5 text-stamp-red">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
+        <h3 class="text-xs font-bold uppercase tracking-wider">امحای غیرقابل بازگشت کلیدها و اطلاعات (Crypto-Shred)</h3>
+      </div>
+
+      <p class="text-[11px] text-faded-ink leading-relaxed">
+        با فشردن این دکمه، کلید رمزنگاری محلی دیتابیس گوشی شما بلافاصله منهدم شده و تمام اطلاعات نسخه ابری به صورت دائمی و غیرقابل بازیابی حذف خواهند شد (حق فراموشی کامل).
+      </p>
+
+      <a href="m02_crypto_shred_dialog.html" class="w-full py-2.5 bg-stamp-red text-paper text-xs font-bold border-2 border-stamp-red hover:bg-red-800 flex items-center justify-center gap-1.5 cursor-pointer mt-1">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
+        <span>امحای کامل رمزنگاری و حذف همیشگی همه اطلاعات</span>
+      </a>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+  </main>
+</body>
+</html>
