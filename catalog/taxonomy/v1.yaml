@@ -1,0 +1,160 @@
+# SmartFinance global category taxonomy (ADR-0009). Single source for the device seed,
+# the core seed, and the AI enum. Sealed by feature 003-data-model.
+# Rules: IDs are stable and never reused; leaves are exactly one level under a root;
+# color is a Receipt stamp-ink token name; icon is a Material Symbols name.
+taxonomy_version: 1
+id_mapping: []   # [{old_id, new_id}] from the previous version
+roots:
+  - id: food
+    kind: expense
+    label_fa: مخارج مصرفی و روزمره
+    label_en: Daily Spending
+    icon: shopping_basket
+    color: stamp-green
+    leaves:
+      - {id: food.groceries,   label_fa: خوراک و سوپرمارکت,  label_en: Groceries & Supermarket, icon: local_grocery_store, description_fa: "خرید مواد غذایی، میوه، نان و پروتئین"}
+      - {id: food.dining,      label_fa: کافه و رستوران,     label_en: Cafes & Restaurants,     icon: restaurant,          description_fa: "کافی‌شاپ، فست‌فود، غذای بیرون‌بر"}
+      - {id: food.delivery,    label_fa: سفارش آنلاین غذا,   label_en: Food Delivery,           icon: delivery_dining}
+      - {id: food.bakery,      label_fa: نانوایی و شیرینی,   label_en: Bakery & Pastry,         icon: bakery_dining}
+  - id: transport
+    kind: expense
+    label_fa: حمل‌ونقل
+    label_en: Transport
+    icon: directions_car
+    color: stamp-teal
+    leaves:
+      - {id: transport.taxi,        label_fa: حمل‌ونقل و تاکسی,     label_en: Taxi & Ride-hailing, icon: local_taxi, description_fa: "اسنپ، تپسی، تاکسی"}
+      - {id: transport.fuel,        label_fa: بنزین و سوخت,        label_en: Fuel,                icon: local_gas_station}
+      - {id: transport.public,      label_fa: مترو و اتوبوس,       label_en: Public Transit,      icon: directions_bus}
+      - {id: transport.parking,     label_fa: پارکینگ و عوارض,     label_en: Parking & Tolls,     icon: local_parking}
+      - {id: transport.maintenance, label_fa: تعمیر و نگهداری خودرو, label_en: Car Maintenance,   icon: car_repair}
+      - {id: transport.travel,      label_fa: سفر و بلیت,          label_en: Travel & Tickets,    icon: flight}
+  - id: home
+    kind: expense
+    label_fa: امور منزل و قبوض
+    label_en: Home & Bills
+    icon: home
+    color: stamp-blue
+    leaves:
+      - {id: home.utilities,   label_fa: قبوض و اینترنت,          label_en: Utilities & Internet, icon: receipt_long, description_fa: "آب، برق، گاز، تلفن همراه و اینترنت"}
+      - {id: home.rent,        label_fa: اجاره و شارژ ساختمان,    label_en: Rent & Building Fees, icon: apartment,    description_fa: "هزینه‌های ثابت سکونت"}
+      - {id: home.mobile,      label_fa: شارژ و بسته موبایل,      label_en: Mobile Top-up,        icon: smartphone}
+      - {id: home.supplies,    label_fa: ملزومات و نظافت منزل,    label_en: Household Supplies,   icon: cleaning_services}
+      - {id: home.furniture,   label_fa: لوازم خانگی و مبلمان,    label_en: Furniture & Appliances, icon: chair}
+      - {id: home.repair,      label_fa: تعمیرات منزل,            label_en: Home Repair,          icon: handyman}
+  - id: health
+    kind: expense
+    label_fa: سلامت، درمان و پوشاک
+    label_en: Health & Personal
+    icon: medical_services
+    color: stamp-red
+    leaves:
+      - {id: health.medical,   label_fa: پزشکی، دارو و درمان,  label_en: Medical & Pharmacy, icon: medication, description_fa: "ویزیت پزشک، داروخانه، آزمایشگاه"}
+      - {id: health.insurance, label_fa: بیمه درمان,           label_en: Health Insurance,   icon: health_and_safety}
+      - {id: health.clothing,  label_fa: پوشاک و خرید شخصی,    label_en: Clothing & Personal, icon: checkroom, description_fa: "لباس، کفش و اکسسوری"}
+      - {id: health.beauty,    label_fa: آرایشی و بهداشتی,     label_en: Beauty & Care,      icon: spa}
+      - {id: health.fitness,   label_fa: ورزش و باشگاه,        label_en: Sports & Gym,       icon: fitness_center}
+  - id: shopping
+    kind: expense
+    label_fa: خرید کالا
+    label_en: Shopping
+    icon: shopping_bag
+    color: stamp-purple
+    leaves:
+      - {id: shopping.online,      label_fa: فروشگاه اینترنتی,    label_en: Online Shopping, icon: shopping_cart}
+      - {id: shopping.electronics, label_fa: لوازم دیجیتال,       label_en: Electronics,     icon: devices}
+      - {id: shopping.books,       label_fa: کتاب و لوازم‌التحریر, label_en: Books & Stationery, icon: menu_book}
+      - {id: shopping.general,     label_fa: سایر خریدها,         label_en: General Shopping, icon: storefront}
+  - id: entertainment
+    kind: expense
+    label_fa: سرگرمی و اشتراک
+    label_en: Entertainment & Subscriptions
+    icon: theaters
+    color: stamp-purple
+    leaves:
+      - {id: entertainment.subscriptions, label_fa: اشتراک‌ها,           label_en: Subscriptions, icon: subscriptions, description_fa: "فیلیمو، نماوا، اشتراک نرم‌افزار"}
+      - {id: entertainment.events,        label_fa: سینما و رویدادها,    label_en: Cinema & Events, icon: confirmation_number}
+      - {id: entertainment.games,         label_fa: بازی و سرگرمی,       label_en: Games & Hobbies, icon: sports_esports}
+  - id: education
+    kind: expense
+    label_fa: آموزش
+    label_en: Education
+    icon: school
+    color: stamp-blue
+    leaves:
+      - {id: education.tuition, label_fa: شهریه,              label_en: Tuition,          icon: school}
+      - {id: education.courses, label_fa: دوره‌ها و کلاس‌ها,  label_en: Courses & Classes, icon: cast_for_education}
+  - id: family
+    kind: expense
+    label_fa: خانواده و هدیه
+    label_en: Family & Gifts
+    icon: family_restroom
+    color: stamp-amber
+    leaves:
+      - {id: family.gifts,     label_fa: هدیه و خانواده, label_en: Gifts & Family,  icon: redeem}
+      - {id: family.children,  label_fa: کودکان,         label_en: Children,        icon: child_care}
+      - {id: family.pets,      label_fa: حیوانات خانگی,  label_en: Pets,            icon: pets}
+      - {id: family.charity,   label_fa: نذورات و خیریه, label_en: Charity,         icon: volunteer_activism}
+  - id: finance
+    kind: expense
+    label_fa: خدمات مالی
+    label_en: Financial Services
+    icon: account_balance
+    color: stamp-amber
+    leaves:
+      - {id: finance.fees,       label_fa: کارمزد و خدمات مالی, label_en: Fees & Charges,   icon: request_quote, description_fa: "کارمزد بانکی، کارمزد شبکه رمزارز"}
+      - {id: finance.loan_repay, label_fa: قسط وام,             label_en: Loan Repayment,   icon: payments}
+      - {id: finance.debt,       label_fa: قرض و بدهی,          label_en: Lending & Debt,   icon: handshake}
+      - {id: finance.insurance,  label_fa: بیمه (غیر درمانی),   label_en: Insurance,        icon: shield}
+      - {id: finance.tax,        label_fa: مالیات و عوارض,      label_en: Taxes & Duties,   icon: gavel}
+      - {id: finance.investment, label_fa: سرمایه‌گذاری و رمزارز, label_en: Investment & Crypto, icon: currency_bitcoin}
+  - id: business
+    kind: expense
+    label_fa: هزینه‌های کاری
+    label_en: Business Expenses
+    icon: work
+    color: stamp-teal
+    leaves:
+      - {id: business.office,    label_fa: پذیرایی و ملزومات اداری, label_en: Office & Supplies, icon: coffee}
+      - {id: business.services,  label_fa: خدمات و نرم‌افزار کاری, label_en: Business Services, icon: cloud}
+      - {id: business.travel,    label_fa: سفر کاری,                label_en: Business Travel,   icon: luggage}
+  - id: cash
+    kind: neutral
+    label_fa: برداشت نقدی
+    label_en: Cash Withdrawal
+    icon: local_atm
+    color: ink
+    leaves:
+      - {id: cash.atm, label_fa: برداشت از خودپرداز, label_en: ATM Withdrawal, icon: atm}
+  - id: income
+    kind: income
+    label_fa: درآمدها
+    label_en: Income
+    icon: savings
+    color: stamp-green
+    leaves:
+      - {id: income.salary,     label_fa: حقوق,                  label_en: Salary,            icon: work_history}
+      - {id: income.freelance,  label_fa: درآمد آزاد و پروژه‌ای, label_en: Freelance,         icon: design_services}
+      - {id: income.business,   label_fa: فروش و درآمد کسب‌وکار, label_en: Business Income,   icon: point_of_sale}
+      - {id: income.investment, label_fa: سود و بازده سرمایه,    label_en: Investment Return, icon: trending_up}
+      - {id: income.refund,     label_fa: بازگشت وجه,            label_en: Refund,            icon: undo}
+      - {id: income.gift,       label_fa: هدیه دریافتی,          label_en: Gift Received,     icon: card_giftcard}
+      - {id: income.loan,       label_fa: دریافت وام یا قرض,     label_en: Loan Received,     icon: account_balance_wallet}
+      - {id: income.other,      label_fa: سایر درآمدها,          label_en: Other Income,      icon: add_card}
+  - id: transfer
+    kind: transfer
+    label_fa: انتقال
+    label_en: Transfers
+    icon: swap_horiz
+    color: stamp-teal
+    leaves:
+      - {id: transfer.internal, label_fa: انتقال داخلی بین حساب‌ها, label_en: Between Own Accounts, icon: sync_alt}
+      - {id: transfer.personal, label_fa: انتقال شخصی,              label_en: Personal Transfer,    icon: person}
+  - id: other
+    kind: neutral
+    label_fa: سایر موارد
+    label_en: Other
+    icon: more_horiz
+    color: faded-ink
+    leaves:
+      - {id: other.uncategorized, label_fa: دسته‌بندی‌نشده, label_en: Uncategorized, icon: help}

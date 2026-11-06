@@ -1,0 +1,1208 @@
+openapi: 3.1.0
+info:
+  title: SmartFinance core-api
+  version: 0.1.0
+  summary: External REST contract between the SmartFinance mobile app and core-api.
+  description: |
+    Source of truth for the mobile <-> core-api boundary (ADR-0012, INV-10).
+    The Dart client in apps/mobile/packages/smartfinance_api is generated from this file.
+    Every error response is an RFC 7807 problem document. Money is always an integer
+    count of minor units (Rials) as a string-encoded int64 plus an ISO 4217 code (INV-7).
+
+    Sealed by feature 001-repo-foundations. Later features add paths; they must not
+    break existing ones (checked by oasdiff).
+  license:
+    name: Proprietary
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: system
+    description: Liveness, readiness, and diagnostics
+  - name: examples
+    description: Reference endpoints for contributors. Not routed in production.
+  - name: devices
+    description: Anonymous device identity (guest-first)
+  - name: auth
+    description: Phone OTP sign-in, tokens, CAPTCHA (feature 005)
+  - name: admin
+    description: Operator-only aggregate endpoints (RBAC, INV-9)
+  - name: catalog
+    description: Public, versioned knowledge (taxonomy, signed parser templates) — feature 006
+  - name: classify
+    description: Cloud classification proxy to the AI service (L3/L4), feedback — feature 007
+  - name: search
+    description: Natural-language ledger search interpretation (no ledger data sent) — feature 007
+  - name: crypto
+    description: Read-only public-address balance and price proxy (INV-8) — feature 010
+
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: getLiveness
+      summary: Liveness probe
+      description: Returns 200 whenever the process is up. Never touches dependencies.
+      security: []
+      responses:
+        '200':
+          description: Process is alive
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+
+  /readyz:
+    get:
+      tags: [system]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: |
+        Checks required dependencies. The database is required; the AI service is
+        optional and reported as `degraded` without failing readiness.
+      security: []
+      responses:
+        '200':
+          description: Ready (possibly degraded)
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Not ready
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+
+  /live:
+    get:
+      tags: [system]
+      operationId: getLive
+      summary: Liveness probe (alias of /healthz)
+      security: []
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+
+  /ready:
+    get:
+      tags: [system]
+      operationId: getReady
+      summary: Readiness probe (alias of /readyz)
+      security: []
+      responses:
+        '200':
+          description: Ready (possibly degraded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Overall health with per-dependency checks (same body as /readyz)
+      security: []
+      responses:
+        '200':
+          description: Healthy (possibly degraded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              examples:
+                degraded:
+                  value: {status: degraded, checks: {database: ok, ai: degraded}}
+        '503':
+          description: Unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              examples:
+                dbDown:
+                  value: {status: not_ready, checks: {database: fail, ai: ok}}
+
+  /v1/_examples/money:allocate:
+    post:
+      tags: [examples]
+      operationId: allocateMoneyExample
+      summary: Split an amount into parts by integer ratios
+      description: |
+        Copy-from reference for new endpoints. Exercises Receive[T] binding,
+        validation, a use case, the Money kernel, and localized problem documents.
+        Only routed when APP_ENV is not `production`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/XRequestIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllocateMoneyRequest'
+            examples:
+              threeWay:
+                value: {total: {amount_minor: '1000', currency: IRR}, ratios: [1, 1, 1]}
+      responses:
+        '200':
+          description: Allocation succeeded. Parts sum exactly to the total.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllocateMoneyResponse'
+              examples:
+                threeWay:
+                  value:
+                    parts:
+                      - {amount_minor: '334', currency: IRR}
+                      - {amount_minor: '333', currency: IRR}
+                      - {amount_minor: '333', currency: IRR}
+        '422':
+          $ref: '#/components/responses/ValidationProblem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /v1/devices/challenge:
+    post:
+      tags: [devices]
+      operationId: createDeviceChallenge
+      summary: Get a single-use nonce for device registration (valid 60 s)
+      security: []
+      responses:
+        '200':
+          description: Nonce issued
+          headers:
+            RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+            RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceChallenge'}
+              examples:
+                ok: {value: {nonce: 'q8Zp3m0cJ2v1bXkR8tW4yA', expires_at: '2026-11-06T15:05:00Z'}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/devices/register:
+    post:
+      tags: [devices]
+      operationId: registerDevice
+      summary: Register an anonymous device by public key and receive a guest token pair
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterDeviceRequest'}
+            examples:
+              ok:
+                value: {public_key: 'MCowBQYDK2VwAyEAx3k0sYntheticKeyBase64Only000000=', nonce: 'q8Zp3m0cJ2v1bXkR8tW4yA', signature: 'c3ludGhldGljLXNpZ25hdHVyZQ', platform: android, app_version: '0.1.0'}
+      responses:
+        '201':
+          description: Device registered
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RegisterDeviceResponse'}
+              examples:
+                ok: {value: {device_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', tokens: {access_token: 'eyJhbGciOiJFZERTQSJ9.synthetic.sig', token_type: Bearer, expires_in: 900, refresh_token: 'rt_synthetic_opaque_value'}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/auth/token/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshToken
+      summary: Rotate a refresh token (reuse of an old token revokes the device's whole token family)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RefreshRequest'}
+            examples:
+              ok: {value: {refresh_token: 'rt_synthetic_opaque_value'}}
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TokenPair'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke this device's refresh family and the current access token
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Logged out}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /v1/auth/captcha:
+    get:
+      tags: [auth]
+      operationId: getCaptchaChallenge
+      summary: ALTCHA proof-of-work challenge (single-use solution, 5-minute expiry)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Challenge
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AltchaChallenge'}
+              examples:
+                ok: {value: {algorithm: SHA-256, challenge: '4c1b9f…synthetic', maxnumber: 100000, salt: 'a1b2c3d4?expires=1762441500', signature: 'e5f6…synthetic'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/auth/otp/send:
+    post:
+      tags: [auth]
+      operationId: sendOtp
+      summary: Send a 5-digit one-time code by SMS or Bale (delivered via the OTP provider)
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SendOtpRequest'}
+            examples:
+              sms: {value: {phone: '+989123456789', channel: sms, captcha: 'eyJhbGdvcml0aG0iOiJTSEEtMjU2In0'}}
+      responses:
+        '202':
+          description: Code sent (delivery is asynchronous on the provider side)
+          headers:
+            RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+            RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SendOtpResponse'}
+              examples:
+                ok: {value: {expires_in: 120, resend_after: 60, channel: sms}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/auth/otp/verify:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: Verify the code; creates or finds the user and links this device in one transaction
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VerifyOtpRequest'}
+            examples:
+              ok: {value: {phone: '+989123456789', code: '48213'}}
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VerifyOtpResponse'}
+              examples:
+                ok: {value: {user: {id: '0193a1b2-0000-7000-8000-000000000001', masked_phone: '0912***6789', role: user, linked_devices: 1}, tokens: {access_token: 'eyJhbGciOiJFZERTQSJ9.synthetic.sig', token_type: Bearer, expires_in: 900, refresh_token: 'rt_synthetic_opaque_value'}, is_new_user: true}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '410':
+          description: Code expired or burned after too many attempts
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422':
+          description: Wrong code (includes remaining attempts) or invalid input
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/OtpProblem'}
+              examples:
+                wrongCode: {value: {type: 'https://smartfinance.ir/problems/otp-invalid', title: کد واردشده درست نیست, status: 422, instance: /v1/auth/otp/verify, request_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', remaining_attempts: 3}}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Current signed-in user (403 for guest tokens)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+              examples:
+                ok: {value: {id: '0193a1b2-0000-7000-8000-000000000001', masked_phone: '0912***6789', role: user, linked_devices: 1}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/stats:
+    get:
+      tags: [admin]
+      operationId: getAdminStats
+      summary: Aggregate counts only (no per-user data, INV-9). Requires role=admin, aud=admin.
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Aggregates
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminStats'}
+              examples:
+                ok: {value: {users_total: 128, devices_guest: 412, devices_linked: 131, otp_sent_24h: 57, otp_failed_24h: 6, generated_at: '2026-11-06T15:00:00Z'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /v1/catalog/taxonomy:
+    get:
+      tags: [catalog]
+      operationId: getTaxonomy
+      summary: Active global category taxonomy (ADR-0009)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: If-None-Match, in: header, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Taxonomy
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Taxonomy'}
+              examples:
+                v1:
+                  value:
+                    taxonomy_version: 1
+                    id_mapping: []
+                    categories:
+                      - {id: food, parent_id: null, label_fa: مخارج مصرفی و روزمره, label_en: Daily Spending, icon: shopping_basket, color_token: stamp-green, kind: expense, sort_order: 0}
+                      - {id: food.groceries, parent_id: food, label_fa: خوراک و سوپرمارکت, label_en: Groceries & Supermarket, icon: local_grocery_store, color_token: stamp-green, kind: expense, sort_order: 0}
+        '304': {description: Not modified}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /v1/catalog/templates:
+    get:
+      tags: [catalog]
+      operationId: getTemplateBundle
+      summary: Latest signed parser template bundle if newer than `since` (ADR-0006)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: since, in: query, required: false, schema: {type: integer, minimum: 0}, description: Active bundle version on the device}
+        - {name: If-None-Match, in: header, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Signed bundle
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignedTemplateBundle'}
+              examples:
+                v2: {value: {bundle_version: 2, taxonomy_version: 1, key_id: catalog-2026-a, signature: 'c3ludGhldGljLWVkMjU1MTktc2lnbmF0dXJl', published_at: '2026-11-20T08:00:00Z', bundle: 'eyJidW5kbGVfdmVyc2lvbiI6Mn0'}}
+        '304': {description: No newer bundle / not modified}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/classify:
+    post:
+      tags: [classify]
+      operationId: classifySync
+      summary: Classify up to 50 scrubbed items interactively (3 s deadline; falls back to empty predictions when AI is unavailable)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClassifyRequest'}
+            examples:
+              one: {value: {taxonomy_version: 1, items: [{item_id: 'a1', merchant_text: 'هایپراستار ارم', merchant_key: 'هایپراستار ارم', direction: debit, amount_bucket: 5, bank_id: bank-saman, txn_type: purchase}]}}
+      responses:
+        '200':
+          description: Predictions (one per item; level none when unknown)
+          headers:
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassifyResponse'}
+              examples:
+                one: {value: {predictions: [{item_id: 'a1', category_id: food.groceries, confidence: 0.91, level: retrieval, model_id: 'bge-m3@5617a9f', prompt_version: '', alternatives: [{category_id: shopping.general, confidence: 0.06}]}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/classify/jobs:
+    post:
+      tags: [classify]
+      operationId: createClassifyJob
+      summary: Async batch classification (backfill), up to 500 items; processed via outbox -> RabbitMQ -> ai-worker
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClassifyJobRequest'}
+      responses:
+        '202':
+          description: Accepted
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassifyJobStatus'}
+              examples:
+                queued: {value: {job_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', status: queued, predictions: []}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/classify/jobs/{job_id}:
+    get:
+      tags: [classify]
+      operationId: getClassifyJob
+      summary: Poll a job (results kept 72 h; only the creating device can read it)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: job_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Job status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassifyJobStatus'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/feedback:
+    post:
+      tags: [classify]
+      operationId: submitFeedback
+      summary: Consented, anonymized correction vote (contributor is an HMAC; k-anonymous promotion in AI)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FeedbackRequest'}
+            examples:
+              fix: {value: {merchant_text: 'کافه ونوس', merchant_key: 'کافه ونوس', from_category_id: food.groceries, to_category_id: food.dining, from_level: llm, model_ref: 'gpt-4o-mini/classify.v3', taxonomy_version: 1}}
+      responses:
+        '202': {description: Accepted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/catalog/merchant-dictionary:
+    get:
+      tags: [catalog]
+      operationId: getMerchantDictionary
+      summary: Dictionary delta for the on-device L2 snapshot (Redis-cached by version)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: since, in: query, required: false, schema: {type: integer, minimum: 0}}
+        - {name: page_token, in: query, required: false, schema: {type: string}}
+        - {name: If-None-Match, in: header, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Delta page
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DictionaryDelta'}
+        '304': {description: Not modified}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /v1/search/interpret:
+    post:
+      tags: [search]
+      operationId: interpretSearch
+      summary: Turn a natural-language ledger query into a structured filter (RAG over taxonomy + merchant catalog). The device applies the filter locally.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InterpretRequest'}
+            examples:
+              coffee: {value: {query: 'قهوه‌های ماه پیش بالای ۲۰۰ هزار تومان', locale: fa, today_jalali: '1405-08-15', taxonomy_version: 1}}
+      responses:
+        '200':
+          description: Structured filter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InterpretResponse'}
+              examples:
+                coffee: {value: {filter: {category_ids: [food.dining], merchants: [], direction: debit, jalali_from: '1405-07-01', jalali_to: '1405-07-30', amount_min_minor: '2000000', amount_max_minor: '0', text_terms: ['قهوه']}, explanation_fa: 'کافه و رستوران، مهر ۱۴۰۵، بیشتر از ۲۰۰ هزار تومان', confidence: 0.86, model_id: 'gpt-4o-mini-2024-07-18', prompt_version: 'search.v1'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/crypto/balances:
+    post:
+      tags: [crypto]
+      operationId: getCryptoBalances
+      summary: Balances for up to 20 public addresses (addresses only in the body; never logged or stored except as a hashed cache key)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CryptoBalancesRequest'}
+            examples:
+              two:
+                value:
+                  wallets:
+                    - {chain: evm, network: ethereum, address: '0x52908400098527886E0F7030069857D2E4169EE7'}
+                    - {chain: bitcoin, network: bitcoin, address: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'}
+      responses:
+        '200':
+          description: Balances (possibly stale)
+          headers:
+            X-Cache-Stale: {schema: {type: boolean}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CryptoBalancesResponse'}
+              examples:
+                two:
+                  value:
+                    results:
+                      - {index: 0, status: ok, is_stale: false, fetched_at: '2026-11-06T15:00:00Z', assets: [{symbol: ETH, contract_address: null, balance_raw: '142000000000000000', decimals: 18}, {symbol: USDT, contract_address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', balance_raw: '371000000', decimals: 6}]}
+                      - {index: 1, status: ok, is_stale: true, fetched_at: '2026-11-06T14:48:00Z', assets: [{symbol: BTC, contract_address: null, balance_raw: '1840000', decimals: 8}]}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/crypto/prices:
+    get:
+      tags: [crypto]
+      operationId: getCryptoPrices
+      summary: Unit prices in USD cents and IRR Rials with 24h change (cached 5 min, stale fallback)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: symbols, in: query, required: true, schema: {type: string, pattern: '^[A-Z0-9]{2,10}(,[A-Z0-9]{2,10}){0,19}$'}, example: 'BTC,ETH,USDT'}
+      responses:
+        '200':
+          description: Prices
+          headers:
+            X-Cache-Stale: {schema: {type: boolean}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CryptoPricesResponse'}
+              examples:
+                three:
+                  value:
+                    usdt_irr_minor: '672500'
+                    is_stale: false
+                    priced_at: '2026-11-06T15:00:00Z'
+                    prices:
+                      - {symbol: BTC, usd_cents: '6845000', irr_minor: '46032625000', change_24h_bp: 240}
+                      - {symbol: USDT, usd_cents: '100', irr_minor: '672500', change_24h_bp: 0}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+components:
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Preferred language for problem documents. `fa` (default) or `en`.
+      schema:
+        type: string
+        examples: [fa-IR, en]
+    XRequestIdParam:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Caller-supplied correlation ID. Replaced if it does not match the pattern.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{8,64}$'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (EdDSA). Claims sub, did, role (guest|user|admin), aud (app|admin), exp, jti.
+
+  headers:
+    RateLimitLimit:
+      description: Request quota in the current window
+      schema: {type: integer}
+    RateLimitRemaining:
+      description: Remaining requests in the current window
+      schema: {type: integer}
+    RateLimitReset:
+      description: Seconds until the window resets
+      schema: {type: integer}
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema: {type: integer}
+    XRequestId:
+      description: Correlation ID for this request (echoed or generated UUIDv7).
+      schema:
+        type: string
+
+  responses:
+    Problem:
+      description: Error as an RFC 7807 problem document
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationProblem:
+      description: Request failed validation
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            fractionalAmount:
+              value:
+                type: https://smartfinance.ir/problems/validation-failed
+                title: خطای اعتبارسنجی مقادیر ورودی
+                status: 422
+                detail: یک یا چند فیلد ارسالی معتبر نیست.
+                instance: /v1/_examples/money:allocate
+                request_id: 0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b
+                invalid_params:
+                  - {name: total.amount_minor, reason: مبلغ باید عدد صحیح به ریال باشد.}
+
+    Unauthorized:
+      description: Missing, invalid, expired, or revoked token / signature
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            expired: {value: {type: 'https://smartfinance.ir/problems/unauthorized', title: نشست شما منقضی شده است, status: 401, instance: /v1/me, request_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'}}
+    Forbidden:
+      description: Authenticated but the role is not allowed
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            notAdmin: {value: {type: 'https://smartfinance.ir/problems/forbidden', title: دسترسی به این بخش مجاز نیست, status: 403, instance: /admin/v1/stats, request_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'}}
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+        RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            otp: {value: {type: 'https://smartfinance.ir/problems/rate-limited', title: تعداد درخواست‌ها زیاد است, detail: لطفاً ۴۲ دقیقه دیگر دوباره تلاش کنید., status: 429, instance: /v1/auth/otp/send, request_id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'}}
+
+  schemas:
+    Liveness:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: alive
+
+    CheckStatus:
+      type: string
+      enum: [ok, degraded, fail]
+
+    Readiness:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, not_ready]
+        checks:
+          type: object
+          description: One entry per dependency. Values never include hostnames or error text.
+          required: [database]
+          properties:
+            database:
+              $ref: '#/components/schemas/CheckStatus'
+            ai:
+              $ref: '#/components/schemas/CheckStatus'
+          additionalProperties:
+            $ref: '#/components/schemas/CheckStatus'
+
+    CurrencyCode:
+      type: string
+      description: ISO 4217 alphabetic code.
+      pattern: '^[A-Z]{3}$'
+      examples: [IRR]
+
+    MinorUnits:
+      type: string
+      description: |
+        Signed 64-bit integer count of minor units (Rials for IRR), encoded as a
+        decimal string so no client parses it as a float (INV-7). No decimal point,
+        no exponent.
+      pattern: '^-?[0-9]{1,19}$'
+      examples: ['1250000']
+
+    Money:
+      type: object
+      required: [amount_minor, currency]
+      properties:
+        amount_minor:
+          $ref: '#/components/schemas/MinorUnits'
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+
+    AllocateMoneyRequest:
+      type: object
+      required: [total, ratios]
+      properties:
+        total:
+          $ref: '#/components/schemas/Money'
+        ratios:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          description: Non-negative integer weights. At least one must be greater than zero.
+
+    AllocateMoneyResponse:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+
+    InvalidParam:
+      type: object
+      required: [name, reason]
+      properties:
+        name:
+          type: string
+          description: JSON path of the offending field, e.g. `total.amount_minor`.
+        reason:
+          type: string
+          description: Localized explanation.
+
+    Problem:
+      type: object
+      description: RFC 7807 problem document with SmartFinance extensions.
+      required: [type, title, status, instance, request_id]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable identifier under https://smartfinance.ir/problems/.
+          examples: ['https://smartfinance.ir/problems/validation-failed']
+        title:
+          type: string
+          description: Short localized summary.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Localized human-readable explanation. Never contains stack traces.
+        instance:
+          type: string
+          description: Request path that produced the error.
+        request_id:
+          type: string
+        invalid_params:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvalidParam'
+
+    DeviceChallenge:
+      type: object
+      required: [nonce, expires_at]
+      properties:
+        nonce: {type: string, minLength: 16, maxLength: 64}
+        expires_at: {type: string, format: date-time}
+
+    RegisterDeviceRequest:
+      type: object
+      required: [public_key, nonce, signature, platform, app_version]
+      properties:
+        public_key: {type: string, description: 'Ed25519 public key, base64url (SPKI DER)', maxLength: 128}
+        nonce: {type: string, maxLength: 64}
+        signature: {type: string, description: 'Ed25519 signature over the nonce bytes, base64url', maxLength: 128}
+        platform: {type: string, enum: [android]}
+        app_version: {type: string, pattern: '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'}
+
+    RegisterDeviceResponse:
+      type: object
+      required: [device_id, tokens]
+      properties:
+        device_id: {type: string, format: uuid}
+        tokens: {$ref: '#/components/schemas/TokenPair'}
+
+    TokenPair:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, const: Bearer}
+        expires_in: {type: integer, description: seconds}
+        refresh_token: {type: string, description: 'Opaque, single-use (rotated)'}
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: {type: string, maxLength: 128}
+
+    AltchaChallenge:
+      type: object
+      required: [algorithm, challenge, maxnumber, salt, signature]
+      properties:
+        algorithm: {type: string, const: SHA-256}
+        challenge: {type: string}
+        maxnumber: {type: integer}
+        salt: {type: string}
+        signature: {type: string}
+
+    OtpChannel:
+      type: string
+      enum: [sms, bale]
+
+    SendOtpRequest:
+      type: object
+      required: [phone, channel, captcha]
+      properties:
+        phone: {type: string, description: 'E.164 Iranian mobile', pattern: '^\+989[0-9]{9}$'}
+        channel: {$ref: '#/components/schemas/OtpChannel'}
+        captcha: {type: string, description: 'ALTCHA solution payload, base64', maxLength: 2048}
+
+    SendOtpResponse:
+      type: object
+      required: [expires_in, resend_after, channel]
+      properties:
+        expires_in: {type: integer, description: seconds the code is valid (120)}
+        resend_after: {type: integer, description: seconds until resend is allowed (60)}
+        channel: {$ref: '#/components/schemas/OtpChannel'}
+
+    VerifyOtpRequest:
+      type: object
+      required: [phone, code]
+      properties:
+        phone: {type: string, pattern: '^\+989[0-9]{9}$'}
+        code: {type: string, pattern: '^[0-9]{5}$'}
+
+    VerifyOtpResponse:
+      type: object
+      required: [user, tokens, is_new_user]
+      properties:
+        user: {$ref: '#/components/schemas/Me'}
+        tokens: {$ref: '#/components/schemas/TokenPair'}
+        is_new_user: {type: boolean}
+
+    Me:
+      type: object
+      required: [id, masked_phone, role, linked_devices]
+      properties:
+        id: {type: string, format: uuid}
+        masked_phone: {type: string, examples: ['0912***6789']}
+        role: {type: string, enum: [user, admin]}
+        linked_devices: {type: integer}
+
+    AdminStats:
+      type: object
+      required: [users_total, devices_guest, devices_linked, otp_sent_24h, otp_failed_24h, generated_at]
+      properties:
+        users_total: {type: integer}
+        devices_guest: {type: integer}
+        devices_linked: {type: integer}
+        otp_sent_24h: {type: integer}
+        otp_failed_24h: {type: integer}
+        generated_at: {type: string, format: date-time}
+
+    OtpProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            remaining_attempts: {type: integer, minimum: 0}
+
+    TaxonomyCategory:
+      type: object
+      required: [id, label_fa, label_en, icon, color_token, kind, sort_order]
+      properties:
+        id: {type: string, pattern: '^[a-z]+(\.[a-z_]+)?$'}
+        parent_id: {type: [string, 'null']}
+        label_fa: {type: string}
+        label_en: {type: string}
+        description_fa: {type: [string, 'null']}
+        icon: {type: string}
+        color_token: {type: string}
+        kind: {type: string, enum: [expense, income, transfer, neutral]}
+        sort_order: {type: integer}
+
+    Taxonomy:
+      type: object
+      required: [taxonomy_version, id_mapping, categories]
+      properties:
+        taxonomy_version: {type: integer}
+        id_mapping:
+          type: array
+          items:
+            type: object
+            required: [old_id, new_id]
+            properties: {old_id: {type: string}, new_id: {type: string}}
+        categories:
+          type: array
+          items: {$ref: '#/components/schemas/TaxonomyCategory'}
+
+    SignedTemplateBundle:
+      type: object
+      required: [bundle_version, taxonomy_version, key_id, signature, published_at, bundle]
+      properties:
+        bundle_version: {type: integer}
+        taxonomy_version: {type: integer}
+        key_id: {type: string}
+        signature: {type: string, description: 'Ed25519 signature (base64url) over the exact bytes of `bundle` after base64url decoding'}
+        published_at: {type: string, format: date-time}
+        bundle: {type: string, description: 'base64url of canonical JSON (RFC 8785) matching catalog/templates/bundle.schema.json'}
+
+    ClassLevelServer:
+      type: string
+      enum: [cache, dictionary, retrieval, llm, none]
+
+    ClassifyItem:
+      type: object
+      required: [item_id, merchant_text, merchant_key, direction, amount_bucket, txn_type]
+      additionalProperties: false
+      properties:
+        item_id: {type: string, maxLength: 40}
+        merchant_text: {type: string, maxLength: 128, description: 'Scrubbed on device; scrubbed again by core and AI'}
+        merchant_key: {type: string, maxLength: 128}
+        direction: {type: string, enum: [debit, credit]}
+        amount_bucket: {type: integer, minimum: 0, maximum: 18, description: 'floor(log10(amount_minor)); never the exact amount'}
+        bank_id: {type: string, maxLength: 32}
+        txn_type: {type: string, enum: [purchase, transfer_in, transfer_out, atm, fee, salary, refund, other]}
+        locale: {type: string, enum: [fa, en], default: fa}
+
+    ClassifyRequest:
+      type: object
+      required: [taxonomy_version, items]
+      properties:
+        taxonomy_version: {type: integer}
+        items: {type: array, minItems: 1, maxItems: 50, items: {$ref: '#/components/schemas/ClassifyItem'}}
+
+    ClassifyJobRequest:
+      type: object
+      required: [taxonomy_version, items]
+      properties:
+        taxonomy_version: {type: integer}
+        items: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/ClassifyItem'}}
+
+    PredictionDto:
+      type: object
+      required: [item_id, confidence, level]
+      properties:
+        item_id: {type: string}
+        category_id: {type: [string, 'null']}
+        confidence: {type: number, minimum: 0, maximum: 1, description: 'Calibrated probability (not money)'}
+        level: {$ref: '#/components/schemas/ClassLevelServer'}
+        model_id: {type: string}
+        prompt_version: {type: string}
+        alternatives:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [category_id, confidence]
+            properties: {category_id: {type: string}, confidence: {type: number, minimum: 0, maximum: 1}}
+
+    ClassifyResponse:
+      type: object
+      required: [predictions]
+      properties:
+        predictions: {type: array, items: {$ref: '#/components/schemas/PredictionDto'}}
+
+    ClassifyJobStatus:
+      type: object
+      required: [job_id, status, predictions]
+      properties:
+        job_id: {type: string, format: uuid}
+        status: {type: string, enum: [queued, running, done, failed]}
+        predictions: {type: array, items: {$ref: '#/components/schemas/PredictionDto'}}
+
+    FeedbackRequest:
+      type: object
+      required: [merchant_text, merchant_key, to_category_id, taxonomy_version]
+      additionalProperties: false
+      properties:
+        merchant_text: {type: string, maxLength: 128}
+        merchant_key: {type: string, maxLength: 128}
+        from_category_id: {type: [string, 'null']}
+        to_category_id: {type: string}
+        from_level: {type: string}
+        model_ref: {type: string, maxLength: 128}
+        taxonomy_version: {type: integer}
+
+    DictionaryDelta:
+      type: object
+      required: [dictionary_version, entries]
+      properties:
+        dictionary_version: {type: integer}
+        next_page_token: {type: [string, 'null']}
+        entries:
+          type: array
+          items:
+            type: object
+            required: [merchant_key, category_id]
+            properties:
+              merchant_key: {type: string}
+              display_name_fa: {type: string}
+              category_id: {type: string}
+              aliases: {type: array, items: {type: string}}
+              removed: {type: boolean}
+
+    InterpretRequest:
+      type: object
+      required: [query, locale, today_jalali, taxonomy_version]
+      additionalProperties: false
+      properties:
+        query: {type: string, minLength: 2, maxLength: 200}
+        locale: {type: string, enum: [fa, en]}
+        today_jalali: {type: string, pattern: '^1[3-4][0-9]{2}-[0-1][0-9]-[0-3][0-9]$'}
+        taxonomy_version: {type: integer}
+
+    InterpretResponse:
+      type: object
+      required: [filter, explanation_fa, confidence]
+      properties:
+        filter:
+          type: object
+          properties:
+            category_ids: {type: array, items: {type: string}}
+            merchants:
+              type: array
+              items:
+                type: object
+                properties: {merchant_key: {type: string}, display_name_fa: {type: string}, score: {type: number}}
+            direction: {type: string, enum: [debit, credit, '']}
+            jalali_from: {type: string}
+            jalali_to: {type: string}
+            amount_min_minor: {$ref: '#/components/schemas/MinorUnits'}
+            amount_max_minor: {$ref: '#/components/schemas/MinorUnits'}
+            text_terms: {type: array, items: {type: string}}
+        explanation_fa: {type: string}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        model_id: {type: string}
+        prompt_version: {type: string}
+
+    CryptoWalletRef:
+      type: object
+      required: [chain, network, address]
+      additionalProperties: false
+      properties:
+        chain: {type: string, enum: [evm, bitcoin, tron]}
+        network: {type: string, enum: [ethereum, arbitrum, polygon, bsc, bitcoin, tron]}
+        address: {type: string, minLength: 26, maxLength: 90, description: 'Public address only (INV-8)'}
+
+    CryptoBalancesRequest:
+      type: object
+      required: [wallets]
+      properties:
+        wallets: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/CryptoWalletRef'}}
+
+    CryptoAsset:
+      type: object
+      required: [symbol, balance_raw, decimals]
+      properties:
+        symbol: {type: string}
+        contract_address: {type: [string, 'null']}
+        balance_raw: {type: string, pattern: '^[0-9]{1,78}$', description: 'Smallest on-chain unit as a decimal string'}
+        decimals: {type: integer, minimum: 0, maximum: 30}
+
+    CryptoBalancesResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [index, status, is_stale, assets]
+            properties:
+              index: {type: integer, description: 'Position in the request array (addresses are not echoed)'}
+              status: {type: string, enum: [ok, invalid_address, unavailable]}
+              is_stale: {type: boolean}
+              fetched_at: {type: [string, 'null'], format: date-time}
+              assets: {type: array, items: {$ref: '#/components/schemas/CryptoAsset'}}
+
+    CryptoPrice:
+      type: object
+      required: [symbol, usd_cents, irr_minor, change_24h_bp]
+      properties:
+        symbol: {type: string}
+        usd_cents: {$ref: '#/components/schemas/MinorUnits'}
+        irr_minor: {$ref: '#/components/schemas/MinorUnits'}
+        change_24h_bp: {type: integer, description: 'Basis points (1% = 100); not money'}
+
+    CryptoPricesResponse:
+      type: object
+      required: [usdt_irr_minor, is_stale, priced_at, prices]
+      properties:
+        usdt_irr_minor: {$ref: '#/components/schemas/MinorUnits'}
+        is_stale: {type: boolean}
+        priced_at: {type: string, format: date-time}
+        prices: {type: array, items: {$ref: '#/components/schemas/CryptoPrice'}}

@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+// Classification contract between core-api/core-worker and the AI service.
+// Sealed by feature 007. User-agnostic: no message carries a user, device, or phone
+// identifier (INV-4, FR-045 of 001). merchant_text is already scrubbed twice (INV-2).
+package smartfinance.ai.v1;
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1;aiv1";
+
+service Classifier {
+  // Classify up to 50 items. Deadline set by caller (3 s interactive).
+  rpc Classify(ClassifyRequest) returns (ClassifyResponse);
+}
+
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_DEBIT = 1;
+  DIRECTION_CREDIT = 2;
+}
+
+// Server-side cascade levels. Device levels (user_rule, deterministic, local dictionary)
+// never reach the server. Mapping to data-model class_level: CACHE->cache,
+// DICTIONARY->dictionary, RETRIEVAL->retrieval, LLM->llm, NONE->none.
+enum Level {
+  LEVEL_UNSPECIFIED = 0;
+  LEVEL_CACHE = 1;
+  LEVEL_DICTIONARY = 2;
+  LEVEL_RETRIEVAL = 3;
+  LEVEL_LLM = 4;
+  LEVEL_NONE = 5;
+}
+
+message ClassifyItem {
+  string item_id = 1;          // opaque, device-generated, not a transaction id
+  string merchant_text = 2;    // scrubbed display text, max 128 chars
+  string merchant_key = 3;     // normalized key (mk1), max 128 chars
+  Direction direction = 4;
+  int32 amount_bucket = 5;     // floor(log10(amount_minor)); never the exact amount
+  string bank_id = 6;
+  string txn_type = 7;         // data-model txn_type
+  string locale = 8;           // "fa" | "en"
+}
+
+message ClassifyRequest {
+  repeated ClassifyItem items = 1;   // 1..50
+  int32 taxonomy_version = 2;
+  string request_id = 3;
+  bool allow_llm = 4;                // core sets false when the quota/budget is exhausted
+}
+
+message Alternative {
+  string category_id = 1;
+  float confidence = 2;
+}
+
+// INV-6 provenance: level, model_id, prompt_version, calibrated confidence.
+message Prediction {
+  string item_id = 1;
+  string category_id = 2;            // global taxonomy id, or empty when LEVEL_NONE
+  float confidence = 3;              // calibrated, 0..1
+  Level level = 4;
+  string model_id = 5;               // e.g. "bge-m3@<rev>", "gpt-4o-mini-2024-07-18"
+  string prompt_version = 6;         // e.g. "classify.v3"; empty when no prompt used
+  string merchant_key = 7;
+  repeated Alternative alternatives = 8;  // up to 3, for S03 multi-choice
+  bool pii_gate_blocked = 9;         // AI second gate refused the item
+}
+
+message ClassifyResponse {
+  repeated Prediction predictions = 1;
+}
