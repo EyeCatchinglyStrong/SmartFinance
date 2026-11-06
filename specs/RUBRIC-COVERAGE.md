@@ -18,12 +18,12 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 8 | Design consistency | 6 | 004 | Planned | Receipt tokens + UI kit |
 | 9 | Backend unit tests (≥ 70% business, ≥ 15 tests, HTML report) | 5 | 001 + all `[back]` | Planned | 001 gate: business packages ≥ 80%, HTML coverage artifact |
 | 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
-| 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 008, 011 | Planned | Flutter `integration_test`/Patrol on an emulator instead of a browser; justify in test docs |
+| 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator (not a browser; justified in `docs/testing/strategy.md`): onboarding, sign-in, review queue, manual entry, NL search, accounts, crypto, dashboard |
 | 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001 + all | Planned | Unit suites must stay < 30 s; integration suites run separately |
 | 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Planned | `docs/architecture/data-model.md` written in plan (ERD, keys, 3NF §5); PNG export T005; migrations T028/T031 |
 | 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
 | 15 | PR process & code review | 5 | 002 | Planned | Template, CODEOWNERS, required checks, branch protection doc |
-| 16 | Issue tracking (board, assignees, labels, PR links) | 5 | export step | Partial | Labels + milestones by export; team assigns people and sets up the board by hand |
+| 16 | Issue tracking (board, assignees, labels, PR links) | 5 | export step | Partial | 440 issues exported with domain/feature/type/priority labels and one milestone per feature; team assigns people and creates the Projects board by hand; PR template links `Closes #…` |
 | 17 | Reliability & transactions (≥ 2 atomic ops, rollback proof) | 5 | 005, 007 | Planned | UoW + outbox; 005 OTP verify + session, 007 classify job + outbox |
 | 18 | Dockerization (Dockerfile per service, < 500 MB, .dockerignore, no hard-coded env) | 4 | 002 | Planned | |
 | 19 | Compose (one command; frontend, backend, db, nginx; volumes) | 4 | 002 | Planned | "frontend" = nginx-served placeholder web root (admin web is later) |
@@ -81,8 +81,8 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 
 | # | Metric | Pts | Feature | Status | Notes |
 |---|---|:-:|---|---|---|
-| 59 | RAG in product | 10 | 007 | Planned | Retrieved labeled merchants injected into the LLM prompt; architecture doc required |
-| 60 | Semantic search (natural-language query) | 8 | 007 / 008 | Open | Needs a user-facing semantic search. Options: merchant/category semantic search on public catalog data (no user data leaves device). Decide in 007/008 clarify |
+| 59 | RAG in product | 10 | 007 | Planned | Two RAG paths: retrieved merchants as few-shot context in the classifier (Roham PR #16) and the help assistant answering from docs with citations (`KnowledgeService.Answer`, Roham PR #24); plus NL ledger search |
+| 60 | Semantic search (natural-language query) | 8 | 007 (backend) + 008 (S04 UI) | Planned | Natural-language ledger search: scrubbed query → pgvector retrieval + LLM → structured filter applied on device (user decision 2026-11-06) |
 | 61 | AI-powered feature | 8 | 007 | Planned | Hybrid cascade + review queue |
 | 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Planned | OTP send; server-side verification; fallback when the provider is down |
 
