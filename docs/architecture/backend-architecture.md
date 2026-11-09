@@ -433,7 +433,7 @@ type Clock interface {
 ## 8. External Integrations & Clients
 
 ### 8.1 gRPC AI Client Integration (`smartfinance-ai`)
-For interactive categorization requests (when mobile requests cloud assistance for review), `core-api` invokes the Python `smartfinance-ai` service via unary gRPC (`Classifier.Classify`).
+For interactive categorization requests (when mobile requests cloud assistance for review), `core-api` invokes the Python `smartfinance-ai` service via unary gRPC (`ClassifierService.Classify`).
 
 #### Guardrails & Resiliency:
 1. **Strict 3-Second Deadline**: `core-api` sets `context.WithTimeout(ctx, 3*time.Second)`. If the AI service stalls or is under heavy load, the client call times out promptly.

@@ -15,7 +15,7 @@ FS §7.2 lists both gRPC and RabbitMQ. We need clear rules for which to use and 
 
 ## Decision
 
-- **Interactive → gRPC unary** `Classifier.Classify`, deadline 3 s, ≤ 50 items, with a circuit breaker in core.
+- **Interactive → gRPC unary** `ClassifierService.Classify`, deadline 3 s, ≤ 50 items, with a circuit breaker in core.
 - **Bulk, events → RabbitMQ** topic exchange `sf.events`:
   - CloudEvents envelope
   - at-least-once delivery, idempotent consumers (`processed_events` table)
