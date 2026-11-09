@@ -1,2 +1,12 @@
 # Personal agent configuration may include authentication-bearing MCP URLs.
 .agents/mcp_config.json
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+
