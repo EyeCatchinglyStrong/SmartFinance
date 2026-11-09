@@ -1,0 +1,552 @@
+{
+  "version": "1.0.0",
+  "description": "SmartFinance Crypto Address & Refusal Test Vectors (EIP-55, BIP-173, BIP-350, Base58Check, Tron, BIP-21, Secrets)",
+  "vectors": [
+    {
+      "id": "evm-eip55-valid-1",
+      "network": "ethereum",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "description": "Standard EIP-55 mixed-case Ethereum address (valid)"
+    },
+    {
+      "id": "evm-eip55-valid-2",
+      "network": "arbitrum",
+      "input": "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359",
+      "description": "Standard EIP-55 address on Arbitrum network (valid)"
+    },
+    {
+      "id": "evm-eip55-valid-3",
+      "network": "polygon",
+      "input": "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB",
+      "description": "Standard EIP-55 address on Polygon network (valid)"
+    },
+    {
+      "id": "evm-eip55-valid-4",
+      "network": "optimism",
+      "input": "0xD1220A0cf47c7B9Be7A2E6BA89F429762e7b9aDb",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0xD1220A0cf47c7B9Be7A2E6BA89F429762e7b9aDb",
+      "description": "Standard EIP-55 address on Optimism network (valid)"
+    },
+    {
+      "id": "evm-eip55-valid-5",
+      "network": "base",
+      "input": "0x281078630653551853A1505dE7614234509F0171",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0x281078630653551853A1505dE7614234509F0171",
+      "description": "Standard EIP-55 address on Base network (valid)"
+    },
+    {
+      "id": "evm-eip55-valid-6",
+      "network": "bsc",
+      "input": "0x881D40237659C251811CEC9c364ef91dC08D300C",
+      "valid": true,
+      "refused_secret": false,
+      "format": "eip55",
+      "normalized": "0x881D40237659C251811CEC9c364ef91dC08D300C",
+      "description": "Standard EIP-55 address on BSC network (valid)"
+    },
+    {
+      "id": "evm-lowercase-valid-normalized",
+      "network": "ethereum",
+      "input": "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed",
+      "valid": true,
+      "refused_secret": false,
+      "format": "hex",
+      "normalized": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "description": "All-lowercase EVM address (valid, normalizes to EIP-55 checksum)"
+    },
+    {
+      "id": "evm-uppercase-valid-normalized",
+      "network": "ethereum",
+      "input": "0X5AAEB6053F3E94C9B9A09F33669435E7EF1BEAED",
+      "valid": true,
+      "refused_secret": false,
+      "format": "hex",
+      "normalized": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "description": "All-uppercase EVM address with 0X prefix (valid, normalizes to EIP-55)"
+    },
+    {
+      "id": "evm-invalid-bad-checksum",
+      "network": "ethereum",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1Beaed",
+      "valid": false,
+      "refused_secret": false,
+      "error": "bad_checksum",
+      "description": "Mixed-case EVM address with inverted checksum bit (invalid)",
+      "format": "eip55"
+    },
+    {
+      "id": "evm-invalid-short-length",
+      "network": "ethereum",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAe",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_length",
+      "description": "EVM address with only 39 hex characters (invalid length)",
+      "format": "eip55"
+    },
+    {
+      "id": "evm-invalid-long-length",
+      "network": "ethereum",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed00",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_length",
+      "description": "EVM address with 42 hex characters (invalid length)",
+      "format": "eip55"
+    },
+    {
+      "id": "evm-invalid-non-hex",
+      "network": "ethereum",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAeZ",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_characters",
+      "description": "EVM address containing non-hexadecimal character Z (invalid)",
+      "format": "eip55"
+    },
+    {
+      "id": "btc-bech32-p2wpkh-valid",
+      "network": "bitcoin",
+      "input": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32",
+      "normalized": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "description": "BIP-173 Bitcoin Native SegWit P2WPKH 20-byte address (valid)"
+    },
+    {
+      "id": "btc-bech32-p2wsh-valid",
+      "network": "bitcoin",
+      "input": "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32",
+      "normalized": "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54",
+      "description": "BIP-173 Bitcoin Native SegWit P2WSH 32-byte address (valid)"
+    },
+    {
+      "id": "btc-bech32-invalid-checksum",
+      "network": "bitcoin",
+      "input": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5",
+      "valid": false,
+      "refused_secret": false,
+      "error": "bad_checksum",
+      "description": "BIP-173 Bitcoin address with corrupted checksum character (invalid)",
+      "format": "bech32"
+    },
+    {
+      "id": "btc-bech32-invalid-hrp-testnet",
+      "network": "bitcoin",
+      "input": "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "valid": false,
+      "refused_secret": false,
+      "error": "wrong_network",
+      "description": "Bitcoin testnet HRP tb1 on mainnet validator (invalid network)",
+      "format": "bech32"
+    },
+    {
+      "id": "btc-bech32-invalid-mixed-case",
+      "network": "bitcoin",
+      "input": "bc1QW508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_characters",
+      "description": "BIP-173 Bech32 mixed-case violation (invalid)",
+      "format": "bech32"
+    },
+    {
+      "id": "btc-bech32m-taproot-valid-1",
+      "network": "bitcoin",
+      "input": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32m",
+      "normalized": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+      "description": "BIP-350 Taproot (P2TR segwit v1) address (valid)"
+    },
+    {
+      "id": "btc-bech32m-taproot-valid-2",
+      "network": "bitcoin",
+      "input": "bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32m",
+      "normalized": "bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf",
+      "description": "BIP-350 Taproot address 2 (valid)"
+    },
+    {
+      "id": "btc-bech32m-invalid-v1-with-bech32-checksum",
+      "network": "bitcoin",
+      "input": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqh2y7hd",
+      "valid": false,
+      "refused_secret": false,
+      "error": "bad_checksum",
+      "description": "Taproot witness v1 using old Bech32 checksum instead of Bech32m (invalid)",
+      "format": "bech32m"
+    },
+    {
+      "id": "btc-base58-p2pkh-valid-1",
+      "network": "bitcoin",
+      "input": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+      "valid": true,
+      "refused_secret": false,
+      "format": "base58check-p2pkh",
+      "normalized": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+      "description": "Bitcoin Legacy P2PKH address version 0x00 (valid)"
+    },
+    {
+      "id": "btc-base58-p2pkh-valid-2",
+      "network": "bitcoin",
+      "input": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "valid": true,
+      "refused_secret": false,
+      "format": "base58check-p2pkh",
+      "normalized": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "description": "Bitcoin Legacy P2PKH address 2 (valid)"
+    },
+    {
+      "id": "btc-base58-p2sh-valid-1",
+      "network": "bitcoin",
+      "input": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+      "valid": true,
+      "refused_secret": false,
+      "format": "base58check-p2sh",
+      "normalized": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+      "description": "Bitcoin Nested SegWit P2SH address version 0x05 (valid)"
+    },
+    {
+      "id": "btc-base58-p2sh-valid-2",
+      "network": "bitcoin",
+      "input": "342ftSRCvFHmmxDxNKHierarchy5zT388",
+      "valid": true,
+      "refused_secret": false,
+      "format": "base58check-p2sh",
+      "normalized": "342ftSRCvFHmmxDxNKHierarchy5zT388",
+      "description": "Bitcoin P2SH multisig address (valid)"
+    },
+    {
+      "id": "btc-base58-invalid-checksum",
+      "network": "bitcoin",
+      "input": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN3",
+      "valid": false,
+      "refused_secret": false,
+      "error": "bad_checksum",
+      "description": "Bitcoin Base58Check address with altered checksum (invalid)",
+      "format": "base58check"
+    },
+    {
+      "id": "btc-base58-invalid-characters",
+      "network": "bitcoin",
+      "input": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN0",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_characters",
+      "description": "Base58 address containing forbidden character 0 (invalid)",
+      "format": "base58check"
+    },
+    {
+      "id": "btc-base58-invalid-short",
+      "network": "bitcoin",
+      "input": "1BvBMSEYstWetqTFn5Au",
+      "valid": false,
+      "refused_secret": false,
+      "error": "invalid_length",
+      "description": "Truncated Base58 address (invalid length)",
+      "format": "base58check"
+    },
+    {
+      "id": "tron-valid-usdt-contract",
+      "network": "tron",
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "valid": true,
+      "refused_secret": false,
+      "format": "tron-base58check",
+      "normalized": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "description": "Tron official USDT TRC-20 contract address (valid)"
+    },
+    {
+      "id": "tron-valid-account-1",
+      "network": "tron",
+      "input": "TLyqzVGLV1srkB7dToTAEqgDSfPtXRJZYH",
+      "valid": true,
+      "refused_secret": false,
+      "format": "tron-base58check",
+      "normalized": "TLyqzVGLV1srkB7dToTAEqgDSfPtXRJZYH",
+      "description": "Standard Tron account address starting with T (valid)"
+    },
+    {
+      "id": "tron-valid-account-2",
+      "network": "tron",
+      "input": "TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR",
+      "valid": true,
+      "refused_secret": false,
+      "format": "tron-base58check",
+      "normalized": "TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR",
+      "description": "Tron account address 2 (valid)"
+    },
+    {
+      "id": "tron-invalid-bad-checksum",
+      "network": "tron",
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6s",
+      "valid": false,
+      "refused_secret": false,
+      "error": "bad_checksum",
+      "description": "Tron address with bad Base58Check checksum (invalid)",
+      "format": "tron-base58check"
+    },
+    {
+      "id": "tron-invalid-btc-address-on-tron",
+      "network": "tron",
+      "input": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+      "valid": false,
+      "refused_secret": false,
+      "error": "wrong_network",
+      "description": "Bitcoin address passed to Tron validator (version 0x00 != 0x41)",
+      "format": "tron-base58check"
+    },
+    {
+      "id": "uri-bip21-bitcoin-with-params",
+      "network": "bitcoin",
+      "input": "bitcoin:175tW2go8vzEsRYSemHGNeXCm5V52rtLoq?amount=50&label=Luke-Jr",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bip21-uri",
+      "normalized": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "uri_params": {
+        "address": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+        "amount": "50",
+        "label": "Luke-Jr"
+      },
+      "description": "BIP-21 Bitcoin URI with amount and label parameters"
+    },
+    {
+      "id": "uri-bip21-bitcoin-segwit",
+      "network": "bitcoin",
+      "input": "bitcoin:bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4?amount=0.005",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bip21-uri",
+      "normalized": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "uri_params": {
+        "address": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+        "amount": "0.005"
+      },
+      "description": "BIP-21 Bitcoin URI with Native SegWit address"
+    },
+    {
+      "id": "uri-bip21-ethereum-with-value",
+      "network": "ethereum",
+      "input": "ethereum:0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed?value=1000000000000000000",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bip21-uri",
+      "normalized": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "uri_params": {
+        "address": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+        "value": "1000000000000000000"
+      },
+      "description": "EIP-681 / BIP-21 Ethereum URI with value in wei"
+    },
+    {
+      "id": "uri-bip21-tron-simple",
+      "network": "tron",
+      "input": "tron:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bip21-uri",
+      "normalized": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "uri_params": {
+        "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+      },
+      "description": "Tron URI with scheme prefix"
+    },
+    {
+      "id": "refuse-mnemonic-12-words",
+      "network": "any",
+      "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_mnemonic",
+      "description": "Standard 12-word BIP-39 mnemonic seed phrase (strictly refused)",
+      "format": "bip39-mnemonic"
+    },
+    {
+      "id": "refuse-mnemonic-15-words",
+      "network": "any",
+      "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon address",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_mnemonic",
+      "description": "Standard 15-word BIP-39 mnemonic seed phrase (strictly refused)",
+      "format": "bip39-mnemonic"
+    },
+    {
+      "id": "refuse-mnemonic-18-words",
+      "network": "any",
+      "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon agent",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_mnemonic",
+      "description": "Standard 18-word BIP-39 mnemonic seed phrase (strictly refused)",
+      "format": "bip39-mnemonic"
+    },
+    {
+      "id": "refuse-mnemonic-21-words",
+      "network": "any",
+      "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon agile",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_mnemonic",
+      "description": "Standard 21-word BIP-39 mnemonic seed phrase (strictly refused)",
+      "format": "bip39-mnemonic"
+    },
+    {
+      "id": "refuse-mnemonic-24-words",
+      "network": "any",
+      "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_mnemonic",
+      "description": "Standard 24-word BIP-39 mnemonic seed phrase (strictly refused)",
+      "format": "bip39-mnemonic"
+    },
+    {
+      "id": "refuse-private-key-64hex-with-prefix",
+      "network": "any",
+      "input": "0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f3608a9",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_private_key",
+      "description": "Raw 64-hex private key with 0x prefix (strictly refused)",
+      "format": "private-key-hex"
+    },
+    {
+      "id": "refuse-private-key-64hex-no-prefix",
+      "network": "any",
+      "input": "4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f3608a9",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_private_key",
+      "description": "Raw 64-hex private key without prefix (strictly refused)",
+      "format": "private-key-hex"
+    },
+    {
+      "id": "refuse-wif-uncompressed-5",
+      "network": "bitcoin",
+      "input": "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_wif",
+      "description": "Bitcoin uncompressed WIF private key starting with 5 (strictly refused)",
+      "format": "wif"
+    },
+    {
+      "id": "refuse-wif-compressed-K",
+      "network": "bitcoin",
+      "input": "KxFC1jtffDYjNBax9R1fKh2yNXGjkQKztGoW7uhAzz2onNWAaeBH",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_wif",
+      "description": "Bitcoin compressed WIF private key starting with K (strictly refused)",
+      "format": "wif"
+    },
+    {
+      "id": "refuse-wif-compressed-L",
+      "network": "bitcoin",
+      "input": "L1aW4aubDFB7yfras2S1mN3bqgT6nLPptuVyZPICPKcPGcgpqWUi",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_wif",
+      "description": "Bitcoin compressed WIF private key starting with L (strictly refused)",
+      "format": "wif"
+    },
+    {
+      "id": "refuse-xprv-extended-key",
+      "network": "bitcoin",
+      "input": "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_xprv",
+      "description": "BIP-32 root extended private key xprv (strictly refused)",
+      "format": "extended-private-key"
+    },
+    {
+      "id": "refuse-yprv-extended-key",
+      "network": "bitcoin",
+      "input": "yprvABrGs5KmTvdqvm1Zq6bX7q5sD4fJ7d3sD6gH8jK2mN4pQ6rS8tV1wX3yZ5aB7cDeF9gHiJkLmNoPqRsTuVwXyZ1aB2cDeF4gHiJkLmNo",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_xprv",
+      "description": "BIP-49 extended private key yprv (strictly refused)",
+      "format": "extended-private-key"
+    },
+    {
+      "id": "refuse-zprv-extended-key",
+      "network": "bitcoin",
+      "input": "zprvAWgYBBZaCAwhxeL856Dk512xT6NqL2yq5uV1wX3yZ5aB7cDeF9gHiJkLmNoPqRsTuVwXyZ1aB2cDeF4gHiJkLmNoPqRsTuVwXyZ1aB",
+      "valid": false,
+      "refused_secret": true,
+      "error": "refused_secret_xprv",
+      "description": "BIP-84 extended private key zprv (strictly refused)",
+      "format": "extended-private-key"
+    },
+    {
+      "id": "btc-bech32-uppercase-valid",
+      "network": "bitcoin",
+      "input": "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32",
+      "normalized": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "description": "All-uppercase BIP-173 Bech32 address (valid, normalizes to lowercase)"
+    },
+    {
+      "id": "btc-bech32-40byte-program-valid",
+      "network": "bitcoin",
+      "input": "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32",
+      "normalized": "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx",
+      "description": "BIP-173 Bech32 witness program with maximum allowed 40 bytes (valid)"
+    },
+    {
+      "id": "btc-bech32m-uppercase-valid",
+      "network": "bitcoin",
+      "input": "BC1P0XLXVLHEMJA6C4DQV22UAPCTQUPFHLXM9H8Z3K2E72Q4K9HCZ7VQZK5JJ0",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32m",
+      "normalized": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+      "description": "All-uppercase BIP-350 Bech32m Taproot address (valid, normalizes to lowercase)"
+    },
+    {
+      "id": "btc-bech32m-taproot-valid-3",
+      "network": "bitcoin",
+      "input": "bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm",
+      "valid": true,
+      "refused_secret": false,
+      "format": "bech32m",
+      "normalized": "bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm",
+      "description": "BIP-350 Taproot address 3 (valid)"
+    }
+  ]
+}
