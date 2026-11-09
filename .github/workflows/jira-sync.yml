@@ -1,0 +1,98 @@
+name: Jira Issue Sync
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+
+jobs:
+  sync-jira:
+    runs-on: ubuntu-latest
+    if: "!github.event.pull_request.draft"
+    steps:
+      - name: Extract Jira Key & Sync Status
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          ACTION: ${{ github.event.action }}
+          IS_MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          if [ -z "$JIRA_API_TOKEN" ] || [ -z "$JIRA_USER_EMAIL" ]; then
+            echo "::warning ::JIRA_API_TOKEN or JIRA_USER_EMAIL repository secrets not configured. Skipping Jira sync."
+            exit 0
+          fi
+
+          python3 - << 'EOF'
+          import os, re, sys, base64, urllib.request, json
+
+          base_url = os.environ.get("JIRA_BASE_URL", "").rstrip("/")
+          if not base_url:
+              print("::warning ::JIRA_BASE_URL secret not set. Skipping.")
+              sys.exit(0)
+
+          email = os.environ.get("JIRA_USER_EMAIL", "")
+          token = os.environ.get("JIRA_API_TOKEN", "")
+          action = os.environ.get("ACTION", "")
+          is_merged = os.environ.get("IS_MERGED", "false").lower() == "true"
+
+          text_to_search = f"{os.environ.get('PR_TITLE', '')} {os.environ.get('PR_BODY', '')} {os.environ.get('PR_BRANCH', '')}"
+          match = re.search(r'\b([A-Z][A-Z0-9]+-\d+)\b', text_to_search)
+          if not match:
+              print("No Jira issue key found in PR title, body, or branch. Skipping.")
+              sys.exit(0)
+
+          jira_key = match.group(1)
+          print(f"Detected Jira Key: {jira_key}")
+
+          # Determine target status
+          if action == "closed":
+              if is_merged:
+                  target_status = "Done"
+              else:
+                  print("PR closed without merge. No transition applied.")
+                  sys.exit(0)
+          else:
+              target_status = "In Review"
+
+          auth_header = "Basic " + base64.b64encode(f"{email}:{token}".encode()).decode()
+          headers = {
+              "Authorization": auth_header,
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+          }
+
+          # 1. Fetch available transitions
+          transitions_url = f"{base_url}/rest/api/3/issue/{jira_key}/transitions"
+          req = urllib.request.Request(transitions_url, headers=headers)
+          try:
+              with urllib.request.urlopen(req) as resp:
+                  data = json.loads(resp.read().decode())
+          except Exception as e:
+              print(f"::error ::Failed to fetch transitions for {jira_key}: {e}")
+              sys.exit(0)
+
+          transitions = data.get("transitions", [])
+          matched_transition = None
+          for t in transitions:
+              t_name = t.get("name", "").lower()
+              t_to = t.get("to", {}).get("name", "").lower()
+              if target_status.lower() in t_name or target_status.lower() in t_to:
+                  matched_transition = t
+                  break
+
+          if not matched_transition:
+              print(f"::warning ::Could not find transition matching '{target_status}' for issue {jira_key}. Available: {[t.get('name') for t in transitions]}")
+              sys.exit(0)
+
+          # 2. Perform transition
+          payload = json.dumps({"transition": {"id": matched_transition["id"]}}).encode()
+          post_req = urllib.request.Request(transitions_url, data=payload, headers=headers, method="POST")
+          try:
+              with urllib.request.urlopen(post_req) as resp:
+                  print(f"Successfully transitioned {jira_key} to '{target_status}' (transition id {matched_transition['id']}).")
+          except Exception as e:
+              print(f"::error ::Failed to transition {jira_key}: {e}")
+          EOF
