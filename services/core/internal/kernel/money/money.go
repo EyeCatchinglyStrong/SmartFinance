@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"math"
 	"strconv"
-	"strings"
 )
 
 type Currency string
 
 const (
 	CurrencyIRR Currency = "IRR"
+	CurrencyUSD Currency = "USD"
 )
 
 var (
@@ -43,7 +43,7 @@ func FromTomans(tomans int64) (Money, error) {
 
 // New creates a Money instance with explicit currency validation.
 func New(amount int64, curr Currency) (Money, error) {
-	if curr != CurrencyIRR {
+	if curr != CurrencyIRR && curr != CurrencyUSD {
 		return Money{}, ErrInvalidCurrency
 	}
 	return Money{amount: amount, currency: curr}, nil
@@ -124,71 +124,6 @@ func (m Money) Cmp(other Money) (int, error) {
 
 func (m Money) String() string {
 	return fmt.Sprintf("%d %s", m.amount, m.currency)
-}
-
-func toPersianDigits(s string) string {
-	persianDigits := [10]rune{'۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'}
-	var sb strings.Builder
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			sb.WriteRune(persianDigits[r-'0'])
-		} else {
-			sb.WriteRune(r)
-		}
-	}
-	return sb.String()
-}
-
-func formatWithThousandsSeparator(n int64) string {
-	var isNeg bool
-	var str string
-	if n < 0 {
-		isNeg = true
-		if n == math.MinInt64 {
-			str = "9223372036854775808"
-		} else {
-			str = strconv.FormatInt(-n, 10)
-		}
-	} else {
-		str = strconv.FormatInt(n, 10)
-	}
-
-	var parts []string
-	for len(str) > 3 {
-		parts = append([]string{str[len(str)-3:]}, parts...)
-		str = str[:len(str)-3]
-	}
-	if len(str) > 0 {
-		parts = append([]string{str}, parts...)
-	}
-	formatted := strings.Join(parts, "٬")
-	persian := toPersianDigits(formatted)
-	if isNeg {
-		return "-" + persian
-	}
-	return persian
-}
-
-// FormatRialFa returns the Persian-formatted string with Persian digits and thousands separator.
-func (m Money) FormatRialFa() string {
-	return formatWithThousandsSeparator(m.amount)
-}
-
-// FormatTomanFa returns the Persian-formatted Toman string (truncated towards zero per FR-036).
-func (m Money) FormatTomanFa() string {
-	tomans := m.amount / 10
-	var isNeg bool
-	if m.amount < 0 {
-		isNeg = true
-		if tomans < 0 {
-			tomans = -tomans
-		}
-	}
-	res := formatWithThousandsSeparator(tomans)
-	if isNeg && !strings.HasPrefix(res, "-") {
-		return "-" + res
-	}
-	return res
 }
 
 func (m Money) MarshalJSON() ([]byte, error) {

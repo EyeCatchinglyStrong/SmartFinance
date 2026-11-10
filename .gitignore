@@ -9,4 +9,8 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .venv/
-
+# Go test and coverage
+coverage.out
+coverage.raw.out
+coverage.html
+*.out

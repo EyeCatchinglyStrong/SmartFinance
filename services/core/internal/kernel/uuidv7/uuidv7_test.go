@@ -60,3 +60,60 @@ func TestUUIDv7StringRoundtripAndParsing(t *testing.T) {
 		}
 	}
 }
+
+func TestUUIDv7ValuerScannerAndText(t *testing.T) {
+	var zero uuidv7.UUID
+	if !zero.IsNil() {
+		t.Errorf("expected zero UUID to be nil")
+	}
+	val, err := zero.Value()
+	if err != nil || val != nil {
+		t.Errorf("expected nil value for zero UUID, got %v, %v", val, err)
+	}
+
+	id := uuidv7.New()
+	if id.IsNil() {
+		t.Errorf("expected new UUID to not be nil")
+	}
+	val, err = id.Value()
+	if err != nil || val != id.String() {
+		t.Errorf("expected string value %s, got %v, %v", id.String(), val, err)
+	}
+
+	// Scan string
+	var scanned uuidv7.UUID
+	if err := scanned.Scan(id.String()); err != nil || scanned != id {
+		t.Errorf("scan string failed: got %v, err: %v", scanned, err)
+	}
+
+	// Scan []byte
+	var scannedBytes uuidv7.UUID
+	if err := scannedBytes.Scan([]byte(id.String())); err != nil || scannedBytes != id {
+		t.Errorf("scan []byte failed: got %v, err: %v", scannedBytes, err)
+	}
+
+	// Scan nil
+	if err := scanned.Scan(nil); err != nil || !scanned.IsNil() {
+		t.Errorf("scan nil failed: got %v, err: %v", scanned, err)
+	}
+
+	// Scan invalid type
+	if err := scanned.Scan(12345); err == nil {
+		t.Errorf("expected error scanning int, got nil")
+	}
+
+	// Text marshaling
+	text, err := id.MarshalText()
+	if err != nil || string(text) != id.String() {
+		t.Errorf("marshal text failed: got %q, err: %v", string(text), err)
+	}
+
+	var unmarshaled uuidv7.UUID
+	if err := unmarshaled.UnmarshalText(text); err != nil || unmarshaled != id {
+		t.Errorf("unmarshal text failed: got %v, err: %v", unmarshaled, err)
+	}
+	if err := unmarshaled.UnmarshalText([]byte("invalid")); err == nil {
+		t.Errorf("expected error unmarshaling invalid text")
+	}
+}
+

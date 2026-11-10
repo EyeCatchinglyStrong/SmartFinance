@@ -1,4 +1,4 @@
-.PHONY: help docs-diagrams generate catalog-test check-generated
+.PHONY: help docs-diagrams generate catalog-test check-generated core-test core-coverage
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -14,3 +14,9 @@ catalog-test: ## Run taxonomy generator and parity tests
 
 check-generated: generate ## Verify no git diff in generated taxonomy seed files
 	@git diff --exit-code -- services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/
+
+core-test: ## Run core service tests with race detector
+	@cd services/core && go test -race ./...
+
+core-coverage: ## Run core service tests with statement coverage gates (SC-008)
+	@./services/core/scripts/coverage-gate.sh
