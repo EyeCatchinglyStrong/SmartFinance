@@ -117,7 +117,7 @@ flowchart TD
 ### 3.4 Module 4: Transaction Ledger & Operations
 - **Ledger Views**: Chronological transaction stream with Jalali (شمسی) date grouping, amount display (Tomans default with Rial toggle), search by merchant/note, and category filters.
 - **Deduplication Engine**: Identifies identical debit/credit events arriving across both SMS and notification within a $\pm 3$-minute window, merging them into a single record.
-- **Internal Transfer Matcher**: Pairs a debit from Card A and a credit to Card B of the same amount within 10 minutes as an `INTERNAL_TRANSFER`, automatically excluding both from expense totals.
+- **Internal Transfer Matcher**: Pairs a debit from Card A and a credit to Card B of the same amount within 10 minutes as an internal transfer (`direction = 'transfer'`), automatically excluding both from expense totals.
 - **Transaction Splitting**: Allows a single transaction (e.g. 500,000 Tomans at a hypermarket) to be divided into multiple `TransactionSplit` items (e.g. 350,000 Tomans `Groceries` + 150,000 Tomans `Home Cleaning`).
 
 ### 3.5 Module 5: Budgeting & Recurring Insights
@@ -424,248 +424,41 @@ flowchart TD
 
 ## 5. Complete Database Schema Specification
 
-The database model is synchronized between **Local Mobile SQLite (`drift`)** and **Backend PostgreSQL (`core` schema)**. All IDs use time-ordered **UUIDv7**. All monetary values use **`int64` minor units in Rials** (INV-7).
+> [!IMPORTANT]
+> The single authoritative source of truth for the unified database schema, entity specifications, table definitions, constraints, indexes, and provenance columns lives in:
+> 📖 [docs/architecture/data-model.md](architecture/data-model.md)
+>
+> The global versioned taxonomy categories live in:
+> 📖 [catalog/taxonomy/v1.yaml](../catalog/taxonomy/v1.yaml)
 
-```mermaid
-erDiagram
-    ACCOUNTS ||--o{ TRANSACTIONS : holds
-    TRANSACTIONS ||--o{ TRANSACTION_SPLITS : divides
-    CATEGORIES ||--o{ TRANSACTIONS : categorizes
-    CATEGORIES ||--o{ TRANSACTION_SPLITS : categorizes
-    CATEGORIES ||--o{ RULES : targets
-    CATEGORIES ||--o{ BUDGETS : limits
-    CRYPTO_WALLETS ||--o{ CRYPTO_ASSETS : tracks
-    SPACES ||--o{ SPACE_MEMBERS : contains
-    SPACES ||--o{ SPACE_EXPENSES : records
-    SPACE_EXPENSES ||--o{ SETTLEMENTS : resolves
+### 5.1 Architecture & Schema Summary
+The data model enforces strict architectural boundaries across the system:
+1. **Local Mobile SQLite (`drift` + `SQLCipher`)**: The encrypted on-device database is the authoritative system of record (INV-3). Tables in Sprint 1: `accounts`, `transactions`, `transaction_splits`, `taxonomy_versions`, `taxonomy_categories`, `user_categories`, `rules`, `raw_messages`, `template_bundles`, `merchant_dictionary`, `pending_classifications`, `crypto_wallets`, `crypto_assets`, `notifications`, `app_settings`.
+2. **Backend PostgreSQL (`core` schema)**: Server identity, audit logging, template distribution, transactional outbox relay, and deduplication records. Tables in Sprint 1: `users`, `devices`, `audit_log`, `taxonomy_versions`, `taxonomy_categories`, `template_bundles`, `outbox_events`, `processed_events`.
+3. **AI PostgreSQL (`ai` schema)**: Strict schema-isolated store for merchant vector embeddings (multilingual-e5-small, 384-d with pgvector HNSW cosine index), kNN lookups, LLM logs, and community vote aggregation. Zero cross-schema joins with `core` (INV-5).
 
-    ACCOUNTS {
-        uuid id PK
-        string bank_name
-        string account_number_masked
-        string card_last4
-        string nickname
-        string color_hex
-        int64 initial_balance_minor
-        int64 current_balance_minor
-        timestamptz created_at
-        timestamptz updated_at
-    }
+### 5.2 Key Invariants & Data Decisions
+- **Monetary Values (INV-7)**: All amounts, balances, and asset values are strictly modeled as integer minor units in Rials (`int64`, e.g. `amount_minor`). Floating-point money types are banned.
+- **Category Identifiers (ADR-0009)**: Dotted lowercase alphanumeric strings matching `^[a-z]+(\.[a-z_]+)?$` (e.g. `food`, `food.groceries`), providing stable identifiers across mobile devices, core catalog, and AI prompt context.
+- **Transaction Lifecycle**: Separates lifecycle state (`auto`, `needs_review`, `confirmed`, plus 30-day soft-delete trash recovery) from money flow direction (`direction`: `expense`, `income`, `transfer`).
+- **Provenance Tracking (INV-6)**: Records full classification provenance for every prediction: `{class_level, model_id, prompt_version, confidence}`.
+- **Data Privacy & Scrubbing (INV-1, INV-2)**: Raw SMS message bodies stay strictly on-device in `raw_messages` and are purged after the retention window (`raw_retention_days`). Server schemas store zero plaintext PANs, cardholder names, or SMS bodies. Unparsed sample induction is handled strictly in `ai` later, never in `core`.
 
-    TRANSACTIONS {
-        uuid id PK
-        uuid account_id FK
-        uuid category_id FK
-        string direction
-        int64 amount_minor
-        string currency
-        string merchant_name
-        string merchant_raw
-        timestamptz transaction_time
-        string source
-        string status
-        string transfer_group_id
-        float calibrated_confidence
-        string prediction_provenance
-        string notes
-        boolean is_business
-        timestamptz created_at
-        timestamptz updated_at
-    }
+### 5.3 Planned Entities (Post-Sprint 1)
+The following multi-user collaborative and budget limit tables are planned for subsequent sprints and are not migrated in Sprint 1:
 
-    TRANSACTION_SPLITS {
-        uuid id PK
-        uuid transaction_id FK
-        uuid category_id FK
-        int64 amount_minor
-        string note
-        timestamptz created_at
-    }
-
-    CATEGORIES {
-        uuid id PK
-        uuid parent_id FK
-        string name_fa
-        string name_en
-        string icon_name
-        string color_hex
-        boolean is_system
-        int sort_order
-    }
-
-    RULES {
-        uuid id PK
-        string merchant_pattern
-        uuid category_id FK
-        int priority
-        boolean is_active
-        timestamptz created_at
-    }
-
-    BUDGETS {
-        uuid id PK
-        uuid category_id FK
-        int64 limit_amount_minor
-        int month_jalali
-        int year_jalali
-        boolean alert_80_sent
-        boolean alert_100_sent
-    }
-
-    CRYPTO_WALLETS {
-        uuid id PK
-        string chain_type
-        string public_address
-        string label
-        timestamptz last_synced_at
-    }
-
-    CRYPTO_ASSETS {
-        uuid id PK
-        uuid wallet_id FK
-        string symbol
-        string balance_raw
-        int64 price_irr_minor
-        int64 value_irr_minor
-        boolean is_stale
-        timestamptz updated_at
-    }
-
-    SPACES {
-        uuid id PK
-        string name
-        string description
-        string invite_code
-        timestamptz created_at
-    }
-
-    SPACE_MEMBERS {
-        uuid id PK
-        uuid space_id FK
-        string member_name
-        string phone_number
-        string role
-    }
-
-    SPACE_EXPENSES {
-        uuid id PK
-        uuid space_id FK
-        uuid paid_by_member_id FK
-        int64 total_amount_minor
-        string description
-        string split_type
-        jsonb split_details
-        timestamptz expense_time
-    }
-
-    SETTLEMENTS {
-        uuid id PK
-        uuid space_id FK
-        uuid from_member_id FK
-        uuid to_member_id FK
-        int64 amount_minor
-        boolean is_settled
-        timestamptz settled_at
-    }
-```
-
-### Table Definitions
-
-#### 1. `accounts`
-Stores discovered and manually created financial accounts (cards, bank accounts, cash wallets).
+#### `budgets`
+Monthly category limit tracking:
 - `id` (UUIDv7, PK)
-- `bank_name` (VARCHAR(64), e.g. "MELLAT", "BLUBANK", "CASH")
-- `account_number_masked` (VARCHAR(32), e.g. "6037-****-****-1234")
-- `card_last4` (VARCHAR(4), indexable, nullable)
-- `nickname` (VARCHAR(64), nullable)
-- `color_hex` (VARCHAR(7), e.g. "#FF5722")
-- `initial_balance_minor` (INT64, default 0, Rials)
-- `current_balance_minor` (INT64, default 0, Rials)
-- `created_at` (TIMESTAMPTZ, default NOW())
-- `updated_at` (TIMESTAMPTZ, default NOW())
-
-#### 2. `transactions`
-The core financial ledger record.
-- `id` (UUIDv7, PK)
-- `account_id` (UUIDv7, FK `accounts.id`, nullable for unlinked entries)
-- `category_id` (UUIDv7, FK `categories.id`, nullable if needs_review)
-- `direction` (VARCHAR(16), Enum: `DEBIT`, `CREDIT`)
-- `amount_minor` (INT64, strictly positive minor units in Rials)
-- `currency` (VARCHAR(3), default `IRR`)
-- `merchant_name` (VARCHAR(128), normalized merchant name)
-- `merchant_raw` (VARCHAR(256), scrubbed text snippet)
-- `transaction_time` (TIMESTAMPTZ, transaction occurrence time)
-- `source` (VARCHAR(32), Enum: `SMS`, `NOTIFICATION`, `MANUAL`)
-- `status` (VARCHAR(32), Enum: `CONFIRMED`, `NEEDS_REVIEW`, `INTERNAL_TRANSFER`, `SPLIT`)
-- `transfer_group_id` (UUIDv7, nullable, links matching debit and credit transfers)
-- `calibrated_confidence` (FLOAT4, range 0.0 to 1.0)
-- `prediction_provenance` (JSONB, e.g. `{"level": "L3_KNN", "model_id": "multilingual-e5-small", "score": 0.88}`)
-- `notes` (TEXT, user custom notes, nullable)
-- `is_business` (BOOLEAN, default FALSE)
-- `created_at` (TIMESTAMPTZ, default NOW())
-- `updated_at` (TIMESTAMPTZ, default NOW())
-
-#### 3. `transaction_splits`
-Stores itemized category divisions of a single parent transaction.
-- `id` (UUIDv7, PK)
-- `transaction_id` (UUIDv7, FK `transactions.id` ON DELETE CASCADE)
-- `category_id` (UUIDv7, FK `categories.id`)
-- `amount_minor` (INT64, strictly positive minor units in Rials)
-- `note` (VARCHAR(128), nullable)
-- `created_at` (TIMESTAMPTZ, default NOW())
-- **Constraint**: `SUM(transaction_splits.amount_minor) == parent.amount_minor`.
-
-#### 4. `categories`
-Two-level hierarchical spending and income taxonomy.
-- `id` (UUIDv7, PK)
-- `parent_id` (UUIDv7, FK `categories.id`, nullable for top-level root categories)
-- `name_fa` (VARCHAR(64), Persian display name e.g. "خوراک و رستوران")
-- `name_en` (VARCHAR(64), English key e.g. "Food & Dining")
-- `icon_name` (VARCHAR(32), Material icon identifier)
-- `color_hex` (VARCHAR(7), e.g. "#4CAF50")
-- `is_system` (BOOLEAN, default TRUE, system default categories cannot be deleted)
-- `sort_order` (INT, default 0)
-
-#### 5. `rules`
-User-defined or auto-learned merchant category mapping rules (L0).
-- `id` (UUIDv7, PK)
-- `merchant_pattern` (VARCHAR(128), normalized merchant match string)
-- `category_id` (UUIDv7, FK `categories.id`)
-- `priority` (INT, default 100)
-- `is_active` (BOOLEAN, default TRUE)
-- `created_at` (TIMESTAMPTZ, default NOW())
-
-#### 6. `budgets`
-Monthly category limit tracking.
-- `id` (UUIDv7, PK)
-- `category_id` (UUIDv7, FK `categories.id`)
+- `category_id` (TEXT, FK `taxonomy_categories.id`)
 - `limit_amount_minor` (INT64, minor units in Rials)
 - `month_jalali` (INT, 1 to 12)
 - `year_jalali` (INT, e.g. 1405)
 - `alert_80_sent` (BOOLEAN, default FALSE)
 - `alert_100_sent` (BOOLEAN, default FALSE)
 
-#### 7. `crypto_wallets`
-Tracked read-only public addresses.
-- `id` (UUIDv7, PK)
-- `chain_type` (VARCHAR(32), Enum: `EVM`, `BITCOIN`, `TRON`)
-- `public_address` (VARCHAR(128), indexable)
-- `label` (VARCHAR(64), e.g. "My ColdCard", "Binance Deposit")
-- `last_synced_at` (TIMESTAMPTZ, nullable)
-
-#### 8. `crypto_assets`
-Real-time token and coin balances discovered on tracked wallets.
-- `id` (UUIDv7, PK)
-- `wallet_id` (UUIDv7, FK `crypto_wallets.id` ON DELETE CASCADE)
-- `symbol` (VARCHAR(16), e.g. "BTC", "ETH", "USDT")
-- `balance_raw` (VARCHAR(64), exact string balance from blockchain explorer)
-- `price_irr_minor` (INT64, current token price in Rials minor units)
-- `value_irr_minor` (INT64, balance * price in Rials minor units)
-- `is_stale` (BOOLEAN, default FALSE)
-- `updated_at` (TIMESTAMPTZ, default NOW())
-
-#### 9. `spaces` & `space_members`
-Collaborative shared financial spaces.
+#### `spaces` & `space_members`
+Collaborative shared financial spaces:
 - `spaces.id` (UUIDv7, PK)
 - `spaces.name` (VARCHAR(64))
 - `spaces.description` (VARCHAR(256), nullable)
@@ -676,8 +469,8 @@ Collaborative shared financial spaces.
 - `space_members.phone_number` (VARCHAR(16), nullable)
 - `space_members.role` (VARCHAR(16), Enum: `OWNER`, `MEMBER`)
 
-#### 10. `space_expenses` & `settlements`
-Shared bills, split allocations, and debt clearing.
+#### `space_expenses` & `settlements`
+Shared bills, split allocations, and debt clearing:
 - `space_expenses.id` (UUIDv7, PK)
 - `space_expenses.space_id` (UUIDv7, FK `spaces.id`)
 - `space_expenses.paid_by_member_id` (UUIDv7, FK `space_members.id`)
@@ -692,13 +485,6 @@ Shared bills, split allocations, and debt clearing.
 - `settlements.amount_minor` (INT64)
 - `settlements.is_settled` (BOOLEAN, default FALSE)
 - `settlements.settled_at` (TIMESTAMPTZ, nullable)
-
-#### 11. Backend Server-Only Tables (`core` Schema)
-- `users`: User identity (`id UUIDv7`, `phone_number_hash`, `role Enum: USER/ADMIN`, `dek_encrypted`, `created_at`).
-- `outbox_events`: Transactional outbox buffer (`event_id`, `topic`, `routing_key`, `payload JSONB`, `status Enum: PENDING/PUBLISHED/FAILED`).
-- `processed_events`: Consumer idempotency record (`event_id`, `consumer_name`, `processed_at`).
-- `template_bundles`: Versioned parser rules (`version INT`, `bundle_json JSONB`, `signature_ed25519 TEXT`, `published_at`).
-- `unparsed_samples`: Consented masked skeletons for AI induction (`id`, `sender_id`, `skeleton_masked`, `created_at`).
 
 ---
 

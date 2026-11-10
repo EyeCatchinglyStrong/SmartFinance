@@ -42,7 +42,7 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 **Independent Test**: quickstart §1.
 
 - [x] T005 [P] [US1] [back] Add `make docs-diagrams` (pinned `npx --yes @mermaid-js/mermaid-cli@11`) that renders the three Mermaid blocks in `docs/architecture/data-model.md` to `docs/architecture/img/data-model-device.png`, `data-model-core.png`, `data-model-ai.png`, and commit the PNGs (FR-002, rubric #13)
-- [ ] T006 [US1] [back] Replace `docs/features-and-scope.md` §5 table definitions with a summary plus a link to `docs/architecture/data-model.md`; keep the spaces/budgets definitions under a "Planned (not Sprint 1)" heading; remove the conflicting status enum, UUID category ID, `float calibrated_confidence` wording, and `unparsed_samples` in `core` (FR-004, SC-002)
+- [x] T006 [US1] [back] Replace `docs/features-and-scope.md` §5 table definitions with a summary plus a link to `docs/architecture/data-model.md`; keep the spaces/budgets definitions under a "Planned (not Sprint 1)" heading; remove the conflicting status enum, UUID category ID, `float calibrated_confidence` wording, and `unparsed_samples` in `core` (FR-004, SC-002)
 - [x] T007 [US1] [back] Update `docs/architecture/architecture.md` §9.2 (replace the ERD with a link + summary of decisions), §9.3 (lifecycle states → `auto/needs_review/confirmed` + trash), and the Level names in §7/§10.2 to point to data-model §6 (FR-004)
 - [x] T008 [P] [US1] [back] Add the review table "five random mockup values → column" to `specs/003-data-model/quickstart.md` under "Measured", done by a teammate who did not write the model; also confirm FR-001/FR-003 completeness (owner, retention, 3NF note per table) (SC-001, SC-006)
 
