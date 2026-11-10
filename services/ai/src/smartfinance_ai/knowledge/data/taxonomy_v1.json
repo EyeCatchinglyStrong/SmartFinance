@@ -1,0 +1,378 @@
+{
+  "categories": [
+    {
+      "id": "income",
+      "kind": "income",
+      "label_en": "Income",
+      "label_fa": "درآمد"
+    },
+    {
+      "id": "food",
+      "kind": "expense",
+      "label_en": "Food",
+      "label_fa": "خوراک"
+    },
+    {
+      "id": "transport",
+      "kind": "expense",
+      "label_en": "Transport",
+      "label_fa": "حمل و نقل"
+    },
+    {
+      "id": "shopping",
+      "kind": "expense",
+      "label_en": "Shopping",
+      "label_fa": "خرید"
+    },
+    {
+      "id": "bills",
+      "kind": "expense",
+      "label_en": "Bills",
+      "label_fa": "قبوض"
+    },
+    {
+      "id": "housing",
+      "kind": "expense",
+      "label_en": "Housing",
+      "label_fa": "مسکن"
+    },
+    {
+      "id": "health",
+      "kind": "expense",
+      "label_en": "Health",
+      "label_fa": "سلامت"
+    },
+    {
+      "id": "education",
+      "kind": "expense",
+      "label_en": "Education",
+      "label_fa": "آموزش"
+    },
+    {
+      "id": "entertainment",
+      "kind": "expense",
+      "label_en": "Entertainment",
+      "label_fa": "سرگرمی"
+    },
+    {
+      "id": "travel",
+      "kind": "expense",
+      "label_en": "Travel",
+      "label_fa": "سفر"
+    },
+    {
+      "id": "personal",
+      "kind": "expense",
+      "label_en": "Personal",
+      "label_fa": "شخصی"
+    },
+    {
+      "id": "financial",
+      "kind": "expense",
+      "label_en": "Financial",
+      "label_fa": "مالی"
+    },
+    {
+      "id": "cash",
+      "kind": "expense",
+      "label_en": "Cash",
+      "label_fa": "نقدی"
+    },
+    {
+      "id": "transfer",
+      "kind": "transfer",
+      "label_en": "Transfer",
+      "label_fa": "انتقال"
+    },
+    {
+      "id": "other",
+      "kind": "any",
+      "label_en": "Other",
+      "label_fa": "سایر"
+    },
+    {
+      "id": "income.salary",
+      "kind": "income",
+      "label_en": "Salary",
+      "label_fa": "حقوق"
+    },
+    {
+      "id": "income.freelance",
+      "kind": "income",
+      "label_en": "Freelance income",
+      "label_fa": "درآمد آزاد"
+    },
+    {
+      "id": "income.refund",
+      "kind": "income",
+      "label_en": "Refund",
+      "label_fa": "بازگشت وجه"
+    },
+    {
+      "id": "income.interest",
+      "kind": "income",
+      "label_en": "Interest",
+      "label_fa": "سود سپرده"
+    },
+    {
+      "id": "income.other",
+      "kind": "income",
+      "label_en": "Other income",
+      "label_fa": "سایر درآمدها"
+    },
+    {
+      "id": "income.gift",
+      "kind": "income",
+      "label_en": "Gift received",
+      "label_fa": "هدیه دریافتی"
+    },
+    {
+      "id": "food.groceries",
+      "kind": "expense",
+      "label_en": "Groceries",
+      "label_fa": "خوراک و سوپرمارکت"
+    },
+    {
+      "id": "food.restaurant",
+      "kind": "expense",
+      "label_en": "Restaurants",
+      "label_fa": "رستوران و فست‌فود"
+    },
+    {
+      "id": "food.cafe",
+      "kind": "expense",
+      "label_en": "Cafes",
+      "label_fa": "کافه و کافی‌شاپ"
+    },
+    {
+      "id": "food.delivery",
+      "kind": "expense",
+      "label_en": "Food delivery",
+      "label_fa": "سفارش آنلاین غذا"
+    },
+    {
+      "id": "transport.ride_hailing",
+      "kind": "expense",
+      "label_en": "Ride hailing",
+      "label_fa": "حمل‌ونقل و تاکسی اینترنتی"
+    },
+    {
+      "id": "transport.fuel",
+      "kind": "expense",
+      "label_en": "Fuel",
+      "label_fa": "سوخت"
+    },
+    {
+      "id": "transport.public",
+      "kind": "expense",
+      "label_en": "Public transport",
+      "label_fa": "حمل و نقل عمومی"
+    },
+    {
+      "id": "transport.parking_tolls",
+      "kind": "expense",
+      "label_en": "Parking and tolls",
+      "label_fa": "پارکینگ و عوارض"
+    },
+    {
+      "id": "transport.vehicle",
+      "kind": "expense",
+      "label_en": "Vehicle maintenance",
+      "label_fa": "تعمیر و نگهداری خودرو"
+    },
+    {
+      "id": "shopping.online",
+      "kind": "expense",
+      "label_en": "Online shopping",
+      "label_fa": "فروشگاه اینترنتی"
+    },
+    {
+      "id": "shopping.clothing",
+      "kind": "expense",
+      "label_en": "Clothing",
+      "label_fa": "پوشاک و خرید شخصی"
+    },
+    {
+      "id": "shopping.electronics",
+      "kind": "expense",
+      "label_en": "Electronics",
+      "label_fa": "لوازم الکترونیکی"
+    },
+    {
+      "id": "shopping.home",
+      "kind": "expense",
+      "label_en": "Home goods",
+      "label_fa": "لوازم خانه"
+    },
+    {
+      "id": "bills.mobile",
+      "kind": "expense",
+      "label_en": "Mobile top-up and bills",
+      "label_fa": "شارژ و قبض موبایل"
+    },
+    {
+      "id": "bills.internet",
+      "kind": "expense",
+      "label_en": "Internet",
+      "label_fa": "قبوض و اینترنت"
+    },
+    {
+      "id": "bills.utilities",
+      "kind": "expense",
+      "label_en": "Utilities",
+      "label_fa": "آب، برق و گاز"
+    },
+    {
+      "id": "bills.subscriptions",
+      "kind": "expense",
+      "label_en": "Subscriptions",
+      "label_fa": "اشتراک‌ها"
+    },
+    {
+      "id": "housing.rent",
+      "kind": "expense",
+      "label_en": "Rent",
+      "label_fa": "اجاره و شارژ ساختمان"
+    },
+    {
+      "id": "housing.maintenance",
+      "kind": "expense",
+      "label_en": "Home maintenance",
+      "label_fa": "تعمیرات منزل"
+    },
+    {
+      "id": "health.pharmacy",
+      "kind": "expense",
+      "label_en": "Pharmacy",
+      "label_fa": "دارو و داروخانه"
+    },
+    {
+      "id": "health.medical",
+      "kind": "expense",
+      "label_en": "Medical",
+      "label_fa": "پزشکی و درمان"
+    },
+    {
+      "id": "health.insurance",
+      "kind": "expense",
+      "label_en": "Insurance",
+      "label_fa": "بیمه"
+    },
+    {
+      "id": "education.tuition",
+      "kind": "expense",
+      "label_en": "Tuition",
+      "label_fa": "شهریه"
+    },
+    {
+      "id": "education.books_courses",
+      "kind": "expense",
+      "label_en": "Books and courses",
+      "label_fa": "کتاب و دوره"
+    },
+    {
+      "id": "entertainment.streaming",
+      "kind": "expense",
+      "label_en": "Streaming",
+      "label_fa": "فیلم و موسیقی"
+    },
+    {
+      "id": "entertainment.games",
+      "kind": "expense",
+      "label_en": "Games",
+      "label_fa": "بازی"
+    },
+    {
+      "id": "entertainment.events",
+      "kind": "expense",
+      "label_en": "Cinema and events",
+      "label_fa": "سینما و رویداد"
+    },
+    {
+      "id": "travel.tickets",
+      "kind": "expense",
+      "label_en": "Tickets",
+      "label_fa": "بلیت"
+    },
+    {
+      "id": "travel.lodging",
+      "kind": "expense",
+      "label_en": "Lodging",
+      "label_fa": "اقامت"
+    },
+    {
+      "id": "personal.care",
+      "kind": "expense",
+      "label_en": "Personal care",
+      "label_fa": "آرایشی و بهداشتی"
+    },
+    {
+      "id": "personal.gifts_donations",
+      "kind": "expense",
+      "label_en": "Gifts and donations",
+      "label_fa": "هدیه و خانواده"
+    },
+    {
+      "id": "financial.bank_fees",
+      "kind": "expense",
+      "label_en": "Bank fees",
+      "label_fa": "کارمزد و خدمات مالی"
+    },
+    {
+      "id": "financial.loan_payment",
+      "kind": "expense",
+      "label_en": "Loan payment",
+      "label_fa": "قسط وام"
+    },
+    {
+      "id": "financial.taxes",
+      "kind": "expense",
+      "label_en": "Taxes and government fees",
+      "label_fa": "مالیات و عوارض دولتی"
+    },
+    {
+      "id": "financial.investment",
+      "kind": "expense",
+      "label_en": "Investment",
+      "label_fa": "سرمایه‌گذاری و رمزارز"
+    },
+    {
+      "id": "financial.lending",
+      "kind": "expense",
+      "label_en": "Lending & debt",
+      "label_fa": "قرض و بدهی"
+    },
+    {
+      "id": "cash.atm",
+      "kind": "expense",
+      "label_en": "ATM withdrawal",
+      "label_fa": "برداشت از خودپرداز"
+    },
+    {
+      "id": "transfer.internal",
+      "kind": "transfer",
+      "label_en": "Between own accounts",
+      "label_fa": "انتقال بین حساب‌های خود"
+    },
+    {
+      "id": "transfer.to_person",
+      "kind": "transfer",
+      "label_en": "To another person",
+      "label_fa": "انتقال به دیگران"
+    },
+    {
+      "id": "transfer.from_person",
+      "kind": "transfer",
+      "label_en": "From another person",
+      "label_fa": "دریافت از دیگران"
+    },
+    {
+      "id": "other.uncategorized",
+      "kind": "any",
+      "label_en": "Uncategorized",
+      "label_fa": "دسته‌بندی‌نشده"
+    }
+  ],
+  "migrations": [],
+  "version": 1
+}

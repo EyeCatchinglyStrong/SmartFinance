@@ -28,8 +28,8 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 
 ## Phase 2: Foundational
 
-- [ ] T003 [devops] Write `scripts/catalog/test_gen_taxonomy.py` (pytest): rejects duplicate IDs, a leaf whose ID doesn't start with its root, an ID not matching `^[a-z]+(\.[a-z_]+)?$`, a missing `label_fa`/`label_en`/`icon`, and a color not in the Receipt token list; accepts `catalog/taxonomy/v1.yaml` (15 roots and 47 leaves); and asserts that the M01-aligned labels «خوراک و سوپرمارکت», «کافه و کافی‌شاپ», «رستوران و فست‌فود», «حمل‌ونقل و تاکسی اینترنتی», «قبوض و اینترنت», «اجاره و شارژ ساختمان», «پزشکی و درمان», «پوشاک و خرید شخصی» exist, that `display_groups` contain the three M01 group headers, and that every leaf belongs to exactly one display group (FR-050, FR-051)
-- [ ] T004 [devops] Implement `scripts/catalog/gen_taxonomy.py` per research R6, writing `services/core/migrations/000006_seed_taxonomy_v1.up.sql` (INSERT into `core.taxonomy_versions` and `core.taxonomy_categories`) + `.down.sql` (DELETE version 1 rows), `apps/mobile/assets/catalog/taxonomy.v1.json`, and the AI service's `services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json` in the AI service's existing schema (`{version, migrations, categories:[{id, kind, label_fa, label_en}]}`, Roham's PR #6) from one canonical JSON (sorted keys, stable order); wire it into `make generate` and add `make catalog-test` (SC-005)
+- [x] T003 [devops] Write `scripts/catalog/test_gen_taxonomy.py` (pytest): rejects duplicate IDs, a leaf whose ID doesn't start with its root, an ID not matching `^[a-z]+(\.[a-z_]+)?$`, a missing `label_fa`/`label_en`/`icon`, and a color not in the Receipt token list; accepts `catalog/taxonomy/v1.yaml` (15 roots and 47 leaves); and asserts that the M01-aligned labels «خوراک و سوپرمارکت», «کافه و کافی‌شاپ», «رستوران و فست‌فود», «حمل‌ونقل و تاکسی اینترنتی», «قبوض و اینترنت», «اجاره و شارژ ساختمان», «پزشکی و درمان», «پوشاک و خرید شخصی» exist, that `display_groups` contain the three M01 group headers, and that every leaf belongs to exactly one display group (FR-050, FR-051)
+- [x] T004 [devops] Implement `scripts/catalog/gen_taxonomy.py` per research R6, writing `services/core/migrations/000006_seed_taxonomy_v1.up.sql` (INSERT into `core.taxonomy_versions` and `core.taxonomy_categories`) + `.down.sql` (DELETE version 1 rows), `apps/mobile/assets/catalog/taxonomy.v1.json`, and the AI service's `services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json` in the AI service's existing schema (`{version, migrations, categories:[{id, kind, label_fa, label_en}]}`, Roham's PR #6) from one canonical JSON (sorted keys, stable order); wire it into `make generate` and add `make catalog-test` (SC-005)
 
 **Checkpoint**: The taxonomy pipeline produces three identical seeds.
 
@@ -54,7 +54,7 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 
 **Independent Test**: quickstart §4.
 
-- [ ] T009 [US4] [devops] Run `make generate`; commit the three generated taxonomy files; add a test `scripts/catalog/test_parity.py` that hashes the three outputs' canonical form and asserts equality (SC-005)
+- [x] T009 [US4] [devops] Run `make generate`; commit the three generated taxonomy files; add a test `scripts/catalog/test_parity.py` that hashes the three outputs' canonical form and asserts equality (SC-005)
 
 ---
 

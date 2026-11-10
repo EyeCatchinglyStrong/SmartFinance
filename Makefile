@@ -1,7 +1,16 @@
-.PHONY: help docs-diagrams
+.PHONY: help docs-diagrams generate catalog-test check-generated
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
 docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device.png, data-model-core.png, data-model-ai.png)
 	@./scripts/docs/render-diagrams.sh
+
+generate: ## Generate taxonomy seed files for core, mobile, and ai
+	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
+
+catalog-test: ## Run taxonomy generator and parity tests
+	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
+
+check-generated: generate ## Verify no git diff in generated taxonomy seed files
+	@git diff --exit-code -- services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/
