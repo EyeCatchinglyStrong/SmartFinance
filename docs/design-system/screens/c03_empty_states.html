@@ -4,8 +4,9 @@
   <link rel="stylesheet" href="../fonts/fonts.css"/>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>هوش‌مالی - وضعیت‌های خالی (Empty States)</title>
+  <title>هوش‌مالی - برگه‌های وضعیت خالی (c03)</title>
   
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -49,131 +50,148 @@
       font-feature-settings: "tnum" 1;
       border-radius: 0 !important;
     }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
   </style>
 </head>
-<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+<body class="bg-desk min-h-screen text-ink font-body p-4 sm:p-space-xl flex justify-center items-start antialiased">
 
-  <!-- Mobile Viewport Frame -->
-  <main class="w-full max-w-md bg-desk p-margin flex flex-col gap-6 text-ink">
+  <!-- Mobile Viewport Container showing Empty Slips Catalog -->
+  <main class="w-full max-w-md flex flex-col space-y-6">
 
-    <!-- Section Header -->
-    <div class="bg-paper p-space-sm border-2 border-ink text-center shadow-lg">
-      <h1 class="text-sm font-bold text-ink">مجموعه الگوهای وضعیت خالی (Empty States)</h1>
-      <p class="text-[11px] text-faded-ink mt-0.5">رسیدهای بدون محتوا با راهنمای کاربرپسند به زبان فارسی روان</p>
-    </div>
-
-    <!-- State 1: Dashboard Welcome Empty Slip -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">داشبورد اصلی — اولین ورود</span>
-        <span class="text-[10px] text-stamp-blue font-bold border border-stamp-blue px-1.5 py-0.5">در انتظار پیامک</span>
+    <!-- Page Title / Header -->
+    <header class="bg-paper border-2 border-ink p-3 shadow-md flex justify-between items-center text-xs">
+      <div>
+        <h1 class="font-bold text-sm text-ink">مجموعه برگه‌های خالی (Empty States)</h1>
+        <p class="text-[11px] text-faded-ink">الگوهای یکپارچه برای نمایش حالات عدم وجود داده</p>
       </div>
-      <div class="py-space-lg text-center space-y-3">
-        <div class="w-12 h-12 mx-auto border-2 border-dashed border-ink flex items-center justify-center bg-marker-soft-yellow/50">
-          <svg class="w-6 h-6 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      <span class="text-[10px] font-bold border border-ink px-1.5 py-0.5 bg-marker-soft-yellow">UI Kit c03</span>
+    </header>
+
+    <!-- Slip 1: Dashboard Welcome Empty State -->
+    <section class="bg-paper border-4 border-ink p-space-md shadow-xl text-center space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b border-dashed border-ink/40 text-[11px] text-faded-ink">
+        <span>داشبورد اصلی</span>
+        <span class="font-mono text-ink">S02_EMPTY</span>
+      </div>
+
+      <!-- Icon & Typography -->
+      <div class="py-2 flex flex-col items-center">
+        <div class="w-12 h-12 border-2 border-dashed border-ink flex items-center justify-center bg-black/5 mb-2">
+          <svg class="w-6 h-6 stroke-current text-stamp-blue" fill="none" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
           </svg>
         </div>
-        <h3 class="text-sm font-bold text-ink">در انتظار دریافت اولین پیامک بانکی</h3>
-        <p class="text-xs text-faded-ink leading-relaxed px-space-sm">
-          با دریافت پیامک تراکنش از هریک از بانک‌های کشور، رسید هوشمند به‌صورت محلی در دستگاه شما صادر خواهد شد.
+        <h2 class="text-sm font-bold text-ink">در انتظار اولین پیامک بانکی</h2>
+        <p class="text-xs text-faded-ink max-w-xs mt-1 leading-relaxed">
+          به محض دریافت پیامک تراکنش، محاسبات مالی و دسته‌بندی به صورت کاملاً محلی روی همین گوشی انجام می‌شود.
         </p>
-        <div class="flex gap-2 pt-2">
-          <button class="flex-1 bg-ink text-paper text-xs font-bold py-2 border-2 border-ink hover:bg-black">
-            ثبت دستی تراکنش
-          </button>
-          <button class="px-3 border-2 border-ink text-xs font-bold hover:bg-black/5 text-ink">
-            وضعیت دسترسی
-          </button>
-        </div>
       </div>
-    </div>
 
-    <!-- State 2: Ledger Empty Filter Slip -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">دفتر تراکنش‌ها — نتیجه فیلتر</span>
-        <span class="text-[10px] text-faded-ink border border-outline-variant px-1.5 py-0.5">صفر نتیجه</span>
-      </div>
-      <div class="py-space-md text-center space-y-2">
-        <div class="w-10 h-10 mx-auto border border-ink flex items-center justify-center bg-black/5">
-          <svg class="w-5 h-5 fill-none stroke-current text-faded-ink" viewBox="0 0 24 24" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </div>
-        <h4 class="text-xs font-bold text-ink">تراکنشی در این بازه یافت نشد</h4>
-        <p class="text-[11px] text-faded-ink leading-normal px-space-md">
-          فیلترهای انتخابی یا دسته‌بندی را تغییر دهید تا تراکنش‌های قبلی نمایش داده شوند.
-        </p>
-        <button class="mt-2 text-xs font-bold text-stamp-blue underline hover:opacity-80">
-          پاک‌کردن تمام فیلترها
+      <!-- Actions -->
+      <div class="space-y-2 pt-2 border-t border-dotted border-ink/40">
+        <button class="w-full py-2 bg-ink text-paper text-xs font-bold border border-ink flex items-center justify-center gap-1.5 hover:bg-black/90 cursor-pointer">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>ثبت دستی اولین تراکنش</span>
+        </button>
+        <button class="w-full py-1.5 bg-paper text-ink text-xs font-medium border border-ink hover:bg-black/5 cursor-pointer">
+          بررسی و اعطای دسترسی به پیامک‌ها
         </button>
       </div>
-    </div>
+    </section>
 
-    <!-- State 3: Review Queue Completed Slip -->
-    <div class="bg-paper border-4 border-stamp-green p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-stamp-green pb-2 mb-space-md">
-        <span class="text-xs font-bold text-stamp-green">صف بررسی هوشمند</span>
-        <span class="text-[10px] text-stamp-green font-bold border border-stamp-green px-1.5 py-0.5">به‌روز</span>
+    <!-- Slip 2: Ledger Filter Empty State -->
+    <section class="bg-paper border-2 border-solid border-ink p-space-md shadow-lg text-center space-y-2.5">
+      <div class="flex justify-between items-center pb-1.5 border-b border-dashed border-ink/40 text-[11px] text-faded-ink">
+        <span>دفتر کل تراکنش‌ها</span>
+        <span class="font-mono text-ink">S04_FILTER_EMPTY</span>
       </div>
-      <div class="py-space-md text-center space-y-2">
-        <div class="w-12 h-12 mx-auto border-2 border-stamp-green flex items-center justify-center bg-stamp-green/10">
-          <svg class="w-6 h-6 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2.5">
-            <polyline points="20 6 9 17 4 12"></polyline>
+
+      <div class="py-1 flex flex-col items-center">
+        <div class="w-10 h-10 border border-ink flex items-center justify-center bg-marker-soft-yellow/50 mb-1.5">
+          <svg class="w-5 h-5 stroke-current text-ink" fill="none" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
         </div>
-        <h4 class="text-xs font-bold text-ink">تمام تراکنش‌ها دسته‌بندی شدند</h4>
-        <p class="text-[11px] text-faded-ink">
-          هیچ تراکنش مشکوک یا نیازمند تأییدی در صف بررسی وجود ندارد.
+        <h3 class="text-xs font-bold text-ink">هیچ تراکنشی مطابق فیلتر یافت نشد</h3>
+        <p class="text-[11px] text-faded-ink mt-0.5">
+          بازه تاریخی یا دسته‌بندی انتخاب‌شده فاقد تراکنش ثبت‌شده است.
         </p>
       </div>
-    </div>
 
-    <!-- State 4: Accounts & Cards Empty Slip -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">کارت‌ها و حساب‌های بانکی</span>
-        <span class="text-[10px] text-faded-ink border border-outline-variant px-1.5 py-0.5">خالی</span>
+      <button class="w-full py-1.5 bg-paper text-ink text-xs font-bold border border-ink hover:bg-black/5 cursor-pointer">
+        حذف فیلترها و مشاهده همه
+      </button>
+    </section>
+
+    <!-- Slip 3: Review Queue Clean State -->
+    <section class="bg-paper border-2 border-solid border-stamp-green p-space-md shadow-lg text-center space-y-3">
+      <div class="flex justify-between items-center pb-1.5 border-b border-dashed border-stamp-green/40 text-[11px] text-stamp-green">
+        <span class="font-bold">صف بازبینی هوش مصنوعی</span>
+        <span class="font-mono">S03_EMPTY</span>
       </div>
-      <div class="py-space-md text-center space-y-2">
-        <div class="w-10 h-10 mx-auto border border-ink flex items-center justify-center bg-black/5">
-          <svg class="w-5 h-5 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
-            <rect x="2" y="5" width="20" height="14" rx="0"></rect><line x1="2" y1="10" x2="22" y2="10"></line>
+
+      <div class="py-1 flex flex-col items-center">
+        <!-- Stamp Seal -->
+        <div class="border-2 border-stamp-green px-3 py-1 rotate-[-3deg] text-stamp-green font-bold text-xs bg-stamp-green/10 my-1">
+          ✓ صف بررسی خالی است
+        </div>
+        <p class="text-xs text-faded-ink mt-2 leading-relaxed">
+          تمام پیش‌بینی‌های دسته‌بندی با اطمینان بالا ثبت شده‌اند و هیچ تراکنش مشکوکی برای بررسی دستی وجود ندارد.
+        </p>
+      </div>
+    </section>
+
+    <!-- Slip 4: Bank Cards Empty State -->
+    <section class="bg-paper border-2 border-dashed border-ink p-space-md shadow-md text-center space-y-2">
+      <div class="flex justify-between items-center pb-1 border-b border-dotted border-ink/40 text-[11px] text-faded-ink">
+        <span>مدیریت حساب‌ها و کارت‌ها</span>
+        <span class="font-mono text-ink">S07_EMPTY</span>
+      </div>
+
+      <div class="py-1 flex flex-col items-center">
+        <div class="w-10 h-7 border border-ink flex items-center justify-center bg-black/5 mb-1">
+          <span class="font-mono text-[10px] text-faded-ink">••••</span>
+        </div>
+        <h3 class="text-xs font-bold text-ink">هنوز کارت بانکی ثبت نشده است</h3>
+        <p class="text-[11px] text-faded-ink mt-0.5">
+          کارت‌های بانکی خود را اضافه کنید تا پیامک‌های دریافتی به تفکیک کارت‌ها مرتب شوند.
+        </p>
+      </div>
+
+      <button class="w-full py-1.5 bg-ink text-paper text-xs font-bold border border-ink hover:bg-black/90 cursor-pointer">
+        + افزودن کارت بانکی جدید
+      </button>
+    </section>
+
+    <!-- Slip 5: Crypto Portfolio Empty State -->
+    <section class="bg-paper border-2 border-dashed border-ink p-space-md shadow-md text-center space-y-2">
+      <div class="flex justify-between items-center pb-1 border-b border-dotted border-ink/40 text-[11px] text-faded-ink">
+        <span>سبد دارایی رمزارز (فقط‌خواندنی)</span>
+        <span class="font-mono text-ink">S08_EMPTY</span>
+      </div>
+
+      <div class="py-1 flex flex-col items-center">
+        <div class="w-10 h-10 border border-ink flex items-center justify-center bg-marker-soft-yellow/40 mb-1">
+          <svg class="w-5 h-5 stroke-current text-ink" fill="none" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="0"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
           </svg>
         </div>
-        <h4 class="text-xs font-bold text-ink">هنوز کارتی ثبت نشده است</h4>
-        <p class="text-[11px] text-faded-ink leading-normal px-space-md">
-          با دریافت پیامک از بانک، شماره ماسک‌شده کارت و آخرین مانده به‌صورت خودکار اضافه خواهد شد.
+        <h3 class="text-xs font-bold text-ink">کیف‌پولی به سبد اضافه نشده است</h3>
+        <p class="text-[11px] text-faded-ink mt-0.5">
+          آدرس عمومی بلاک‌چین را وارد کنید؛ هیچ کلید خصوصی ذخیره نمی‌شود.
         </p>
-        <button class="bg-ink text-paper text-xs font-bold py-1.5 px-4 border border-ink hover:bg-black mt-2">
-          افزودن کارت با ۴ رقم آخر
-        </button>
       </div>
-    </div>
 
-    <!-- State 5: Crypto Portfolio Empty Slip -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative mb-8">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">سبد رمزارز (فقط‌خواندنی)</span>
-        <span class="text-[10px] text-stamp-purple font-bold border border-stamp-purple px-1.5 py-0.5">امنیت کامل</span>
-      </div>
-      <div class="py-space-md text-center space-y-2">
-        <div class="w-10 h-10 mx-auto border border-ink flex items-center justify-center bg-marker-soft-yellow/30">
-          <svg class="w-5 h-5 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-          </svg>
-        </div>
-        <h4 class="text-xs font-bold text-ink">هیچ کیف‌پولی افزوده نشده است</h4>
-        <p class="text-[11px] text-faded-ink leading-normal px-space-md">
-          تنها با اسکن آدرس عمومی (بدون کلید خصوصی یا امضا)، دارایی‌های بیت‌کوین، اتریوم و تتر خود را به ریال مشاهده کنید.
-        </p>
-        <button class="bg-ink text-paper text-xs font-bold py-1.5 px-4 border border-ink hover:bg-black mt-2 flex items-center gap-1.5 mx-auto">
-          <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>اسکن QR یا ورود آدرس</span>
-        </button>
-      </div>
-    </div>
+      <button class="w-full py-1.5 bg-paper text-ink text-xs font-bold border-2 border-ink hover:bg-black/5 cursor-pointer">
+        + افزودن آدرس عمومی رمزارز
+      </button>
+    </section>
 
   </main>
 

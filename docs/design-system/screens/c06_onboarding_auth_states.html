@@ -4,8 +4,9 @@
   <link rel="stylesheet" href="../fonts/fonts.css"/>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>هوش‌مالی - وضعیت‌های احراز هویت و ورود (c06 Onboarding & Auth States)</title>
+  <title>هوش‌مالی - حالات ورود و احراز هویت (c06)</title>
   
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -51,140 +52,139 @@
     }
   </style>
 </head>
-<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+<body class="bg-desk min-h-screen text-ink font-body p-4 sm:p-space-xl flex justify-center items-start antialiased">
 
-  <!-- Mobile Viewport Frame -->
-  <main class="w-full max-w-md bg-desk p-margin flex flex-col gap-6 text-ink">
+  <main class="w-full max-w-md flex flex-col space-y-6">
 
-    <!-- Screen Title Banner -->
-    <div class="bg-paper p-space-sm border-2 border-ink text-center shadow-lg">
-      <h1 class="text-sm font-bold text-ink">وضعیت‌های احراز هویت و شروع به کار (c06)</h1>
-      <p class="text-[11px] text-faded-ink mt-0.5">شامل پین‌کد امنیتی، رد دسترسی پیامک و خطاهای کد یکبارمصرف</p>
-    </div>
+    <!-- Header Section -->
+    <header class="bg-paper border-2 border-ink p-3 shadow-md flex justify-between items-center text-xs">
+      <div>
+        <h1 class="font-bold text-sm text-ink">حالات ورود، احراز هویت و دسترسی‌ها (c06)</h1>
+        <p class="text-[11px] text-faded-ink">تنظیم پین‌کد، انصراف از دسترسی پیامک و خطاهای OTP</p>
+      </div>
+      <span class="text-[10px] font-bold border border-ink px-1.5 py-0.5 bg-marker-soft-yellow">UI Kit c06</span>
+    </header>
 
-    <!-- Panel (a): M04 PIN Setup & Mismatch State -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">بخش الف: تنظیم و تأیید پین‌کد (PIN Setup)</span>
-        <span class="text-[10px] text-stamp-blue font-bold border border-stamp-blue px-1.5 py-0.5">قفل محلی</span>
+    <!-- Panel (a): M04 Set PIN / Confirm PIN / Mismatch States -->
+    <section class="bg-paper border-4 border-ink p-margin shadow-xl space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b-2 border-ink text-xs font-bold">
+        <span>پنل (الف): حالات تنظیم و تأیید پین‌کد (M04)</span>
+        <span class="text-faded-ink font-mono text-[10px]">PIN_SETUP_MODAL</span>
       </div>
 
-      <!-- Mode 1: Set PIN -->
-      <div class="text-center py-2 space-y-2 border-b border-dashed border-outline-variant pb-4">
-        <span class="text-xs font-bold text-ink block">۱. مرحله نخست: وارد کردن پین ۴ رقمی جدید</span>
-        <div class="flex justify-center gap-3 my-2" dir="ltr">
-          <div class="w-3.5 h-3.5 bg-ink"></div>
-          <div class="w-3.5 h-3.5 bg-ink"></div>
-          <div class="w-3.5 h-3.5 border-2 border-ink bg-transparent"></div>
-          <div class="w-3.5 h-3.5 border-2 border-ink bg-transparent"></div>
-        </div>
-        <p class="text-[10px] text-faded-ink">این پین‌کد تنها روی حافظه رمزنگاری‌شده دستگاه شما ذخیره می‌شود.</p>
-      </div>
-
-      <!-- Mode 2: Confirm PIN & Mismatch Error -->
-      <div class="text-center pt-3 space-y-2">
-        <span class="text-xs font-bold text-ink block">۲. مرحله تکرار: خطا در عدم تطابق پین‌کد</span>
-        <div class="flex justify-center gap-3 my-2" dir="ltr">
-          <div class="w-3.5 h-3.5 bg-stamp-red"></div>
-          <div class="w-3.5 h-3.5 bg-stamp-red"></div>
-          <div class="w-3.5 h-3.5 bg-stamp-red"></div>
-          <div class="w-3.5 h-3.5 bg-stamp-red"></div>
-        </div>
-        <!-- Error Pill -->
-        <div class="bg-stamp-red/10 border border-stamp-red p-1 text-[11px] font-bold text-stamp-red">
-          پین‌کدهای واردشده یکسان نیستند — لطفاً مجدداً تلاش کنید
+      <!-- State 1: Set PIN mode -->
+      <div class="border border-ink/40 p-3 bg-paper space-y-2 text-center">
+        <span class="text-xs font-bold text-ink block">مرحله ۱: تنظیم رمز ۴ رقمی جدید</span>
+        <p class="text-[11px] text-faded-ink">یک پین‌کد ۴ رقمی برای قفل سریع برنامه تعیین کنید</p>
+        <div class="flex justify-center gap-3 py-1">
+          <span class="w-3.5 h-3.5 border-2 border-ink bg-ink"></span>
+          <span class="w-3.5 h-3.5 border-2 border-ink bg-ink"></span>
+          <span class="w-3.5 h-3.5 border-2 border-ink bg-paper"></span>
+          <span class="w-3.5 h-3.5 border-2 border-ink bg-paper"></span>
         </div>
       </div>
-    </div>
 
-    <!-- Panel (b): S01 Permission-Denied State -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">بخش ب: رد دسترسی پیامک در ورود (S01)</span>
-        <span class="text-[10px] text-stamp-amber font-bold border border-stamp-amber px-1.5 py-0.5">حالت دستی</span>
+      <!-- State 2: Confirm PIN & Mismatch Error -->
+      <div class="border-2 border-stamp-red bg-stamp-red/5 p-3 space-y-2 text-center">
+        <span class="text-xs font-bold text-stamp-red block">مرحله ۲: تأیید رمز (عدم تطابق)</span>
+        <div class="flex justify-center gap-3 py-1">
+          <span class="w-3.5 h-3.5 border-2 border-stamp-red bg-stamp-red"></span>
+          <span class="w-3.5 h-3.5 border-2 border-stamp-red bg-stamp-red"></span>
+          <span class="w-3.5 h-3.5 border-2 border-stamp-red bg-stamp-red"></span>
+          <span class="w-3.5 h-3.5 border-2 border-stamp-red bg-stamp-red"></span>
+        </div>
+        <div class="border border-stamp-red bg-stamp-red/10 p-1.5 text-center text-stamp-red text-[11px] font-bold">
+          ✕ کد وارد شده با رمز مرحله قبل مطابقت ندارد — لطفاً دوباره وارد کنید
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel (b): S01 Permission Denied State -->
+    <section class="bg-paper border-2 border-solid border-stamp-amber p-margin shadow-lg space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b border-dashed border-stamp-amber/60 text-xs font-bold text-stamp-amber">
+        <span>پنل (ب): عدم اعطای دسترسی به پیامک‌ها (S01)</span>
+        <span class="font-mono text-[10px]">PERMISSION_DENIED</span>
       </div>
 
-      <div class="space-y-3 py-1">
-        <div class="border-2 border-dashed border-ink bg-marker-soft-yellow/40 p-space-sm space-y-1.5">
-          <div class="flex items-center gap-1.5 font-bold text-xs text-ink">
-            <svg class="w-4 h-4 fill-none stroke-current text-stamp-amber" viewBox="0 0 24 24" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <span>دسترسی به پیامک‌های بانکی رد شد</span>
+      <div class="space-y-2">
+        <div class="flex items-start gap-2">
+          <svg class="w-5 h-5 text-stamp-amber shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <div>
+            <h3 class="text-xs font-bold text-ink">استفاده بدون دسترسی مستقیم به پیامک‌ها</h3>
+            <p class="text-[11px] text-faded-ink leading-relaxed mt-1">
+              شما می‌توانید بدون دسترسی پیامک نیز از هوش‌مالی استفاده کنید:
+            </p>
           </div>
-          <p class="text-[11px] text-faded-ink leading-relaxed">
-            هوش‌مالی به حریم خصوصی شما کاملاً احترام می‌گذارد. در صورت تمایل، می‌توانید بدون دسترسی پیامک و به‌صورت کاملاً دستی هزینه‌ها و واریزهای خود را ثبت و مدیریت کنید.
+        </div>
+
+        <ul class="text-[11px] space-y-1.5 border-r-2 border-ink pr-3 text-ink mr-2">
+          <li><strong>۱. حالت خواندن اعلان‌ها:</strong> پردازش مبالغ دریافتی از نوتیفیکیشن برنامه‌های بانکی</li>
+          <li><strong>۲. ثبت دستی:</strong> ورود مبالغ خرید و انتقال وجه در کمتر از ۵ ثانیه</li>
+        </ul>
+      </div>
+
+      <div class="pt-2 border-t border-dotted border-ink/40 space-y-1.5">
+        <button class="w-full py-2 bg-paper text-ink text-xs font-bold border-2 border-ink hover:bg-black/5 cursor-pointer">
+          ادامه در حالت دستی (اعطای دسترسی در آینده)
+        </button>
+      </div>
+    </section>
+
+    <!-- Panel (c): S16 OTP Error States -->
+    <section class="bg-paper border-2 border-solid border-ink p-margin shadow-lg space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b-2 border-ink text-xs font-bold">
+        <span>پنل (ج): حالات خطای کد یکبارمصرف (S16 OTP)</span>
+        <span class="text-faded-ink font-mono text-[10px]">AUTH_ERRORS</span>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        
+        <!-- Error 1: Wrong Code -->
+        <div class="border border-stamp-red p-2 bg-stamp-red/5 flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-stamp-red">
+            <span class="font-bold">✕</span>
+            <span>کد ۵ رقمی نادرست است</span>
+          </div>
+          <span class="text-[10px] text-faded-ink font-bold">۲ تلاش باقی‌مانده</span>
+        </div>
+
+        <!-- Error 2: Expired Code with Resend -->
+        <div class="border border-ink/40 p-2 bg-paper flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-faded-ink">
+            <span class="text-stamp-amber font-bold">!</span>
+            <span>کد منقضی شده است (بیش از ۲ دقیقه)</span>
+          </div>
+          <button class="text-stamp-blue font-bold text-[11px] underline cursor-pointer">
+            ارسال مجدد
+          </button>
+        </div>
+
+        <!-- Error 3: Rate Limited (429) -->
+        <div class="border-2 border-dashed border-stamp-amber p-2 bg-marker-soft-yellow/50 space-y-1">
+          <div class="flex items-center justify-between font-bold text-stamp-amber">
+            <span>محدودیت تعداد درخواست (خطای ۴۲۹)</span>
+            <span class="font-mono text-ink">۰۲:۳۰</span>
+          </div>
+          <p class="text-[10px] text-faded-ink">
+            به دلیل درخواست‌های پیاپی، لطفاً ۲ دقیقه و ۳۰ ثانیه دیگر شکیبا باشید.
           </p>
         </div>
 
-        <div class="space-y-1 text-xs">
-          <div class="flex items-center justify-between py-1 border-b border-dashed border-outline-variant">
-            <span class="text-faded-ink">ثبت دستی رسیدها و مخارج:</span>
-            <span class="text-stamp-green font-bold">فعال ✓</span>
+        <!-- Error 4: Delivery Failed -> Suggest Other Channel -->
+        <div class="border border-stamp-blue p-2 bg-stamp-blue/5 space-y-1.5">
+          <div class="flex items-center justify-between text-stamp-blue font-bold">
+            <span>عدم دریافت پیامک پس از ۶۰ ثانیه</span>
+            <span class="text-[10px] text-faded-ink">پیشنهاد بله</span>
           </div>
-          <div class="flex items-center justify-between py-1 border-b border-dashed border-outline-variant">
-            <span class="text-faded-ink">خواندن خودکار اعلان‌های تراکنش:</span>
-            <span class="text-stamp-blue font-bold">اختیاری (مجوز اعلان)</span>
-          </div>
-        </div>
-
-        <div class="flex gap-2 pt-2">
-          <button class="flex-1 bg-ink text-paper text-xs font-bold py-2 border-2 border-ink hover:bg-black">
-            ادامه در حالت ثبت دستی
-          </button>
-          <button class="px-3 border-2 border-ink text-xs font-bold hover:bg-black/5 text-ink">
-            درخواست مجدد دسترسی
+          <button class="w-full py-1.5 bg-stamp-blue text-paper text-xs font-bold border border-stamp-blue hover:bg-[#1E2E7B] flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>دریافت کد از طریق پیام‌رسان بله</span>
           </button>
         </div>
+
       </div>
-    </div>
-
-    <!-- Panel (c): S16 OTP Error States -->
-    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative mb-8">
-      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-md">
-        <span class="text-xs font-bold text-ink">بخش ج: خطاهای کد تأیید یکبارمصرف (S16 OTP)</span>
-        <span class="text-[10px] text-faded-ink border border-outline-variant px-1.5 py-0.5">۴ وضعیت خطا</span>
-      </div>
-
-      <div class="space-y-3">
-        <!-- Error 1: Wrong Code -->
-        <div class="border border-stamp-red p-space-sm bg-stamp-red/5 space-y-1">
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold text-stamp-red">۱. کد نادرست:</span>
-            <span class="text-[10px] text-faded-ink font-bold">۲ تلاش باقی‌مانده</span>
-          </div>
-          <p class="text-[11px] text-ink">کد ۵ رقمی واردشده با پیامک ارسالی مطابقت ندارد. لطفاً مجدداً بررسی کنید.</p>
-        </div>
-
-        <!-- Error 2: Expired Code -->
-        <div class="border border-stamp-amber p-space-sm bg-marker-soft-yellow/40 space-y-1">
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold text-stamp-amber">۲. منقضی‌شدن کد:</span>
-            <button class="text-[11px] font-bold text-stamp-blue underline">درخواست مجدد کد</button>
-          </div>
-          <p class="text-[11px] text-ink">مهلت ۲ دقیقه‌ای استفاده از کد تأیید پایان یافت.</p>
-        </div>
-
-        <!-- Error 3: Rate Limited -->
-        <div class="border border-ink p-space-sm bg-black/5 space-y-1">
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold text-ink">۳. محدودیت تعداد تلاش:</span>
-            <span class="text-[10px] text-stamp-red font-bold">۵۴ ثانیه</span>
-          </div>
-          <p class="text-[11px] text-faded-ink">به‌دلیل تلاش‌های مکرر ناموفق، لطفاً تا پایان زمان اعلام‌شده شکیبا باشید.</p>
-        </div>
-
-        <!-- Error 4: Channel Fallback -->
-        <div class="border border-stamp-blue p-space-sm bg-stamp-blue/5 space-y-1">
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold text-stamp-blue">۴. عدم دریافت پیامک:</span>
-            <button class="bg-stamp-blue text-paper px-2 py-0.5 text-[10px] font-bold">ارسال به بله</button>
-          </div>
-          <p class="text-[11px] text-ink">پیامک نرسید؟ می‌توانید کد را در پیام‌رسان بله دریافت کنید.</p>
-        </div>
-      </div>
-
-    </div>
+    </section>
 
   </main>
 

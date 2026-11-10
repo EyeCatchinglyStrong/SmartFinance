@@ -15,7 +15,7 @@ description: "Task list for 003-data-model"
 
 ## Design Gate
 
-M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-APPROVAL** in `SCREEN_CATALOG.md`. 003 has no `[front]` UI work. Features 008 (M07) and 009 (M09) must not start their UI until re-approved (T001).
+M07 and M09 copy was approved by Mohammad Yavari (2026-11-10) in `SCREEN_CATALOG.md`. Features 008 (M07) and 009 (M09) are unblocked.
 
 ---
 

@@ -4,8 +4,9 @@
   <link rel="stylesheet" href="../fonts/fonts.css"/>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>هوش‌مالی - انتخاب بازه تاریخ شمسی</title>
+  <title>هوش‌مالی - انتخابگر تاریخ و زمان شمسی (c01)</title>
   
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -57,145 +58,153 @@
     }
   </style>
 </head>
-<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
 
-  <!-- Bottom Sheet Modal Frame -->
-  <main class="w-full max-w-md bg-paper shadow-2xl relative border-4 border-ink p-margin flex flex-col">
+  <!-- Bottom Sheet Frame -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink flex flex-col">
 
-    <!-- Header Bar -->
-    <div class="flex justify-between items-center pb-space-sm border-b-2 border-solid border-ink">
-      <div class="flex items-center gap-2">
-        <svg class="w-5 h-5 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="0" ry="0"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
-        <span class="text-sm font-bold text-ink">انتخاب تاریخ و بازه زمانی</span>
+    <!-- Sheet Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="0"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">انتخاب بازه زمانی شمسی</h2>
+        </div>
+        <a href="s04_ledger_history.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
       </div>
-      <a href="s04_ledger_history.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
-        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </a>
-    </div>
+      <p class="text-xs text-faded-ink">فیلتر تراکنش‌ها بر اساس تقویم خورشیدی و ساعت دقیق</p>
+    </header>
 
-    <!-- Quick Presets Row -->
-    <div class="py-space-md border-b border-dashed border-outline-variant flex flex-wrap gap-1.5">
-      <button class="text-xs px-2.5 py-1 border border-ink bg-marker-soft-yellow font-bold text-ink hover:bg-marker-yellow">۳۰ روز اخیر</button>
-      <button class="text-xs px-2.5 py-1 border border-ink/40 text-faded-ink hover:border-ink hover:text-ink">این ماه</button>
-      <button class="text-xs px-2.5 py-1 border border-ink/40 text-faded-ink hover:border-ink hover:text-ink">ماه گذشته</button>
-      <button class="text-xs px-2.5 py-1 border border-ink/40 text-faded-ink hover:border-ink hover:text-ink">دیروز</button>
-      <button class="text-xs px-2.5 py-1 border border-ink/40 text-faded-ink hover:border-ink hover:text-ink">امروز</button>
-    </div>
+    <!-- Sheet Body -->
+    <div class="p-margin space-y-4 text-xs">
 
-    <!-- Month Navigator Header -->
-    <div class="flex justify-between items-center py-space-sm">
-      <button class="p-1 border border-ink hover:bg-black/5" title="ماه قبل">
-        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-      <div class="text-center">
-        <span class="text-sm font-bold text-ink">آبان ۱۴۰۵</span>
-        <span class="text-[10px] text-faded-ink block">جمادی‌الاول ۱۴۴۸ — نوامبر ۲۰۲۶</span>
+      <!-- Preset Chips Row -->
+      <div>
+        <span class="block text-[11px] font-bold text-faded-ink mb-1.5">میان‌برهای زمانی:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="px-2.5 py-1 text-xs border border-ink bg-paper hover:bg-black/5 cursor-pointer font-medium">امروز</button>
+          <button class="px-2.5 py-1 text-xs border border-ink bg-paper hover:bg-black/5 cursor-pointer font-medium">دیروز</button>
+          <button class="px-2.5 py-1 text-xs border-2 border-ink bg-marker-soft-yellow font-bold shadow-sm">این ماه (آبان)</button>
+          <button class="px-2.5 py-1 text-xs border border-ink bg-paper hover:bg-black/5 cursor-pointer font-medium">۳۰ روز اخیر</button>
+          <button class="px-2.5 py-1 text-xs border border-ink bg-paper hover:bg-black/5 cursor-pointer font-medium">ماه گذشته</button>
+        </div>
       </div>
-      <button class="p-1 border border-ink hover:bg-black/5" title="ماه بعد">
-        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      </button>
-    </div>
 
-    <!-- Jalali Weekdays Grid (ش ی د س چ پ ج) -->
-    <div class="grid grid-cols-7 gap-1 text-center py-1 border-y border-ink text-xs font-bold text-faded-ink bg-black/5">
-      <div>ش</div>
-      <div>ی</div>
-      <div>د</div>
-      <div>س</div>
-      <div>چ</div>
-      <div>پ</div>
-      <div class="text-stamp-red">ج</div>
-    </div>
-
-    <!-- Jalali Days Calendar Grid -->
-    <div class="grid grid-cols-7 gap-1 text-center py-space-sm text-xs">
-      <!-- Empty slots for month start alignment -->
-      <div class="p-2 text-outline-variant">۲۸</div>
-      <div class="p-2 text-outline-variant">۲۹</div>
-      <div class="p-2 text-outline-variant">۳۰</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۱</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۳</div>
-      <div class="p-2 text-stamp-red hover:bg-black/5 cursor-pointer">۴</div>
-
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۵</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۶</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۷</div>
-      <!-- Range start -->
-      <div class="p-2 bg-ink text-paper font-bold cursor-pointer" title="شروع بازه">۸</div>
-      <!-- Range in-between (marker-soft-yellow highlight) -->
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۹</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۰</div>
-      <div class="p-2 bg-marker-soft-yellow text-stamp-red font-bold cursor-pointer">۱۱</div>
-
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۲</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۳</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۴</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۵</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۶</div>
-      <div class="p-2 bg-marker-soft-yellow text-ink font-bold cursor-pointer">۱۷</div>
-      <div class="p-2 bg-marker-soft-yellow text-stamp-red font-bold cursor-pointer">۱۸</div>
-
-      <!-- Range end -->
-      <div class="p-2 bg-ink text-paper font-bold cursor-pointer" title="پایان بازه">۱۹</div>
-      <!-- Today marker -->
-      <div class="p-2 border border-stamp-blue font-bold text-stamp-blue cursor-pointer" title="امروز">۲۰</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۱</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۲</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۳</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۴</div>
-      <div class="p-2 text-stamp-red hover:bg-black/5 cursor-pointer">۲۵</div>
-
-      <!-- Remaining days -->
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۶</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۷</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۸</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۲۹</div>
-      <div class="p-2 hover:bg-black/5 cursor-pointer">۳۰</div>
-      <div class="p-2 text-outline-variant">۱</div>
-      <div class="p-2 text-outline-variant">۲</div>
-    </div>
-
-    <!-- Selected Summary Strip -->
-    <div class="border-2 border-dashed border-ink bg-marker-soft-yellow/30 p-space-sm mb-space-sm text-xs">
-      <div class="flex justify-between items-center py-0.5">
-        <span class="text-faded-ink">بازه انتخاب‌شده:</span>
-        <span class="font-bold text-ink">از ۸ تا ۱۹ آبان ۱۴۰۵ (۱۲ روز)</span>
+      <!-- Month Navigation Header -->
+      <div class="border-2 border-ink p-2 flex justify-between items-center bg-paper shadow-sm">
+        <button class="p-1 border border-ink/40 hover:bg-black/5 flex items-center justify-center cursor-pointer" title="ماه بعد">
+          <svg class="w-4 h-4 fill-none stroke-current rotate-180" viewBox="0 0 24 24" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <div class="text-center">
+          <span class="text-sm font-bold block text-ink">آبان ۱۴۰۵</span>
+          <span class="text-[10px] text-faded-ink">جمادی‌الاول ۱۴۴۸ • نوامبر ۲۰۲۶</span>
+        </div>
+        <button class="p-1 border border-ink/40 hover:bg-black/5 flex items-center justify-center cursor-pointer" title="ماه قبل">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
-      <div class="flex justify-between items-center py-0.5">
-        <span class="text-faded-ink">محدوده ساعت:</span>
-        <span class="font-bold text-ink">تمام ساعات شبانه‌روز (۰۰:۰۰ تا ۲۳:۵۹)</span>
-      </div>
-    </div>
 
-    <!-- Time Row -->
-    <div class="flex items-center justify-between py-space-sm border-t border-dashed border-outline-variant text-xs mb-space-md">
-      <div class="flex items-center gap-1.5 text-faded-ink">
-        <svg class="w-4 h-4 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
-          <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
-        </svg>
-        <span>ساعت دقیق تراکنش:</span>
-      </div>
-      <div class="flex items-center gap-1">
-        <input type="text" value="۱۴:۳۰" class="w-16 text-center border border-ink py-1 px-1 font-bold text-xs bg-paper focus:bg-marker-soft-yellow focus:outline-none" dir="ltr"/>
-        <span class="text-[10px] text-faded-ink">(اختیاری)</span>
-      </div>
-    </div>
+      <!-- Jalali Calendar Grid -->
+      <div class="border-2 border-ink bg-paper p-2">
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1 text-center font-bold text-[11px] pb-1.5 border-b border-dotted border-ink/40 text-faded-ink">
+          <span>ش</span>
+          <span>ی</span>
+          <span>د</span>
+          <span>س</span>
+          <span>چ</span>
+          <span>پ</span>
+          <span class="text-stamp-red">ج</span>
+        </div>
 
-    <!-- Actions Footer -->
-    <div class="flex gap-2 pt-space-xs">
-      <button class="flex-1 bg-ink text-paper text-xs font-bold py-2.5 border-2 border-ink hover:bg-black transition-none flex items-center justify-center gap-1.5 shadow-sm">
-        <svg class="w-4 h-4 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>تأیید بازه انتخابی</span>
-      </button>
-      <button class="px-3 border-2 border-ink text-xs font-bold hover:bg-black/5 transition-none text-faded-ink">
-        پاک‌کردن
-      </button>
+        <!-- Days Matrix (Aban 1405 starts on Saturday for mockup representation) -->
+        <div class="grid grid-cols-7 gap-1 text-center text-xs mt-2 font-mono">
+          <!-- Week 1: 1 - 7 -->
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۱</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۳</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۴</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۵</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۶</span>
+          <span class="py-1.5 border border-transparent text-stamp-red hover:border-stamp-red cursor-pointer">۷</span>
+
+          <!-- Week 2: 8 - 14 -->
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۸</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۹</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۱۰</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۱۱</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۱۲</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۱۳</span>
+          <span class="py-1.5 border border-transparent text-stamp-red hover:border-stamp-red cursor-pointer">۱۴</span>
+
+          <!-- Week 3: 15 - 21 (Selected Range Highlight in marker-soft-yellow) -->
+          <!-- Day 15: Range Start -->
+          <span class="py-1.5 bg-ink text-paper font-bold border-2 border-ink cursor-pointer shadow-sm" title="شروع بازه">۱۵</span>
+          <!-- Days 16-20: Mid Range -->
+          <span class="py-1.5 bg-marker-soft-yellow font-bold border border-ink/30 cursor-pointer">۱۶</span>
+          <span class="py-1.5 bg-marker-soft-yellow font-bold border border-ink/30 cursor-pointer">۱۷</span>
+          <span class="py-1.5 bg-marker-soft-yellow font-bold border border-ink/30 cursor-pointer">۱۸</span>
+          <span class="py-1.5 bg-marker-soft-yellow font-bold border border-ink/30 cursor-pointer">۱۹</span>
+          <span class="py-1.5 bg-marker-soft-yellow font-bold border border-ink/30 cursor-pointer">۲۰</span>
+          <!-- Day 21 (Friday in range) -->
+          <span class="py-1.5 bg-marker-soft-yellow text-stamp-red font-bold border border-ink/30 cursor-pointer">۲۱</span>
+
+          <!-- Week 4: 22 - 28 -->
+          <!-- Day 22: Range End / Today -->
+          <span class="py-1.5 bg-ink text-paper font-bold border-2 border-ink cursor-pointer shadow-sm" title="امروز / پایان بازه">۲۲</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۳</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۴</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۵</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۶</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۷</span>
+          <span class="py-1.5 border border-transparent text-stamp-red hover:border-stamp-red cursor-pointer">۲۸</span>
+
+          <!-- Week 5: 29 - 30 + next month disabled -->
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۲۹</span>
+          <span class="py-1.5 border border-transparent hover:border-ink cursor-pointer">۳۰</span>
+          <span class="py-1.5 text-faded-ink/40 cursor-not-allowed">۱</span>
+          <span class="py-1.5 text-faded-ink/40 cursor-not-allowed">۲</span>
+          <span class="py-1.5 text-faded-ink/40 cursor-not-allowed">۳</span>
+          <span class="py-1.5 text-faded-ink/40 cursor-not-allowed">۴</span>
+          <span class="py-1.5 text-faded-ink/40 cursor-not-allowed">۵</span>
+        </div>
+      </div>
+
+      <!-- Time Selection Row -->
+      <div class="border-2 border-dashed border-ink p-space-md flex justify-between items-center bg-paper">
+        <div>
+          <span class="font-bold text-xs block text-ink">ساعت و دقیقه فیلتر:</span>
+          <span class="text-[10px] text-faded-ink">محدوده پایان روز تا ساعت انتخابی</span>
+        </div>
+        <div class="flex items-center gap-1.5 font-mono text-sm font-bold dir-ltr">
+          <span class="px-2 py-1 border border-ink bg-marker-soft-yellow">۲۳</span>
+          <span class="font-bold text-ink">:</span>
+          <span class="px-2 py-1 border border-ink bg-marker-soft-yellow">۵۹</span>
+        </div>
+      </div>
+
+      <!-- Selected Summary Note -->
+      <div class="flex items-center justify-between text-xs py-1 px-2 bg-marker-soft-yellow/40 border border-ink/40">
+        <span class="text-faded-ink">بازه انتخابی:</span>
+        <span class="font-bold text-ink">۱۵ تا ۲۲ آبان ۱۴۰۵ (۸ روز)</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2 pt-2 border-t border-dotted border-ink/40">
+        <button class="w-full py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black/90 cursor-pointer shadow-md">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>تأیید و اعمال بازه زمانی</span>
+        </button>
+
+        <a href="s04_ledger_history.html" class="w-full py-2 bg-paper text-ink text-xs font-medium border border-ink hover:bg-black/5 flex items-center justify-center cursor-pointer">
+          انصراف
+        </a>
+      </div>
+
     </div>
 
   </main>
