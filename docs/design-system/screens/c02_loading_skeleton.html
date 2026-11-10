@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - حالت بارگذاری (Skeleton Loading)</title>
+  
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.25;
+      margin: 0 8px;
+    }
+    /* Subtle pulse animation 1.2s */
+    @keyframes skeleton-pulse {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.55; }
+    }
+    .shimmer {
+      animation: skeleton-pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      background-color: #5E5D53;
+    }
+    .receipt-zigzag-bottom {
+      background: linear-gradient(135deg, transparent 8px, #F3F1EA 0) top left,
+                  linear-gradient(-135deg, transparent 8px, #F3F1EA 0) top right;
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+
+  <!-- Mobile Frame -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 border-ink p-margin flex flex-col mb-16">
+
+    <!-- Header Skeleton -->
+    <div class="flex justify-between items-center pb-space-sm border-b-2 border-solid border-ink">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 shimmer"></div>
+        <div class="w-28 h-4 shimmer"></div>
+      </div>
+      <div class="flex gap-2">
+        <div class="w-6 h-6 shimmer"></div>
+        <div class="w-6 h-6 shimmer"></div>
+      </div>
+    </div>
+
+    <!-- Status Message (Receipt Note) -->
+    <div class="py-space-sm border-b border-dashed border-outline-variant text-center">
+      <span class="text-[11px] text-faded-ink">در حال بارگذاری تراکنش‌ها و همگام‌سازی مانده حساب...</span>
+    </div>
+
+    <!-- Summary Box Skeleton -->
+    <div class="border-2 border-dashed border-ink/40 bg-black/5 p-space-md my-space-md space-y-2">
+      <div class="flex justify-between items-center">
+        <div class="w-20 h-3 shimmer"></div>
+        <div class="w-24 h-4 shimmer"></div>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="w-28 h-3 shimmer"></div>
+        <div class="w-16 h-3 shimmer"></div>
+      </div>
+    </div>
+
+    <!-- Group Header Skeleton -->
+    <div class="flex justify-between items-center py-1 border-b border-ink/30 mb-space-sm">
+      <div class="w-20 h-3 shimmer"></div>
+      <div class="w-16 h-3 shimmer"></div>
+    </div>
+
+    <!-- Skeleton Transaction Row 1 -->
+    <div class="py-space-sm border-b border-dashed border-outline-variant/60 flex items-center justify-between">
+      <div class="flex items-center gap-2 flex-1">
+        <div class="w-7 h-7 shimmer"></div>
+        <div class="space-y-1">
+          <div class="w-32 h-3.5 shimmer"></div>
+          <div class="w-20 h-2.5 shimmer"></div>
+        </div>
+      </div>
+      <div class="leader-line"></div>
+      <div class="space-y-1 text-left">
+        <div class="w-20 h-3.5 shimmer ml-auto"></div>
+        <div class="w-12 h-2.5 shimmer ml-auto"></div>
+      </div>
+    </div>
+
+    <!-- Skeleton Transaction Row 2 -->
+    <div class="py-space-sm border-b border-dashed border-outline-variant/60 flex items-center justify-between">
+      <div class="flex items-center gap-2 flex-1">
+        <div class="w-7 h-7 shimmer"></div>
+        <div class="space-y-1">
+          <div class="w-28 h-3.5 shimmer"></div>
+          <div class="w-24 h-2.5 shimmer"></div>
+        </div>
+      </div>
+      <div class="leader-line"></div>
+      <div class="space-y-1 text-left">
+        <div class="w-24 h-3.5 shimmer ml-auto"></div>
+        <div class="w-10 h-2.5 shimmer ml-auto"></div>
+      </div>
+    </div>
+
+    <!-- Skeleton Transaction Row 3 -->
+    <div class="py-space-sm border-b border-dashed border-outline-variant/60 flex items-center justify-between">
+      <div class="flex items-center gap-2 flex-1">
+        <div class="w-7 h-7 shimmer"></div>
+        <div class="space-y-1">
+          <div class="w-36 h-3.5 shimmer"></div>
+          <div class="w-16 h-2.5 shimmer"></div>
+        </div>
+      </div>
+      <div class="leader-line"></div>
+      <div class="space-y-1 text-left">
+        <div class="w-16 h-3.5 shimmer ml-auto"></div>
+        <div class="w-14 h-2.5 shimmer ml-auto"></div>
+      </div>
+    </div>
+
+    <!-- Skeleton Transaction Row 4 -->
+    <div class="py-space-sm border-b border-dashed border-outline-variant/60 flex items-center justify-between">
+      <div class="flex items-center gap-2 flex-1">
+        <div class="w-7 h-7 shimmer"></div>
+        <div class="space-y-1">
+          <div class="w-24 h-3.5 shimmer"></div>
+          <div class="w-20 h-2.5 shimmer"></div>
+        </div>
+      </div>
+      <div class="leader-line"></div>
+      <div class="space-y-1 text-left">
+        <div class="w-20 h-3.5 shimmer ml-auto"></div>
+        <div class="w-12 h-2.5 shimmer ml-auto"></div>
+      </div>
+    </div>
+
+    <!-- Thermal Barcode Placeholder -->
+    <div class="pt-space-md pb-space-sm text-center">
+      <div class="h-6 w-3/4 mx-auto shimmer opacity-20"></div>
+      <span class="text-[9px] text-faded-ink/60 mt-1 block">SMARTFINANCE LOADING SKELETON</span>
+    </div>
+
+  </main>
+
+</body>
+</html>

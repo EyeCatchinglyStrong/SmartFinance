@@ -18,7 +18,7 @@ description: "Task list for 007-classification-cascade"
 | S03 Review Queue | `docs/design-system/screens/s03_review_queue.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
 | M01 Category Picker | `m01_category_picker_modal.{html,png}` | APPROVED (2026-10-31) |
 | S03 empty state | c03 (feature 004) | PENDING in 004 |
-| M01 consent toggle variant | `c07_feedback_consent.{html,png}` (T001) | PENDING, so T055 is release-blocked (debug-only until approved) |
+| M01 consent toggle variant | `c07_feedback_consent.{html,png}` (T001) | APPROVED (2026-11-10) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -26,7 +26,7 @@ description: "Task list for 007-classification-cascade"
 
 ## Phase 1: Setup — data & contracts
 
-- [ ] T001 [P] [design] Create `docs/design-system/screens/c07_feedback_consent.{html,png}`: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس» + short explanation + switch; Receipt tokens only; catalog row Pending
+- [x] T001 [P] [design] Create `docs/design-system/screens/c07_feedback_consent.{html,png}`: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس» + short explanation + switch; Receipt tokens only; catalog row Pending
 - [ ] T002 [devops] After the AI service proto stack (PRs #3+) is on `main`: move `specs/007-classification-cascade/contracts/events.proto.draft` to `proto/smartfinance/events/v1/events.proto` (import `classifier.proto`/`types.proto`), run `make generate` for all protos (Go stubs via buf managed mode `go_package_prefix`, Python stubs where the AI service already keeps them: `services/ai/src/smartfinance/ai/v1/`), regenerate the Dart API client for the new REST paths, and commit; extend `check-generated` paths with `events/v1`
 - [ ] T003 [P] [ai] Write `catalog/taxonomy/synonyms.fa.yaml` (≥ 3 Persian/English synonyms per leaf, e.g. `food.cafe: [قهوه, کافی‌شاپ, cafe]`) and extend `scripts/catalog/gen_taxonomy.py` to emit `apps/mobile/assets/catalog/category_synonyms.fa.json` and `services/ai/.../catalog/synonyms_v1.json` (research R7)
 - [ ] T004 [P] [ai] Write `services/ai/src/smartfinance_ai/seed/merchants_v1.yaml`: ≥ 500 Iranian national merchants/chains/services (public business names only: e.g. دیجی‌کالا، اسنپ، تپسی، افق کوروش، هایپراستار، فیلیمو، ایرانسل) with `merchant_key` (mk1), aliases (Latin + Persian spellings), taxonomy category; reviewed by two teammates (FR-037)

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - برگه بودجه‌بندی به‌زودی (Budget Placeholder)</title>
+  
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom {
+      background: radial-gradient(circle, transparent, transparent 4px, #F3F1EA 4px, #F3F1EA 10px);
+      background-size: 16px 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+
+  <!-- Mobile Viewport Frame -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 border-ink flex flex-col mb-16">
+
+    <!-- Top App Bar -->
+    <header class="p-margin flex justify-between items-center border-b-2 border-ink">
+      <div class="flex items-center gap-2">
+        <svg class="w-5 h-5 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><line x1="12" y1="18" x2="12" y2="20"></line><line x1="12" y1="4" x2="12" y2="6"></line>
+        </svg>
+        <span class="text-sm font-bold text-ink">بودجه‌بندی هوشمند</span>
+      </div>
+      <div class="flex items-center gap-1.5 border border-stamp-purple bg-stamp-purple/10 px-2 py-0.5">
+        <span class="w-1.5 h-1.5 bg-stamp-purple"></span>
+        <span class="text-[10px] font-bold text-stamp-purple">در حال توسعه</span>
+      </div>
+    </header>
+
+    <!-- Slip Body Content -->
+    <div class="p-margin flex-1 flex flex-col justify-center items-center text-center py-space-xl space-y-4">
+
+      <!-- Ink Stamp Stamp-Purple -->
+      <div class="border-4 border-double border-stamp-purple text-stamp-purple px-4 py-1.5 font-bold text-base transform -rotate-3 select-none">
+        ★ به‌زودی ★
+      </div>
+
+      <!-- Icon & Headline -->
+      <div class="w-14 h-14 border-2 border-dashed border-ink flex items-center justify-center bg-marker-soft-yellow/40">
+        <svg class="w-7 h-7 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="1.8">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+        </svg>
+      </div>
+
+      <div class="space-y-1">
+        <h2 class="text-base font-bold text-ink">مدیریت سقف مخارج و بودجه ماهانه</h2>
+        <p class="text-xs text-faded-ink leading-relaxed px-space-sm">
+          به‌زودی می‌توانید برای هر دسته‌بندی (خوراک، کافه، حمل‌ونقل و ...) سقف بودجه مشخص کنید و قبل از اتمام بودجه، هشدار دریافت نمایید.
+        </p>
+      </div>
+
+      <!-- Feature Sneak Peek Card -->
+      <div class="w-full border-2 border-dashed border-ink/40 bg-black/5 p-space-md text-right text-xs space-y-2">
+        <div class="flex justify-between items-center text-[11px] text-faded-ink">
+          <span>پیش‌نمایش قابلیت:</span>
+          <span class="font-bold text-stamp-amber">آستانه هشدار ۸۰٪</span>
+        </div>
+        <div class="flex justify-between items-center font-bold">
+          <span>دسته‌بندی کافه و رستوران:</span>
+          <span>۴,۱۰۰,۰۰۰ / ۵,۰۰۰,۰۰۰ تومان</span>
+        </div>
+        <!-- Progress bar simulation -->
+        <div class="w-full bg-outline-variant h-2 overflow-hidden">
+          <div class="bg-stamp-amber h-full w-[82%]"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-faded-ink">
+          <span>مصرف‌شده: ۸۲٪</span>
+          <span>باقیمانده: ۹۰۰,۰۰۰ تومان</span>
+        </div>
+      </div>
+
+      <!-- Notification Teaser Toggle -->
+      <div class="w-full border border-ink bg-paper p-space-sm flex items-center justify-between text-xs">
+        <div class="text-right">
+          <span class="font-bold text-ink block">اطلاع‌رسانی هنگام انتشار</span>
+          <span class="text-[10px] text-faded-ink">پس از فعال‌شدن این قابلیت در به‌روزرسانی بعدی پیام دریافت کنید.</span>
+        </div>
+        <button class="bg-stamp-green text-paper px-2.5 py-1 text-[11px] font-bold border border-stamp-green hover:opacity-90">
+          فعال است ✓
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Thermal Barcode Strip -->
+    <div class="pt-space-sm pb-space-sm text-center border-t border-dashed border-outline-variant">
+      <div class="text-[9px] tracking-widest text-faded-ink">||| | |||| || | ||||| ||| |||| | |||</div>
+      <span class="text-[9px] text-faded-ink mt-0.5 block">SMARTFINANCE BUDGET MODULE V1</span>
+    </div>
+
+    <!-- Receipt Tape Navigation Bar (Active: [ بودجه ]) -->
+    <nav class="bg-ink text-paper flex border-t-2 border-ink text-xs font-bold select-none">
+      <a href="s02_dashboard.html" class="flex-1 py-3 text-center text-paper/70 hover:text-paper">داشبورد</a>
+      <a href="s04_ledger_history.html" class="flex-1 py-3 text-center text-paper/70 hover:text-paper">تراکنش‌ها</a>
+      <!-- Active Tab with Inverse Tape Framing -->
+      <a href="c05_budget_placeholder.html" class="flex-1 py-3 text-center bg-paper text-ink border-x-2 border-ink">
+        [ بودجه ]
+      </a>
+      <a href="s08_crypto_portfolio.html" class="flex-1 py-3 text-center text-paper/70 hover:text-paper">رمزارز</a>
+    </nav>
+
+  </main>
+
+</body>
+</html>

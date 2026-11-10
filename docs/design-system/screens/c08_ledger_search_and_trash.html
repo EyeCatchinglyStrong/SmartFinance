@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - جستجوی هوشمند و سطل زباله (c08 Ledger NL Search & Trash)</title>
+  
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+
+  <!-- Mobile Viewport Frame -->
+  <main class="w-full max-w-md bg-desk p-margin flex flex-col gap-6 text-ink">
+
+    <!-- Screen Title Banner -->
+    <div class="bg-paper p-space-sm border-2 border-ink text-center shadow-lg">
+      <h1 class="text-sm font-bold text-ink">جستجوی هوشمند و سطل زباله تراکنش‌ها (c08)</h1>
+      <p class="text-[11px] text-faded-ink mt-0.5">شامل تفسیر عبارات محاوره‌ای، فیلترهای استخراج‌شده و بازیابی تا ۳۰ روز</p>
+    </div>
+
+    <!-- Panel (a): S04 Smart NL Search State -->
+    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative">
+      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-sm">
+        <span class="text-xs font-bold text-ink">بخش الف: جستجوی هوشمند متن محاوره‌ای</span>
+        <div class="flex items-center gap-1 border border-stamp-teal bg-stamp-teal/10 px-2 py-0.5 text-stamp-teal font-bold text-[10px]">
+          <span>جستجوی هوشمند</span>
+          <span class="w-1.5 h-1.5 bg-stamp-teal"></span>
+        </div>
+      </div>
+
+      <!-- Natural Language Search Bar -->
+      <div class="border-2 border-ink p-2 bg-paper flex items-center gap-2 mb-2">
+        <svg class="w-4 h-4 fill-none stroke-current text-faded-ink shrink-0" viewBox="0 0 24 24" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="text-xs text-ink font-bold flex-1">خریدهای سوپرمارکت بیشتر از ۵۰۰ هزار تومان در آبان</span>
+        <button class="text-faded-ink hover:text-ink text-xs font-bold px-1">✕</button>
+      </div>
+
+      <!-- Extracted Interpretation Chips -->
+      <div class="space-y-1 pb-space-sm border-b border-dashed border-outline-variant">
+        <span class="text-[10px] text-faded-ink block">فیلترهای استخراج‌شده توسط هوش‌مصنوعی:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="text-[11px] font-bold bg-marker-soft-yellow border border-ink px-2 py-0.5 flex items-center gap-1">
+            <span>دسته‌بندی: سوپرمارکت</span>
+            <span class="text-faded-ink cursor-pointer">✕</span>
+          </span>
+          <span class="text-[11px] font-bold bg-marker-soft-yellow border border-ink px-2 py-0.5 flex items-center gap-1">
+            <span>تاریخ: آبان ۱۴۰۵</span>
+            <span class="text-faded-ink cursor-pointer">✕</span>
+          </span>
+          <span class="text-[11px] font-bold bg-marker-soft-yellow border border-ink px-2 py-0.5 flex items-center gap-1">
+            <span>مبلغ: بیشتر از ۵,۰۰۰,۰۰۰ ریال</span>
+            <span class="text-faded-ink cursor-pointer">✕</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Offline Fallback Notice (When AI service is offline) -->
+      <div class="bg-black/5 border border-outline-variant p-2 my-2 flex items-center justify-between text-[11px]">
+        <div class="flex items-center gap-1.5 text-faded-ink">
+          <svg class="w-3.5 h-3.5 fill-none stroke-current text-stamp-amber shrink-0" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>عدم اتصال به سرویس ابری — موتور جستجوی محلی FTS5 فعال است.</span>
+        </div>
+      </div>
+
+      <!-- Ranked Results List -->
+      <div class="space-y-2 pt-1 text-xs">
+        <div class="flex justify-between items-center py-1 border-b border-dashed border-outline-variant">
+          <div>
+            <span class="font-bold text-ink block">افق کوروش (شعبه میرداماد)</span>
+            <span class="text-[10px] text-faded-ink">۱۴ آبان ۱۴۰۵ — سوپرمارکت</span>
+          </div>
+          <div class="leader-line"></div>
+          <div class="text-left">
+            <span class="font-bold text-stamp-red">۷۴۰,۰۰۰- تومان</span>
+            <span class="text-[9px] text-stamp-teal block text-left">تطابق کامل ۹۴٪</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center py-1 border-b border-dashed border-outline-variant">
+          <div>
+            <span class="font-bold text-ink block">هایپراستار (خرید ماهانه)</span>
+            <span class="text-[10px] text-faded-ink">۰۲ آبان ۱۴۰۵ — سوپرمارکت</span>
+          </div>
+          <div class="leader-line"></div>
+          <div class="text-left">
+            <span class="font-bold text-stamp-red">۱,۲۸۰,۰۰۰- تومان</span>
+            <span class="text-[9px] text-stamp-teal block text-left">تطابق کامل ۹۱٪</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Panel (b): Trash List with 30-Day Purge Countdown -->
+    <div class="bg-paper border-4 border-ink p-margin shadow-2xl relative mb-8">
+      <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-space-sm">
+        <div class="flex items-center gap-1.5">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-red" viewBox="0 0 24 24" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span class="text-xs font-bold text-ink">بخش ب: سطل زباله تراکنش‌ها (Trash)</span>
+        </div>
+        <span class="text-[10px] text-stamp-red font-bold border border-stamp-red px-1.5 py-0.5">۳۰ روز فرصت</span>
+      </div>
+
+      <!-- Trash Retention Notice Banner -->
+      <div class="border-2 border-dashed border-stamp-amber bg-marker-soft-yellow/40 p-space-sm text-[11px] leading-relaxed mb-space-md">
+        <span class="font-bold text-ink">تعهد نگهداری موقت:</span>
+        تراکنش‌های حذف‌شده تا ۳۰ روز در این سطل زباله نگهداری می‌شوند و مانده حساب را متأثر نمی‌کنند. پس از ۳۰ روز، اطلاعات به‌صورت غیرقابل‌بازگشت پاک خواهند شد.
+      </div>
+
+      <!-- Soft Deleted Item 1 -->
+      <div class="border border-ink p-space-sm mb-2 space-y-1.5 bg-black/5">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-ink line-through opacity-70">اسنپ‌فود (سفارش ناهار)</span>
+          <span class="font-bold text-stamp-red opacity-80">۲۸,۴۰۰- تومان</span>
+        </div>
+        <div class="flex justify-between items-center text-[10px] text-faded-ink">
+          <span>حذف‌شده در: ۱۰ آبان ۱۴۰۵</span>
+          <span class="font-bold text-stamp-amber border border-stamp-amber px-1">۱۲ روز تا حذف دائمی</span>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button class="flex-1 bg-stamp-green text-paper py-1 text-xs font-bold border border-stamp-green hover:opacity-90 flex items-center justify-center gap-1">
+            <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span>بازیابی تراکنش</span>
+          </button>
+          <button class="px-3 border border-stamp-red text-stamp-red text-xs font-bold hover:bg-stamp-red/10">
+            حذف فوری
+          </button>
+        </div>
+      </div>
+
+      <!-- Soft Deleted Item 2 -->
+      <div class="border border-ink p-space-sm space-y-1.5 bg-black/5">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-ink line-through opacity-70">کارت‌به‌کارت اختیاری</span>
+          <span class="font-bold text-faded-ink">۱۵۰,۰۰۰ تومان</span>
+        </div>
+        <div class="flex justify-between items-center text-[10px] text-faded-ink">
+          <span>حذف‌شده در: ۲۶ مهر ۱۴۰۵</span>
+          <span class="font-bold text-stamp-red border border-stamp-red px-1">۲ روز تا حذف دائمی</span>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button class="flex-1 bg-stamp-green text-paper py-1 text-xs font-bold border border-stamp-green hover:opacity-90 flex items-center justify-center gap-1">
+            <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span>بازیابی تراکنش</span>
+          </button>
+          <button class="px-3 border border-stamp-red text-stamp-red text-xs font-bold hover:bg-stamp-red/10">
+            حذف فوری
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+</body>
+</html>

@@ -21,7 +21,7 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 
 ## Phase 1: Setup
 
-- [ ] T001 [design] Review the edited `docs/design-system/screens/m07_delete_confirm_modal.{html,png}` (30-day trash copy; also decide whether the red ✕ bullet icon next to «قابل بازیابی» should change) and `m09_add_card_modal.{html,png}` (holder name replaced with «تطبیق با پیامک: فعال»); on approval, the human designer records APPROVED + name + date in `docs/design-system/SCREEN_CATALOG.md`
+- [x] T001 [design] Review the edited `docs/design-system/screens/m07_delete_confirm_modal.{html,png}` (30-day trash copy; also decide whether the red ✕ bullet icon next to «قابل بازیابی» should change) and `m09_add_card_modal.{html,png}` (holder name replaced with «تطبیق با پیامک: فعال»); on approval, the human designer records APPROVED + name + date in `docs/design-system/SCREEN_CATALOG.md`
 - [x] T002 [P] [devops] Add `catalog/` and generated seed paths (`services/core/migrations/000006_seed_taxonomy_v1.*.sql`, `apps/mobile/assets/catalog/taxonomy.v1.json`, `services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json`) to the `check-generated` path list in the root `Makefile` and to the 002 `changes` filter `contracts` group (any catalog change runs all service jobs)
 
 ---

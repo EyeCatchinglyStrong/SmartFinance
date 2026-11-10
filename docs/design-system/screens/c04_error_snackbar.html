@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - بنرهای خطا و پیام‌های اعلان (Error & Snackbar)</title>
+  
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+
+  <!-- Mobile Viewport Frame -->
+  <main class="w-full max-w-md bg-paper p-margin flex flex-col gap-5 border-t-4 border-ink shadow-2xl">
+
+    <!-- Header Bar -->
+    <div class="flex justify-between items-center pb-space-sm border-b-2 border-ink">
+      <div class="flex items-center gap-2">
+        <svg class="w-5 h-5 fill-none stroke-current text-stamp-red" viewBox="0 0 24 24" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span class="text-sm font-bold text-ink">الگوهای اعلان خطا و اسنک‌بار (c04)</span>
+      </div>
+      <span class="text-[10px] text-faded-ink border border-outline-variant px-1.5 py-0.5">سیستم رسید</span>
+    </div>
+
+    <!-- Description -->
+    <p class="text-xs text-faded-ink leading-relaxed">
+      اعلان‌های موقت و بنرهای درون‌صفحه‌ای مطابق با متفورم میز کار و رسید کاغذی، بدون انحنا (۰ پیکسل) و با بازخورد واضح به کاربر.
+    </p>
+
+    <!-- Component 1: Inline Error Banner (Red Ink) -->
+    <div class="space-y-1">
+      <span class="text-[11px] font-bold text-faded-ink block">۱. بنر خطای درون‌صفحه‌ای با دکمه تلاش مجدد:</span>
+      <div class="border-2 border-stamp-red bg-stamp-red/10 p-space-md flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2 flex-1">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-red shrink-0 mt-0.5" viewBox="0 0 24 24" stroke-width="2.5">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <h5 class="text-xs font-bold text-stamp-red">خطا در همگام‌سازی مانده حساب</h5>
+            <p class="text-[11px] text-ink/80 mt-0.5 leading-normal">
+              اتصال با سرور به‌طور موقت برقرار نشد. اطلاعات محلی دستگاه شما کاملاً محفوظ است.
+            </p>
+          </div>
+        </div>
+        <button class="bg-stamp-red text-paper text-[11px] font-bold py-1 px-2.5 border border-stamp-red hover:opacity-90 shrink-0">
+          تلاش مجدد
+        </button>
+      </div>
+    </div>
+
+    <!-- Component 2: Inline Warning Banner (Amber) -->
+    <div class="space-y-1">
+      <span class="text-[11px] font-bold text-faded-ink block">۲. بنر هشدار مصرف بودجه (آستانه ۸۰٪):</span>
+      <div class="border-2 border-stamp-amber bg-marker-soft-yellow/50 p-space-md flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-amber shrink-0" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span class="text-xs text-ink">۸۲٪ از سقف بودجه دسته‌بندی خوراک در این ماه مصرف شده است.</span>
+        </div>
+        <button class="text-[11px] font-bold text-stamp-amber underline hover:opacity-80 shrink-0">
+          مشاهده
+        </button>
+      </div>
+    </div>
+
+    <!-- Desk Background Simulation for Floating Snackbars -->
+    <div class="bg-desk p-space-md border-2 border-ink space-y-3 mt-2">
+      <span class="text-[10px] text-paper/70 font-bold block mb-1">نمایش اسنک‌بارهای لبه میز کار (Desk Edge Snackbars):</span>
+
+      <!-- Component 3: Undo Snackbar (for M07 Soft Delete) -->
+      <div class="bg-paper border-2 border-ink shadow-2xl p-space-sm flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-red" viewBox="0 0 24 24" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span class="text-xs font-bold text-ink">تراکنش به سطل زباله منتقل شد</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] text-faded-ink">۵ ثانیه</span>
+          <button class="bg-stamp-blue text-paper text-xs font-bold px-3 py-1 border border-stamp-blue hover:opacity-90 flex items-center gap-1">
+            <svg class="w-3 h-3 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span>بازگردانی</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Component 4: Plain Saved / Success Snackbar -->
+      <div class="bg-paper border-2 border-stamp-green shadow-2xl p-space-sm flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span class="text-xs font-bold text-ink">تغییرات با موفقیت در دستگاه ذخیره شد</span>
+        </div>
+        <span class="text-[10px] text-stamp-green font-bold">تأیید</span>
+      </div>
+
+      <!-- Component 5: Network Offline Sticky Strip -->
+      <div class="bg-ink text-paper border-2 border-ink shadow-2xl p-space-sm flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-amber" viewBox="0 0 24 24" stroke-width="2">
+            <line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span class="text-xs font-bold text-paper">حالت محلی — دسترسی اینترنت قطع است</span>
+        </div>
+        <span class="text-[10px] text-marker-yellow border border-marker-yellow px-1 py-0.5">ثبت آفلاین فعال</span>
+      </div>
+
+    </div>
+
+  </main>
+
+</body>
+</html>

@@ -57,7 +57,7 @@ description: "Task list for 011-dashboard"
 
 - [ ] T011 [P] [front] Confirm goldens for every S02/M05 state listed in FR-021 and the token guard pass
 - [ ] T012 [front] Usability check with 3 teammates for SC-003 and record results in `specs/011-dashboard/quickstart.md` "Measured"
-- [ ] T013 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #11 (dashboard E2E) and #1/#64 notes (approved prototype linkage S02 ↔ M04/M05)
+- [x] T013 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #11 (dashboard E2E) and #1/#64 notes (approved prototype linkage S02 ↔ M04/M05)
 
 ---
 
