@@ -63,7 +63,7 @@ var DefaultImportRules = []ImportRule{
 		Layer:       "domain",
 		Description: "Domain may import internal/kernel and standard library only; no usecase, infrastructure, presentation, wire, gin, or gorm",
 		Matches: func(pkgPath string) bool {
-			return strings.Contains(pkgPath, "/internal/domain")
+			return strings.Contains(pkgPath, "/internal/domain") || strings.Contains(pkgPath, "/testdata/domain") || strings.Contains(pkgPath, "domain_gin")
 		},
 		CheckImport: func(pkgPath string, impPath string) error {
 			if isStdLib(impPath) {
@@ -97,7 +97,7 @@ var DefaultImportRules = []ImportRule{
 		Layer:       "usecase",
 		Description: "Usecase may import internal/domain, internal/kernel, and standard library; no infrastructure, presentation, wire, gin, gorm, pgx, or amqp",
 		Matches: func(pkgPath string) bool {
-			return strings.Contains(pkgPath, "/internal/usecase")
+			return strings.Contains(pkgPath, "/internal/usecase") || strings.Contains(pkgPath, "/testdata/usecase") || strings.Contains(pkgPath, "usecase_gorm")
 		},
 		CheckImport: func(pkgPath string, impPath string) error {
 			if strings.Contains(impPath, "/internal/infrastructure") {
