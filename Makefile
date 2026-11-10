@@ -1,4 +1,4 @@
-.PHONY: help docs-diagrams generate catalog-test check-generated core-test core-coverage
+.PHONY: help docs-diagrams generate catalog-test check-generated core-test core-coverage migrate-up migrate-down run-core-api
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -20,3 +20,13 @@ core-test: ## Run core service tests with race detector
 
 core-coverage: ## Run core service tests with statement coverage gates (SC-008)
 	@./services/core/scripts/coverage-gate.sh
+
+migrate-up: ## Run database migrations up
+	@cd services/core && go run ./cmd/migrate up
+
+migrate-down: ## Rollback one database migration
+	@cd services/core && go run ./cmd/migrate down
+
+run-core-api: ## Run core-api server locally
+	@cd services/core && go run ./cmd/api
+

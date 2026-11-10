@@ -27,16 +27,19 @@ type remainderEntry struct {
 
 // Allocate splits a Money amount across proportions using the largest-remainder method,
 // ensuring the sum of parts exactly equals the total amount.
-func Allocate(total Money, ratios []int) ([]Money, error) {
+func Allocate[T ~int | ~int64](total Money, ratios []T) ([]Money, error) {
 	if len(ratios) == 0 {
 		return nil, ErrInvalidAllocation
 	}
 	var totalWeight int64
 	for _, r := range ratios {
-		if r <= 0 {
+		if r < 0 {
 			return nil, ErrInvalidAllocation
 		}
 		totalWeight += int64(r)
+	}
+	if totalWeight <= 0 {
+		return nil, ErrInvalidAllocation
 	}
 
 	totalAmount := total.amount
@@ -83,4 +86,9 @@ func Allocate(total Money, ratios []int) ([]Money, error) {
 		parts[i] = Money{amount: val, currency: total.currency}
 	}
 	return parts, nil
+}
+
+// Allocate splits this Money instance across proportions using the largest-remainder method.
+func (m Money) Allocate(ratios []int64) ([]Money, error) {
+	return Allocate(m, ratios)
 }

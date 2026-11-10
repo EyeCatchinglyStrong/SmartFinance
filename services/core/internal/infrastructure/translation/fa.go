@@ -1,0 +1,46 @@
+package translation
+
+import ut "github.com/go-playground/universal-translator"
+
+// registerFaTranslations registers Persian translations for validation tags and problem messages.
+func registerFaTranslations(trans ut.Translator) {
+	messages := map[string]string{
+		"validation-failed":        "خطای اعتبارسنجی مقادیر ورودی",
+		"validation-failed-detail": "یک یا چند فیلد ارسالی معتبر نیست.",
+		"not-found":                "منبع مورد نظر یافت نشد",
+		"not-found-detail":         "منبع درخواستی در سرور پیدا نشد.",
+		"conflict":                 "تداخل در وضعیت منبع",
+		"conflict-detail":          "عملیات به دلیل تداخل با وضعیت فعلی منبع قابل انجام نیست.",
+		"unauthorized":             "نشست شما معتبر نیست یا منقضی شده است",
+		"unauthorized-detail":      "برای دسترسی به این منبع باید احراز هویت شوید.",
+		"forbidden":                "دسترسی به این بخش مجاز نیست",
+		"forbidden-detail":         "شما مجوز لازم برای انجام این عملیات را ندارید.",
+		"method-not-allowed":       "متد ارسالی برای این مسیر مجاز نیست",
+		"method-not-allowed-detail": "متد HTTP استفاده شده برای این مسیر پشتیبانی نمی‌شود.",
+		"internal-error":           "خطای غیرمنتظره در سرور رخ داده است.",
+		"internal-error-detail":    "خطای داخلی سرور رخ داده است. لطفاً بعداً تلاش کنید.",
+		"rate-limited":             "تعداد درخواست‌ها زیاد است",
+		"rate-limited-detail":      "لطفاً کمی صبر کرده و سپس دوباره تلاش کنید.",
+
+		// Money errors
+		"money_non_integer":        "مبلغ باید عدد صحیح به ریال باشد.",
+		"money_currency_mismatch":  "واحد پول تطابق ندارد.",
+		"money_overflow":           "سرریز محاسبات پولی رخ داده است.",
+		"money_invalid_allocation": "نسبت‌های تسهیم نامعتبر است.",
+		"money_invalid_currency":   "واحد پول نامعتبر است.",
+
+		// Validator tags
+		"required": "وارد کردن فیلد {0} الزامی است.",
+		"min":      "طول فیلد {0} باید حداقل {1} کاراکتر باشد.",
+		"max":      "طول فیلد {0} حداکثر می‌تواند {1} کاراکتر باشد.",
+		"gt":       "مقدار فیلد {0} باید بزرگتر از {1} باشد.",
+		"gte":      "مقدار فیلد {0} باید بزرگتر یا مساوی {1} باشد.",
+		"lt":       "مقدار فیلد {0} باید کوچکتر از {1} باشد.",
+		"lte":      "مقدار فیلد {0} باید کوچکتر یا مساوی {1} باشد.",
+		"email":    "فرمت ایمیل نامعتبر است.",
+	}
+
+	for key, rule := range messages {
+		_ = trans.Add(key, rule, true)
+	}
+}
