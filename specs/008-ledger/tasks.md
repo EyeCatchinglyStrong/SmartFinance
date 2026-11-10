@@ -31,7 +31,7 @@ description: "Task list for 008-ledger"
 
 - [ ] T001 [P] [design] Create `docs/design-system/screens/c08_ledger_search_and_trash.{html,png}`: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» action, applied interpretation chips (e.g. «کافه و رستوران» «مهر ۱۴۰۵» «بیشتر از ۲۰۰ هزار تومان»), and the offline fallback notice; (b) trash list («سطل زباله») with rows showing «۱۲ روز تا حذف دائمی» and restore; Receipt tokens only; catalog row Pending
 - [ ] T002 [P] [front] Write `testdata/money-allocate-vectors.json` (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go `Allocate` test read it too (shared vectors)
-- [ ] T003 [back] Add `ledger_fts` (FTS5 derived table, device only, owner 008) to `docs/architecture/data-model.md` §2 with columns and the trigger rules
+- [x] T003 [back] Add `ledger_fts` (FTS5 derived table, device only, owner 008) to `docs/architecture/data-model.md` §2 with columns and the trigger rules
 
 ---
 

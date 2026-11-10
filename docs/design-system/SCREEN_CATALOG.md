@@ -57,3 +57,16 @@ This document tracks the official design status and human designer approvals for
 | **A01** | Admin Login & MFA | Operator authentication with TOTP and data isolation | [`a01_admin_login.png`](screens/a01_admin_login.png)<br>[`a01_admin_login.html`](screens/a01_admin_login.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
 | **A02** | Parser Template Studio | Iranian bank SMS regex diff inspector & release signing | [`a02_parser_studio.png`](screens/a02_parser_studio.png)<br>[`a02_parser_studio.html`](screens/a02_parser_studio.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
 | **A03** | Quality & Metrics Dashboard | Real-time classification cascade distribution & p95 latency | [`a03_metrics_dashboard.png`](screens/a03_metrics_dashboard.png)<br>[`a03_metrics_dashboard.html`](screens/a03_metrics_dashboard.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-10-31 |
+
+---
+
+## Components & States (004 Receipt UI Kit)
+
+| Component ID | Title | Description | Local Assets | Approval Status | Approved By | Approval Date |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **c01** | Jalali Date Picker | Bottom sheet with month header, Persian days grid, and range presets | [`c01_jalali_date_picker.png`](screens/c01_jalali_date_picker.png)<br>[`c01_jalali_date_picker.html`](screens/c01_jalali_date_picker.html) | **PENDING APPROVAL** | — | — |
+| **c02** | Loading Skeleton | Skeleton ledger rows with shimmering placeholder blocks | [`c02_loading_skeleton.png`](screens/c02_loading_skeleton.png)<br>[`c02_loading_skeleton.html`](screens/c02_loading_skeleton.html) | **PENDING APPROVAL** | — | — |
+| **c03** | Empty States | Empty slips for dashboard, ledger, accounts, and crypto portfolio | [`c03_empty_states.png`](screens/c03_empty_states.png)<br>[`c03_empty_states.html`](screens/c03_empty_states.html) | **PENDING APPROVAL** | — | — |
+| **c04** | Error & Snackbar | Inline error banner (red ink with retry) and sticky notification snackbar | [`c04_error_snackbar.png`](screens/c04_error_snackbar.png)<br>[`c04_error_snackbar.html`](screens/c04_error_snackbar.html) | **PENDING APPROVAL** | — | — |
+| **c05** | Budget Placeholder | Budget tab body placeholder with receipt slip and threshold teaser | [`c05_budget_placeholder.png`](screens/c05_budget_placeholder.png)<br>[`c05_budget_placeholder.html`](screens/c05_budget_placeholder.html) | **PENDING APPROVAL** | — | — |
+

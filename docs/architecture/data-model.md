@@ -312,6 +312,33 @@ Owner: 010. Screens: S08, S09, M10, S02.
 
 Key/value (`key TEXT PK`, `value TEXT`, `updated_at`). Known keys: `currency_display` (`toman`/`rial`), `hide_balances`, `raw_retention_days`, `permissions_state_json`, `onboarding_completed_at`, `app_lock_enabled`, `app_lock_timeout_s`, `biometric_enabled`, `cloud_feedback_consent`, `last_template_check_at`. Secrets (PIN hash, DB key, refresh token) are **never** stored here; they live in the Keystore-backed secure storage.
 
+### 2.14 `ledger_fts` (FTS5 derived table, device only, owner 008)
+
+An SQLite FTS5 full-text search virtual table enabling rapid local semantic and keyword search across transaction fields on-device.
+
+| Column | Type | Description |
+|---|---|---|
+| `merchant_name` | TEXT | Scrubbed merchant name / description |
+| `note` | TEXT | User-supplied note on transaction or splits |
+| `reference_code` | TEXT | Bank tracking/reference code (digits) |
+| `category_labels` | TEXT | Concatenated category labels (Persian and English) |
+
+**Synchronization via SQLite Triggers on `transactions`:**
+- **`trg_transactions_fts_insert`**: `AFTER INSERT ON transactions`
+  - When `new.deleted_at IS NULL`: inserts row into `ledger_fts` with normalized text.
+- **`trg_transactions_fts_update`**: `AFTER UPDATE ON transactions`
+  - Deletes matching `rowid` from `ledger_fts`.
+  - When `new.deleted_at IS NULL`: re-inserts updated row into `ledger_fts`. (Soft-deleted rows with `deleted_at IS NOT NULL` remain removed from index).
+- **`trg_transactions_fts_delete`**: `AFTER DELETE ON transactions`
+  - Deletes matching `rowid` from `ledger_fts`.
+- **Retention Purge**:
+  - Hard purge of deleted transactions older than 30 days cascades removal via the `AFTER DELETE` trigger.
+
+**Normalization Rules:**
+- Persian/Arabic letter normalization (`ی`/`ي`, `ک`/`ك`, ZWNJ preservation).
+- Persian digits preserved for reference codes and amounts.
+- Digits-only search queries map directly to `amount_minor` (Rial or ×10 Toman) or reference codes.
+
 ## 3. Server `core` schema (Sprint 1)
 
 ```mermaid
