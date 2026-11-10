@@ -1,0 +1,131 @@
+package crypto
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"sync"
+	"time"
+
+	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
+	"golang.org/x/sync/singleflight"
+)
+
+// HashWalletKey computes sha256(network:address) hex string per INV-8 & research R2.
+func HashWalletKey(network, address string) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s:%s", network, address)))
+	return hex.EncodeToString(sum[:])
+}
+
+type cacheEntry[T any] struct {
+	value     T
+	expiresAt time.Time
+}
+
+// MemoryCryptoCache is an in-memory implementation of ports.CryptoCache with fresh/stale tiers and singleflight coalescing.
+type MemoryCryptoCache struct {
+	mu           sync.RWMutex
+	freshBal     map[string]cacheEntry[*ports.WalletBalanceResult]
+	staleBal     map[string]cacheEntry[*ports.WalletBalanceResult]
+	freshPrices  *cacheEntry[*ports.PricesResult]
+	stalePrices  *cacheEntry[*ports.PricesResult]
+	sfGroup      singleflight.Group
+}
+
+// NewMemoryCryptoCache creates a new in-memory crypto cache.
+func NewMemoryCryptoCache() *MemoryCryptoCache {
+	return &MemoryCryptoCache{
+		freshBal: make(map[string]cacheEntry[*ports.WalletBalanceResult]),
+		staleBal: make(map[string]cacheEntry[*ports.WalletBalanceResult]),
+	}
+}
+
+// GetBalance looks up cached balance. Returns (result, isStale, nil). If not found, returns (nil, false, nil).
+func (c *MemoryCryptoCache) GetBalance(ctx context.Context, cacheKey string) (*ports.WalletBalanceResult, bool, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	now := time.Now()
+	// Check fresh
+	if entry, ok := c.freshBal[cacheKey]; ok {
+		if now.Before(entry.expiresAt) {
+			res := *entry.value
+			res.IsStale = false
+			return &res, false, nil
+		}
+	}
+
+	// Check stale
+	if entry, ok := c.staleBal[cacheKey]; ok {
+		if now.Before(entry.expiresAt) {
+			res := *entry.value
+			res.IsStale = true
+			return &res, true, nil
+		}
+	}
+
+	return nil, false, nil
+}
+
+// SetBalance saves both fresh and stale copies of the balance.
+func (c *MemoryCryptoCache) SetBalance(ctx context.Context, cacheKey string, result *ports.WalletBalanceResult, freshTTL, staleTTL time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	now := time.Now()
+	valCopy := *result
+	c.freshBal[cacheKey] = cacheEntry[*ports.WalletBalanceResult]{
+		value:     &valCopy,
+		expiresAt: now.Add(freshTTL),
+	}
+	c.staleBal[cacheKey] = cacheEntry[*ports.WalletBalanceResult]{
+		value:     &valCopy,
+		expiresAt: now.Add(staleTTL),
+	}
+	return nil
+}
+
+// GetPrices looks up cached prices.
+func (c *MemoryCryptoCache) GetPrices(ctx context.Context) (*ports.PricesResult, bool, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	now := time.Now()
+	if c.freshPrices != nil && now.Before(c.freshPrices.expiresAt) {
+		res := *c.freshPrices.value
+		res.IsStale = false
+		return &res, false, nil
+	}
+
+	if c.stalePrices != nil && now.Before(c.stalePrices.expiresAt) {
+		res := *c.stalePrices.value
+		res.IsStale = true
+		return &res, true, nil
+	}
+
+	return nil, false, nil
+}
+
+// SetPrices saves fresh and stale prices.
+func (c *MemoryCryptoCache) SetPrices(ctx context.Context, result *ports.PricesResult, freshTTL, staleTTL time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	now := time.Now()
+	valCopy := *result
+	c.freshPrices = &cacheEntry[*ports.PricesResult]{
+		value:     &valCopy,
+		expiresAt: now.Add(freshTTL),
+	}
+	c.stalePrices = &cacheEntry[*ports.PricesResult]{
+		value:     &valCopy,
+		expiresAt: now.Add(staleTTL),
+	}
+	return nil
+}
+
+// SingleflightDo coalesces duplicate in-flight requests.
+func (c *MemoryCryptoCache) SingleflightDo(key string, fn func() (any, error)) (any, error, bool) {
+	return c.sfGroup.Do(key, fn)
+}
