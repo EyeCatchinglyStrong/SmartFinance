@@ -24,11 +24,11 @@ description: "Task list for 004-receipt-ui-kit"
 
 ## Phase 1: Setup — design additions (start immediately, in parallel)
 
-- [ ] T001 [P] [US5] [design] Create `docs/design-system/screens/c01_jalali_date_picker.{html,png}`: bottom sheet with month header (Jalali month + year), weekday row (ش ی د س چ پ ج), day grid with today/selected/disabled states, time row (hour:minute), presets row (امروز، دیروز), confirm footer; offline, `lang="fa"`, Receipt tokens only, 0 px corners; render via the CLAUDE.md Chrome command
-- [ ] T002 [P] [US5] [design] Create `docs/design-system/screens/c02_loading_skeleton.{html,png}`: skeleton ledger rows (merchant bar, leader, amount bar) and a skeleton slip on paper, in faded ink, static (no animation in the PNG; note "subtle pulse 1.2 s" in the HTML)
-- [ ] T003 [P] [US5] [design] Create `docs/design-system/screens/c03_empty_states.{html,png}`: empty slips for the dashboard (welcome: waiting for the first bank SMS, with «ثبت دستی» and «اجازه دسترسی» actions), the ledger (first SMS / manual entry CTA), review queue («همه تراکنش‌ها بررسی شدند»), cards, and crypto, each with an inline-SVG line icon, title, body, optional action; natural Persian copy, no jargon
-- [ ] T004 [P] [US5] [design] Create `docs/design-system/screens/c04_error_snackbar.{html,png}`: inline error banner (red ink, retry) and snackbar on the desk edge (message + «بازگردانی» action for M07 undo, and a plain "saved" variant)
-- [ ] T005 [P] [US5] [design] Create `docs/design-system/screens/c05_budget_placeholder.{html,png}`: Budget tab body with a receipt slip «بودجه‌بندی به‌زودی» explaining the feature is coming, a stamp «به‌زودی» (purple), and the active `[ بودجه ]` tab in the nav
+- [x] T001 [P] [US5] [design] Create `docs/design-system/screens/c01_jalali_date_picker.{html,png}`: bottom sheet with month header (Jalali month + year), weekday row (ش ی د س چ پ ج), day grid with today/selected/disabled states, time row (hour:minute), presets row (امروز، دیروز), confirm footer; offline, `lang="fa"`, Receipt tokens only, 0 px corners; render via the CLAUDE.md Chrome command
+- [x] T002 [P] [US5] [design] Create `docs/design-system/screens/c02_loading_skeleton.{html,png}`: skeleton ledger rows (merchant bar, leader, amount bar) and a skeleton slip on paper, in faded ink, static (no animation in the PNG; note "subtle pulse 1.2 s" in the HTML)
+- [x] T003 [P] [US5] [design] Create `docs/design-system/screens/c03_empty_states.{html,png}`: empty slips for the dashboard (welcome: waiting for the first bank SMS, with «ثبت دستی» and «اجازه دسترسی» actions), the ledger (first SMS / manual entry CTA), review queue («همه تراکنش‌ها بررسی شدند»), cards, and crypto, each with an inline-SVG line icon, title, body, optional action; natural Persian copy, no jargon
+- [x] T004 [P] [US5] [design] Create `docs/design-system/screens/c04_error_snackbar.{html,png}`: inline error banner (red ink, retry) and snackbar on the desk edge (message + «بازگردانی» action for M07 undo, and a plain "saved" variant)
+- [x] T005 [P] [US5] [design] Create `docs/design-system/screens/c05_budget_placeholder.{html,png}`: Budget tab body with a receipt slip «بودجه‌بندی به‌زودی» explaining the feature is coming, a stamp «به‌زودی» (purple), and the active `[ بودجه ]` tab in the nav
 - [x] T006 [devops] Add a "Components & States" table to `docs/design-system/SCREEN_CATALOG.md` with rows c01–c05 (status **Pending**, assets linked); only the human designer changes them to APPROVED (FR-050) [SC-006]
 
 ---
@@ -125,7 +125,7 @@ description: "Task list for 004-receipt-ui-kit"
 ## Phase 8: Polish
 
 - [ ] T038 [P] [front] Add `apps/mobile/lib/ui/receipt/README.md`: how to compose screens, the "no raw colors" rule, how to add a widget (mockup → approval → tests/goldens → catalog row), and golden update steps
-- [ ] T039 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #8 (Design consistency) with links to the kit, gallery, and golden artifact
+- [x] T039 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #8 (Design consistency) with links to the kit, gallery, and golden artifact
 - [ ] T040 [front] Run quickstart §1–§6 and record results under "Measured" in `specs/004-receipt-ui-kit/quickstart.md`
 
 ---

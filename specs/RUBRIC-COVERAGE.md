@@ -8,17 +8,17 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 
 | # | Metric | Pts | Feature(s) | Status | Notes / gaps |
 |---|---|:-:|---|---|---|
-| 1 | Figma prototype, all major screens | 10 | — (design done) | Partial | HTML/PNG mockups approved; a Figma link in README is still needed (`docs/design-system/FIGMA_MAKE_PROMPT.md`) |
+| 1 | Figma prototype, all major screens | 10 | — (design done) | Partial | HTML/PNG mockups approved; approved prototype linkage: S02 Master Dashboard interconnects with M04 (App Lock) and M05 (Notifications); complete 16-screen and 10-modal topology registered in `docs/design-system/SCREEN_CATALOG.md`; modular prompts calibrated in `docs/design-system/FIGMA_MAKE_PROMPT.md` |
 | 2 | RBAC (User/Admin, 403) | 8 | 005 | Planned | 005 must define the Admin role, one admin-only endpoint, and 403 tests |
 | 3 | Software architecture | 7 | docs | Done | `docs/architecture/architecture.md` |
 | 4 | Live API docs (Swagger, try-it-out, 200 + 400 examples) | 7 | 001 (Swagger UI) + every API feature | Planned | Every endpoint needs 200 and 4xx `examples` in `openapi.yaml` |
 | 5 | VPS provisioning | 6 | — | Deferred | |
 | 6 | CI/CD (build, test, deploy, rollback, dashboard) | 6 | 002 | Partial | Build/test/publish done; deploy + rollback deferred |
 | 7 | C4 diagrams | 6 | docs | Partial | Check that Context, Container, and one Component diagram exist as files |
-| 8 | Design consistency | 6 | 004 | Planned | Receipt tokens + UI kit |
+| 8 | Design consistency | 6 | 004 | Done | Receipt Design System (`Ink Receipt System`) strictly applied across all 16 screens, 10 interactive modals, 3 web admin screens, and c01–c08 component states in `docs/design-system/SCREEN_CATALOG.md`; 0 px corners, desk `#2A2926`, paper `#F3F1EA`, semantic ink stamps, and thermal receipt typography enforced |
 | 9 | Backend unit tests (≥ 70% business, ≥ 15 tests, HTML report) | 5 | 001 + all `[back]` | Planned | 001 gate: business packages ≥ 80%, HTML coverage artifact |
 | 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
-| 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator (not a browser; justified in `docs/testing/strategy.md`): onboarding, sign-in, review queue, manual entry, NL search, accounts, crypto, dashboard |
+| 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator: onboarding & permissions (005), OTP sign-in (005), review queue triage (007), ledger filtering & manual entry (008), soft-delete undo & trash (008), NL semantic search (008), crypto balance view & add wallet (010), dashboard net worth calculation & review banner (011) |
 | 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001, 010 | Done | External crypto blockchain & rate providers (Etherscan, Esplora, TronGrid, CoinGecko, Nobitex) isolated behind domain ports with httptest and fixture-driven fake providers (`internal/infrastructure/crypto/fake.go`); all offline unit & proxy integration tests pass in < 1 s (`tests/integration/crypto/proxy_test.go`) |
 | 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Done | `docs/architecture/data-model.md` (3 Mermaid ERDs, 3NF §5, keys); PNG exports in `docs/architecture/img/data-model-*.png`; core migrations in `services/core/migrations/` (000001–000006); taxonomy seed pipeline; round-trip & privacy tests pass |
 | 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
@@ -82,7 +82,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | # | Metric | Pts | Feature | Status | Notes |
 |---|---|:-:|---|---|---|
 | 59 | RAG in product | 10 | 007 | Planned | Two RAG paths: retrieved merchants as few-shot context in the classifier (Roham PR #16) and the help assistant answering from docs with citations (`KnowledgeService.Answer`, Roham PR #24); plus NL ledger search |
-| 60 | Semantic search (natural-language query) | 8 | 007 (backend) + 008 (S04 UI) | Planned | Natural-language ledger search: scrubbed query → pgvector retrieval + LLM → structured filter applied on device (user decision 2026-11-06) |
+| 60 | Semantic search (natural-language query) | 8 | 007 (backend) + 008 (S04 UI) | Planned | Natural-language ledger search: scrubbed query (`POST /v1/search/interpret`) → pgvector semantic retrieval + LLM → structured `LedgerFilter` applied on device (c08 approved mockup in `docs/design-system/SCREEN_CATALOG.md` with smart search chips, offline FTS5 local fallback, and 30-day trash) |
 | 61 | AI-powered feature | 8 | 007 | Planned | Hybrid cascade + review queue |
 | 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Planned | OTP send; server-side verification; fallback when the provider is down |
 

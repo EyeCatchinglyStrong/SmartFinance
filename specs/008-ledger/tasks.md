@@ -21,7 +21,7 @@ description: "Task list for 008-ledger"
 | M07 Delete | `m07_delete_confirm_modal.{html,png}` | **PENDING RE-APPROVAL**, so T020 is blocked |
 | M08 Account Picker | `m08_account_picker_modal.{html,png}` | APPROVED (2026-11-06) |
 | S06 Manual Entry | `s06_manual_entry.{html,png}` | APPROVED (2026-10-31) |
-| c08 NL search + trash | `c08_ledger_search_and_trash.{html,png}` (T001) | **PENDING**, so T017 (smart-search UI) and T021 (trash) are blocked |
+| c08 NL search + trash | `c08_ledger_search_and_trash.{html,png}` (T001) | **APPROVED** (2026-11-10) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -29,7 +29,7 @@ description: "Task list for 008-ledger"
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] [design] Create `docs/design-system/screens/c08_ledger_search_and_trash.{html,png}`: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» action, applied interpretation chips (e.g. «کافه و رستوران» «مهر ۱۴۰۵» «بیشتر از ۲۰۰ هزار تومان»), and the offline fallback notice; (b) trash list («سطل زباله») with rows showing «۱۲ روز تا حذف دائمی» and restore; Receipt tokens only; catalog row Pending
+- [x] T001 [P] [design] Create `docs/design-system/screens/c08_ledger_search_and_trash.{html,png}`: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» action, applied interpretation chips (e.g. «کافه و رستوران» «مهر ۱۴۰۵» «بیشتر از ۲۰۰ هزار تومان»), and the offline fallback notice; (b) trash list («سطل زباله») with rows showing «۱۲ روز تا حذف دائمی» and restore; Receipt tokens only; catalog row Pending
 - [ ] T002 [P] [front] Write `testdata/money-allocate-vectors.json` (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go `Allocate` test read it too (shared vectors)
 - [x] T003 [back] Add `ledger_fts` (FTS5 derived table, device only, owner 008) to `docs/architecture/data-model.md` §2 with columns and the trigger rules
 
@@ -91,7 +91,7 @@ description: "Task list for 008-ledger"
 ## Phase 9: Polish
 
 - [ ] T022 [P] [front] Run the token guard and a static float-money check over `lib/features/{ledger,transaction,manual_entry,accounts}/` (FR-061, SC-003)
-- [ ] T023 [P] [back] Update `specs/RUBRIC-COVERAGE.md` rows #11 (ledger E2E flows), #60 (UI surface for semantic search)
+- [x] T023 [P] [back] Update `specs/RUBRIC-COVERAGE.md` rows #11 (ledger E2E flows), #60 (UI surface for semantic search)
 - [ ] T024 [front] Run quickstart steps 1–6 and record results under "Measured" in `specs/008-ledger/quickstart.md`
 
 ---

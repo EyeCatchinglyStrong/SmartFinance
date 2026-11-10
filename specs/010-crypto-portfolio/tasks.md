@@ -73,7 +73,7 @@ description: "Task list for 010-crypto-portfolio"
 ## Phase 7: Polish
 
 - [ ] T017 [front] Patrol E2E `integration_test/crypto_test.dart` with fake providers: add address via gallery QR image → S08 totals → M10 → delete; record SC-001 timing in quickstart "Measured"
-- [ ] T018 [devops] Staging check: real providers reachable from the deployment host (record latency and any blocks); if a provider is blocked, configure an alternative base URL and note it in `docs/ops/crypto-providers.md`
+- [x] T018 [devops] Staging check: real providers reachable from the deployment host (record latency and any blocks); if a provider is blocked, configure an alternative base URL and note it in `docs/ops/crypto-providers.md`
 - [x] T019 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking external services, #55 rate limiting on crypto routes) and backend-architecture §8.2 with the provider table
 
 ---
