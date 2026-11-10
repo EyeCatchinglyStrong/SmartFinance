@@ -35,7 +35,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 - [ ] T002 [P] [devops] Add `.editorconfig` at repo root: LF, final newline, UTF-8; 2-space indent for `*.{yaml,yml,json,dart,md}`, tabs for `*.go` and `Makefile`, 4 spaces for `*.py` (research R14)
 - [ ] T003 [P] [devops] Extend `.gitignore` for Go (`/services/core/bin/`), Python (`.venv/`, `__pycache__/`, `.mypy_cache/`, `.ruff_cache/`), Flutter (`.dart_tool/`, `build/`, `*.iml`), `.tools/`, `.env` (but not `.env.example`), and keep `.agents/mcp_config.json` ignored
 - [ ] T004 [P] [devops] Add `.tool-versions` pinning go 1.24+ (minimum), python 3.12, flutter stable (exact version), buf 1.75.0, golangci-lint 2.11.x, java 17+, uv 0.11.x (research R1)
-- [ ] T005 [P] [design] Add IBM Plex Mono 400 and 500 TTF files plus `OFL.txt` to `docs/design-system/fonts/` and add matching `@font-face` rules to `docs/design-system/fonts/fonts.css` (spec Assumptions; IBM Plex is SIL OFL 1.1)
+- [x] T005 [P] [design] Add IBM Plex Mono 400 and 500 TTF files plus `OFL.txt` to `docs/design-system/fonts/` and add matching `@font-face` rules to `docs/design-system/fonts/fonts.css` (spec Assumptions; IBM Plex is SIL OFL 1.1)
 
 ---
 
