@@ -2,12 +2,12 @@ package crypto
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"strings"
 	"time"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
-	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 )
 
 // PricesUseCase coordinates crypto price lookups with CoinGecko and Nobitex rates, caching, and stale fallback.
@@ -15,7 +15,7 @@ type PricesUseCase struct {
 	priceProvider ports.PriceProvider
 	rateProvider  ports.IRRRateProvider
 	cache         ports.CryptoCache
-	limiter       *infraCrypto.ProviderRateLimiter
+	limiter       ports.RateLimiter
 	freshTTL      time.Duration
 	staleTTL      time.Duration
 }
@@ -25,11 +25,8 @@ func NewPricesUseCase(
 	priceProvider ports.PriceProvider,
 	rateProvider ports.IRRRateProvider,
 	cache ports.CryptoCache,
-	limiter *infraCrypto.ProviderRateLimiter,
+	limiter ports.RateLimiter,
 ) *PricesUseCase {
-	if limiter == nil {
-		limiter = infraCrypto.NewProviderRateLimiter()
-	}
 	return &PricesUseCase{
 		priceProvider: priceProvider,
 		rateProvider:  rateProvider,
@@ -53,15 +50,28 @@ func (uc *PricesUseCase) Execute(ctx context.Context, symbols []string) (*ports.
 		return filtered, false, nil
 	}
 
-	// 2. Fetch from providers
-	_ = uc.limiter.Wait(ctx, "coingecko")
-	prices, priceErr := uc.priceProvider.GetPrices(ctx, symbols)
+	// 2. Fetch from providers with singleflight coalescing
+	result, err := uc.cache.DoPrices(ctx, func() (*ports.PricesResult, error) {
+		// Double check fresh cache inside singleflight
+		cVal, isStale, _ := uc.cache.GetPrices(ctx)
+		if cVal != nil && !isStale && containsAllSymbols(cVal.Prices, symbols) {
+			return cVal, nil
+		}
 
-	_ = uc.limiter.Wait(ctx, "nobitex")
-	usdtIRR, irrErr := uc.rateProvider.GetUSDTIRRRate(ctx)
+		if uc.limiter != nil {
+			_ = uc.limiter.Wait(ctx, "coingecko")
+		}
+		prices, priceErr := uc.priceProvider.GetPrices(ctx, symbols)
 
-	// 3. If both succeeded, calculate IRR prices and update cache
-	if priceErr == nil && irrErr == nil {
+		if uc.limiter != nil {
+			_ = uc.limiter.Wait(ctx, "nobitex")
+		}
+		usdtIRR, irrErr := uc.rateProvider.GetUSDTIRRRate(ctx)
+
+		if priceErr != nil || irrErr != nil {
+			return nil, errors.New("provider failure")
+		}
+
 		now := time.Now().UTC()
 		calculatedPrices := make([]ports.CryptoPrice, len(prices))
 		for i, p := range prices {
@@ -74,24 +84,28 @@ func (uc *PricesUseCase) Execute(ctx context.Context, symbols []string) (*ports.
 			}
 		}
 
-		result := &ports.PricesResult{
+		res := &ports.PricesResult{
 			USDTIRRMinor: usdtIRR,
 			IsStale:      false,
 			PricedAt:     now,
 			Prices:       calculatedPrices,
 		}
-		_ = uc.cache.SetPrices(ctx, result, uc.freshTTL, uc.staleTTL)
+		_ = uc.cache.SetPrices(ctx, res, uc.freshTTL, uc.staleTTL)
+		return res, nil
+	})
+
+	if err == nil && result != nil {
 		return filterPrices(result, symbols), false, nil
 	}
 
-	// 4. If providers failed, check for stale cache fallback
+	// 3. If providers failed, check for stale cache fallback
 	if cached != nil {
 		filtered := filterPrices(cached, symbols)
 		filtered.IsStale = true
 		return filtered, true, nil
 	}
 
-	// 5. No cache available
+	// 4. No cache available
 	return nil, false, ErrAllProvidersUnavailable
 }
 

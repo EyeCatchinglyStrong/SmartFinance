@@ -461,6 +461,20 @@ Crypto asset tracking provides read-only balances and prices (ADR-0008, FS §7.8
    - `core-api` **falls back to serving the cached stale balance/price** (even if past TTL) and appends an indicator flag (`"is_stale": true` in JSON, and `X-Cache-Stale: true` HTTP response header).
    - Only if no cache exists does the API return RFC 7807 `503 Service Unavailable`.
 
+#### External Provider Configuration & Rate Limits Table
+
+| Provider | Purpose | Default Base URL | Rate Limit (Token Bucket) | Timeout | Stale Fallback |
+|---|---|---|---|---|---|
+| **Etherscan** | EVM native ETH + ERC-20 tokens (Ethereum, Arbitrum, Polygon, BSC) | `https://api.etherscan.io/v2/api` | 4 rps (burst 4) | 3s | 24h stale tier |
+| **Esplora / Mempool** | Bitcoin satoshi balances (`funded - spent`) | `https://mempool.space/api` | 5 rps (burst 5) | 3s | 24h stale tier |
+| **TronGrid** | Tron TRX (sun) + TRC-20 tokens | `https://api.trongrid.io` | 10 rps (burst 10) | 3s | 24h stale tier |
+| **CoinGecko** | Unit crypto prices in USD cents + 24h change basis points | `https://api.coingecko.com/api/v3` | 0.5 rps (burst 1) | 3s | 24h stale tier |
+| **Nobitex** | USDT/IRR exchange rate (`lastTradePrice` x 10 for Rials) | `https://api.nobitex.ir` | 2 rps (burst 2) | 3s | 24h stale tier |
+
+**Client Route Rate Limits (per-device)**:
+- `POST /v1/crypto/balances`: 30 requests / hour (`RateLimit-Limit: 30`, returns RFC 7807 429 when exceeded)
+- `GET /v1/crypto/prices`: 60 requests / hour (`RateLimit-Limit: 60`, returns RFC 7807 429 when exceeded)
+
 ---
 
 ## 9. Authentication & Session Lifecycle

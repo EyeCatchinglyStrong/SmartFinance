@@ -2,8 +2,17 @@ package crypto
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"time"
 )
+
+// HashWalletKey computes sha256(network:address) hex string per INV-8 & research R2.
+func HashWalletKey(network, address string) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s:%s", network, address)))
+	return hex.EncodeToString(sum[:])
+}
 
 // WalletRef represents a public wallet reference for balance lookup.
 type WalletRef struct {
@@ -22,11 +31,11 @@ type AssetBalance struct {
 
 // WalletBalanceResult represents the resolved balances for a single wallet.
 type WalletBalanceResult struct {
-	Index    int            `json:"index"`
-	Status   string         `json:"status"` // ok, invalid_address, unavailable
-	IsStale  bool           `json:"is_stale"`
-	FetchedAt *time.Time    `json:"fetched_at"`
-	Assets   []AssetBalance `json:"assets"`
+	Index     int            `json:"index"`
+	Status    string         `json:"status"` // ok, invalid_address, unavailable
+	IsStale   bool           `json:"is_stale"`
+	FetchedAt *time.Time     `json:"fetched_at"`
+	Assets    []AssetBalance `json:"assets"`
 }
 
 // CryptoPrice represents unit prices in USD cents and IRR minor units.
@@ -43,6 +52,16 @@ type PricesResult struct {
 	IsStale      bool          `json:"is_stale"`
 	PricedAt     time.Time     `json:"priced_at"`
 	Prices       []CryptoPrice `json:"prices"`
+}
+
+// AddressValidator abstracts validating blockchain addresses and refusing secrets.
+type AddressValidator interface {
+	Validate(network, address string) (valid bool, refusedSecret bool, err error)
+}
+
+// RateLimiter abstracts rate limiting provider calls.
+type RateLimiter interface {
+	Wait(ctx context.Context, provider string) error
 }
 
 // BalanceProvider abstracts fetching balances for a specific chain and network.
@@ -66,4 +85,6 @@ type CryptoCache interface {
 	SetBalance(ctx context.Context, cacheKey string, result *WalletBalanceResult, freshTTL, staleTTL time.Duration) error
 	GetPrices(ctx context.Context) (*PricesResult, bool, error)
 	SetPrices(ctx context.Context, result *PricesResult, freshTTL, staleTTL time.Duration) error
+	DoBalance(ctx context.Context, cacheKey string, fn func() (*WalletBalanceResult, error)) (*WalletBalanceResult, error)
+	DoPrices(ctx context.Context, fn func() (*PricesResult, error)) (*PricesResult, error)
 }

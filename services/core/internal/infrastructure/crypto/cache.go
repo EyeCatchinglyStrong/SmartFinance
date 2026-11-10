@@ -125,6 +125,28 @@ func (c *MemoryCryptoCache) SetPrices(ctx context.Context, result *ports.PricesR
 	return nil
 }
 
+// DoBalance coalesces in-flight balance requests using singleflight.
+func (c *MemoryCryptoCache) DoBalance(ctx context.Context, cacheKey string, fn func() (*ports.WalletBalanceResult, error)) (*ports.WalletBalanceResult, error) {
+	val, err, _ := c.sfGroup.Do(cacheKey, func() (any, error) {
+		return fn()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return val.(*ports.WalletBalanceResult), nil
+}
+
+// DoPrices coalesces in-flight prices requests using singleflight.
+func (c *MemoryCryptoCache) DoPrices(ctx context.Context, fn func() (*ports.PricesResult, error)) (*ports.PricesResult, error) {
+	val, err, _ := c.sfGroup.Do("prices_fetch", func() (any, error) {
+		return fn()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return val.(*ports.PricesResult), nil
+}
+
 // SingleflightDo coalesces duplicate in-flight requests.
 func (c *MemoryCryptoCache) SingleflightDo(key string, fn func() (any, error)) (any, error, bool) {
 	return c.sfGroup.Do(key, fn)

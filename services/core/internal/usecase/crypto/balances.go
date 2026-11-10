@@ -6,8 +6,6 @@ import (
 	"time"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
-	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
 )
 
 var (
@@ -17,13 +15,14 @@ var (
 
 // BalancesUseCase coordinates wallet balance lookups with validation, caching, singleflight coalescing, and stale fallback.
 type BalancesUseCase struct {
-	evmProvider     ports.BalanceProvider
-	btcProvider     ports.BalanceProvider
-	tronProvider    ports.BalanceProvider
-	cache           ports.CryptoCache
-	limiter         *infraCrypto.ProviderRateLimiter
-	freshTTL        time.Duration
-	staleTTL        time.Duration
+	evmProvider  ports.BalanceProvider
+	btcProvider  ports.BalanceProvider
+	tronProvider ports.BalanceProvider
+	validator    ports.AddressValidator
+	cache        ports.CryptoCache
+	limiter      ports.RateLimiter
+	freshTTL     time.Duration
+	staleTTL     time.Duration
 }
 
 // NewBalancesUseCase creates a new BalancesUseCase.
@@ -31,16 +30,15 @@ func NewBalancesUseCase(
 	evm ports.BalanceProvider,
 	btc ports.BalanceProvider,
 	tron ports.BalanceProvider,
+	validator ports.AddressValidator,
 	cache ports.CryptoCache,
-	limiter *infraCrypto.ProviderRateLimiter,
+	limiter ports.RateLimiter,
 ) *BalancesUseCase {
-	if limiter == nil {
-		limiter = infraCrypto.NewProviderRateLimiter()
-	}
 	return &BalancesUseCase{
 		evmProvider:  evm,
 		btcProvider:  btc,
 		tronProvider: tron,
+		validator:    validator,
 		cache:        cache,
 		limiter:      limiter,
 		freshTTL:     5 * time.Minute,
@@ -65,17 +63,19 @@ func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRe
 		results[i].Index = i
 
 		// 1. Validate public address per network
-		valRes, err := address.Validate(w.Network, w.Address)
-		if err != nil || !valRes.Valid || valRes.RefusedSecret {
-			results[i].Status = "invalid_address"
-			results[i].IsStale = false
-			results[i].Assets = []ports.AssetBalance{}
-			allUnavailable = false // invalid_address is a definitive answer, not unavailable
-			continue
+		if uc.validator != nil {
+			valid, refusedSecret, err := uc.validator.Validate(w.Network, w.Address)
+			if err != nil || !valid || refusedSecret {
+				results[i].Status = "invalid_address"
+				results[i].IsStale = false
+				results[i].Assets = []ports.AssetBalance{}
+				allUnavailable = false // invalid_address is a definitive answer, not unavailable
+				continue
+			}
 		}
 
 		// 2. Compute privacy hash key
-		cacheKey := infraCrypto.HashWalletKey(w.Network, w.Address)
+		cacheKey := ports.HashWalletKey(w.Network, w.Address)
 
 		// 3. Check cache
 		cached, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
@@ -87,21 +87,38 @@ func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRe
 			continue
 		}
 
-		// 4. Fetch from provider with rate limiting
-		providerName := uc.getProviderName(w.Chain)
-		_ = uc.limiter.Wait(ctx, providerName)
+		// 4. Fetch from provider with rate limiting and singleflight coalescing
+		freshRes, err := uc.cache.DoBalance(ctx, cacheKey, func() (*ports.WalletBalanceResult, error) {
+			// Check fresh cache once more inside singleflight
+			cVal, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
+			if cVal != nil && !isStale {
+				return cVal, nil
+			}
 
-		assets, err := uc.fetchFromProvider(ctx, w.Chain, w.Network, w.Address)
-		if err == nil {
+			if uc.limiter != nil {
+				providerName := uc.getProviderName(w.Chain)
+				_ = uc.limiter.Wait(ctx, providerName)
+			}
+
+			assets, fetchErr := uc.fetchFromProvider(ctx, w.Chain, w.Network, w.Address)
+			if fetchErr != nil {
+				return nil, fetchErr
+			}
+
 			now := time.Now().UTC()
-			res := ports.WalletBalanceResult{
-				Index:     i,
+			res := &ports.WalletBalanceResult{
 				Status:    "ok",
 				IsStale:   false,
 				FetchedAt: &now,
 				Assets:    assets,
 			}
-			_ = uc.cache.SetBalance(ctx, cacheKey, &res, uc.freshTTL, uc.staleTTL)
+			_ = uc.cache.SetBalance(ctx, cacheKey, res, uc.freshTTL, uc.staleTTL)
+			return res, nil
+		})
+
+		if err == nil && freshRes != nil {
+			res := *freshRes
+			res.Index = i
 			results[i] = res
 			allUnavailable = false
 			continue

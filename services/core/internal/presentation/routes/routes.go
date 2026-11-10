@@ -16,6 +16,7 @@ type RouterConfig struct {
 	Env          string
 	SystemCtrl   *controllers.SystemController
 	ExamplesCtrl *v1.ExamplesController
+	CryptoCtrl   *v1.CryptoController
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -46,6 +47,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.GET("/readyz", cfg.SystemCtrl.Ready)
 		r.GET("/ready", cfg.SystemCtrl.Ready)
 		r.GET("/health", cfg.SystemCtrl.Ready)
+	}
+
+	// Crypto portfolio proxy endpoints
+	if cfg.CryptoCtrl != nil {
+		r.POST("/v1/crypto/balances", cfg.CryptoCtrl.GetBalances)
+		r.GET("/v1/crypto/prices", cfg.CryptoCtrl.GetPrices)
 	}
 
 	// Non-production endpoints

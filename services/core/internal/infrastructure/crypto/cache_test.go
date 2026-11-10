@@ -79,6 +79,37 @@ func TestMemoryCryptoCache_Singleflight(t *testing.T) {
 	wg.Wait()
 
 	require.Equal(t, int32(1), atomic.LoadInt32(&callCount))
+
+	// Test DoBalance
+	balRes, err := cache.DoBalance(context.Background(), "bal-key", func() (*ports.WalletBalanceResult, error) {
+		return &ports.WalletBalanceResult{Index: 0, Status: "ok"}, nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, "ok", balRes.Status)
+
+	// Test DoPrices
+	priceRes, err := cache.DoPrices(context.Background(), func() (*ports.PricesResult, error) {
+		return &ports.PricesResult{USDTIRRMinor: "670000"}, nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, "670000", priceRes.USDTIRRMinor)
+
+	// Test GetPrices and SetPrices fresh and stale
+	now := time.Now()
+	pResult := &ports.PricesResult{USDTIRRMinor: "675000", PricedAt: now}
+	err = cache.SetPrices(context.Background(), pResult, 100*time.Millisecond, 500*time.Millisecond)
+	require.NoError(t, err)
+
+	pGot, isStale, err := cache.GetPrices(context.Background())
+	require.NoError(t, err)
+	require.False(t, isStale)
+	require.Equal(t, "675000", pGot.USDTIRRMinor)
+
+	time.Sleep(120 * time.Millisecond)
+	pGotStale, isStale2, err := cache.GetPrices(context.Background())
+	require.NoError(t, err)
+	require.True(t, isStale2)
+	require.Equal(t, "675000", pGotStale.USDTIRRMinor)
 }
 
 func TestProviderRateLimiter(t *testing.T) {
@@ -90,4 +121,13 @@ func TestProviderRateLimiter(t *testing.T) {
 		err := lim.Wait(ctx, "mempool")
 		require.NoError(t, err)
 	}
+
+	// Unknown provider returns nil
+	err := lim.Wait(ctx, "unknown_provider")
+	require.NoError(t, err)
+
+	// SetLimiter override
+	lim.SetLimiter("custom", 10, 10)
+	err = lim.Wait(ctx, "custom")
+	require.NoError(t, err)
 }
