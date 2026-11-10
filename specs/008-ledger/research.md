@@ -16,3 +16,11 @@
 
 ## R5. Undo & trash
 - Undo = the inverse operation recorded by `corrections.dart`/delete (restore `deleted_at = NULL`, re-link the pair). Trash query: `deleted_at IS NOT NULL ORDER BY deleted_at DESC`; days left = 30 − floor((now − deleted_at)/1 day).
+
+## R8. FTS5 trigger synchronization
+- SQLite FTS5 table `ledger_fts` is synchronized via triggers on the `transactions` table:
+  - `AFTER INSERT`: populates normalized `merchant_name`, `note`, `reference_code`, and `category_labels` when `deleted_at IS NULL`.
+  - `AFTER UPDATE`: deletes old entry by `rowid` and re-inserts updated values if `deleted_at IS NULL`; soft-deleted rows remain absent from FTS.
+  - `AFTER DELETE`: deletes matching entry by `rowid`.
+  - Rebuilding: on taxonomy update or database upgrade, a full re-index runs via `INSERT INTO ledger_fts(ledger_fts) VALUES('rebuild')`.
+

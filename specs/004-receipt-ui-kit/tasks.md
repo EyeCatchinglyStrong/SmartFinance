@@ -29,7 +29,7 @@ description: "Task list for 004-receipt-ui-kit"
 - [ ] T003 [P] [US5] [design] Create `docs/design-system/screens/c03_empty_states.{html,png}`: empty slips for the dashboard (welcome: waiting for the first bank SMS, with «ثبت دستی» and «اجازه دسترسی» actions), the ledger (first SMS / manual entry CTA), review queue («همه تراکنش‌ها بررسی شدند»), cards, and crypto, each with an inline-SVG line icon, title, body, optional action; natural Persian copy, no jargon
 - [ ] T004 [P] [US5] [design] Create `docs/design-system/screens/c04_error_snackbar.{html,png}`: inline error banner (red ink, retry) and snackbar on the desk edge (message + «بازگردانی» action for M07 undo, and a plain "saved" variant)
 - [ ] T005 [P] [US5] [design] Create `docs/design-system/screens/c05_budget_placeholder.{html,png}`: Budget tab body with a receipt slip «بودجه‌بندی به‌زودی» explaining the feature is coming, a stamp «به‌زودی» (purple), and the active `[ بودجه ]` tab in the nav
-- [ ] T006 [devops] Add a "Components & States" table to `docs/design-system/SCREEN_CATALOG.md` with rows c01–c05 (status **Pending**, assets linked); only the human designer changes them to APPROVED (FR-050) [SC-006]
+- [x] T006 [devops] Add a "Components & States" table to `docs/design-system/SCREEN_CATALOG.md` with rows c01–c05 (status **Pending**, assets linked); only the human designer changes them to APPROVED (FR-050) [SC-006]
 
 ---
 
