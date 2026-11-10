@@ -269,6 +269,8 @@ So the boundary falls exactly where those differences are. See [ADR-0003](adr/00
 
 ## 7. Runtime scenarios
 
+Classification levels follow the single source of truth defined in [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source): `user_rule` (L0), `deterministic` (L1), `dictionary` (L2), `cache`, `retrieval` (L4), `llm`, `manual`, and `none`.
+
 ### 7.1 SMS capture → transaction (happy path, fully on device)
 
 ```mermaid
@@ -288,7 +290,7 @@ sequenceDiagram
   WM->>ENG: start headless engine, drain inbox
   ENG->>ENG: match template bundle v42, extract fields
   ENG->>ENG: dedupe against notifications within 3 min
-  ENG->>ENG: local cascade L0 user rules, L1 type rules, L2 dictionary
+  ENG->>ENG: local cascade (user_rule, deterministic, dictionary; see data-model.md §6)
   ENG->>DB: insert transaction (category, confidence, level, status=auto)
   ENG->>INB: mark processed (idempotent)
 ```
@@ -308,7 +310,7 @@ sequenceDiagram
   participant AI as ai-api
   participant LLM as LLM provider
 
-  ENG->>ENG: L0 to L2 confidence below threshold
+  ENG->>ENG: local cascade (user_rule/deterministic/dictionary) confidence below threshold
   ENG->>ENG: build scrubbed item (merchant text, direction, amount bucket, bank, channel)
   ENG->>API: POST /v1/classify (batch up to 50, Idempotency-Key)
   API->>RL: rate limit + daily quota check (device id)
@@ -318,7 +320,7 @@ sequenceDiagram
   alt cache hit
     AI-->>API: predictions (level=CACHE)
   else miss
-    AI->>AI: L4 retrieval, kNN over labeled merchants
+    AI->>AI: retrieval (kNN over labeled merchants; see data-model.md §6)
     opt retrieval confidence below threshold and budget available
       AI->>LLM: constrained JSON, enum of category ids, few-shot from neighbors
       LLM-->>AI: category id
@@ -383,7 +385,7 @@ sequenceDiagram
 ```
 
 Design choices:
-- **Personal rules win over global knowledge** and live on the device (L0). The cloud never needs them.
+- **Personal rules win over global knowledge** and live on the device (`user_rule`, L0; see [`data-model.md` §6](data-model.md#6-enumerations-single-source)). The cloud never needs them.
 - **Global promotion needs k-anonymity** (k = 5 distinct contributors) and a majority. This blocks single-user poisoning and keeps any one person's habits out of global knowledge. Conflicts go to the admin queue.
 
 ### 7.5 Unknown SMS format → template induction
@@ -608,82 +610,20 @@ services/ai/
 
 ### 9.2 Canonical transaction
 
-The device and `core` replica share one logical schema. This is the most important data contract in the system. For the complete, authoritative database schema specification across all 11 tables (including explicit `TRANSACTION_SPLITS`, `CRYPTO_WALLETS`, `CRYPTO_ASSETS`, and `SPACES`), see [`docs/features-and-scope.md`](../features-and-scope.md#5-complete-database-schema-specification).
+The device and `core` replica share one logical schema. This is the most important data contract in the system. The complete, authoritative unified database schema across all device, server `core`, and server `ai` tables is specified in [`docs/architecture/data-model.md`](data-model.md) (with rendered ERDs in `docs/architecture/img/`).
 
-```mermaid
-erDiagram
-  ACCOUNT ||--o{ TRANSACTION : has
-  CATEGORY ||--o{ TRANSACTION : classifies
-  CATEGORY ||--o{ USER_CATEGORY : "parent of"
-  USER_CATEGORY ||--o{ TRANSACTION : "custom label"
-  TRANSACTION ||--o{ TRANSACTION : "split children"
-  USER_RULE }o--|| CATEGORY : targets
-  BUDGET }o--|| CATEGORY : limits
-
-  ACCOUNT {
-    uuid id PK
-    string bank_id
-    string alias "user label, encrypted"
-    string last4
-    string kind "card, deposit, wallet"
-  }
-  TRANSACTION {
-    uuid id PK "UUIDv7, device-generated"
-    uuid account_id FK
-    timestamptz occurred_at "UTC"
-    bigint amount_minor "rial"
-    string currency "ISO 4217"
-    string direction "debit, credit"
-    string type "purchase, transfer, atm, fee, salary, other"
-    string merchant_text "scrubbed, encrypted at rest"
-    string merchant_key "normalized"
-    string category_id FK "global taxonomy"
-    uuid user_category_id FK "optional"
-    string class_level "L0..L5, user"
-    float confidence
-    string model_ref "model_id and prompt_version"
-    string status "auto, needs_review, confirmed"
-    string source "sms, notification, manual, crypto"
-    string fingerprint "dedupe key"
-    uuid transfer_group_id
-    uuid parent_id "split parent"
-    bigint version
-    timestamptz updated_at
-    timestamptz deleted_at
-  }
-  CATEGORY {
-    string id PK "e.g. food.groceries"
-    string parent_id
-    string label_fa
-    string label_en
-    int taxonomy_version
-  }
-  USER_CATEGORY {
-    uuid id PK
-    string parent_category_id FK
-    string name
-  }
-  USER_RULE {
-    uuid id PK
-    string merchant_key
-    string category_id FK
-    uuid user_category_id
-    timestamptz created_at
-  }
-  BUDGET {
-    uuid id PK
-    string category_id FK
-    bigint limit_minor
-    string period "jalali month"
-  }
-```
-
-Decisions captured here:
-- **Global taxonomy + user categories mapped to a global parent** ([ADR-0009](adr/0009-global-taxonomy-with-user-mapping.md)). The AI only ever predicts global IDs, so every user's corrections feed one shared knowledge base, and personalization stays cheap.
-- **UTC storage, Jalali at presentation only.** Budget periods are defined as Jalali months but computed from UTC boundaries.
-- **Soft delete + version** for sync. Hard purge runs after the sync horizon.
+Key architectural decisions formalized in the unified model:
+- **Global taxonomy + user categories mapped to a global parent** ([ADR-0009](adr/0009-global-taxonomy-with-user-mapping.md)): Natural lowercase string category IDs (`food.groceries`). The AI predicts global IDs only; user-defined categories map via `parent_category_id`.
+- **Separation of lifecycle `status` and transaction `type`**: Transaction lifecycle state (`auto`, `needs_review`, `confirmed`) is strictly decoupled from financial classification kind (`purchase`, `transfer_in`, `transfer_out`, `atm`, `fee`, `salary`, `refund`, `other`). Internal transfers are modeled as two transaction rows joined by a shared `transfer_group_id` with `is_internal_transfer = 1`.
+- **Explicit `transaction_splits` table**: Split transactions are modeled in a dedicated `transaction_splits` child table whose parts sum exactly to the parent transaction's amount. The parent transaction retains the full amount to prevent double-counting in ledger summaries.
+- **Strict int64 minor units in Rials (INV-7)**: All monetary quantities are represented as 64-bit signed integers in minor units (Rials), eliminating floating-point rounding errors.
+- **Deduplication via content hash and fingerprint**: Raw incoming messages are deduplicated on-device using SHA-256 content hashes. Transactions are deduplicated using a deterministic `fingerprint` (based on account, timestamp window, amount, and counterparty).
+- **Soft delete with 30-day trash recovery**: Transactions marked deleted receive a `deleted_at` timestamp and are hidden from active ledger views and dashboard calculations. They remain restorable in Trash for 30 days before background purging.
+- **UTC storage, Jalali at presentation only**: All database timestamps are persisted in UTC. Jalali conversions and calendar month boundaries are computed exclusively in the presentation layer.
 
 ### 9.3 Transaction lifecycle
+
+Transaction lifecycle states are `auto`, `needs_review`, `confirmed`, plus soft-deleted `trash` with 30-day recovery (see [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source)):
 
 ```mermaid
 stateDiagram-v2
@@ -691,12 +631,17 @@ stateDiagram-v2
   Captured --> Parsed: template match
   Captured --> NeedsReview: fallback parser only
   Parsed --> Duplicate: fingerprint match
-  Duplicate --> [*]: merged
-  Parsed --> Auto: confidence at least t_auto
-  Parsed --> NeedsReview: confidence below t_auto
+  Duplicate --> [*]: merged / ignored
+  Parsed --> Auto: confidence >= t_auto
+  Parsed --> NeedsReview: confidence < t_auto
   NeedsReview --> Confirmed: user accepts or edits
   Auto --> Confirmed: user edits
-  Auto --> Auto: later cloud result raises confidence
+  Auto --> Auto: cloud classification raises confidence
+  Auto --> Trash: user deletes
+  NeedsReview --> Trash: user deletes
+  Confirmed --> Trash: user deletes
+  Trash --> Confirmed: user restores within 30 days
+  Trash --> [*]: permanently purged after 30 days
   Confirmed --> [*]
 ```
 
@@ -810,6 +755,16 @@ message ClassifyResponse { repeated Prediction predictions = 1; }
 ```
 
 The request carries **no user identifier**. Quotas and attribution stay in `core`. The AI service is user-agnostic by construction (G1).
+
+#### Level Mapping to Canonical Data Model
+The gRPC `Level` enum defines server-side classification tiers. Per [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source), these map directly to the canonical `class_level` enumeration stored with transactions:
+- `CACHE` → `cache`
+- `DICTIONARY` → `dictionary`
+- `RETRIEVAL` → `retrieval`
+- `LLM` → `llm`
+- `NONE` → `none`
+
+Client-only classification levels (`user_rule`, `deterministic`, `manual`) originate on-device and are never returned by the cloud AI service.
 
 ### 10.3 Events (RabbitMQ)
 
