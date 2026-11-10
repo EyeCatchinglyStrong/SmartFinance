@@ -22,7 +22,7 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 ## Phase 1: Setup
 
 - [ ] T001 [design] Review the edited `docs/design-system/screens/m07_delete_confirm_modal.{html,png}` (30-day trash copy; also decide whether the red ✕ bullet icon next to «قابل بازیابی» should change) and `m09_add_card_modal.{html,png}` (holder name replaced with «تطبیق با پیامک: فعال»); on approval, the human designer records APPROVED + name + date in `docs/design-system/SCREEN_CATALOG.md`
-- [ ] T002 [P] [devops] Add `catalog/` and generated seed paths (`services/core/migrations/000006_seed_taxonomy_v1.*.sql`, `apps/mobile/assets/catalog/taxonomy.v1.json`, `services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json`) to the `check-generated` path list in the root `Makefile` and to the 002 `changes` filter `contracts` group (any catalog change runs all service jobs)
+- [x] T002 [P] [devops] Add `catalog/` and generated seed paths (`services/core/migrations/000006_seed_taxonomy_v1.*.sql`, `apps/mobile/assets/catalog/taxonomy.v1.json`, `services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json`) to the `check-generated` path list in the root `Makefile` and to the 002 `changes` filter `contracts` group (any catalog change runs all service jobs)
 
 ---
 
@@ -96,16 +96,16 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 
 ### Tests for User Story 3
 
-- [ ] T024 [P] [US3] [back] Write `services/core/tests/integration/migrations_roundtrip_test.go` (tag `integration`): up → dump `pg_dump --schema-only -n core` → down to 0 → up → dump again → equal; plus `schema_privacy_test.go` per research R7 (forbidden names; `*_minor`/`*_cents` must be `bigint`) over both `core` and `ai` (FR-060, FR-061, SC-004)
-- [ ] T025 [P] [US3] [back] Write `services/core/tests/integration/core_constraints_test.go`: `users.phone_hmac` unique among non-deleted; `role` CHECK; `template_bundles` UPDATE rejected by trigger; `audit_log` UPDATE/DELETE as `sf_core_app` → permission denied, INSERT ok; `processed_events` duplicate (event, consumer) → conflict (FR-031–FR-035)
-- [ ] T026 [P] [US3] [back] Write `services/core/tests/integration/outbox_skip_locked_test.go`: two concurrent transactions each `SELECT … FOR UPDATE SKIP LOCKED LIMIT 50` over 100 pending rows get disjoint sets, and `EXPLAIN` uses the partial pending index (FR-034, US3 AS6)
+- [x] T024 [P] [US3] [back] Write `services/core/tests/integration/migrations_roundtrip_test.go` (tag `integration`): up → dump `pg_dump --schema-only -n core` → down to 0 → up → dump again → equal; plus `schema_privacy_test.go` per research R7 (forbidden names; `*_minor`/`*_cents` must be `bigint`) over both `core` and `ai` (FR-060, FR-061, SC-004)
+- [x] T025 [P] [US3] [back] Write `services/core/tests/integration/core_constraints_test.go`: `users.phone_hmac` unique among non-deleted; `role` CHECK; `template_bundles` UPDATE rejected by trigger; `audit_log` UPDATE/DELETE as `sf_core_app` → permission denied, INSERT ok; `processed_events` duplicate (event, consumer) → conflict (FR-031–FR-035)
+- [x] T026 [P] [US3] [back] Write `services/core/tests/integration/outbox_skip_locked_test.go`: two concurrent transactions each `SELECT … FOR UPDATE SKIP LOCKED LIMIT 50` over 100 pending rows get disjoint sets, and `EXPLAIN` uses the partial pending index (FR-034, US3 AS6)
 - [ ] T027 [P] [US3] [ai] Extend the AI service's existing storage tests (`services/ai/tests/integration/test_storage.py`, Roham's PR #20) to cover: HNSW index present on `merchant_embeddings`; `votes` keep one row per (merchant, contributor) and `contributor` must be HMAC hex; retention purges (call log 30 d, votes 180 d, skeletons 90 d); the runtime role `sf_ai_app` cannot `CREATE TABLE` and cannot read `core.users` (FR-040, FR-041, INV-5)
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] [back] Write core migrations `services/core/migrations/000002_core_identity`, `000003_core_audit`, `000004_core_catalog` (taxonomy tables + `template_bundles` + immutability trigger), `000005_core_messaging` (outbox + partial index, processed_events), each `.up.sql`/`.down.sql`, exactly as data-model §3; `audit_log` REVOKE UPDATE, DELETE from `sf_core_app` (FR-010–FR-014, FR-030–FR-035)
-- [ ] T029 [US3] [back] Implement domain entities `services/core/internal/domain/entities/{user.go,device.go,audit_entry.go,taxonomy.go,template_bundle.go,outbox_event.go}` and enums in `internal/domain/enums/` (data-model §6 values; no float fields), with ports `internal/domain/ports/postgres/{user,device,audit_log,taxonomy,template_bundle,outbox,processed_event}_repository.go` and `RepositoryFactory` additions
-- [ ] T030 [US3] [back] Implement GORM models and repositories in `services/core/internal/infrastructure/persistence/repository/postgres/` for the T029 ports (CRUD needed by T025/T026 plus `OutboxRepository.LockPending(ctx, n)` with `FOR UPDATE SKIP LOCKED`), with mappers keeping GORM tags out of domain
+- [x] T028 [US3] [back] Write core migrations `services/core/migrations/000002_core_identity`, `000003_core_audit`, `000004_core_catalog` (taxonomy tables + `template_bundles` + immutability trigger), `000005_core_messaging` (outbox + partial index, processed_events), each `.up.sql`/`.down.sql`, exactly as data-model §3; `audit_log` REVOKE UPDATE, DELETE from `sf_core_app` (FR-010–FR-014, FR-030–FR-035)
+- [x] T029 [US3] [back] Implement domain entities `services/core/internal/domain/entities/{user.go,device.go,audit_entry.go,taxonomy.go,template_bundle.go,outbox_event.go}` and enums in `internal/domain/enums/` (data-model §6 values; no float fields), with ports `internal/domain/ports/postgres/{user,device,audit_log,taxonomy,template_bundle,outbox,processed_event}_repository.go` and `RepositoryFactory` additions
+- [x] T030 [US3] [back] Implement GORM models and repositories in `services/core/internal/infrastructure/persistence/repository/postgres/` for the T029 ports (CRUD needed by T025/T026 plus `OutboxRepository.LockPending(ctx, n)` with `FOR UPDATE SKIP LOCKED`), with mappers keeping GORM tags out of domain
 - [ ] T031 [US3] [ai] Align the AI service migrations with data-model §4 (FR-040): add `000N_outbox_events.sql` (same shape as `core.outbox_events`, pending partial index); keep `CREATE EXTENSION IF NOT EXISTS vector` as a no-op (bootstrap creates it); add `make ai-migrate-up` / `ai-migrate-down-all` calling the AI service's migration runner with `SF_AI_MIGRATE_POSTGRES_DSN` (owner role `sf_ai`)
 - [ ] T032 [US3] [ai] Split the AI service database config into `SF_AI_MIGRATE_POSTGRES_DSN` (owner, migrations only) and `SF_AI_POSTGRES_DSN` (runtime `sf_ai_app`, DML only), fail startup if the runtime DSN can run DDL, and keep the existing storage API (`storage/postgres.py`, `redis_cache.py`) as the base (FR-040, research R3)
 - [ ] T033 [US3] [devops] Add the `ai-migrate` service to `deploy/compose/compose.yaml` and `MIGRATE_IMAGE` to `deploy/compose/versions.env` (if 002 is merged; otherwise confirm 002 T003/T035 include them per the amended text), and add `make ai-migrate-up` to the `backend` and `ai` CI jobs before integration tests
@@ -116,8 +116,8 @@ M07 and M09 copy changed per user decisions (2026-11-06) and are **PENDING RE-AP
 
 ## Phase 7: Polish
 
-- [ ] T034 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #13 (Database design) and #58 (DB access restriction) with links to `docs/architecture/data-model.md`, the PNGs, and the role split
-- [ ] T035 [devops] Run quickstart §1–§4 end to end (SC-003) and record results under "Measured" in `specs/003-data-model/quickstart.md`
+- [x] T034 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #13 (Database design) and #58 (DB access restriction) with links to `docs/architecture/data-model.md`, the PNGs, and the role split
+- [x] T035 [devops] Run quickstart §1–§4 end to end (SC-003) and record results under "Measured" in `specs/003-data-model/quickstart.md`
 
 ---
 

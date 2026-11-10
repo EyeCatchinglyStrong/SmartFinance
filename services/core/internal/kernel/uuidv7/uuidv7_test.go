@@ -117,3 +117,44 @@ func TestUUIDv7ValuerScannerAndText(t *testing.T) {
 	}
 }
 
+func TestUUIDv7_Helpers(t *testing.T) {
+	id := uuidv7.New()
+
+	// ParseAny with v7
+	parsedAny, err := uuidv7.ParseAny(id.String())
+	if err != nil || parsedAny != id {
+		t.Errorf("expected ParseAny to parse v7 UUID: %v", err)
+	}
+
+	// ParseAny with v4
+	v4Str := "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"
+	parsedV4, err := uuidv7.ParseAny(v4Str)
+	if err != nil || parsedV4.String() != v4Str {
+		t.Errorf("expected ParseAny to parse v4 UUID: %v", err)
+	}
+
+	// ParseAny invalid
+	if _, err := uuidv7.ParseAny("invalid"); err == nil {
+		t.Errorf("expected ParseAny to fail on invalid string")
+	}
+
+	// Google UUID conversion
+	gUUID := id.ToGoogleUUID()
+	fromG := uuidv7.FromGoogleUUID(gUUID)
+	if fromG != id {
+		t.Errorf("expected FromGoogleUUID roundtrip to match: got %v, want %v", fromG, id)
+	}
+
+	// Bytes conversion
+	b := id.Bytes()
+	fromB, err := uuidv7.FromBytes(b)
+	if err != nil || fromB != id {
+		t.Errorf("expected FromBytes roundtrip to match: got %v, want %v, err: %v", fromB, id, err)
+	}
+
+	// Invalid bytes
+	if _, err := uuidv7.FromBytes([]byte{1, 2, 3}); err == nil {
+		t.Errorf("expected FromBytes to fail on short byte slice")
+	}
+}
+

@@ -20,7 +20,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
 | 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator (not a browser; justified in `docs/testing/strategy.md`): onboarding, sign-in, review queue, manual entry, NL search, accounts, crypto, dashboard |
 | 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001 + all | Planned | Unit suites must stay < 30 s; integration suites run separately |
-| 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Planned | `docs/architecture/data-model.md` written in plan (ERD, keys, 3NF §5); PNG export T005; migrations T028/T031 |
+| 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Done | `docs/architecture/data-model.md` (3 Mermaid ERDs, 3NF §5, keys); PNG exports in `docs/architecture/img/data-model-*.png`; core migrations in `services/core/migrations/` (000001–000006); taxonomy seed pipeline; round-trip & privacy tests pass |
 | 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
 | 15 | PR process & code review | 5 | 002 | Planned | Template, CODEOWNERS, required checks, branch protection doc |
 | 16 | Issue tracking (board, assignees, labels, PR links) | 5 | export step | Partial | 440 issues exported with domain/feature/type/priority labels and one milestone per feature; team assigns people and creates the Projects board by hand; PR template links `Closes #…` |
@@ -75,7 +75,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 55 | Rate limiting (429, Redis, headers) | 3 | 005 | Planned (OTP send/verify) |
 | 56 | Secure HTTP headers | 2 | 002 | Planned (HSTS only once TLS exists) |
 | 57 | Error handling w/o leakage | 2 | 001 | Planned |
-| 58 | DB access restriction | 2 | 001 + 002 + 003 | Planned (owner vs runtime roles `sf_core_app`/`sf_ai_app`, 127.0.0.1 binding, separate networks) |
+| 58 | DB access restriction | 2 | 001 + 002 + 003 | Done | Strict owner vs runtime role split in `scripts/db/bootstrap.sql` (`sf_core`/`sf_ai` owners vs `sf_core_app`/`sf_ai_app` runtime DML only); search_path set per role; public schema revoked; schema isolation and append-only audit_log enforced and verified in `tests/integration/schema_isolation_test.go` and `core_constraints_test.go` |
 
 ## Track 3: Applied AI & Search
 
