@@ -1,0 +1,155 @@
+# golangci-lint v2 configuration for services/core
+# Aligned with Clean Architecture boundaries, Invariant INV-7, and archtest rules.
+
+run:
+  timeout: 5m
+  tests: true
+  allow-parallel-runners: true
+  go: "1.24"
+
+output:
+  sort-results: true
+
+linters:
+  disable-all: true
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - gosec
+    - revive
+    - depguard
+    - forbidigo
+    - gofmt
+    - goimports
+
+linters-settings:
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment # Avoid micro-optimization padding churn
+      - shadow
+
+  depguard:
+    rules:
+      kernel:
+        list-mode: strict
+        files:
+          - "**/internal/kernel/**"
+        allow:
+          - "$gostd"
+          - "github.com/google/uuid"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/**"
+      domain:
+        list-mode: strict
+        files:
+          - "**/internal/domain/**"
+        allow:
+          - "$gostd"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/**"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain"
+          - "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/**"
+      usecase:
+        list-mode: lax
+        files:
+          - "**/internal/usecase/**"
+        deny:
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure"
+            desc: "usecase must not import infrastructure"
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/**"
+            desc: "usecase must not import infrastructure"
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation"
+            desc: "usecase must not import presentation"
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/**"
+            desc: "usecase must not import presentation"
+          - pkg: "github.com/google/wire"
+            desc: "usecase must not import wire"
+          - pkg: "github.com/gin-gonic/gin"
+            desc: "usecase must not import gin"
+          - pkg: "gorm.io/gorm"
+            desc: "usecase must not import gorm"
+          - pkg: "github.com/jackc/pgx/**"
+            desc: "usecase must not import pgx"
+          - pkg: "github.com/rabbitmq/amqp091-go"
+            desc: "usecase must not import amqp"
+      presentation:
+        list-mode: lax
+        files:
+          - "**/internal/presentation/**"
+        deny:
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/**"
+            desc: "controllers must never query persistence directly"
+      worker:
+        list-mode: lax
+        files:
+          - "**/internal/infrastructure/rabbitmq/consumers/**"
+          - "**/internal/infrastructure/outbox/**"
+          - "**/cmd/worker/**"
+        deny:
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation"
+            desc: "worker must not import presentation"
+          - pkg: "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/**"
+            desc: "worker must not import presentation"
+
+  forbidigo:
+    forbid:
+      - p: 'float(32|64)'
+        msg: "float32 and float64 are banned in kernel and domain (INV-7); use kernel.Money minor units"
+
+  gosec:
+    excludes:
+      - G104 # errcheck already handles unchecked errors
+      - G115 # integer overflow conversion checks where minor units are bounded
+
+  revive:
+    rules:
+      - name: exported
+        disabled: false
+      - name: blank-imports
+        disabled: false
+      - name: context-as-argument
+        disabled: false
+      - name: error-naming
+        disabled: false
+      - name: error-strings
+        disabled: false
+      - name: package-comments
+        disabled: true
+
+  gofmt:
+    simplify: true
+
+  goimports:
+    local-prefixes: github.com/EyeCatchinglyStrong/SmartFinance/services/core
+
+issues:
+  exclude-dirs:
+    - tests/archtest/testdata
+    - tests/archtest/testdata/domain_gin
+    - tests/archtest/testdata/usecase_gorm
+    - tests/archtest/testdata/entity_float
+    - docs
+    - scripts
+    - proto
+  exclude-files:
+    - ".*\\.pb\\.go$"
+    - ".*_gen\\.go$"
+    - "wire_gen\\.go$"
+  exclude-rules:
+    - text: "package requires newer Go version"
+      linters:
+        - typecheck
+    - text: "undefined: yaml"
+      linters:
+        - typecheck
+    # forbidigo float ban applies strictly to internal/kernel and internal/domain
+    - path: "(internal/infrastructure|internal/presentation|internal/usecase|config|cmd|tests)"
+      linters:
+        - forbidigo
+    # tests may use mock and assertion patterns
+    - path: "_test\\.go"
+      linters:
+        - gosec
+        - errcheck
