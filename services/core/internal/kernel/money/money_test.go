@@ -124,7 +124,89 @@ func TestMoneyArithmetic(t *testing.T) {
 			t.Errorf("expected ErrOverflow for Neg(MinInt64), got %v", err)
 		}
 	})
+
+	t.Run("Currency mismatch and additional overflow cases", func(t *testing.T) {
+		mUSD, _ := money.New(100, money.Currency("USD"))
+		mIRR := money.FromRials(100)
+
+		if _, err := mIRR.Add(mUSD); err != money.ErrCurrencyMismatch {
+			t.Errorf("expected ErrCurrencyMismatch, got %v", err)
+		}
+		if _, err := mIRR.Sub(mUSD); err != money.ErrCurrencyMismatch {
+			t.Errorf("expected ErrCurrencyMismatch, got %v", err)
+		}
+		if _, err := mIRR.Cmp(mUSD); err != money.ErrCurrencyMismatch {
+			t.Errorf("expected ErrCurrencyMismatch, got %v", err)
+		}
+
+		// Negative add overflow
+		minM := money.FromRials(math.MinInt64)
+		if _, err := minM.Add(money.FromRials(-1)); err != money.ErrOverflow {
+			t.Errorf("expected ErrOverflow, got %v", err)
+		}
+
+		// Positive sub overflow (subtracting negative)
+		maxM := money.FromRials(math.MaxInt64)
+		if _, err := maxM.Sub(money.FromRials(-1)); err != money.ErrOverflow {
+			t.Errorf("expected ErrOverflow, got %v", err)
+		}
+	})
+
+	t.Run("MulInt and Cmp and predicates", func(t *testing.T) {
+		m := money.FromRials(100)
+
+		// Predicates
+		if m.IsZero() || !m.IsPositive() || m.IsNegative() {
+			t.Errorf("invalid predicates for positive money")
+		}
+		zero := money.FromRials(0)
+		if !zero.IsZero() || zero.IsPositive() || zero.IsNegative() {
+			t.Errorf("invalid predicates for zero money")
+		}
+		neg := money.FromRials(-100)
+		if neg.IsZero() || neg.IsPositive() || !neg.IsNegative() {
+			t.Errorf("invalid predicates for negative money")
+		}
+
+		// MulInt
+		zeroMul, err := m.MulInt(0)
+		if err != nil || zeroMul.Amount() != 0 {
+			t.Errorf("expected 0, got %v, err: %v", zeroMul, err)
+		}
+		fromZeroMul, err := zero.MulInt(10)
+		if err != nil || fromZeroMul.Amount() != 0 {
+			t.Errorf("expected 0, got %v, err: %v", fromZeroMul, err)
+		}
+		prod, err := m.MulInt(5)
+		if err != nil || prod.Amount() != 500 {
+			t.Errorf("expected 500, got %v, err: %v", prod, err)
+		}
+		_, err = money.FromRials(math.MaxInt64).MulInt(2)
+		if err != money.ErrOverflow {
+			t.Errorf("expected ErrOverflow for MulInt overflow, got %v", err)
+		}
+
+		// Cmp
+		cmp, err := m.Cmp(money.FromRials(50))
+		if err != nil || cmp != 1 {
+			t.Errorf("expected 1, got %d, err: %v", cmp, err)
+		}
+		cmp, err = m.Cmp(money.FromRials(200))
+		if err != nil || cmp != -1 {
+			t.Errorf("expected -1, got %d, err: %v", cmp, err)
+		}
+		cmp, err = m.Cmp(money.FromRials(100))
+		if err != nil || cmp != 0 {
+			t.Errorf("expected 0, got %d, err: %v", cmp, err)
+		}
+
+		// String
+		if s := m.String(); s != "100 IRR" {
+			t.Errorf("expected '100 IRR', got %q", s)
+		}
+	})
 }
+
 
 func TestMoneyFormatting(t *testing.T) {
 	vectors := loadFormatVectors(t)
