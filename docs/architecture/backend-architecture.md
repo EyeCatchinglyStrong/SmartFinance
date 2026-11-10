@@ -395,22 +395,31 @@ func (uc *SyncUsecase) PushBatch(ctx context.Context, userID uuid.UUID, batch dt
 The kernel contains the foundational primitives that protect core system invariants across all modules:
 
 ### 7.1 `kernel/money` (INV-7 Enforcement)
-Floating-point arithmetic for currency is strictly prohibited. `Money` encapsulates minor units in Rials:
+Floating-point arithmetic for currency is strictly prohibited. `Money` encapsulates minor units in Rials using kernel-owned sentinel errors (the kernel depends only on standard library and `google/uuid`; no imports from `exceptions`):
 ```go
+var (
+    ErrCurrencyMismatch = errors.New("currency mismatch")
+    ErrOverflow         = errors.New("integer overflow")
+)
+
 type Money struct {
-    amount   int64  // Minor units (Rials)
-    currency string // ISO 4217, default "IRR"
+    amount   int64    // Minor units (Rials)
+    currency Currency // ISO 4217, default "IRR"
 }
 
 func FromRials(amount int64) Money {
-    return Money{amount: amount, currency: "IRR"}
+    return Money{amount: amount, currency: IRR}
 }
 
 func (m Money) Add(other Money) (Money, error) {
     if m.currency != other.currency {
-        return Money{}, exceptions.NewCurrencyMismatchError(m.currency, other.currency)
+        return Money{}, ErrCurrencyMismatch
     }
     // Check int64 overflow
+    if (other.amount > 0 && m.amount > math.MaxInt64-other.amount) ||
+        (other.amount < 0 && m.amount < math.MinInt64-other.amount) {
+        return Money{}, ErrOverflow
+    }
     return Money{amount: m.amount + other.amount, currency: m.currency}, nil
 }
 ```
@@ -514,21 +523,31 @@ Every application handler, domain entity, and repository has its unit tests plac
 Unit tests mock external dependencies using generated interface mocks (`mockery`).
 
 ### 11.2 Architectural Boundary Linter (`tests/archtest/arch_test.go`)
-To guarantee that Clean Architecture boundaries never erode over time, an automated test inspects the Go AST in CI:
+To guarantee that Clean Architecture boundaries never erode over time, an automated test suite (`services/core/tests/archtest/arch_test.go`) inspects the Go AST in CI using `golang.org/x/tools/go/packages`:
+
+1. **Clean Architecture Import Matrix**:
+   - **`internal/kernel`**: May import standard library and `github.com/google/uuid` only (UUIDv7 generation exception per FR-011 and research R3/R5). Never imports domain, usecase, or infrastructure.
+   - **`internal/domain`**: May import `internal/kernel` and standard library only. Strictly forbids `internal/usecase`, `internal/infrastructure`, `internal/presentation`, `wire`, `gin`, or `gorm`.
+   - **`internal/usecase`**: May import `internal/domain`, `internal/kernel`, and standard library only. Strictly forbids `internal/infrastructure`, `internal/presentation`, `wire`, `gin`, `gorm`, `pgx`, or `amqp`.
+   - **`internal/presentation/controllers`**: Must never import `internal/infrastructure/persistence` directly (controllers always execute through use cases).
+   - **Worker packages**: Must never import `internal/presentation` (APIs and workers remain separate deployable units).
+
+2. **AST Float-Money Ban & Confidence Allowance (INV-7, FR-011, FR-019a)**:
+   - Walks AST definitions in `internal/kernel` and `internal/domain`.
+   - Flags any `float32` or `float64` field, parameter, or type whose identifier matches monetary keywords: `(?i)amount|balance|price|money|total|limit|minor`.
+   - **Explicit Allowance**: Confidence and probability fields (matching `(?i)confidence`) are explicitly permitted to be `float64` / `float32` for AI predictions and calibration provenance per Invariant **INV-6**.
 
 ```go
-func TestCleanArchitectureImportBoundaries(t *testing.T) {
-    // 1. Domain must never import infrastructure, presentation, or gin
-    assertNoImports(t, "internal/domain/...", []string{"internal/infrastructure", "internal/presentation", "github.com/gin-gonic/gin", "gorm.io/gorm"})
+func TestImportMatrix(t *testing.T) {
+    // Enforces the table of rules (kernel, domain, usecase, presentation, worker)
+    violations := CheckImportViolations(pkgs, DefaultImportRules)
+    // Asserts zero architectural violations
+}
 
-    // 2. Usecase must never import infrastructure or presentation
-    assertNoImports(t, "internal/usecase/...", []string{"internal/infrastructure", "internal/presentation", "github.com/gin-gonic/gin", "gorm.io/gorm"})
-
-    // 3. Controllers must never import persistence directly
-    assertNoImports(t, "internal/presentation/controllers/...", []string{"internal/infrastructure/persistence"})
-
-    // 4. Money Rule: No float64 in domain transaction or money entities
-    assertNoFloatMoney(t, "internal/domain/entities/...")
+func TestFloatMoneyRule(t *testing.T) {
+    // Walks AST to verify monetary identifiers use int64 minor units (confidence allowed)
+    violations := CheckFloatMoneyViolations(pkgs)
+    // Asserts zero float money violations
 }
 ```
 
