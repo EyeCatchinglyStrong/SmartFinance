@@ -21,6 +21,8 @@ func registerEnTranslations(trans ut.Translator) {
 		"internal-error-detail":    "An internal server error occurred. Please try again later.",
 		"rate-limited":             "Too Many Requests",
 		"rate-limited-detail":      "Please wait before trying again.",
+		"service-unavailable":        "Service Unavailable",
+		"service-unavailable-detail": "External provider services are temporarily unavailable. Please try again later.",
 
 		// Money errors
 		"money_non_integer":        "Amount must be an integer in Rials.",

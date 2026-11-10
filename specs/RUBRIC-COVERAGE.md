@@ -19,7 +19,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 9 | Backend unit tests (≥ 70% business, ≥ 15 tests, HTML report) | 5 | 001 + all `[back]` | Planned | 001 gate: business packages ≥ 80%, HTML coverage artifact |
 | 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
 | 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator (not a browser; justified in `docs/testing/strategy.md`): onboarding, sign-in, review queue, manual entry, NL search, accounts, crypto, dashboard |
-| 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001 + all | Planned | Unit suites must stay < 30 s; integration suites run separately |
+| 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001, 010 | Done | External crypto blockchain & rate providers (Etherscan, Esplora, TronGrid, CoinGecko, Nobitex) isolated behind domain ports with httptest and fixture-driven fake providers (`internal/infrastructure/crypto/fake.go`); all offline unit & proxy integration tests pass in < 1 s (`tests/integration/crypto/proxy_test.go`) |
 | 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Done | `docs/architecture/data-model.md` (3 Mermaid ERDs, 3NF §5, keys); PNG exports in `docs/architecture/img/data-model-*.png`; core migrations in `services/core/migrations/` (000001–000006); taxonomy seed pipeline; round-trip & privacy tests pass |
 | 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
 | 15 | PR process & code review | 5 | 002 | Planned | Template, CODEOWNERS, required checks, branch protection doc |
@@ -72,7 +72,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 52 | Coverage reporting (HTML, ≥ 80% critical, Codecov) | 3 | 001 + 002 | Planned |
 | 53 | Test documentation | 3 | 001 | Planned (`docs/testing/strategy.md`) |
 | 54 | Release tags, semver, changelog, image tags aligned | 3 | 002 | Planned (release-please + publish semver tags) |
-| 55 | Rate limiting (429, Redis, headers) | 3 | 005 | Planned (OTP send/verify) |
+| 55 | Rate limiting (429, Redis, headers) | 3 | 005, 010 | Partial | Implemented per-provider token buckets and per-device rate limiting (30 req/h for balances, 60 req/h for prices) on crypto routes returning RFC 7807 429 Too Many Requests with Retry-After and RateLimit-* headers (FR-013, `crypto_controller.go`); 005 adds OTP rate limits |
 | 56 | Secure HTTP headers | 2 | 002 | Planned (HSTS only once TLS exists) |
 | 57 | Error handling w/o leakage | 2 | 001 | Planned |
 | 58 | DB access restriction | 2 | 001 + 002 + 003 | Done | Strict owner vs runtime role split in `scripts/db/bootstrap.sql` (`sf_core`/`sf_ai` owners vs `sf_core_app`/`sf_ai_app` runtime DML only); search_path set per role; public schema revoked; schema isolation and append-only audit_log enforced and verified in `tests/integration/schema_isolation_test.go` and `core_constraints_test.go` |

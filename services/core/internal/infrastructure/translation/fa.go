@@ -21,6 +21,8 @@ func registerFaTranslations(trans ut.Translator) {
 		"internal-error-detail":    "خطای داخلی سرور رخ داده است. لطفاً بعداً تلاش کنید.",
 		"rate-limited":             "تعداد درخواست‌ها زیاد است",
 		"rate-limited-detail":      "لطفاً کمی صبر کرده و سپس دوباره تلاش کنید.",
+		"service-unavailable":        "سرویس موقتاً در دسترس نیست",
+		"service-unavailable-detail": "سرویس‌های ارائه‌دهنده خارجی موقتاً در دسترس نیستند. لطفاً بعداً دوباره تلاش کنید.",
 
 		// Money errors
 		"money_non_integer":        "مبلغ باید عدد صحیح به ریال باشد.",

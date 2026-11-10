@@ -41,11 +41,11 @@ description: "Task list for 010-crypto-portfolio"
 
 ## Phase 3: User Story 4 - Backend proxy (Priority: P1) 🎯 MVP
 
-- [ ] T006 [US4] [back] Write tests (httptest providers), then implement provider adapters `internal/infrastructure/crypto/{etherscan.go,esplora.go,trongrid.go,coingecko.go,nobitex.go}` with JSON numbers parsed as strings → integer scaling (no float64), 3 s timeouts, and `fake.go` driven by fixture files (FR-012)
-- [ ] T007 [US4] [back] Write tests, then implement `cache.go` (fresh 5 min / stale 24 h under `sha256(network:address)`), `limits.go` (per-provider token buckets), and singleflight coalescing (FR-010, SC-004)
-- [ ] T008 [US4] [back] Write use-case tests (partial failure, stale, all-unavailable → 503, invalid address item, index-only results), then implement `usecase/crypto/{balances.go,prices.go}` and `controllers/v1/crypto_controller.go` with auth, per-device rate limits (30/h balances, 60/h prices), and `X-Cache-Stale` (FR-010, FR-011, FR-013)
-- [ ] T009 [US4] [back] Add address redaction: a slog `ReplaceAttr` rule and Sentry scrubbing for the crypto routes, metrics labels limited to `network`; integration test `tests/integration/crypto/redaction_test.go` scans logs, traces, metrics, and Sentry fake transport for the test addresses → 0 (FR-013, SC-005)
-- [ ] T010 [US4] [back] Integration test `tests/integration/crypto/proxy_test.go`: 20 concurrent identical requests → 1 provider call; cache hit p95; stale fallback; provider 429 handling; contract validation against the sealed openapi paths and examples (FR-020, FR-021, SC-004)
+- [x] T006 [US4] [back] Write tests (httptest providers), then implement provider adapters `internal/infrastructure/crypto/{etherscan.go,esplora.go,trongrid.go,coingecko.go,nobitex.go}` with JSON numbers parsed as strings → integer scaling (no float64), 3 s timeouts, and `fake.go` driven by fixture files (FR-012)
+- [x] T007 [US4] [back] Write tests, then implement `cache.go` (fresh 5 min / stale 24 h under `sha256(network:address)`), `limits.go` (per-provider token buckets), and singleflight coalescing (FR-010, SC-004)
+- [x] T008 [US4] [back] Write use-case tests (partial failure, stale, all-unavailable → 503, invalid address item, index-only results), then implement `usecase/crypto/{balances.go,prices.go}` and `controllers/v1/crypto_controller.go` with auth, per-device rate limits (30/h balances, 60/h prices), and `X-Cache-Stale` (FR-010, FR-011, FR-013)
+- [x] T009 [US4] [back] Add address redaction: a slog `ReplaceAttr` rule and Sentry scrubbing for the crypto routes, metrics labels limited to `network`; integration test `tests/integration/crypto/redaction_test.go` scans logs, traces, metrics, and Sentry fake transport for the test addresses → 0 (FR-013, SC-005)
+- [x] T010 [US4] [back] Integration test `tests/integration/crypto/proxy_test.go`: 20 concurrent identical requests → 1 provider call; cache hit p95; stale fallback; provider 429 handling; contract validation against the sealed openapi paths and examples (FR-020, FR-021, SC-004)
 
 ---
 
@@ -74,7 +74,7 @@ description: "Task list for 010-crypto-portfolio"
 
 - [ ] T017 [front] Patrol E2E `integration_test/crypto_test.dart` with fake providers: add address via gallery QR image → S08 totals → M10 → delete; record SC-001 timing in quickstart "Measured"
 - [ ] T018 [devops] Staging check: real providers reachable from the deployment host (record latency and any blocks); if a provider is blocked, configure an alternative base URL and note it in `docs/ops/crypto-providers.md`
-- [ ] T019 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking external services, #55 rate limiting on crypto routes) and backend-architecture §8.2 with the provider table
+- [x] T019 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking external services, #55 rate limiting on crypto routes) and backend-architecture §8.2 with the provider table
 
 ---
 
