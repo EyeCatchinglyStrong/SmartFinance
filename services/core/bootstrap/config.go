@@ -1,0 +1,57 @@
+package bootstrap
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+// Config represents runtime configuration loaded from environment variables per contracts §3.
+type Config struct {
+	AppEnv                 string
+	HTTPAddr               string
+	CoreDatabaseURL        string
+	CoreMigrateDatabaseURL string
+	AIGRPCAddr             string
+	SentryDSN              string
+	LogLevel               string
+}
+
+// LoadConfig reads and validates configuration from environment variables.
+func LoadConfig() (*Config, error) {
+	appEnv := strings.ToLower(strings.TrimSpace(getEnvOrDefault("APP_ENV", EnvLocal)))
+	switch appEnv {
+	case EnvLocal, EnvCI, EnvStaging, EnvProduction:
+	default:
+		return nil, fmt.Errorf("invalid APP_ENV %q: must be one of local, ci, staging, production", appEnv)
+	}
+
+	httpAddr := getEnvOrDefault("HTTP_ADDR", DefaultHTTPAddr)
+	aiGRPCAddr := getEnvOrDefault("AI_GRPC_ADDR", DefaultAIGRPCAddr)
+	logLevel := strings.ToUpper(strings.TrimSpace(getEnvOrDefault("LOG_LEVEL", DefaultLogLevel)))
+
+	switch logLevel {
+	case "DEBUG", "INFO", "WARN", "ERROR":
+	default:
+		return nil, fmt.Errorf("invalid LOG_LEVEL %q: must be one of DEBUG, INFO, WARN, ERROR", logLevel)
+	}
+
+	cfg := &Config{
+		AppEnv:                 appEnv,
+		HTTPAddr:               httpAddr,
+		CoreDatabaseURL:        os.Getenv("CORE_DATABASE_URL"),
+		CoreMigrateDatabaseURL: os.Getenv("CORE_MIGRATE_DATABASE_URL"),
+		AIGRPCAddr:             aiGRPCAddr,
+		SentryDSN:              os.Getenv("SENTRY_DSN"),
+		LogLevel:               logLevel,
+	}
+
+	return cfg, nil
+}
+
+func getEnvOrDefault(key, fallback string) string {
+	if val := os.Getenv(key); strings.TrimSpace(val) != "" {
+		return strings.TrimSpace(val)
+	}
+	return fallback
+}

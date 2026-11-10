@@ -292,3 +292,24 @@ func TestMoneyPropertyBased(t *testing.T) {
 		}
 	})
 }
+
+func TestMoney_AllocateMethod(t *testing.T) {
+	m := money.FromRials(1000)
+	parts, err := m.Allocate([]int64{1, 1, 1})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(parts) != 3 {
+		t.Fatalf("expected 3 parts, got %d", len(parts))
+	}
+	if parts[0].Amount() != 334 || parts[1].Amount() != 333 || parts[2].Amount() != 333 {
+		t.Errorf("unexpected allocation: %v", parts)
+	}
+
+	// Test UnmarshalJSON error
+	var invalidM money.Money
+	if err := invalidM.UnmarshalJSON([]byte(`{"amount_minor":"invalid"}`)); err == nil {
+		t.Errorf("expected error unmarshaling invalid json, got nil")
+	}
+}
+

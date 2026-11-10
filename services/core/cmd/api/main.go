@@ -1,0 +1,74 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
+)
+
+func main() {
+	cfg, err := bootstrap.LoadConfig()
+	if err != nil {
+		slog.Error("failed to load configuration", "error", err)
+		os.Exit(1)
+	}
+
+	logger := bootstrap.InitLogger("core-api", cfg)
+	logger.Info("starting core-api", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+
+	app, err := wire.InitializeAPI(cfg)
+	if err != nil {
+		logger.Error("failed to initialize API graph", "error", err)
+		os.Exit(1)
+	}
+
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           app.Engine,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	serverErrors := make(chan error, 1)
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErrors <- err
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	select {
+	case err := <-serverErrors:
+		logger.Error("server failed to listen and serve", "error", err)
+		os.Exit(1)
+	case sig := <-quit:
+		logger.Info("shutdown signal received", "signal", sig.String())
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		logger.Error("graceful shutdown failed", "error", err)
+	} else {
+		logger.Info("http server gracefully stopped")
+	}
+
+	if app.DB != nil {
+		if sqlDB, err := app.DB.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	}
+
+	logger.Info("core-api exited cleanly")
+}
