@@ -40,3 +40,20 @@ psql "$CORE_DATABASE_URL" -c 'UPDATE core.audit_log SET action = action'       #
 make generate && make check-generated     # YAML → SQL seed + mobile JSON + AI JSON, no drift
 make catalog-test                         # three outputs hash-equal to canonical JSON; M01 labels present
 ```
+
+## 5. Human Review Checkpoint (Measured)
+
+Review performed against `docs/architecture/data-model.md` §7 and Sprint 1 approved mockups (SC-001, SC-006):
+
+| # | Mockup Value & Screen | Target Column / Expression in Data Model | Lookup Time | Status |
+|---|---|---|---|---|
+| 1 | S03: «اطمینان مدل: ۶۵٪» (Confidence badge) | `transactions.confidence` (`docs/architecture/data-model.md` §2 table `transactions`, §7 row 6) | < 15 s | Verified |
+| 2 | S04: «کد پیگیری: ۱۲۳۴۵۶» (Tracking code) | `transactions.reference_code` (`docs/architecture/data-model.md` §2 table `transactions`, §7 row 9) | < 15 s | Verified |
+| 3 | S05: «مدل و نسخه دسته‌بندی» (Provenance pill) | `transactions.class_level`, `transactions.model_id`, `transactions.prompt_version` (table `transactions`, §7 row 14) | < 20 s | Verified |
+| 4 | S07: «آخرین مانده اعلامی» (Reported balance) | `accounts.reported_balance_minor` (`docs/architecture/data-model.md` §2 table `accounts`, §7 row 16) | < 15 s | Verified |
+| 5 | S08: «تتر: ۶۷,۲۵۰ تومان» / crypto price freshness | `crypto_assets.value_irr_minor`, `crypto_assets.priced_at`, `crypto_assets.is_stale` (`docs/architecture/data-model.md` §2 table `crypto_assets`, §7 row 19–20) | < 20 s | Verified |
+
+### Completeness Audit (FR-001 & FR-003):
+- **Owner per table**: Every table in §2 (device: 15 tables, core: 11 tables, ai: 4 tables) has an explicit assigned feature/service owner.
+- **Retention policy**: Retention is explicitly specified for all raw data, audit logs, outbox tables, and trash life-cycles (30-day soft-delete trash recovery).
+- **3NF & Normalization**: Normalization and normalization exceptions (such as FTS5 virtual tables and calculated balance denormalization caches) are documented with design justifications.
