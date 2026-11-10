@@ -137,7 +137,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 - [ ] T049 [US2] [back] Implement entry points `services/core/cmd/api/main.go` (graceful shutdown on SIGTERM/SIGINT, 10 s drain), `services/core/cmd/worker/main.go` (starts, logs "no consumers registered", exits cleanly on signal), and `services/core/cmd/migrate/main.go` (`up`, `down`, `version` via golang-migrate on `services/core/migrations/`)
 - [ ] T050 [P] [US2] [back] Add the baseline migration `services/core/migrations/000001_baseline.up.sql` and `000001_baseline.down.sql` (`SELECT 1;` markers) (research R15)
 - [ ] T051 [P] [US2] [back] Add `services/core/.golangci.yml` (v2 config) enabling `govet`, `staticcheck`, `errcheck`, `gosec`, `revive`, `depguard` (mirror of the archtest import rules), `forbidigo` banning `float64`/`float32` in `internal/kernel` and `internal/domain`, `gofmt`, `goimports`; exclude generated paths
-- [ ] T052 [US2] [back] Update `docs/architecture/backend-architecture.md` §7.1 so the sample shows kernel-owned errors (no `exceptions` import from kernel) and §11.2 so it lists the `google/uuid` kernel exception and the confidence-float allowance (FR-019a)
+- [x] T052 [US2] [back] Update `docs/architecture/backend-architecture.md` §7.1 so the sample shows kernel-owned errors (no `exceptions` import from kernel) and §11.2 so it lists the `google/uuid` kernel exception and the confidence-float allowance (FR-019a)
 
 **Checkpoint**: Backend runs locally. Every quickstart §2 command behaves as documented.
 
