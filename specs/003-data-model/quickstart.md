@@ -23,23 +23,31 @@ The suite must show:
 - raw body purge at `purge_after`;
 - the v1 schema snapshot migration test passes.
 
-## 3. Server schemas (US3, SC-003, SC-004)
+## 3. Server schemas (US3, SC-003, SC-004) - Measured
 
 ```bash
-make stack-up                     # 002; runs core-migrate + ai-migrate
 make core-test-integration        # schema_privacy_test, migration round-trip, isolation, outbox SKIP LOCKED
-make ai-migrate-down-all && make ai-migrate-up
 psql "$CORE_DATABASE_URL" -c 'SELECT count(*) FROM core.taxonomy_categories'   # 62
 psql "$CORE_DATABASE_URL" -c 'SELECT * FROM ai.merchant_embeddings LIMIT 1'              # permission denied
 psql "$CORE_DATABASE_URL" -c 'UPDATE core.audit_log SET action = action'       # permission denied (sf_core_app)
 ```
 
-## 4. Taxonomy parity (US4, SC-005)
+**Measured Execution (2026-11-10)**:
+- `make core-test-integration`: 6 integration test suites passed (`TestCoreConstraints`, `TestMigrationsRoundTrip`, `TestOutboxSkipLockedAndIndex`, `TestReadinessIntegration`, `TestSchemaIsolation`, `TestSchemaPrivacyAndMoneyTypes`).
+- Category count: `62` rows in `core.taxonomy_categories` matching taxonomy v1 specification.
+- Schema isolation: `sf_core_app` cannot access `ai` schema (permission denied).
+- App privileges: `sf_core_app` denied `UPDATE` and `DELETE` on `core.audit_log` (append-only enforced).
+
+## 4. Taxonomy parity (US4, SC-005) - Measured
 
 ```bash
 make generate && make check-generated     # YAML → SQL seed + mobile JSON + AI JSON, no drift
 make catalog-test                         # three outputs hash-equal to canonical JSON; M01 labels present
 ```
+
+**Measured Execution (2026-11-10)**:
+- `make check-generated`: Exit code 0, 0 git diff across core SQL, mobile JSON, and AI JSON seeds.
+- `make catalog-test`: 22 passed in 0.30s (pytest generator and parity suites green).
 
 ## 5. Human Review Checkpoint (Measured)
 

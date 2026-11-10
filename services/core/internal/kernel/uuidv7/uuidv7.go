@@ -46,6 +46,39 @@ func Parse(s string) (UUID, error) {
 	return UUID{inner: u}, nil
 }
 
+// ParseAny parses any valid UUID string representation regardless of version.
+func ParseAny(s string) (UUID, error) {
+	u, err := uuid.Parse(s)
+	if err != nil {
+		return Nil, ErrInvalidUUID
+	}
+	return UUID{inner: u}, nil
+}
+
+// FromGoogleUUID wraps a google/uuid.UUID.
+func FromGoogleUUID(u uuid.UUID) UUID {
+	return UUID{inner: u}
+}
+
+// ToGoogleUUID extracts the underlying google/uuid.UUID.
+func (u UUID) ToGoogleUUID() uuid.UUID {
+	return u.inner
+}
+
+// FromBytes converts a 16-byte slice to UUID.
+func FromBytes(b []byte) (UUID, error) {
+	u, err := uuid.FromBytes(b)
+	if err != nil {
+		return Nil, err
+	}
+	return UUID{inner: u}, nil
+}
+
+// Bytes returns the 16-byte representation.
+func (u UUID) Bytes() []byte {
+	return u.inner[:]
+}
+
 // String returns the 36-character hexadecimal representation.
 func (u UUID) String() string {
 	return u.inner.String()

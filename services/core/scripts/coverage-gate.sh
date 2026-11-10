@@ -16,6 +16,12 @@ PROFILE_RAW="${CORE_DIR}/coverage.raw.out"
 PROFILE="${CORE_DIR}/coverage.out"
 HTML_REPORT="${CORE_DIR}/coverage.html"
 
+if [ -z "${CORE_DATABASE_URL:-}" ]; then
+    if (echo > /dev/tcp/127.0.0.1/5432) 2>/dev/null; then
+        export CORE_DATABASE_URL="postgres://sf_core:sf_core_dev@127.0.0.1:5432/smartfinance?sslmode=disable"
+    fi
+fi
+
 echo "==> Running tests with coverage profile in ${CORE_DIR}..."
 go test -coverprofile="${PROFILE_RAW}" -covermode=atomic ./...
 

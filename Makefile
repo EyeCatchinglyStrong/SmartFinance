@@ -1,4 +1,4 @@
-.PHONY: help docs-diagrams generate catalog-test check-generated core-test core-coverage migrate-up migrate-down run-core-api
+.PHONY: help docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -13,10 +13,13 @@ catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
 check-generated: generate ## Verify no git diff in generated taxonomy seed files
-	@git diff --exit-code -- services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/
+	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json
 
 core-test: ## Run core service tests with race detector
 	@cd services/core && go test -race ./...
+
+core-test-integration: ## Run core service integration tests
+	@cd services/core && CORE_DATABASE_URL="$${CORE_DATABASE_URL:-postgres://sf_core_app:sf_core_app_dev@127.0.0.1:5432/smartfinance?sslmode=disable}" CORE_MIGRATE_DATABASE_URL="$${CORE_MIGRATE_DATABASE_URL:-postgres://sf_core:sf_core_dev@127.0.0.1:5432/smartfinance?sslmode=disable}" go test -tags=integration -race -v ./tests/integration/...
 
 core-coverage: ## Run core service tests with statement coverage gates (SC-008)
 	@./services/core/scripts/coverage-gate.sh

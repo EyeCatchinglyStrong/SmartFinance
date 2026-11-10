@@ -1,0 +1,65 @@
+package postgres
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
+	"gorm.io/gorm"
+)
+
+type userRepository struct {
+	db *gorm.DB
+}
+
+func NewUserRepository(db *gorm.DB) postgres.UserRepository {
+	return &userRepository{db: db}
+}
+
+func (r *userRepository) Create(ctx context.Context, user *entities.User) error {
+	m := toUserModel(user)
+	if m.ID == uuid.Nil {
+		m.ID = uuid.New()
+	}
+	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
+		return err
+	}
+	user.ID = uuidv7.FromGoogleUUID(m.ID)
+	user.CreatedAt = m.CreatedAt
+	user.UpdatedAt = m.UpdatedAt
+	return nil
+}
+
+func (r *userRepository) GetByID(ctx context.Context, id uuidv7.UUID) (*entities.User, error) {
+	var m UserModel
+	if err := r.db.WithContext(ctx).Where("id = ?", id.ToGoogleUUID()).First(&m).Error; err != nil {
+		return nil, err
+	}
+	return toUserDomain(&m), nil
+}
+
+func (r *userRepository) GetByPhoneHMAC(ctx context.Context, phoneHMAC []byte) (*entities.User, error) {
+	var m UserModel
+	if err := r.db.WithContext(ctx).Where("phone_hmac = ? AND deleted_at IS NULL", phoneHMAC).First(&m).Error; err != nil {
+		return nil, err
+	}
+	return toUserDomain(&m), nil
+}
+
+func (r *userRepository) Update(ctx context.Context, user *entities.User) error {
+	m := toUserModel(user)
+	m.UpdatedAt = time.Now()
+	if err := r.db.WithContext(ctx).Save(m).Error; err != nil {
+		return err
+	}
+	user.UpdatedAt = m.UpdatedAt
+	return nil
+}
+
+func (r *userRepository) SoftDelete(ctx context.Context, id uuidv7.UUID) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&UserModel{}).Where("id = ?", id.ToGoogleUUID()).Update("deleted_at", now).Error
+}
