@@ -37,7 +37,7 @@ Before starting work, read the **Autonomous Agent Runbook**:
 
 ## 🛠️ Toolchain Bootstrap
 
-To bootstrap and verify the required toolchain (Go 1.24+, uv, buf, golangci-lint):
+To bootstrap and verify the required toolchain (Go 1.26+, uv, buf, golangci-lint):
 ```bash
 ./scripts/agent/bootstrap.sh
 ```

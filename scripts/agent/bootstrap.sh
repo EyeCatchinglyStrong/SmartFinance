@@ -31,10 +31,10 @@ get_version() {
 GO_VERSION_PIN=$(get_version "golang")
 if command -v go >/dev/null 2>&1; then
     CURRENT_GO=$(go version | awk '{print $3}')
-    echo "✓ Go installed: ${CURRENT_GO} (pinned: ${GO_VERSION_PIN:-1.24+})"
+    echo "✓ Go installed: ${CURRENT_GO} (pinned: ${GO_VERSION_PIN:-1.26.0})"
 else
     echo "⬇ Installing Go in user space (${LOCAL_BIN})..."
-    GO_TAR_URL="https://go.dev/dl/go1.24.0.linux-amd64.tar.gz"
+    GO_TAR_URL="https://go.dev/dl/go${GO_VERSION_PIN:-1.26.0}.linux-amd64.tar.gz"
     mkdir -p "${HOME}/.local/go"
     curl -fsSL "${GO_TAR_URL}" | tar -xz -C "${HOME}/.local"
     ln -sf "${HOME}/.local/go/bin/go" "${LOCAL_BIN}/go"
