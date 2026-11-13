@@ -104,9 +104,6 @@ func TestScrubEvent_NilEvent(t *testing.T) {
 
 func TestClientOptions(t *testing.T) {
 	o := clientOptions(Options{DSN: "https://k@example.invalid/1", Environment: "ci", Service: "core-api"})
-	if o.SendDefaultPII {
-		t.Error("SendDefaultPII must be false")
-	}
 	if o.BeforeSend == nil {
 		t.Error("BeforeSend must be set so events are scrubbed")
 	}

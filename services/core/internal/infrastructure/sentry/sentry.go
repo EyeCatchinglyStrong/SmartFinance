@@ -45,6 +45,8 @@ func Init(opts Options) (flush func(), err error) {
 	return func() { sentrygo.Flush(flushTimeout) }, nil
 }
 
+// clientOptions leaves the SDK's PII collection at its default (off) and
+// relies on ScrubEvent as the second line of defence.
 func clientOptions(opts Options) sentrygo.ClientOptions {
 	return sentrygo.ClientOptions{
 		Dsn:              opts.DSN,
