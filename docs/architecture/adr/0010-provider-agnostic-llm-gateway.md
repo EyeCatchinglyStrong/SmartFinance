@@ -33,6 +33,7 @@ All LLM access goes through one gateway module inside the AI service:
 **Positive**
 - Survives provider loss (QA-6). Cost is predictable (QA-4).
 - Shadow evaluation of a new model is a config change plus an eval run.
+- A deterministic `fake` provider (keyword-to-category map built from the synonym list, fixed confidence 0.7) sits behind the same interface. CI and evals use it, so tests need no network, no API key and no spend. The real provider is selected by configuration, and a daily budget (`LLM_DAILY_BUDGET_MICRO_USD`) is enforced in Redis.
 
 **Negative / accepted trade-offs**
 - The self-hosted fallback model is weaker. The cascade compensates by raising review rate, not by guessing.
