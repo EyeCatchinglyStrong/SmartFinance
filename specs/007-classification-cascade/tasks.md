@@ -127,7 +127,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T047 [devops] Bake the pinned multilingual-e5-small revision into `deploy/docker/ai.Dockerfile` (download in the builder stage with `HF_HUB_OFFLINE=0`, runtime `HF_HUB_OFFLINE=1`), and report the image size in the publish summary
 - [ ] T048 [P] [back] Update `docs/architecture/architecture.md` §10.2 (link to sealed protos, prefixed enum names) and §10.3 (queues/retry/DLQ table from contracts), and ADR-0005/0010 consequences with t_auto config and the fake provider
 - [ ] T049 [P] [ai] Write `docs/ai/cascade.md`: levels, thresholds, calibration method, eval metrics with the latest numbers, privacy gates, cost controls (rubric #61 explanation of the problem solved)
-- [ ] T050 [P] [back] Update `specs/RUBRIC-COVERAGE.md` rows #47, #52, #59, #60, #61 with evidence links
+- [x] T050 [P] [back] Update `specs/RUBRIC-COVERAGE.md` rows #47, #52, #59, #60, #61 with evidence links
 - [ ] T051 [front] Run quickstart steps 1–6 and record measurements (SC-001…SC-007) in `specs/007-classification-cascade/quickstart.md`
 
 ---
