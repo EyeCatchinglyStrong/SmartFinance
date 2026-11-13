@@ -5,10 +5,14 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/outbox"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/rabbitmq"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/sentry"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
 )
@@ -42,6 +46,30 @@ func main() {
 
 	logger.Info("no consumers registered")
 
+	// The outbox relay publishes committed events to RabbitMQ. It needs the
+	// database and a broker URL; without either the worker still runs, so a
+	// developer without a broker is not blocked.
+	relayCtx, stopRelay := context.WithCancel(context.Background())
+	var relayDone sync.WaitGroup
+	var publisher *rabbitmq.Publisher
+	switch {
+	case cfg.RabbitMQURL == "":
+		logger.Info("outbox relay disabled: RABBITMQ_URL is not set")
+	case app.DB == nil:
+		logger.Warn("outbox relay disabled: no database")
+	default:
+		publisher = rabbitmq.NewPublisher(cfg.RabbitMQURL)
+		relay := outbox.NewRelay(persistence.NewUnitOfWork(app.DB), publisher, outbox.Config{}, logger)
+		relayDone.Add(1)
+		go func() {
+			defer relayDone.Done()
+			if err := relay.Run(relayCtx); err != nil {
+				logger.Error("outbox relay stopped", "error", err)
+			}
+		}()
+		logger.Info("outbox relay started")
+	}
+
 	// Liveness: remove a stale file from an earlier run, then refresh it while
 	// the worker is up so `worker healthcheck` can see it.
 	livePath := livenessPath(os.Getenv)
@@ -59,6 +87,14 @@ func main() {
 
 	sig := <-quit
 	logger.Info("shutdown signal received", "signal", sig.String())
+
+	// Stop the relay first: it drains for up to 10 s so events committed just
+	// before shutdown are not left waiting for the next start.
+	stopRelay()
+	relayDone.Wait()
+	if publisher != nil {
+		_ = publisher.Close()
+	}
 
 	stopHeartbeat()
 	_ = os.Remove(livePath)

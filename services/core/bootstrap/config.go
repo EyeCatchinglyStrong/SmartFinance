@@ -14,7 +14,10 @@ type Config struct {
 	CoreMigrateDatabaseURL string
 	AIGRPCAddr             string
 	SentryDSN              string
-	LogLevel               string
+	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
+	// the outbox relay and the consumers in core-worker.
+	RabbitMQURL string
+	LogLevel    string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -43,6 +46,7 @@ func LoadConfig() (*Config, error) {
 		CoreMigrateDatabaseURL: os.Getenv("CORE_MIGRATE_DATABASE_URL"),
 		AIGRPCAddr:             aiGRPCAddr,
 		SentryDSN:              os.Getenv("SENTRY_DSN"),
+		RabbitMQURL:            strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
 		LogLevel:               logLevel,
 	}
 
