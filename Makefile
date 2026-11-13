@@ -1,4 +1,4 @@
-.PHONY: help contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api
+.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -11,6 +11,9 @@ help: ## Show this help message
 
 docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device.png, data-model-core.png, data-model-ai.png)
 	@./scripts/docs/render-diagrams.sh
+
+generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
+	cd proto && buf generate
 
 generate: ## Generate taxonomy seed files for core, mobile, and ai
 	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
