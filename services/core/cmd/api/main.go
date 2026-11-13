@@ -35,6 +35,12 @@ func main() {
 		os.Exit(runUserCommand(context.Background(), os.Args[2:], os.Getenv, os.Stdout, os.Stderr))
 	}
 
+	// `api ping-ai` calls the AI service once to check connectivity and
+	// request-id propagation (FR-051).
+	if len(os.Args) > 1 && os.Args[1] == "ping-ai" {
+		os.Exit(runPingAICommand(context.Background(), os.Args[2:], os.Getenv, os.Stdout, os.Stderr))
+	}
+
 	cfg, err := bootstrap.LoadConfig()
 	if err != nil {
 		slog.Error("failed to load configuration", "error", err)

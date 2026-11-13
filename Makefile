@@ -1,4 +1,4 @@
-.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api
+.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -53,3 +53,5 @@ migrate-down: ## Rollback one database migration
 run-core-api: ## Run core-api server locally
 	@cd services/core && go run ./cmd/api
 
+core-ping-ai: ## Ping the AI service over gRPC and check request-id propagation (needs AI_GRPC_ADDR)
+	@cd services/core && go run ./cmd/api ping-ai --request-id demo-req-0001
