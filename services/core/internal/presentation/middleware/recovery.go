@@ -4,12 +4,29 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/exceptions"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 )
+
+// PanicReporter receives panics that end in a 500 response. route is the URL
+// template (for example /v1/items/:id), never the concrete URL.
+type PanicReporter func(rec any, requestID, route string)
+
+var panicReporter atomic.Pointer[PanicReporter]
+
+// SetPanicReporter registers the reporter that Recovery calls for unhandled
+// panics. Pass nil to remove it. Typed errors that map to 4xx are not reported.
+func SetPanicReporter(r PanicReporter) {
+	if r == nil {
+		panicReporter.Store(nil)
+		return
+	}
+	panicReporter.Store(&r)
+}
 
 // Recovery returns middleware that catches panics, logging stack traces securely and returning RFC 7807 documents.
 func Recovery() gin.HandlerFunc {
@@ -39,6 +56,9 @@ func Recovery() gin.HandlerFunc {
 						"path", c.Request.URL.Path,
 						"stack", string(debug.Stack()),
 					)
+					if rep := panicReporter.Load(); rep != nil {
+						(*rep)(r, reqID, c.FullPath())
+					}
 					controllers.RenderProblem(c, http.StatusInternalServerError, "internal-error", "", nil)
 				}
 				c.Abort()

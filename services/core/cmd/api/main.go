@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/sentry"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
 )
 
@@ -28,6 +30,12 @@ func main() {
 	}
 
 	logger := bootstrap.InitLogger("core-api", cfg)
+
+	flushSentry, err := sentry.Init(sentry.Options{DSN: cfg.SentryDSN, Environment: cfg.AppEnv, Service: "core-api"})
+	if err != nil {
+		logger.Warn("error tracking disabled: sentry init failed", "error", err)
+	}
+	middleware.SetPanicReporter(sentry.ReportPanic)
 	logger.Info("starting core-api", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
 
 	app, err := wire.InitializeAPI(cfg)
@@ -76,5 +84,6 @@ func main() {
 		}
 	}
 
+	flushSentry()
 	logger.Info("core-api exited cleanly")
 }

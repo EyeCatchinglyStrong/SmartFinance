@@ -166,3 +166,46 @@ func TestRecoveryMiddleware(t *testing.T) {
 		}
 	})
 }
+
+func TestRecoveryReportsOnlyUnhandledPanics(t *testing.T) {
+	type call struct {
+		rec          any
+		reqID, route string
+	}
+	var calls []call
+	middleware.SetPanicReporter(func(rec any, reqID, route string) {
+		calls = append(calls, call{rec, reqID, route})
+	})
+	t.Cleanup(func() { middleware.SetPanicReporter(nil) })
+
+	r := setupTestRouter()
+	r.GET("/items/:id", func(c *gin.Context) { panic("boom") })
+	r.GET("/typed", func(c *gin.Context) { panic(exceptions.NewNotFoundError("user", "missing")) })
+
+	for _, path := range []string{"/items/42", "/typed"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("X-Request-Id", "req-test-12345678")
+		r.ServeHTTP(httptest.NewRecorder(), req)
+	}
+
+	if len(calls) != 1 {
+		t.Fatalf("expected 1 report (the 500 only), got %d", len(calls))
+	}
+	if calls[0].route != "/items/:id" {
+		t.Errorf("route should be the template, got %q", calls[0].route)
+	}
+	if calls[0].reqID == "" {
+		t.Error("request id should be passed to the reporter")
+	}
+}
+
+func TestRecoveryWithoutReporter(t *testing.T) {
+	middleware.SetPanicReporter(nil)
+	r := setupTestRouter()
+	r.GET("/p", func(c *gin.Context) { panic("boom") })
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/p", nil))
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d", w.Code)
+	}
+}
