@@ -647,28 +647,38 @@ stateDiagram-v2
 
 ### 9.4 Template bundle format
 
+The bundle format is defined by a JSON Schema, which is the source of truth: [`catalog/templates/bundle.schema.json`](../../catalog/templates/bundle.schema.json) (sealed by feature 006). The YAML below is a trimmed illustration. If it disagrees with the schema, the schema wins.
+
 ```yaml
 bundle_version: 43
 taxonomy_version: 3
-signed_by: catalog-release-key-2026
+banks:
+  - bank_id: bank-melli
+    label_fa: <Persian display name>
+    senders: ["<sms sender id>"]
+    packages: ["<android.app.package>"]
+    bins: ["<6-digit card BIN>"]
 templates:
   - id: bank-melli.purchase.v3
     bank_id: bank-melli
-    senders: ["+98...", "BMI"]
-    channel: sms
-    pattern: '(?P<direction>برداشت|واریز)\s*:?\s*(?P<amount>[\d,]+)\s*ریال ...'
+    channel: sms                  # sms | notification | any
+    pattern: '(?P<direction>برداشت|واریز)\s*:?\s*(?P<amount>[\d,]+)\s*ریال'
     fields:
-      amount: { normalize: [persian_digits, strip_commas], unit: IRR }
-      direction: { map: { "برداشت": debit, "واریز": credit } }
+      amount: { group: amount, normalize: [persian_digits, strip_separators] }
+      direction: { group: direction, map: { "برداشت": debit, "واریز": credit } }
+    unit: rial                    # rial | toman
     type: purchase
-    fixtures:
-      - input: "<synthetic sample>"
+    fixtures:                     # at least 3 per template
+      - input: "<real message layout, synthetic values only>"
         expect: { amount_minor: 1250000, direction: debit }
+ignore: []                        # patterns for messages to skip, e.g. ads and OTP (purge_body: true)
+name_markers: []                  # Persian words that precede person names, used by the scrubber
 ```
 
 - Templates are **data**. Patterns are restricted to an RE2-compatible subset, so Go validation and Dart execution agree and ReDoS is impossible.
-- Every template carries fixtures. CI runs all fixtures on every bundle change.
-- Bundles are **signed** (Ed25519). The device rejects unsigned or tampered bundles, so an attacker who compromises the CDN or proxy cannot inject parsing rules.
+- Every template carries at least three fixtures, written with real bank message layouts and **synthetic values only**. CI runs all fixtures on every bundle change.
+- **Dual-engine parity.** The same fixtures run in two engines: the Go validator (`api catalog validate`, using RE2) and the Dart engine on the device. A template change fails CI if either engine disagrees with a fixture's `expect` (see [ADR-0006](adr/0006-parser-templates-as-versioned-data.md)). The device normalizes Persian digits in the whole message first, then matches the pattern, then applies the per-field normalizers.
+- Bundles are **signed** (Ed25519). The signature is not a field inside the bundle. `GET /v1/catalog/templates` returns an envelope with `key_id`, `signature`, and `bundle`, the canonical JSON (RFC 8785) of the bundle encoded as base64url. The device verifies the signature over those exact bytes against its pinned keys and rejects unsigned or tampered bundles, so an attacker who compromises the CDN or proxy cannot inject parsing rules.
 
 ### 9.5 Schema ownership in PostgreSQL
 
