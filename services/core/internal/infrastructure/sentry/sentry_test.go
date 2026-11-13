@@ -149,6 +149,40 @@ func TestReportPanic_TagsAndRedacts(t *testing.T) {
 	if ev.Request != nil {
 		t.Error("event must carry no request data")
 	}
+	text := ev.Message
+	for _, e := range ev.Exception {
+		text += " " + e.Value
+	}
+	if strings.Contains(text, evmAddr) {
+		t.Errorf("event text not redacted: %q", text)
+	}
+	if !strings.Contains(text, "[REDACTED_CRYPTO_ADDRESS]") {
+		t.Errorf("event text should contain the redaction marker: %q", text)
+	}
+}
+
+// A captured event that carries a request (body, headers, cookies) leaves the
+// client without any of it (FR-056).
+func TestClient_StripsRequestFromCapturedEvents(t *testing.T) {
+	hub, events := captureHub(t)
+
+	hub.CaptureEvent(&sentrygo.Event{
+		Message: "failed for " + evmAddr,
+		Request: &sentrygo.Request{
+			URL:     "https://api.example.test/v1/crypto/balances",
+			Data:    `{"address":"` + evmAddr + `"}`,
+			Headers: map[string]string{"Authorization": "Bearer secret"},
+			Cookies: "session=abc",
+		},
+	})
+
+	if len(*events) != 1 {
+		t.Fatalf("expected 1 event, got %d", len(*events))
+	}
+	ev := (*events)[0]
+	if ev.Request != nil {
+		t.Errorf("request data must be stripped, got %+v", ev.Request)
+	}
 	if strings.Contains(ev.Message, evmAddr) {
 		t.Errorf("message not redacted: %q", ev.Message)
 	}
