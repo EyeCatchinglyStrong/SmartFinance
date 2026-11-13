@@ -79,19 +79,54 @@ func dumpSchema(t *testing.T, dbURL string, schema string) string {
 		t.Fatalf("pg_dump failed: %v, output: %s", err, string(out))
 	}
 
-	// Normalize out (filter comments, blank lines, and pg_dump security tokens for robust comparison)
+	return normalizeDump(string(out))
+}
+
+// normalizeDump drops everything from a pg_dump that legitimately differs
+// between two dumps of the same schema: comments, blank lines, the \restrict
+// tokens newer pg_dump versions add, and per-column pg_attver options. Some
+// Postgres builds (including the CI image) dump `ALTER TABLE ... ALTER COLUMN
+// x SET (pg_attver=N)` where N is a version counter that changes every time
+// the table is recreated, so the round trip never produces the same number.
+func normalizeDump(out string) string {
 	var clean []string
-	for _, line := range strings.Split(string(out), "\n") {
+	for _, line := range strings.Split(out, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "--") ||
 			strings.HasPrefix(trimmed, "\\restrict") ||
 			strings.HasPrefix(trimmed, "\\unrestrict") ||
+			strings.Contains(trimmed, "(pg_attver=") ||
 			trimmed == "" {
 			continue
 		}
 		clean = append(clean, trimmed)
 	}
 	return strings.Join(clean, "\n")
+}
+
+// diffLines lists the lines that appear in only one of a and b, so a failure
+// shows what changed instead of two whole dumps.
+func diffLines(a, b string) string {
+	count := func(s string) map[string]int {
+		m := map[string]int{}
+		for _, l := range strings.Split(s, "\n") {
+			m[l]++
+		}
+		return m
+	}
+	ca, cb := count(a), count(b)
+	var out []string
+	for _, l := range strings.Split(a, "\n") {
+		if ca[l] > cb[l] {
+			out = append(out, "- "+l)
+		}
+	}
+	for _, l := range strings.Split(b, "\n") {
+		if cb[l] > ca[l] {
+			out = append(out, "+ "+l)
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 func TestMigrationsRoundTrip(t *testing.T) {
@@ -136,6 +171,6 @@ func TestMigrationsRoundTrip(t *testing.T) {
 	dump2 := dumpSchema(t, dbURL, "core")
 
 	if dump1 != dump2 {
-		t.Errorf("schema mismatch after round-trip migration!\nDump 1:\n%s\n\nDump 2:\n%s", dump1, dump2)
+		t.Errorf("schema mismatch after round-trip migration (- first pass, + second pass):\n%s", diffLines(dump1, dump2))
 	}
 }
