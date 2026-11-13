@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,6 +46,9 @@ func (r *userRepository) GetByID(ctx context.Context, id uuidv7.UUID) (*entities
 func (r *userRepository) GetByPhoneHMAC(ctx context.Context, phoneHMAC []byte) (*entities.User, error) {
 	var m UserModel
 	if err := r.db.WithContext(ctx).Where("phone_hmac = ? AND deleted_at IS NULL", phoneHMAC).First(&m).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("%w: %w", postgres.ErrNotFound, err)
+		}
 		return nil, err
 	}
 	return toUserDomain(&m), nil
