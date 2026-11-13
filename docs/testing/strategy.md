@@ -67,5 +67,4 @@ The gate writes `services/core/coverage.html`. CI uploads it as a build artifact
 
 Pull requests run the `backend` job in `.github/workflows/ci.yml` when backend, contract or CI
 files change. It runs format check (report only), lint, unit tests, the coverage gate and integration
-tests. Integration tests are report-only for now, so a failure there shows as a red step and an
-annotation without failing the job.
+tests. Integration tests are blocking: a failure there fails the job like any other test step.

@@ -193,12 +193,7 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: make core-coverage 2>&1 | tee coverage-summary.txt
 
-      # Report only for now: TestMigrationsRoundTrip fails because the two pg_dump
-      # outputs differ on pg_attver values. The failure still shows as a red step
-      # and as an error annotation, but does not fail the job. Remove
-      # continue-on-error once the test or the dump normalisation is fixed.
-      - name: Integration tests (report only)
-        continue-on-error: true
+      - name: Integration tests
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: make core-test-integration CORE_TEST_RUNNER='gotestsum --junitfile junit-integration.xml --format github-actions --'
 
