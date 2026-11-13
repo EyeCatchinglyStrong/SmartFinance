@@ -66,7 +66,7 @@ func TestScrubEvent_RedactsFreeText(t *testing.T) {
 	ev := &sentrygo.Event{
 		Message:   "failed for " + evmAddr,
 		Exception: []sentrygo.Exception{{Type: "error", Value: "bad wallet " + evmAddr}},
-		Extra:     map[string]any{"addr": evmAddr, "count": 3},
+		Contexts:  map[string]sentrygo.Context{"wallet": {"addr": evmAddr, "count": 3}},
 		Tags:      map[string]string{"note": evmAddr},
 		Breadcrumbs: []*sentrygo.Breadcrumb{
 			{Message: "lookup " + evmAddr, Data: map[string]any{"a": evmAddr}},
@@ -87,12 +87,12 @@ func TestScrubEvent_RedactsFreeText(t *testing.T) {
 	}
 	check("Message", got.Message)
 	check("Exception", got.Exception[0].Value)
-	check("Extra", got.Extra["addr"].(string))
+	check("Contexts", got.Contexts["wallet"]["addr"].(string))
 	check("Tags", got.Tags["note"])
 	check("Breadcrumb message", got.Breadcrumbs[0].Message)
 	check("Breadcrumb data", got.Breadcrumbs[0].Data["a"].(string))
-	if got.Extra["count"] != 3 {
-		t.Errorf("non-string values must be untouched, got %v", got.Extra["count"])
+	if got.Contexts["wallet"]["count"] != 3 {
+		t.Errorf("non-string values must be untouched, got %v", got.Contexts["wallet"]["count"])
 	}
 }
 

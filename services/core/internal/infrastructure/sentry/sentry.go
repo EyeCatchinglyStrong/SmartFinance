@@ -70,8 +70,10 @@ func ScrubEvent(event *sentrygo.Event, _ *sentrygo.EventHint) *sentrygo.Event {
 	for i := range event.Exception {
 		event.Exception[i].Value = crypto.RedactCryptoAddresses(event.Exception[i].Value)
 	}
-	for k, v := range event.Extra {
-		event.Extra[k] = redactValue(v)
+	for _, c := range event.Contexts {
+		for k, v := range c {
+			c[k] = redactValue(v)
+		}
 	}
 	for k, v := range event.Tags {
 		event.Tags[k] = crypto.RedactCryptoAddresses(v)
