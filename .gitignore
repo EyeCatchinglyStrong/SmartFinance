@@ -15,6 +15,11 @@ coverage.raw.out
 coverage.html
 *.out
 
+# Local environment files (copy from .env.example; never commit)
+.env
+**/.env
+!**/.env.example
+
 # CI report files written by local runs of the make targets
 junit-*.xml
 lint-report.json
