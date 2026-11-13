@@ -1,0 +1,74 @@
+name: Spike
+description: Time-boxed investigation that produces a decision or a finding
+title: "[NNN] Spike: "
+labels: ["type:spike"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A spike answers a question. It ends with a written finding or an ADR, not production code.
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      description: Exactly one. Split cross-domain work into separate issues.
+      options:
+        - front
+        - back
+        - devops
+        - ai
+        - design
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      description: The spec-kit feature this belongs to.
+      options:
+        - 001-repo-foundations
+        - 002-ci-cd-local-env
+        - 003-data-model
+        - 004-receipt-ui-kit
+        - 005-onboarding-auth
+        - 006-sms-ingestion
+        - 007-classification-cascade
+        - 008-ledger
+        - 009-accounts
+        - 010-crypto-portfolio
+        - 011-dashboard
+    validations:
+      required: true
+  - type: input
+    id: task_id
+    attributes:
+      label: Spec task ID
+      description: The task in specs/NNN-feature/tasks.md, written as T### (for example T010). Write n/a if there is none.
+      placeholder: T010
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to answer
+      description: What we need to know, and why it blocks or shapes the work.
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Time box
+      description: The maximum time to spend before reporting back.
+      placeholder: 4 hours
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What the output must contain for the spike to be done.
+      placeholder: |
+        - [ ] Findings written up (issue comment, doc, or ADR)
+        - [ ] Recommendation and trade-offs listed
+    validations:
+      required: true
