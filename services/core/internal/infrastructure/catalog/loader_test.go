@@ -28,11 +28,11 @@ templates:
   - id: test-bank.purchase.v1
     bank_id: test-bank
     channel: sms
-    pattern: '(?P<direction>برداشت|واریز)\s*:?\s*(?P<amount>[\d,]+)\s*ریال(?:\s*کارت\s*(?P<last4>\d{4}))?'
+    pattern: '(?P<direction>برداشت|واریز)\s*:?\s*(?P<amount>[\d,]+)\s*ریال(?:\s*کارت\s*(?P<card>\d{4}))?'
     fields:
       amount: {group: amount, normalize: [persian_digits, strip_separators]}
       direction: {group: direction, map: {"برداشت": debit, "واریز": credit}}
-      last4: {group: last4}
+      last4: {group: card}
     type: purchase
     category_hint: food.cafe
     fixtures:
@@ -104,7 +104,7 @@ func TestLoad_Rejects(t *testing.T) {
 			return strings.Replace(s, "    bank_id: test-bank\n    channel", "    bank_id: other-bank\n    channel", 1)
 		}, "unknown bank_id"},
 		{"field group not in pattern", func(s string) string {
-			return strings.Replace(s, "last4: {group: last4}", "last4: {group: card}", 1)
+			return strings.Replace(s, "last4: {group: card}", "last4: {group: other}", 1)
 		}, "not in the pattern"},
 		{"taxonomy version mismatch", func(s string) string {
 			return strings.Replace(s, "taxonomy_version: 1", "taxonomy_version: 2", 1)
@@ -163,7 +163,7 @@ func TestLoad_ConflictingScalarsAcrossFiles(t *testing.T) {
 
 func TestLoad_ReportsEveryProblem(t *testing.T) {
 	bad := strings.Replace(goodBundle, "food.cafe", "food.nope", 1)
-	bad = strings.Replace(bad, "last4: {group: last4}", "last4: {group: card}", 1)
+	bad = strings.Replace(bad, "last4: {group: card}", "last4: {group: other}", 1)
 	_, err := loadOne(t, bad)
 	if err == nil {
 		t.Fatal("want an error")
