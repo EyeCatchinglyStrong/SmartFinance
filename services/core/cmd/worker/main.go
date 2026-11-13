@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/sentry"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
 )
 
@@ -26,6 +27,11 @@ func main() {
 	}
 
 	logger := bootstrap.InitLogger("core-worker", cfg)
+
+	flushSentry, err := sentry.Init(sentry.Options{DSN: cfg.SentryDSN, Environment: cfg.AppEnv, Service: "core-worker"})
+	if err != nil {
+		logger.Warn("error tracking disabled: sentry init failed", "error", err)
+	}
 	logger.Info("starting core-worker", "env", cfg.AppEnv)
 
 	app, err := wire.InitializeWorker(cfg)
@@ -63,5 +69,6 @@ func main() {
 		}
 	}
 
+	flushSentry()
 	logger.Info("core-worker exited cleanly")
 }
