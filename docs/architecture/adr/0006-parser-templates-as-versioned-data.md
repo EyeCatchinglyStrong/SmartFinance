@@ -35,6 +35,12 @@ Templates are **data**: a YAML/JSON bundle with a pattern (named groups), field 
 - Some exotic formats may need features outside the restricted subset. We handle them with field post-processors (a whitelisted set of normalizers), never arbitrary code.
 - Key management for the signing key (stored as a sealed secret, rotation procedure documented).
 
+**Rule: dual-engine parity**
+- Every template runs in two engines: the Go validator (`api catalog validate`, which compiles patterns with RE2) and the Dart engine on the device. Both must produce the exact `expect` of every fixture. If either one disagrees, CI fails and the template cannot be published.
+- Patterns may therefore use only constructs that both engines treat identically: literals, character classes, `\s`, groups and named groups, alternation, and bounded quantifiers `{m,n}` with n up to 64. Digits are normalized to ASCII before matching, so `\d` is safe. `\b` and `(?i)` on Persian text are not allowed, and anchors are limited to `^` and `$` at the ends.
+- Named groups are written `(?P<name>...)` in the bundle, and the Dart engine translates them to `(?<name>...)`.
+- A divergence between the engines is a CI failure caught before release, not a parsing difference found on users' devices.
+
 ## Revisit when
 
 - More than ~10 % of templates need post-processors. Then extend the DSL deliberately.
