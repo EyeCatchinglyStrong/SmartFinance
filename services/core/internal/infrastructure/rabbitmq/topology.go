@@ -2,8 +2,8 @@
 //
 // This file is declarative: it lists exchanges, queues and bindings as plain
 // data, so the layout is testable without a broker. The code that declares it
-// on a connection, and the publisher and consumer, are added with the AMQP
-// client library.
+// on a connection is in declare.go, and the publisher and consumer are in
+// publisher.go and consumer.go.
 package rabbitmq
 
 import (
@@ -106,8 +106,12 @@ func NextQueue(queue string, attempt int) (name string, dead bool) {
 	return RetryQueueName(queue, RetryDelays[i]), false
 }
 
-// shortDuration formats whole seconds and minutes as "10s" and "1m".
+// shortDuration formats whole minutes, whole seconds and (for tests that
+// shorten the delays) milliseconds as "1m", "10s" and "200ms".
 func shortDuration(d time.Duration) string {
+	if d%time.Second != 0 {
+		return fmt.Sprintf("%dms", d.Milliseconds())
+	}
 	if d%time.Minute == 0 {
 		return fmt.Sprintf("%dm", int(d/time.Minute))
 	}
