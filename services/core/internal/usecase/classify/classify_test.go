@@ -136,9 +136,9 @@ var device = Caller{DeviceID: "dev-1"}
 func TestExecute_Success(t *testing.T) {
 	r := newRig()
 	r.ai.answer = []ports.ClassifyPrediction{{
-		ItemID: "a1", CategoryID: str("food.cafe"), Confidence: 0.91, Level: "retrieval",
+		ItemID: "a1", CategoryID: str("food.cafe"), ConfidencePermille: 910, Level: "retrieval",
 		ModelID: "m@1", PromptVersion: "",
-		Alternatives: []ports.ClassifyAlternative{{CategoryID: "food.restaurant", Confidence: 0.06}},
+		Alternatives: []ports.ClassifyAlternative{{CategoryID: "food.restaurant", ConfidencePermille: 60}},
 	}}
 
 	res, err := r.uc.Execute(context.Background(), device, request("k1", "a1"))
@@ -203,7 +203,7 @@ func TestExecute_AIUnavailableAnswersLevelNone(t *testing.T) {
 
 func TestExecute_IdempotentReplay(t *testing.T) {
 	r := newRig()
-	r.ai.answer = []ports.ClassifyPrediction{{ItemID: "a1", CategoryID: str("food.cafe"), Confidence: 0.9, Level: "dictionary"}}
+	r.ai.answer = []ports.ClassifyPrediction{{ItemID: "a1", CategoryID: str("food.cafe"), ConfidencePermille: 900, Level: "dictionary"}}
 
 	first, err := r.uc.Execute(context.Background(), device, request("k1", "a1"))
 	if err != nil {
@@ -372,14 +372,14 @@ func TestExecute_Validation(t *testing.T) {
 func TestExecute_NormalizesAIAnswer(t *testing.T) {
 	r := newRig()
 	r.ai.answer = []ports.ClassifyPrediction{
-		{ItemID: "a1", CategoryID: str("food.cafe"), Confidence: 1.7, Level: "llm", Alternatives: []ports.ClassifyAlternative{
-			{CategoryID: "c1", Confidence: 0.1}, {CategoryID: "c2", Confidence: 0.1}, {CategoryID: "c3", Confidence: 0.1}, {CategoryID: "c4", Confidence: -2},
+		{ItemID: "a1", CategoryID: str("food.cafe"), ConfidencePermille: 1700, Level: "llm", Alternatives: []ports.ClassifyAlternative{
+			{CategoryID: "c1", ConfidencePermille: 100}, {CategoryID: "c2", ConfidencePermille: 100}, {CategoryID: "c3", ConfidencePermille: 100}, {CategoryID: "c4", ConfidencePermille: -2000},
 		}},
-		{ItemID: "a2", CategoryID: str("x"), Confidence: 0.9, Level: "magic"}, // unknown level
+		{ItemID: "a2", CategoryID: str("x"), ConfidencePermille: 900, Level: "magic"}, // unknown level
 		// a3 is missing
-		{ItemID: "zzz", CategoryID: str("x"), Confidence: 0.9, Level: "cache"},  // not requested
-		{ItemID: "a1", CategoryID: str("dup"), Confidence: 0.1, Level: "cache"}, // duplicate: first wins
-		{ItemID: "a4", CategoryID: str("x"), Confidence: 0.8, Level: "none"},
+		{ItemID: "zzz", CategoryID: str("x"), ConfidencePermille: 900, Level: "cache"},  // not requested
+		{ItemID: "a1", CategoryID: str("dup"), ConfidencePermille: 100, Level: "cache"}, // duplicate: first wins
+		{ItemID: "a4", CategoryID: str("x"), ConfidencePermille: 800, Level: "none"},
 	}
 
 	res, err := r.uc.Execute(context.Background(), device, request("k1", "a1", "a2", "a3", "a4"))

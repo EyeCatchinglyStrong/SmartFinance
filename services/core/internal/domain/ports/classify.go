@@ -20,19 +20,19 @@ type ClassifyItem struct {
 
 // ClassifyAlternative is a runner-up category.
 type ClassifyAlternative struct {
-	CategoryID string
-	Confidence float64
+	CategoryID         string
+	ConfidencePermille int // calibrated confidence in 0..1000 (no floats in domain, INV-7)
 }
 
 // ClassifyPrediction is the AI service's answer for one item (INV-6 provenance).
 type ClassifyPrediction struct {
-	ItemID        string
-	CategoryID    *string
-	Confidence    float64
-	Level         string // cache | dictionary | retrieval | llm | none
-	ModelID       string
-	PromptVersion string
-	Alternatives  []ClassifyAlternative
+	ItemID             string
+	CategoryID         *string
+	ConfidencePermille int    // calibrated confidence in 0..1000
+	Level              string // cache | dictionary | retrieval | llm | none
+	ModelID            string
+	PromptVersion      string
+	Alternatives       []ClassifyAlternative
 }
 
 // AIClassifier calls the AI service. Implementations apply the deadline they

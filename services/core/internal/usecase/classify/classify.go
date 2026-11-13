@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/exceptions"
@@ -333,7 +332,7 @@ func assemble(items []Item, preds []ports.ClassifyPrediction) Response {
 		pred := Prediction{
 			ItemID:        it.ItemID,
 			CategoryID:    p.CategoryID,
-			Confidence:    clamp01(p.Confidence),
+			Confidence:    permilleToUnit(p.ConfidencePermille),
 			Level:         p.Level,
 			ModelID:       p.ModelID,
 			PromptVersion: p.PromptVersion,
@@ -345,21 +344,23 @@ func assemble(items []Item, preds []ports.ClassifyPrediction) Response {
 			if len(pred.Alternatives) == 3 {
 				break
 			}
-			pred.Alternatives = append(pred.Alternatives, Alternative{CategoryID: a.CategoryID, Confidence: clamp01(a.Confidence)})
+			pred.Alternatives = append(pred.Alternatives, Alternative{CategoryID: a.CategoryID, Confidence: permilleToUnit(a.ConfidencePermille)})
 		}
 		out[i] = pred
 	}
 	return Response{Predictions: out}
 }
 
-func clamp01(v float64) float64 {
+// permilleToUnit converts a 0..1000 confidence to the 0..1 value the API
+// returns. Out-of-range input is clamped.
+func permilleToUnit(v int) float64 {
 	switch {
-	case math.IsNaN(v) || v < 0:
+	case v < 0:
 		return 0
-	case v > 1:
+	case v > 1000:
 		return 1
 	}
-	return v
+	return float64(v) / 1000
 }
 
 // IsQuotaExceeded reports whether err is a *QuotaExceededError.
