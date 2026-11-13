@@ -14,3 +14,8 @@ coverage.out
 coverage.raw.out
 coverage.html
 *.out
+
+# CI report files written by local runs of the make targets
+junit-*.xml
+lint-report.json
+coverage-summary.txt
