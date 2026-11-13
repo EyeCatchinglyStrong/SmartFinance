@@ -2,11 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -43,7 +45,7 @@ func (r *templateBundleRepository) Create(ctx context.Context, bundle *entities.
 func (r *templateBundleRepository) GetByVersion(ctx context.Context, version int) (*entities.TemplateBundle, error) {
 	var m TemplateBundleModel
 	if err := r.db.WithContext(ctx).Where("version = ?", version).First(&m).Error; err != nil {
-		return nil, err
+		return nil, notFound(err)
 	}
 	var publishedBy *uuidv7.UUID
 	if m.PublishedBy != nil {
@@ -64,7 +66,7 @@ func (r *templateBundleRepository) GetByVersion(ctx context.Context, version int
 func (r *templateBundleRepository) GetLatest(ctx context.Context) (*entities.TemplateBundle, error) {
 	var m TemplateBundleModel
 	if err := r.db.WithContext(ctx).Order("version DESC").First(&m).Error; err != nil {
-		return nil, err
+		return nil, notFound(err)
 	}
 	var publishedBy *uuidv7.UUID
 	if m.PublishedBy != nil {
@@ -80,4 +82,13 @@ func (r *templateBundleRepository) GetLatest(ctx context.Context) (*entities.Tem
 		PublishedAt:     m.PublishedAt,
 		PublishedBy:     publishedBy,
 	}, nil
+}
+
+// notFound marks a missing row with postgres.ErrNotFound and keeps the GORM
+// error in the chain, so existing errors.Is checks still match.
+func notFound(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return fmt.Errorf("%w: %w", postgres.ErrNotFound, err)
+	}
+	return err
 }
