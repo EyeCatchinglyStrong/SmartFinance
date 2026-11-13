@@ -714,7 +714,9 @@ Conventions: RFC 7807 problem details, cursor (keyset) pagination, `Idempotency-
 
 ### 10.2 Internal gRPC (`core-api` → `ai-api`)
 
-Source of truth: `proto/smartfinance/ai/v1/*.proto`, linted and breaking-checked with `buf`.
+Source of truth: `proto/smartfinance/ai/v1/*.proto`, linted and breaking-checked with `buf`. The sealed files are `diagnostics.proto` (001), and `types.proto`, `classifier.proto`, `knowledge.proto` from the AI service stack (007 `contracts/README.md` has the full status; `InterpretLedgerQuery` is added to `KnowledgeService` by 007 T013). The sketch below shows the shape only. Where it differs from the sealed protos, the protos win.
+
+**Enum naming.** `buf` STANDARD lint requires enum values to carry the enum name as a prefix, so the sealed protos use `DIRECTION_DEBIT`, `DIRECTION_CREDIT`, `LEVEL_CACHE`, `LEVEL_DICTIONARY`, `LEVEL_RETRIEVAL`, `LEVEL_LLM`, `LEVEL_NONE`. The unprefixed names in the sketch (`DEBIT`, `CACHE`, ...) are shorthand for those values.
 
 ```proto
 syntax = "proto3";
@@ -768,11 +770,11 @@ The request carries **no user identifier**. Quotas and attribution stay in `core
 
 #### Level Mapping to Canonical Data Model
 The gRPC `Level` enum defines server-side classification tiers. Per [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source), these map directly to the canonical `class_level` enumeration stored with transactions:
-- `CACHE` → `cache`
-- `DICTIONARY` → `dictionary`
-- `RETRIEVAL` → `retrieval`
-- `LLM` → `llm`
-- `NONE` → `none`
+- `LEVEL_CACHE` → `cache`
+- `LEVEL_DICTIONARY` → `dictionary`
+- `LEVEL_RETRIEVAL` → `retrieval`
+- `LEVEL_LLM` → `llm`
+- `LEVEL_NONE` → `none`
 
 Client-only classification levels (`user_rule`, `deterministic`, `manual`) originate on-device and are never returned by the cloud AI service.
 
@@ -796,6 +798,18 @@ Delivery semantics:
 - **Retries.** Exponential backoff through TTL'd retry queues (10 s, 1 min, 10 min). After 5 attempts the message goes to a **DLQ**, and DLQ depth > 0 raises an alert.
 - **Ordering** is not guaranteed and not required. Each payload is self-contained and versioned.
 - **Transactional outbox** on both producers, so there is never a "DB committed but event lost" dual-write.
+
+Queues and idempotency (classification, from 007 `contracts/README.md`):
+
+| Routing key | Producer → consumer queue | Idempotency |
+|-------------|--------------------------|-------------|
+| `classify.job.requested` | core outbox → `ai.classify.jobs` | `ai.processed_events` |
+| `classify.job.completed` | ai outbox → `core.classify.results` | `core.processed_events` |
+| `feedback.submitted` | core outbox → `ai.feedback` | `ai.processed_events` |
+| `dictionary.updated` | ai outbox → `core.dictionary.updated` | idempotent by version |
+| `user.deleted` | core outbox → `ai.user_deleted` | idempotent delete |
+
+Each queue has retry queues `<queue>.retry.10s`, `<queue>.retry.1m` and `<queue>.retry.10m`, and a dead-letter queue `<queue>.dlq` that receives the message after 5 failed attempts. Payload schemas are protobuf messages carried as protojson in the CloudEvents `data` field. They are drafted in `specs/007-classification-cascade/contracts/events.proto.draft` and move to `proto/smartfinance/events/v1/` when the AI protos merge.
 
 ---
 

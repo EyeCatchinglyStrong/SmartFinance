@@ -45,6 +45,7 @@ Each level is calibrated with isotonic regression on a held-out set, so `t_auto`
 - Cost per user falls as users grow, because the cross-user cache and dictionary hit rates rise.
 - Graceful degradation (QA-6). Without the LLM, L0–L4 still answer.
 - Provenance on every prediction lets us measure the LLM share live.
+- The auto-accept threshold is configuration, not code. `CLASSIFY_T_AUTO` defaults to a calibrated confidence of 0.80: at or above it a prediction is stored as `auto`, below it as `needs_review`. It can be tuned without a release, for example after a calibration refit.
 
 **Negative / accepted trade-offs**
 - The dictionary snapshot on device costs storage (target ≤ 2 MB compressed for top merchants).
