@@ -133,10 +133,10 @@ func runCatalogPublish(ctx context.Context, uc *ucatalog.PublishUseCase, a catal
 	if a.out != "" {
 		data, merr := json.MarshalIndent(toSignedBundleFile(res), "", "  ")
 		if merr == nil {
-			merr = os.MkdirAll(filepath.Dir(a.out), 0o755)
+			merr = os.MkdirAll(filepath.Dir(a.out), 0o750)
 		}
 		if merr == nil {
-			merr = os.WriteFile(a.out, append(data, '\n'), 0o644)
+			merr = os.WriteFile(a.out, append(data, '\n'), 0o600)
 		}
 		if merr != nil {
 			_, _ = fmt.Fprintf(stderr, "write %s: %v\n", a.out, merr)
