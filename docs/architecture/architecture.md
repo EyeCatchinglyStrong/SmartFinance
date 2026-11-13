@@ -868,7 +868,7 @@ The rule is **one door out**. `OutboundPayloadFactory` on the device is the only
 
 | Env | Runtime | Purpose |
 |-----|---------|---------|
-| Local | Docker Compose (`restart: unless-stopped`) | Dev, integration tests, demo fallback |
+| Local | Docker Compose (`restart: always`) | Dev, integration tests, demo fallback |
 | CI | Ephemeral Compose in GitHub Actions | Contract, integration, eval gates |
 | Staging / Demo | Kubernetes (k3s on a VM, or managed) | Course demonstration of #37–#45 |
 
