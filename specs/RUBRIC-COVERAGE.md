@@ -19,7 +19,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 9 | Backend unit tests (≥ 70% business, ≥ 15 tests, HTML report) | 5 | 001 + all `[back]` | Planned | 001 gate: business packages ≥ 80%, HTML coverage artifact |
 | 10 | API/integration tests (≥ 70% endpoints; 200/400/401/404/500) | 5 | 001 + 005–011 | Planned | Each API feature adds endpoint tests for those status codes |
 | 11 | E2E frontend flows (≥ 3, screenshots on fail) | 5 | 005, 007, 008, 009, 010, 011 | Planned | Patrol on emulator: onboarding & permissions (005), OTP sign-in (005), review queue triage (007), ledger filtering & manual entry (008), soft-delete undo & trash (008), NL semantic search (008), crypto balance view & add wallet (010), dashboard net worth calculation & review banner (011) |
-| 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001, 010 | Done | External crypto blockchain & rate providers (Etherscan, Esplora, TronGrid, CoinGecko, Nobitex) isolated behind domain ports with httptest and fixture-driven fake providers (`internal/infrastructure/crypto/fake.go`); all offline unit & proxy integration tests pass in < 1 s (`tests/integration/crypto/proxy_test.go`) |
+| 12 | Mocking external services, offline tests < 30 s, fakers | 5 | 001, 006, 010 | Done | 006 adds offline, fixture-driven parser tests: every template carries synthetic fixtures that run locally with no network or device (FR-040), and the device runs a bundle's own fixtures before activating it. External crypto blockchain & rate providers (Etherscan, Esplora, TronGrid, CoinGecko, Nobitex) isolated behind domain ports with httptest and fixture-driven fake providers (`internal/infrastructure/crypto/fake.go`); all offline unit & proxy integration tests pass in < 1 s (`tests/integration/crypto/proxy_test.go`) |
 | 13 | Database design (ERD, PK/FK, 3NF note, scripts) | 5 | 003 | Done | `docs/architecture/data-model.md` (3 Mermaid ERDs, 3NF §5, keys); PNG exports in `docs/architecture/img/data-model-*.png`; core migrations in `services/core/migrations/` (000001–000006); taxonomy seed pipeline; round-trip & privacy tests pass |
 | 14 | Sequence diagrams (≥ 2, alt flows) | 5 | docs + 005/006/007 | Partial | architecture.md §7 has flows; check they are sequence diagrams with alternative paths |
 | 15 | PR process & code review | 5 | 002 | Planned | Template, CODEOWNERS, required checks, branch protection doc |
@@ -64,7 +64,7 @@ Updated as each feature's spec and tasks are written. Status: **Planned** (featu
 | 44 | Backend performance optimization | 15 | — | Deferred |
 | 45 | Design patterns (≥ 3, documented) | 10 | — | Deferred (patterns exist in design: UoW, Repository Factory, Outbox, Strategy, Circuit Breaker; doc not written) |
 | 46 | Baseline benchmark | 8 | — | Deferred |
-| 47 | RabbitMQ async (producer/consumer, durable) | 8 | 007 | Planned (classify jobs via outbox → RabbitMQ) |
+| 47 | RabbitMQ async (producer/consumer, durable) | 8 | 007 | Planned (classify jobs via outbox → RabbitMQ). Note: 006 SMS ingestion runs locally on the device and uses no broker (INV-1); the async path starts in 007 when classification work is queued |
 | 48 | Load testing (k6, ≥ 50 VUs) | 5 | — | Deferred |
 | 49 | NFR documentation | 5 | — | Deferred |
 | 50 | Performance report | 5 | — | Deferred |
