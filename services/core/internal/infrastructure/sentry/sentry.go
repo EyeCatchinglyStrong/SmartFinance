@@ -51,7 +51,6 @@ func clientOptions(opts Options) sentrygo.ClientOptions {
 	return sentrygo.ClientOptions{
 		Dsn:              opts.DSN,
 		Environment:      opts.Environment,
-		SendDefaultPII:   false,
 		AttachStacktrace: true,
 		BeforeSend:       ScrubEvent,
 	}
