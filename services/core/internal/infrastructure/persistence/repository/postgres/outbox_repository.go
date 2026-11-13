@@ -89,3 +89,18 @@ func (r *outboxRepository) UpdateStatus(ctx context.Context, eventID string, sta
 	}
 	return r.db.WithContext(ctx).Model(&OutboxEventModel{}).Where("event_id = ?", eventID).Updates(updates).Error
 }
+
+func (r *outboxRepository) RecordFailure(ctx context.Context, eventID string, errMsg string, maxRetries int) error {
+	return r.db.WithContext(ctx).Model(&OutboxEventModel{}).Where("event_id = ?", eventID).Updates(map[string]any{
+		"retry_count": gorm.Expr("retry_count + 1"),
+		"last_error":  errMsg,
+		"status":      gorm.Expr("CASE WHEN retry_count + 1 >= ? THEN ? ELSE status END", maxRetries, string(enums.OutboxStatusFailed)),
+	}).Error
+}
+
+func (r *outboxRepository) DeletePublishedBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	res := r.db.WithContext(ctx).
+		Where("status = ? AND published_at < ?", string(enums.OutboxStatusPublished), cutoff).
+		Delete(&OutboxEventModel{})
+	return res.RowsAffected, res.Error
+}
