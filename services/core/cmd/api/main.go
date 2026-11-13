@@ -15,6 +15,12 @@ import (
 )
 
 func main() {
+	// `api healthcheck` probes the running server and exits; it must not load
+	// the full configuration or open the database.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(runHealthcheckCommand(os.Getenv, os.Stderr))
+	}
+
 	cfg, err := bootstrap.LoadConfig()
 	if err != nil {
 		slog.Error("failed to load configuration", "error", err)

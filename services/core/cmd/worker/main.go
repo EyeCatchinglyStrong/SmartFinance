@@ -1,16 +1,24 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
 )
 
 func main() {
+	// `worker healthcheck` reads the heartbeat file and exits; it does not
+	// start the worker.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(runHealthcheckCommand(os.Getenv, os.Stderr))
+	}
+
 	cfg, err := bootstrap.LoadConfig()
 	if err != nil {
 		slog.Error("failed to load configuration", "error", err)
@@ -28,11 +36,26 @@ func main() {
 
 	logger.Info("no consumers registered")
 
+	// Liveness: remove a stale file from an earlier run, then refresh it while
+	// the worker is up so `worker healthcheck` can see it.
+	livePath := livenessPath(os.Getenv)
+	_ = os.Remove(livePath)
+	if err := touchLiveness(livePath, time.Now()); err != nil {
+		logger.Error("cannot write liveness file; healthcheck will fail", "path", livePath, "error", err)
+	}
+	heartbeatCtx, stopHeartbeat := context.WithCancel(context.Background())
+	go runHeartbeat(heartbeatCtx, livePath, heartbeatInterval, func(err error) {
+		logger.Warn("liveness heartbeat failed", "error", err)
+	})
+
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
 	sig := <-quit
 	logger.Info("shutdown signal received", "signal", sig.String())
+
+	stopHeartbeat()
+	_ = os.Remove(livePath)
 
 	if app.DB != nil {
 		if sqlDB, err := app.DB.DB(); err == nil {
