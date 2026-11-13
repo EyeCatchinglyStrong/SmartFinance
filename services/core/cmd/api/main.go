@@ -23,6 +23,12 @@ func main() {
 		os.Exit(runHealthcheckCommand(os.Getenv, os.Stderr))
 	}
 
+	// `api catalog validate|publish` are operator commands for the parser
+	// template catalog (FR-031, FR-032).
+	if len(os.Args) > 1 && os.Args[1] == "catalog" {
+		os.Exit(runCatalogCommand(context.Background(), os.Args[2:], os.Getenv, os.Stdout, os.Stderr))
+	}
+
 	// `api user ...` are operator commands: they open the database, run once and
 	// exit, without starting the server.
 	if len(os.Args) > 1 && os.Args[1] == "user" {
