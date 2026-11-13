@@ -57,13 +57,13 @@ func runUserDelete(ctx context.Context, uc phoneDeleter, phone string, stdout, s
 	if err != nil {
 		var nf *exceptions.NotFoundError
 		if errors.As(err, &nf) {
-			fmt.Fprintln(stderr, "no active user with that phone number")
+			_, _ = fmt.Fprintln(stderr, "no active user with that phone number")
 			return 1
 		}
-		fmt.Fprintf(stderr, "delete failed: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "delete failed: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "deleted user %s; user.deleted event %s queued\n", res.UserID, res.EventID)
+	_, _ = fmt.Fprintf(stdout, "deleted user %s; user.deleted event %s queued\n", res.UserID, res.EventID)
 	return 0
 }
 
@@ -71,38 +71,38 @@ func runUserDelete(ctx context.Context, uc phoneDeleter, phone string, stdout, s
 // the word "user".
 func runUserCommand(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "delete" {
-		fmt.Fprint(stderr, userUsage)
+		_, _ = fmt.Fprint(stderr, userUsage)
 		return 2
 	}
 	phone, err := parseUserDeleteArgs(args[1:])
 	if err != nil {
-		fmt.Fprintf(stderr, "%v\n\n%s", err, userUsage)
+		_, _ = fmt.Fprintf(stderr, "%v\n\n%s", err, userUsage)
 		return 2
 	}
 
 	phoneKey, err := readSecretFile(getenv("PHONE_PEPPER_FILE"), "PHONE_PEPPER_FILE")
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
 	feedbackKey, err := readSecretFile(getenv("FEEDBACK_HMAC_KEY_FILE"), "FEEDBACK_HMAC_KEY_FILE")
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
 
 	cfg, err := bootstrap.LoadConfig()
 	if err != nil {
-		fmt.Fprintf(stderr, "configuration: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "configuration: %v\n", err)
 		return 1
 	}
 	if cfg.CoreDatabaseURL == "" {
-		fmt.Fprintln(stderr, "CORE_DATABASE_URL is not set")
+		_, _ = fmt.Fprintln(stderr, "CORE_DATABASE_URL is not set")
 		return 1
 	}
 	db, err := persistence.NewGORMDatabase(cfg.CoreDatabaseURL)
 	if err != nil {
-		fmt.Fprintf(stderr, "database: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "database: %v\n", err)
 		return 1
 	}
 	if sqlDB, derr := db.DB(); derr == nil {
