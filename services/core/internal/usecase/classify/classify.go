@@ -40,7 +40,10 @@ var validTxnTypes = map[string]bool{"purchase": true, "transfer_in": true, "tran
 // Caller identifies who is asking. Quota is counted per device.
 type Caller struct {
 	DeviceID string
-	Guest    bool
+	// UserID is empty for guests. Feedback is attributed to the user when
+	// there is one, so deleting the account can remove the votes.
+	UserID string
+	Guest  bool
 }
 
 // Item is one item of POST /v1/classify (openapi ClassifyItem).
@@ -291,8 +294,14 @@ func requestHash(req Request) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("hash request: %w", err)
 	}
+	return hashBytes(b), nil
+}
+
+// hashBytes is the hex SHA-256 used to compare requests under one
+// Idempotency-Key.
+func hashBytes(b []byte) string {
 	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
+	return hex.EncodeToString(sum[:])
 }
 
 func localeOrDefault(l string) string {
