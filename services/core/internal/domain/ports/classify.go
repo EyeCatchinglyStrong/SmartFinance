@@ -71,3 +71,23 @@ type IdempotencyStore interface {
 	Get(ctx context.Context, subject, key string) (*IdempotencyRecord, error)
 	Put(ctx context.Context, subject, key string, rec IdempotencyRecord, ttl time.Duration) error
 }
+
+// ClassifyJobRecord is an async classification job kept in Redis for 72 hours
+// (FR-021). Only the device that created it may read it.
+type ClassifyJobRecord struct {
+	ID          string
+	DeviceID    string
+	Status      string // queued | running | done | failed
+	Predictions []ClassifyPrediction
+}
+
+// ClassifyJobStore keeps job records. Redis is not part of the Postgres
+// transaction, so callers write the record first and remove it when the
+// transaction that announces the job fails.
+type ClassifyJobStore interface {
+	// Put creates or replaces the record and restarts its ttl.
+	Put(ctx context.Context, rec ClassifyJobRecord, ttl time.Duration) error
+	// Get returns the record, or nil when it does not exist or has expired.
+	Get(ctx context.Context, id string) (*ClassifyJobRecord, error)
+	Delete(ctx context.Context, id string) error
+}

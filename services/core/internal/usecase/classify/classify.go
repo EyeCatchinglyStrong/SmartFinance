@@ -231,6 +231,12 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 }
 
 func validate(req Request) error {
+	return validateRequest(req, MaxItems)
+}
+
+// validateRequest checks the Idempotency-Key, taxonomy version and items.
+// maxItems is 50 for POST /v1/classify and 500 for POST /v1/classify/jobs.
+func validateRequest(req Request, maxItems int) error {
 	var bad []exceptions.InvalidParam
 	add := func(name, reason string) { bad = append(bad, exceptions.InvalidParam{Name: name, Reason: reason}) }
 
@@ -240,8 +246,8 @@ func validate(req Request) error {
 	if req.TaxonomyVersion < 1 {
 		add("taxonomy_version", "must be a positive integer")
 	}
-	if len(req.Items) == 0 || len(req.Items) > MaxItems {
-		add("items", fmt.Sprintf("must contain 1 to %d items", MaxItems))
+	if len(req.Items) == 0 || len(req.Items) > maxItems {
+		add("items", fmt.Sprintf("must contain 1 to %d items", maxItems))
 	}
 	seen := map[string]bool{}
 	for i, it := range req.Items {
