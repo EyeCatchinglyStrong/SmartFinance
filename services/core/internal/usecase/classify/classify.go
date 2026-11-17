@@ -40,7 +40,10 @@ var validTxnTypes = map[string]bool{"purchase": true, "transfer_in": true, "tran
 // Caller identifies who is asking. Quota is counted per device.
 type Caller struct {
 	DeviceID string
-	Guest    bool
+	// UserID is empty for guests. Feedback is attributed to the user when
+	// there is one, so deleting the account can remove the votes.
+	UserID string
+	Guest  bool
 }
 
 // Item is one item of POST /v1/classify (openapi ClassifyItem).
@@ -231,6 +234,12 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 }
 
 func validate(req Request) error {
+	return validateRequest(req, MaxItems)
+}
+
+// validateRequest checks the Idempotency-Key, taxonomy version and items.
+// maxItems is 50 for POST /v1/classify and 500 for POST /v1/classify/jobs.
+func validateRequest(req Request, maxItems int) error {
 	var bad []exceptions.InvalidParam
 	add := func(name, reason string) { bad = append(bad, exceptions.InvalidParam{Name: name, Reason: reason}) }
 
@@ -240,8 +249,8 @@ func validate(req Request) error {
 	if req.TaxonomyVersion < 1 {
 		add("taxonomy_version", "must be a positive integer")
 	}
-	if len(req.Items) == 0 || len(req.Items) > MaxItems {
-		add("items", fmt.Sprintf("must contain 1 to %d items", MaxItems))
+	if len(req.Items) == 0 || len(req.Items) > maxItems {
+		add("items", fmt.Sprintf("must contain 1 to %d items", maxItems))
 	}
 	seen := map[string]bool{}
 	for i, it := range req.Items {
@@ -285,8 +294,14 @@ func requestHash(req Request) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("hash request: %w", err)
 	}
+	return hashBytes(b), nil
+}
+
+// hashBytes is the hex SHA-256 used to compare requests under one
+// Idempotency-Key.
+func hashBytes(b []byte) string {
 	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
+	return hex.EncodeToString(sum[:])
 }
 
 func localeOrDefault(l string) string {
