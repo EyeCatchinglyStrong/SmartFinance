@@ -98,6 +98,17 @@ Device: T004 + T010/T011 (or fakes) → T014–T017 → T018–T021 (after mocku
 Polish after both sides
 ```
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 005 ports (DEK `Encryptor`, user tokens, Idempotency, rate limit) | Sprint 1 back | Code against the 005 ports in `specs/005-onboarding-auth/contracts/README.md` §2 (`TokenIssuer`, `RefreshStore`, `RateLimiter`, `Encryptor`, `PhoneHasher`). If they aren't on `main`, copy the interfaces verbatim into `internal/domain/ports/auth.go` and use in-memory fakes from `internal/testing/fakes/`; tell 005's owner, since identical signatures merge trivially. Auth middleware in tests: inject claims directly with a test helper. |
+| Sync endpoints for the device engine (T014–T021) | 016 back | Call the endpoint through a fake HTTP layer (`http/testing.dart` `MockClient` or a Dio adapter) that returns the request/response `examples` from `openapi.yaml`; the contract is sealed, so the real server drops in later. If the generated Dart client isn't on `main` yet, write a thin typed wrapper for just these operations and replace it when the generator lands. |
+| LWW vectors (T003) | 016 back | T003 is the first back task; T016 can start from the spec's LWW rule and switch to the shared file when it merges. |
+| c20–c22 mockups, S14/M05 re-approval | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:016-cloud-sync`; milestone `016 cloud-sync`.

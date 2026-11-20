@@ -101,6 +101,15 @@ US6 (T022–T023) after T008 (+ 017 T005 for the key table)
 Polish last
 ```
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| Team inputs (VPS, domain, keys, webhook) | humans | Everything except T004/T005 runs in CI on a kind cluster first (T002, T007–T012, T018–T022 against kind). |
+| 020 T003 metrics for the API dashboard | 020 back | Build the dashboard JSON against the metric names in `contracts/README.md`; panels fill in once metrics ship. |
+
 ## Notes
 
 - Issue export labels: `devops` (+ `front`/`back` for T006/T017) + `feature:019-cloud-infra-deploy`; milestone `019 cloud-infra-deploy`.

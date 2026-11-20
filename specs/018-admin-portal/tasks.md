@@ -35,7 +35,7 @@ description: "Task list for 018-admin-portal"
 - [ ] T002 [back] Merge `contracts/openapi-admin.yaml` into `openapi.yaml`; `oasdiff breaking` = 0; add an `admin` client generation target producing `apps/admin_web/packages/smartfinance_admin_api`
 - [ ] T003 [devops] Wire `make generate` for the admin Dart client and the new proto; extend `check-generated`
 - [ ] T004 [P] [back] Write `testdata/skeleton-vectors.json` (≥ 80 cases: synthetic messages → expected skeleton or `drop`; red-team cases with leftover digits, IBAN shapes, names) shared by Dart, Go, and Python tests (SC-003)
-- [ ] T005 [ai] Review and move `contracts/admin.proto.draft` to `proto/smartfinance/ai/v1/admin.proto` (AI owner sign-off), add `TemplateProposed` to the events proto, `buf lint` + `buf breaking` green, generate Python and Go stubs
+- [ ] T005 [ai] **Do first: core T016/T021/T022/T024 and ai T018–T023 build on this contract.** Review and move `contracts/admin.proto.draft` to `proto/smartfinance/ai/v1/admin.proto` (AI owner sign-off), add `TemplateProposed` to the events proto, `buf lint` + `buf breaking` green, generate Python and Go stubs
 - [ ] T006 [back] Write migration test, then add `0000NN_core_admin` (admin_credentials with role trigger, template_drafts, template_proposals, template_parse_stats + retention index); update `docs/architecture/data-model.md` §3
 - [ ] T007 [P] [ai] Add AI migration for `template_skeletons`, `skeleton_clusters`, `template_proposals_ai` (owner role `sf_ai`, retention job registration); update data-model §4
 
@@ -112,12 +112,26 @@ description: "Task list for 018-admin-portal"
 T001 (design) ∥ T002–T007
 US1: T008 → T009 → T010–T011
 US2: T012–T015 (needs T006)
-US3: T016–T017 (core) ∥ T018–T020 (ai, needs T005/T007) → T021 → T022
-US4: T023 → T024
+US3: T005 (sealed proto) → T016–T017, T021–T022 (core, fake AI server from the proto) ∥ T018–T020 (ai)
+US4: T005 → T023 (ai) ∥ T024 (core, fake QualityService)
 Admin web: T025 (after T002/T003, T009) → T026, T029 → T027/T028 (after mockups) → T030
 Mobile: T031 → T032 (after c27) → T033 (needs T016/T017)
 DevOps: T034 after T025; T035 last
 ```
+
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| Sealed admin proto (T005) | 018 ai | Build core against the generated Go stubs of the sealed 018 proto (T005 first) with an in-process fake server (`bufconn`); the AI side implements the same proto independently. |
+| `template.proposed` event | 018 ai ↔ back | Producers and consumers code against the proto message and routing key; tests use the in-memory broker fake from 001/007, so neither side waits for the other's service. |
+| 006 Go validator and publish use case | Sprint 1 back | Already on `main` (#524, #534); reuse them as libraries. |
+| 005 RBAC, JWT `aud=admin` | Sprint 1 back | Code against the 005 ports in `specs/005-onboarding-auth/contracts/README.md` §2 (`TokenIssuer`, `RefreshStore`, `RateLimiter`, `Encryptor`, `PhoneHasher`). If they aren't on `main`, copy the interfaces verbatim into `internal/domain/ports/auth.go` and use in-memory fakes from `internal/testing/fakes/`; tell 005's owner, since identical signatures merge trivially. Auth middleware in tests: inject claims directly with a test helper. |
+| Admin endpoints for the admin web (T025–T030) | 018 back | Call the endpoint through a fake HTTP layer (`http/testing.dart` `MockClient` or a Dio adapter) that returns the request/response `examples` from `openapi.yaml`; the contract is sealed, so the real server drops in later. If the generated Dart client isn't on `main` yet, write a thin typed wrapper for just these operations and replace it when the generator lands. |
+| Skeleton vectors (T004) | 018 back | T004 is a setup task; T031 (Dart) and T018 (Python) start from the placeholder vocabulary in the spec and switch to the shared file when it merges. |
+| c25–c28 mockups | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
 
 ## Notes
 

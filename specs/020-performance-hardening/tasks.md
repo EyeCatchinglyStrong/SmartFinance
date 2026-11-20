@@ -50,7 +50,7 @@ Each task lands as its own PR with before/after numbers from `make perf-compare`
 - [ ] T013 [US3] [back] Add indexes found in T010 as separate migrations with EXPLAIN before/after recorded in the report
 - [ ] T014 [P] [US3] [back] Write tests (TTL, invalidation in the push after-commit hook), then add the 60 s Redis cache for `GET /v1/dashboard/summary` (research R5)
 - [ ] T015 [P] [US3] [back] Server tuning with evidence: pgx pool sizing, HTTP timeouts, gzip for JSON > 1 KB, `automaxprocs`, `GOMEMLIMIT` (research R8)
-- [ ] T016 [P] [US3] [ai] Optimize the AI hot path found in T010 (e.g. embedding batching, connection reuse to pgvector, HNSW `ef_search` tuning) with before/after latency
+- [ ] T016 [P] [US3] [ai] Profile the AI service under the T008 k6 suite (py-spy flame graphs, per-level latency from T004 metrics) and optimize its hot path (e.g. embedding batching, connection reuse to pgvector, HNSW `ef_search` tuning) with before/after latency; does not wait for core profiling (T010)
 - [ ] T017 [P] [back] Go micro-benchmarks (`testing.B`) for `kernel/money.Allocate`, LWW compare, skeleton PII gate, large JSON encoding; `benchstat` before/after in the report (FR-031)
 
 ---
@@ -68,10 +68,23 @@ Each task lands as its own PR with before/after numbers from `make perf-compare`
 ## Dependencies & Execution Order
 
 ```text
-T001 ∥ T002 → T003 ∥ T004 ∥ T005 → T006 → T007 → T008 (tag perf-baseline) → T009–T010 → T011–T017 (parallel PRs) → T018 → T019 → T020–T022
+Docs:    T001 (any time)
+Metrics: T002 → T003 ; T004 (AI, independent) ; T005 (any time)
+Load:    T006 → T007 → T008 (tag perf-baseline) → T009–T010 → T011–T015, T017 (parallel PRs)
+AI perf: T016 after T008 (profiles the AI service itself; does not wait for T010)
+Report:  T018 (any time) ; T019 after T011–T017 → T020–T022
 ```
 
 No optimization PR (T011–T016) merges before T008's baseline is committed and tagged.
+
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| Endpoints from 007, 010, 013, 016 in the k6 suite | several | Scenarios behind feature flags; run what exists, add the rest as features merge (T007 already says so). |
+| Staging for the confirmation run (T019) | 019 devops | The reference environment is local Compose; staging is a confirmation only. |
 
 ## Notes
 

@@ -83,6 +83,15 @@ T001 (design) ∥ T002–T004 → US1 (T005–T006) → US2 (T007, T009; T008 af
 
 017 S15 uses `BackupExporter.exportJson()` (T010).
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 004 kit (donut, bar chart, chips) | Sprint 1 front | Until the 004 kit widget you need is on `main`, build and test the non-UI parts first (repositories, providers, controllers, queries). UI tasks start when the widget merges; don't fork kit widgets locally. |
+| c15, c17, c18 mockups | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:014-analytics-export`; milestone `014 analytics-export`.

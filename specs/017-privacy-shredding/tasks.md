@@ -91,10 +91,25 @@ description: "Task list for 017-privacy-shredding"
 ## Dependencies & Execution Order
 
 ```text
-T001 (design) ∥ T002–T006 → back US4 (T007–T011) ; device T012 → T013–T016 → T017 → T018–T020 → Polish
+Backend: T002–T006 → T007–T011
+Device:  T012 → T013–T016 (after S15 re-approval) → T017 (after c23) → T018–T020 (after M02/c24)
+Design:  T001 (independent; gates only the device UI tasks above)
+Polish:  T021–T022 after both chains
 ```
 
 013 (T024) and 016 (T023) register their handlers with T006's registry when they land.
+
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 005 ports (`Encryptor`, refresh store) | Sprint 1 back | Code against the 005 ports in `specs/005-onboarding-auth/contracts/README.md` §2 (`TokenIssuer`, `RefreshStore`, `RateLimiter`, `Encryptor`, `PhoneHasher`). If they aren't on `main`, copy the interfaces verbatim into `internal/domain/ports/auth.go` and use in-memory fakes from `internal/testing/fakes/`; tell 005's owner, since identical signatures merge trivially. Auth middleware in tests: inject claims directly with a test helper. |
+| 006 parser + scrubber (S15 panel, T014) | Sprint 1 front | Call the scrubber through its public Dart API; if 006 isn't merged, write T014's widget against a `Scrubber` interface with a fake that applies the shared `testdata/scrubber-vectors.json`. |
+| 007 `user.deleted` consumer (T010) | Sprint 1 ai | Producers and consumers code against the proto message and routing key; tests use the in-memory broker fake from 001/007, so neither side waits for the other's service. |
+| 014 JSON exporter (T015) | 014 front | Inject `BackupExporter` as an interface; use a fake until 014 T010 merges. |
+| S15/M02 re-approval, c23, c24 | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
 
 ## Notes
 

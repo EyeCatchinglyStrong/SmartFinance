@@ -105,6 +105,17 @@ Device: T005 + T012 → T016 → T021–T022; T017/T018/T019/T020 after their mo
 US4: T023 → T024 (needs 017 registry)
 ```
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 005 auth ports, Idempotency middleware | Sprint 1 back | Code against the 005 ports in `specs/005-onboarding-auth/contracts/README.md` §2 (`TokenIssuer`, `RefreshStore`, `RateLimiter`, `Encryptor`, `PhoneHasher`). If they aren't on `main`, copy the interfaces verbatim into `internal/domain/ports/auth.go` and use in-memory fakes from `internal/testing/fakes/`; tell 005's owner, since identical signatures merge trivially. Auth middleware in tests: inject claims directly with a test helper. |
+| Spaces endpoints for the device tasks (T016–T022) | 013 back | Call the endpoint through a fake HTTP layer (`http/testing.dart` `MockClient` or a Dio adapter) that returns the request/response `examples` from `openapi.yaml`; the contract is sealed, so the real server drops in later. If the generated Dart client isn't on `main` yet, write a thin typed wrapper for just these operations and replace it when the generator lands. |
+| Split allocation vectors (T003) | 013 back | T003 is the first back task; the Dart allocator (T018) can start from the spec's examples and switch to the shared file when it merges. |
+| c12–c16 mockups | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:013-shared-spaces`; milestone `013 shared-spaces`.

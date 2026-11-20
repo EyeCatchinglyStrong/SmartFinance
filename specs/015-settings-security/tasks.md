@@ -75,6 +75,16 @@ T001 (design) ∥ T002–T003 → US1 (T004–T006, after re-approval) → US2 (
 
 016 implements `syncStatusProvider`; 017 provides `/privacy`.
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 005 `AppLockController`, auth state | Sprint 1 front | If 005's lock controller isn't on `main`, T002 adds `setTimeout`/`changePin` behind the same provider name with tests; coordinate with 005's front owner. |
+| 016 sync status | 016 front | Already decoupled: 015 ships the `syncStatusProvider` interface with an `unavailable` stub (T003). |
+| S14 re-approval, c19 | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:015-settings-security`; milestone `015 settings-security`.

@@ -88,6 +88,16 @@ T001 (design) ∥ T002 → T003–T005 → US1 (T006–T008) → US2 (T009 after
 
 016 syncs `budgets` (not `budget_alert_log`). 014 may read `recurringSeriesProvider`.
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| 004 kit (`ReceiptProgressBar`, `AmountField`, `JalaliPeriod`) | Sprint 1 front | Until the 004 kit widget you need is on `main`, build and test the non-UI parts first (repositories, providers, controllers, queries). UI tasks start when the widget merges; don't fork kit widgets locally. |
+| 008 ledger write hook (`onLedgerWrite`) | Sprint 1 front | Define `LedgerWriteObserver` in 012 (T010) and register it; 008's write paths call the observer list. If 008 isn't merged, test T010 by calling the evaluator directly; T011 wires it once 008 lands. |
+| c09–c11 mockups | designer | UI tasks marked *(Blocked by … approval)* wait for the designer; everything else in the feature (data, logic, tests) can start now. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:012-budgets-recurring`; milestone `012 budgets-recurring`.

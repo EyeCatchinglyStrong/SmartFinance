@@ -67,6 +67,16 @@ T009 → T010 (needs 013 T014 and 016 T010)
 T011 after 019 staging; T012–T013 last
 ```
 
+## Working without waiting
+
+Each cross-team dependency below has a way to start now. Contracts are sealed, so coding against them, with fakes, is safe.
+
+| Depends on | Owned by | How to start without it |
+|---|---|---|
+| Concurrency flows (T010) from 013 and 016 | 013/016 back | Write the sync-push half as soon as 016 T010 merges and the settlement half after 013 T014; both have the same owner in the current plan. |
+| Staging Swagger check (T011) | 019 devops | Owned by the staging owner; last step of the sprint. |
+| Final audit (T012) | everyone | By design it runs last. |
+
 ## Notes
 
 - Issue export labels: per tag + `feature:021-rubric-closeout`; milestone `021 rubric-closeout`.
