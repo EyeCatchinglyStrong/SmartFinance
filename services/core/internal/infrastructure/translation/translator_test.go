@@ -50,4 +50,28 @@ func TestTranslator(t *testing.T) {
 			t.Errorf("unexpected translation for money_overflow in en")
 		}
 	})
+
+	t.Run("oneof and slice-aware min/max translated", func(t *testing.T) {
+		faTrans := translation.ResolveTranslator("fa")
+		enTrans := translation.ResolveTranslator("en")
+
+		if got := translation.Translate(faTrans, "oneof", "currency", "IRR USD"); got == "oneof" {
+			t.Errorf("missing fa translation for oneof: %q", got)
+		}
+		if got := translation.Translate(enTrans, "oneof", "currency", "IRR USD"); got == "oneof" {
+			t.Errorf("missing en translation for oneof: %q", got)
+		}
+		if got := translation.Translate(faTrans, "min-items", "ratios", "1"); got == "min-items" {
+			t.Errorf("missing fa translation for min-items: %q", got)
+		}
+		if got := translation.Translate(enTrans, "min-items", "ratios", "1"); got == "min-items" {
+			t.Errorf("missing en translation for min-items: %q", got)
+		}
+		if got := translation.Translate(faTrans, "max-items", "ratios", "10"); got == "max-items" {
+			t.Errorf("missing fa translation for max-items: %q", got)
+		}
+		if got := translation.Translate(enTrans, "max-items", "ratios", "10"); got == "max-items" {
+			t.Errorf("missing en translation for max-items: %q", got)
+		}
+	})
 }

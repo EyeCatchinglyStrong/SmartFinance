@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	ProblemBaseURI       = "https://smartfinance.ir/problems"
+	ProblemBaseURI         = "https://smartfinance.ir/problems"
 	ContentTypeProblemJSON = "application/problem+json"
 )
 
