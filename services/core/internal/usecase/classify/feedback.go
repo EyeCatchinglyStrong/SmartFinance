@@ -112,7 +112,8 @@ func (f *Feedback) Submit(ctx context.Context, caller Caller, req FeedbackReques
 		return err
 	}
 
-	rec, err := f.idem.Get(ctx, caller.DeviceID, req.IdempotencyKey)
+	idemKey := "feedback|" + req.IdempotencyKey
+	rec, err := f.idem.Get(ctx, caller.DeviceID, idemKey)
 	if err != nil {
 		return fmt.Errorf("read idempotency record: %w", err)
 	}
@@ -176,7 +177,7 @@ func (f *Feedback) Submit(ctx context.Context, caller Caller, req FeedbackReques
 		return fmt.Errorf("write feedback event: %w", err)
 	}
 
-	if err := f.idem.Put(ctx, caller.DeviceID, req.IdempotencyKey, ports.IdempotencyRecord{RequestHash: hash}, IdempotencyTTL); err != nil {
+	if err := f.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash}, IdempotencyTTL); err != nil {
 		// The vote is already queued; only replay protection is lost.
 		f.log.Error("could not store idempotency record", "error", err)
 	}
@@ -184,7 +185,9 @@ func (f *Feedback) Submit(ctx context.Context, caller Caller, req FeedbackReques
 }
 
 func (f *Feedback) release(ctx context.Context, subject, day string) {
-	if err := f.quota.Release(ctx, subject, day, 1); err != nil {
+	relCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	if err := f.quota.Release(relCtx, subject, day, 1); err != nil {
 		f.log.Error("could not release feedback quota", "error", err)
 	}
 }
