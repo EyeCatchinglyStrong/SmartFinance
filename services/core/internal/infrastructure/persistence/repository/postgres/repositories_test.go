@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
+	"github.com/google/uuid"
 	gormpg "gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )

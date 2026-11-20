@@ -76,14 +76,14 @@ fi
 
 # 5. Check golangci-lint
 LINT_VERSION_PIN=$(get_version "golangci-lint")
-LINT_VERSION="${LINT_VERSION_PIN:-1.64.6}"
+LINT_VERSION="${LINT_VERSION_PIN:-2.15.0}"
 if command -v golangci-lint >/dev/null 2>&1; then
     echo "✓ golangci-lint installed: $(golangci-lint --version)"
 else
     echo "⬇ Installing golangci-lint v${LINT_VERSION}..."
     curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b "${LOCAL_BIN}" "v${LINT_VERSION}" || {
         echo "⚠️  Falling back to go install for golangci-lint..."
-        GOBIN="${LOCAL_BIN}" go install "github.com/golangci/golangci-lint/cmd/golangci-lint@v${LINT_VERSION}" || true
+        GOBIN="${LOCAL_BIN}" go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v${LINT_VERSION}" || true
     }
     if command -v golangci-lint >/dev/null 2>&1; then
         echo "✓ golangci-lint installed: $(golangci-lint --version)"

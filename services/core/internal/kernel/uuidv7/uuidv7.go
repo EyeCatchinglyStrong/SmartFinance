@@ -10,10 +10,10 @@ import (
 )
 
 var (
-	ErrInvalidUUID   = errors.New("invalid uuid")
-	ErrNotVersion7   = errors.New("uuid is not version 7")
-	ErrScanNil       = errors.New("cannot scan nil into UUID")
-	ErrScanType      = errors.New("unsupported type for UUID scan")
+	ErrInvalidUUID = errors.New("invalid uuid")
+	ErrNotVersion7 = errors.New("uuid is not version 7")
+	ErrScanNil     = errors.New("cannot scan nil into UUID")
+	ErrScanType    = errors.New("unsupported type for UUID scan")
 )
 
 // UUID wraps google.uuid.UUID to provide time-ordered UUIDv7 guarantees.

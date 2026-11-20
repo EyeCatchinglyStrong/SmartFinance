@@ -166,7 +166,7 @@ Not applicable. No user-facing screen.
 
 ## Phase 9: Sprint 1 Review Remediation (`docs/reviews/sprint1-comprehensive-review.md`)
 
-- [ ] T055 [P] [US1] [devops] Run `gofmt -s -w` on all 16 unformatted Go files in `services/core/`, enable `gofmt`/`goimports` formatters in `services/core/.golangci.yml`, make CI format check blocking in `.github/workflows/ci.yml`, add `services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json` to `Makefile` `check-generated`, and update `scripts/agent/bootstrap.sh` fallback to `golangci-lint` v2 (Review M-4, M-6)
+- [x] T055 [P] [US1] [devops] Run `gofmt -s -w` on all 16 unformatted Go files in `services/core/`, enable `gofmt`/`goimports` formatters in `services/core/.golangci.yml`, make CI format check blocking in `.github/workflows/ci.yml`, add `services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json` to `Makefile` `check-generated`, and update `scripts/agent/bootstrap.sh` fallback to `golangci-lint` v2 (Review M-4, M-6)
 
 ---
 

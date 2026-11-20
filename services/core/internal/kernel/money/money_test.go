@@ -207,7 +207,6 @@ func TestMoneyArithmetic(t *testing.T) {
 	})
 }
 
-
 func TestMoneyFormatting(t *testing.T) {
 	vectors := loadFormatVectors(t)
 	for _, v := range vectors {
@@ -312,4 +311,3 @@ func TestMoney_AllocateMethod(t *testing.T) {
 		t.Errorf("expected error unmarshaling invalid json, got nil")
 	}
 }
-

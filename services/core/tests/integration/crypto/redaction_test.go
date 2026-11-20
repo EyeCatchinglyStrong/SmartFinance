@@ -24,9 +24,9 @@ func TestCryptoRedaction_Pipeline(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	const (
-		testEvmAddress   = "0x52908400098527886E0F7030069857D2E4169EE7"
-		testBtcAddress   = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
-		testTronAddress  = "TMuA6YqfCeX8EhbfYEg5y7S4DqzKixLuyX"
+		testEvmAddress  = "0x52908400098527886E0F7030069857D2E4169EE7"
+		testBtcAddress  = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+		testTronAddress = "TMuA6YqfCeX8EhbfYEg5y7S4DqzKixLuyX"
 	)
 
 	// Configure slog with CryptoRedactAttr to capture logs
