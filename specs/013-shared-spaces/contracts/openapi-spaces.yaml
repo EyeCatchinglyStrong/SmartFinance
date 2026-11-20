@@ -1,0 +1,495 @@
+# Fragment merged into services/core/api/openapi.yaml (tag: spaces). Kept here as the plan-stage record.
+tag:
+  name: spaces
+  description: Shared spaces, shared expenses, balances and settlements (feature 013). Signed-in users only.
+paths:
+  /v1/spaces:
+    get:
+      tags: [spaces]
+      operationId: listSpaces
+      summary: Spaces the caller belongs to, with the caller's signed balance in each
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Spaces
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceList'}
+              examples:
+                two: {value: {total_balance_minor: '1850000', spaces: [{id: '0193b000-0000-7000-8000-000000000001', name: 'سفر شمال', member_count: 4, my_balance_minor: '2100000', total_spent_minor: '12400000', updated_at: '2026-11-15T10:00:00Z'}, {id: '0193b000-0000-7000-8000-000000000002', name: 'هم‌خانه‌ها', member_count: 3, my_balance_minor: '-250000', total_spent_minor: '18600000', updated_at: '2026-11-15T09:00:00Z'}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [spaces]
+      operationId: createSpace
+      summary: Create a space; the caller becomes owner and an invite code is issued
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSpaceRequest'}
+            examples:
+              trip: {value: {name: 'سفر شمال', my_nickname: 'شما'}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/join:
+    post:
+      tags: [spaces]
+      operationId: joinSpace
+      summary: Join with an invite code, optionally claiming a placeholder member
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JoinSpaceRequest'}
+            examples:
+              claim: {value: {invite_code: '7KQ2M9XA', nickname: 'رضا', claim_member_id: '0193b000-0000-7000-8000-0000000000a3'}}
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/spaces/{space_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: getSpace
+      summary: Space detail with members, balances and the first page of expenses (404 for non-members)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Detail
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+              examples:
+                trip:
+                  value:
+                    id: '0193b000-0000-7000-8000-000000000001'
+                    name: 'سفر شمال'
+                    my_member_id: '0193b000-0000-7000-8000-0000000000a1'
+                    my_role: owner
+                    invite_code: '7KQ2M9XA'
+                    invite_expires_at: '2026-11-22T10:00:00Z'
+                    currency: IRR
+                    total_spent_minor: '12400000'
+                    members:
+                      - {id: '0193b000-0000-7000-8000-0000000000a1', nickname: 'شما', role: owner, kind: user, balance_minor: '2100000'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a2', nickname: 'علی', role: member, kind: user, balance_minor: '0'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a3', nickname: 'رضا', role: member, kind: placeholder, balance_minor: '-1200000'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a4', nickname: 'سارا', role: member, kind: user, balance_minor: '-900000'}
+                    expenses: {items: [], next_cursor: null}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+    patch:
+      tags: [spaces]
+      operationId: updateSpace
+      summary: Rename or transfer ownership (owner only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateSpaceRequest'}
+            examples:
+              rename: {value: {name: 'سفر شمال و رامسر'}}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    delete:
+      tags: [spaces]
+      operationId: deleteSpace
+      summary: Delete the space (owner only; all balances must be zero)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/invite-code:rotate:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: rotateSpaceInvite
+      summary: Issue a new invite code and invalidate the old one (owner only)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: New code
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceInvite'}
+              examples:
+                ok: {value: {invite_code: 'P3VD8HQ1', invite_expires_at: '2026-11-22T10:00:00Z'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/members:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: addPlaceholderMember
+      summary: Add a placeholder member by nickname (owner only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AddPlaceholderRequest'}
+            examples:
+              reza: {value: {nickname: 'رضا'}}
+      responses:
+        '201':
+          description: Member
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceMember'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/members/{member_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: member_id, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [spaces]
+      operationId: removeSpaceMember
+      summary: Leave (self) or remove a member (owner); the member's balance must be zero
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Removed}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/expenses:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: listSpaceExpenses
+      summary: Expenses, newest first, cursor-paginated (50 per page)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: cursor, in: query, required: false, schema: {type: string, maxLength: 128}}
+      responses:
+        '200':
+          description: Page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceExpensePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    post:
+      tags: [spaces]
+      operationId: createSpaceExpense
+      summary: Record a shared expense with its split (shares must sum to the total)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSpaceExpenseRequest'}
+            examples:
+              equal: {value: {description: 'ویلا و اقامتگاه (۲ شب)', total: {amount_minor: '6000000', currency: IRR}, paid_by_member_id: '0193b000-0000-7000-8000-0000000000a1', occurred_at: '2026-11-10T18:00:00Z', split_type: equal, participants: [{member_id: '0193b000-0000-7000-8000-0000000000a1'}, {member_id: '0193b000-0000-7000-8000-0000000000a2'}, {member_id: '0193b000-0000-7000-8000-0000000000a3'}, {member_id: '0193b000-0000-7000-8000-0000000000a4'}]}}
+              exact: {value: {description: 'شام رستوران', total: {amount_minor: '2400000', currency: IRR}, paid_by_member_id: '0193b000-0000-7000-8000-0000000000a2', occurred_at: '2026-11-11T20:00:00Z', split_type: exact, participants: [{member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '600000'}, {member_id: '0193b000-0000-7000-8000-0000000000a2', amount_minor: '1200000'}, {member_id: '0193b000-0000-7000-8000-0000000000a4', amount_minor: '600000'}]}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceExpense'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/expenses/{expense_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: expense_id, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [spaces]
+      operationId: deleteSpaceExpense
+      summary: Soft-delete an expense (its creator or the owner)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/settlement-plan:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: getSettlementPlan
+      summary: Suggested transfers that zero all balances (greedy, at most n-1 transfers)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettlementPlan'}
+              examples:
+                two: {value: {transfers: [{from_member_id: '0193b000-0000-7000-8000-0000000000a3', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '1200000'}, {from_member_id: '0193b000-0000-7000-8000-0000000000a4', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '900000'}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/settlements:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: createSettlement
+      summary: Record a payment between two members (pending until the receiver confirms)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSettlementRequest'}
+            examples:
+              reza: {value: {from_member_id: '0193b000-0000-7000-8000-0000000000a3', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount: {amount_minor: '1200000', currency: IRR}, method: card_to_card}}
+      responses:
+        '201':
+          description: Pending settlement
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settlement'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/settlements/{settlement_id}:confirm:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: settlement_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: confirmSettlement
+      summary: Receiver confirms the payment (idempotent)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settlement'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+schemas:
+  Nickname:
+    type: string
+    minLength: 1
+    maxLength: 32
+    description: User-chosen display name, envelope-encrypted at rest, never logged.
+
+  SpaceSummary:
+    type: object
+    required: [id, name, member_count, my_balance_minor, total_spent_minor, updated_at]
+    properties:
+      id: {type: string, format: uuid}
+      name: {type: string, maxLength: 64}
+      member_count: {type: integer, minimum: 1, maximum: 20}
+      my_balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+      total_spent_minor: {$ref: '#/components/schemas/MinorUnits'}
+      last_expense: {type: [object, 'null'], properties: {description: {type: string}, paid_by_nickname: {type: string}}}
+      updated_at: {type: string, format: date-time}
+
+  SpaceList:
+    type: object
+    required: [total_balance_minor, spaces]
+    properties:
+      total_balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+      spaces: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SpaceSummary'}}
+
+  SpaceMember:
+    type: object
+    required: [id, nickname, role, kind, balance_minor]
+    properties:
+      id: {type: string, format: uuid}
+      nickname: {$ref: '#/components/schemas/Nickname'}
+      role: {type: string, enum: [owner, member]}
+      kind: {type: string, enum: [user, placeholder, deleted]}
+      balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+  SpaceInvite:
+    type: object
+    required: [invite_code, invite_expires_at]
+    properties:
+      invite_code: {type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{8}$'}
+      invite_expires_at: {type: string, format: date-time}
+
+  SpaceDetail:
+    type: object
+    required: [id, name, my_member_id, my_role, currency, total_spent_minor, members, expenses]
+    properties:
+      id: {type: string, format: uuid}
+      name: {type: string, maxLength: 64}
+      my_member_id: {type: string, format: uuid}
+      my_role: {type: string, enum: [owner, member]}
+      invite_code: {type: [string, 'null'], description: 'Present for the owner only'}
+      invite_expires_at: {type: [string, 'null'], format: date-time}
+      currency: {$ref: '#/components/schemas/CurrencyCode'}
+      total_spent_minor: {$ref: '#/components/schemas/MinorUnits'}
+      members: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SpaceMember'}}
+      pending_settlements: {type: array, items: {$ref: '#/components/schemas/Settlement'}}
+      expenses: {$ref: '#/components/schemas/SpaceExpensePage'}
+
+  CreateSpaceRequest:
+    type: object
+    required: [name, my_nickname]
+    properties:
+      name: {type: string, minLength: 1, maxLength: 64}
+      my_nickname: {$ref: '#/components/schemas/Nickname'}
+
+  UpdateSpaceRequest:
+    type: object
+    minProperties: 1
+    properties:
+      name: {type: string, minLength: 1, maxLength: 64}
+      new_owner_member_id: {type: string, format: uuid}
+
+  JoinSpaceRequest:
+    type: object
+    required: [invite_code, nickname]
+    properties:
+      invite_code: {type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{8}$'}
+      nickname: {$ref: '#/components/schemas/Nickname'}
+      claim_member_id: {type: [string, 'null'], format: uuid}
+
+  AddPlaceholderRequest:
+    type: object
+    required: [nickname]
+    properties:
+      nickname: {$ref: '#/components/schemas/Nickname'}
+
+  SplitParticipant:
+    type: object
+    required: [member_id]
+    properties:
+      member_id: {type: string, format: uuid}
+      amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+      percent_bp: {type: integer, minimum: 0, maximum: 10000, description: 'Basis points; all participants sum to 10000'}
+
+  CreateSpaceExpenseRequest:
+    type: object
+    required: [description, total, paid_by_member_id, occurred_at, split_type, participants]
+    properties:
+      description: {type: string, minLength: 1, maxLength: 128}
+      total: {$ref: '#/components/schemas/Money'}
+      paid_by_member_id: {type: string, format: uuid}
+      occurred_at: {type: string, format: date-time}
+      split_type: {type: string, enum: [equal, exact, percent]}
+      participants: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/SplitParticipant'}}
+
+  SpaceExpenseShare:
+    type: object
+    required: [member_id, amount_minor]
+    properties:
+      member_id: {type: string, format: uuid}
+      amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+  SpaceExpense:
+    type: object
+    required: [id, description, total, paid_by_member_id, occurred_at, split_type, shares, created_by_member_id]
+    properties:
+      id: {type: string, format: uuid}
+      description: {type: string}
+      total: {$ref: '#/components/schemas/Money'}
+      paid_by_member_id: {type: string, format: uuid}
+      created_by_member_id: {type: string, format: uuid}
+      occurred_at: {type: string, format: date-time}
+      split_type: {type: string, enum: [equal, exact, percent]}
+      shares: {type: array, items: {$ref: '#/components/schemas/SpaceExpenseShare'}}
+
+  SpaceExpensePage:
+    type: object
+    required: [items, next_cursor]
+    properties:
+      items: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/SpaceExpense'}}
+      next_cursor: {type: [string, 'null']}
+
+  SettlementTransfer:
+    type: object
+    required: [from_member_id, to_member_id, amount_minor]
+    properties:
+      from_member_id: {type: string, format: uuid}
+      to_member_id: {type: string, format: uuid}
+      amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+  SettlementPlan:
+    type: object
+    required: [transfers]
+    properties:
+      transfers: {type: array, items: {$ref: '#/components/schemas/SettlementTransfer'}}
+
+  CreateSettlementRequest:
+    type: object
+    required: [from_member_id, to_member_id, amount]
+    properties:
+      from_member_id: {type: string, format: uuid}
+      to_member_id: {type: string, format: uuid}
+      amount: {$ref: '#/components/schemas/Money'}
+      method: {type: string, enum: [card_to_card, paya_satna, cash, other]}
+
+  Settlement:
+    type: object
+    required: [id, from_member_id, to_member_id, amount, status, created_at]
+    properties:
+      id: {type: string, format: uuid}
+      from_member_id: {type: string, format: uuid}
+      to_member_id: {type: string, format: uuid}
+      amount: {$ref: '#/components/schemas/Money'}
+      method: {type: [string, 'null'], enum: [card_to_card, paya_satna, cash, other, null]}
+      status: {type: string, enum: [pending, confirmed, cancelled]}
+      created_at: {type: string, format: date-time}
+      confirmed_at: {type: [string, 'null'], format: date-time}
