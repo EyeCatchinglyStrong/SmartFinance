@@ -123,7 +123,7 @@ M07 and M09 copy was approved by Mohammad Yavari (2026-11-10) in `SCREEN_CATALOG
 
 ## Phase 8: Sprint 1 Review Remediation (`docs/reviews/sprint1-comprehensive-review.md`)
 
-- [ ] T036 [P] [US3] [back] Add forward migration revoking `UPDATE, DELETE` on `core.template_bundles` from `sf_core_app` (with integration test in `core_constraints_test.go`), replace `uuid.New()` with `uuidv7.New().ToGoogleUUID()` in `user_repository.go`, `device_repository.go`, and `outbox_repository.go`, wrap `gorm.ErrRecordNotFound` with `postgres.ErrNotFound` consistently (filtering `deleted_at IS NULL` in `UserRepository.GetByID` and updating `updated_at` in `SoftDelete`), and add `t.Cleanup` row cleanup in Postgres integration tests (Review H-2, H-8, M-5)
+- [x] T036 [P] [US3] [back] Add forward migration revoking `UPDATE, DELETE` on `core.template_bundles` from `sf_core_app` (with integration test in `core_constraints_test.go`), replace `uuid.New()` with `uuidv7.New().ToGoogleUUID()` in `user_repository.go`, `device_repository.go`, and `outbox_repository.go`, wrap `gorm.ErrRecordNotFound` with `postgres.ErrNotFound` consistently (filtering `deleted_at IS NULL` in `UserRepository.GetByID` and updating `updated_at` in `SoftDelete`), and add `t.Cleanup` row cleanup in Postgres integration tests (Review H-2, H-8, M-5)
 
 ---
 

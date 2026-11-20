@@ -32,6 +32,9 @@ func TestCoreConstraints(t *testing.T) {
 		id1 := uuid.New()
 		id2 := uuid.New()
 		id3 := uuid.New()
+		t.Cleanup(func() {
+			_, _ = db.Exec(`DELETE FROM core.users WHERE id IN ($1, $2, $3)`, id1, id2, id3)
+		})
 
 		// 1. Insert user 1
 		_, err := db.Exec(`
@@ -101,12 +104,20 @@ func TestCoreConstraints(t *testing.T) {
 			t.Fatalf("insert template bundle failed: %v", err)
 		}
 
-		// Update bundle must fail due to trigger
+		// Update bundle must fail due to trigger / revoked UPDATE privilege
 		_, err = db.Exec(`
 			UPDATE core.template_bundles SET key_id = 'new-key' WHERE version = $1
 		`, testVer)
 		if err == nil {
-			t.Error("expected trigger exception when updating template_bundles, got nil")
+			t.Error("expected error when updating template_bundles, got nil")
+		}
+
+		// Delete bundle must fail due to revoked DELETE privilege on sf_core_app
+		_, err = db.Exec(`
+			DELETE FROM core.template_bundles WHERE version = $1
+		`, testVer)
+		if err == nil {
+			t.Error("expected privilege error when deleting template_bundles, got nil")
 		}
 	})
 
