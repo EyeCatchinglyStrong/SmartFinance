@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -12,7 +13,7 @@ import (
 )
 
 const (
-	ProblemBaseURI       = "https://smartfinance.ir/problems"
+	ProblemBaseURI         = "https://smartfinance.ir/problems"
 	ContentTypeProblemJSON = "application/problem+json"
 )
 
@@ -88,19 +89,29 @@ func RenderProblem(c *gin.Context, status int, slug string, detail string, inval
 
 // RenderError writes an RFC 7807 problem response corresponding to a known domain error.
 func RenderError(c *gin.Context, err error) {
-	switch e := err.(type) {
-	case *exceptions.ValidationError:
-		RenderProblem(c, http.StatusUnprocessableEntity, "validation-failed", e.Message, e.InvalidParams)
-	case *exceptions.NotFoundError:
-		RenderProblem(c, http.StatusNotFound, "not-found", e.Message, nil)
-	case *exceptions.ConflictError:
-		RenderProblem(c, http.StatusConflict, "conflict", e.Message, nil)
-	case *exceptions.UnauthorizedError:
-		RenderProblem(c, http.StatusUnauthorized, "unauthorized", e.Message, nil)
-	case *exceptions.ForbiddenError:
-		RenderProblem(c, http.StatusForbidden, "forbidden", e.Message, nil)
-	case *exceptions.MethodNotAllowedError:
-		RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", e.Message, nil)
+	var valErr *exceptions.ValidationError
+	var nfErr *exceptions.NotFoundError
+	var confErr *exceptions.ConflictError
+	var unauthErr *exceptions.UnauthorizedError
+	var forbErr *exceptions.ForbiddenError
+	var methodErr *exceptions.MethodNotAllowedError
+	var maxBytesErr *http.MaxBytesError
+
+	switch {
+	case errors.As(err, &valErr):
+		RenderProblem(c, http.StatusUnprocessableEntity, "validation-failed", valErr.Message, valErr.InvalidParams)
+	case errors.As(err, &nfErr):
+		RenderProblem(c, http.StatusNotFound, "not-found", nfErr.Message, nil)
+	case errors.As(err, &confErr):
+		RenderProblem(c, http.StatusConflict, "conflict", confErr.Message, nil)
+	case errors.As(err, &unauthErr):
+		RenderProblem(c, http.StatusUnauthorized, "unauthorized", unauthErr.Message, nil)
+	case errors.As(err, &forbErr):
+		RenderProblem(c, http.StatusForbidden, "forbidden", forbErr.Message, nil)
+	case errors.As(err, &methodErr):
+		RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", methodErr.Message, nil)
+	case errors.As(err, &maxBytesErr):
+		RenderProblem(c, http.StatusRequestEntityTooLarge, "payload-too-large", "request body exceeds maximum allowed size", nil)
 	default:
 		RenderProblem(c, http.StatusInternalServerError, "internal-error", "", nil)
 	}

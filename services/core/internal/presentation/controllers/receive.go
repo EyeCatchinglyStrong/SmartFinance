@@ -3,8 +3,10 @@ package controllers
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"reflect"
 	"strings"
 	"sync"
@@ -51,6 +53,10 @@ func Receive[T any](c *gin.Context) T {
 	if c.Request.Body != nil && c.Request.ContentLength != 0 {
 		bodyBytes, err := io.ReadAll(c.Request.Body)
 		if err != nil {
+			var maxBytesErr *http.MaxBytesError
+			if errors.As(err, &maxBytesErr) {
+				panic(maxBytesErr)
+			}
 			panic(exceptions.NewValidationError("failed to read request body", exceptions.InvalidParam{
 				Name:   "body",
 				Reason: "request body could not be read",
@@ -77,6 +83,13 @@ func Receive[T any](c *gin.Context) T {
 				panic(exceptions.NewValidationError("invalid request body", exceptions.InvalidParam{
 					Name:   name,
 					Reason: reason,
+				}))
+			}
+
+			if err := decoder.Decode(&struct{}{}); err != io.EOF {
+				panic(exceptions.NewValidationError("invalid request body", exceptions.InvalidParam{
+					Name:   "body",
+					Reason: "trailing data after JSON value is not allowed",
 				}))
 			}
 		}

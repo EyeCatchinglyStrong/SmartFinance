@@ -24,12 +24,14 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
+	_ = r.SetTrustedProxies(nil)
 
-	// Register middleware in mandatory order: Request ID -> Localization -> Recovery -> Access Log
+	// Register middleware in mandatory order: Request ID -> Localization -> Access Log -> Recovery -> MaxBodyBytes
 	r.Use(middleware.RequestID())
 	r.Use(middleware.Localization())
-	r.Use(middleware.Recovery())
 	r.Use(middleware.AccessLog())
+	r.Use(middleware.Recovery())
+	r.Use(middleware.MaxBodyBytes(middleware.DefaultMaxBodyBytes))
 
 	// NoRoute and NoMethod RFC 7807 problem handlers
 	r.NoRoute(func(c *gin.Context) {

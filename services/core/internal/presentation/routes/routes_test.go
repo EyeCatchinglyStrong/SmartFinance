@@ -1,11 +1,15 @@
 package routes_test
 
 import (
+	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
@@ -143,5 +147,53 @@ func TestRoutes_NonProductionEnv_ServesDocsAndExamples(t *testing.T) {
 				t.Errorf("[%s] expected 200 for /v1/_examples/money:allocate, got %d", env, wEx.Code)
 			}
 		})
+	}
+}
+
+func TestRoutes_AccessLogLogsErrorsAndEnforcesMaxBodyBytes(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	router := newTestRouter("local")
+	router.(*gin.Engine).GET("/boom", func(c *gin.Context) { panic("boom") })
+
+	// 1. 422 from Receive[T] must be logged by AccessLog
+	req422, _ := http.NewRequest(http.MethodPost, "/v1/_examples/money:allocate", strings.NewReader(`{}`))
+	req422.Header.Set("Content-Type", "application/json")
+	w422 := httptest.NewRecorder()
+	router.ServeHTTP(w422, req422)
+	if w422.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422, got %d", w422.Code)
+	}
+
+	// 2. 500 from Recovery must be logged by AccessLog
+	req500, _ := http.NewRequest(http.MethodGet, "/boom", nil)
+	w500 := httptest.NewRecorder()
+	router.ServeHTTP(w500, req500)
+	if w500.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", w500.Code)
+	}
+
+	logs := buf.String()
+	if !strings.Contains(logs, `"status":422`) {
+		t.Errorf("expected AccessLog to log status 422, got logs: %s", logs)
+	}
+	if !strings.Contains(logs, `"status":500`) {
+		t.Errorf("expected AccessLog to log status 500, got logs: %s", logs)
+	}
+
+	// 3. Body > 1 MiB must return RFC 7807 413 Payload Too Large
+	oversized := strings.Repeat("a", (1<<20)+10)
+	req413, _ := http.NewRequest(http.MethodPost, "/v1/_examples/money:allocate", strings.NewReader(`{"pad":"`+oversized+`"}`))
+	req413.Header.Set("Content-Type", "application/json")
+	w413 := httptest.NewRecorder()
+	router.ServeHTTP(w413, req413)
+	if w413.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 for >1 MiB body, got %d (%s)", w413.Code, w413.Body.String())
+	}
+	if !strings.Contains(w413.Header().Get("Content-Type"), "application/problem+json") {
+		t.Errorf("expected application/problem+json, got %q", w413.Header().Get("Content-Type"))
 	}
 }
