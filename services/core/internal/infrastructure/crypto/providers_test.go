@@ -81,7 +81,7 @@ func TestEsploraProvider(t *testing.T) {
 }
 
 func TestTronGridProvider(t *testing.T) {
-	usdtContract := "TR7NHqjekKQxGTCi8q8ZY4pL8otSzgjLj6"
+	usdtContract := "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		resp := fmt.Sprintf(`{"data":[{"balance":500000000,"trc20":[{"%s":"250000000"}]}],"success":true}`, usdtContract)
