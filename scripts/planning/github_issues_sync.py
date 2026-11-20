@@ -11,7 +11,7 @@ Idempotent and resumable:
 import glob, json, os, re, subprocess, sys, tempfile, time
 
 REPO = "EyeCatchinglyStrong/SmartFinance"
-BRANCH = "sprint1/docs/speckit-specs-and-tasks"
+BRANCH = os.environ.get("SPECS_BRANCH", "sprint1/docs/speckit-specs-and-tasks")
 BLOB = f"https://github.com/{REPO}/blob/{BRANCH}"
 root = sys.argv[1]
 DRY = "--dry-run" in sys.argv
@@ -102,7 +102,17 @@ def body_file(text):
         return tf.name
 
 
-features = [parse_feature(d) for d in sorted(glob.glob(os.path.join(root, "specs/0*/")))]
+def in_scope(num):
+    """SPECKIT_FEATURES limits the sync to a range like 012-021 (default: every feature)."""
+    rng = os.environ.get("SPECKIT_FEATURES")
+    if not rng:
+        return True
+    lo, _, hi = rng.partition("-")
+    return int(lo) <= int(num) <= int(hi or lo)
+
+
+features = [parse_feature(d) for d in sorted(glob.glob(os.path.join(root, "specs/0*/")))
+            if in_scope(os.path.basename(d.rstrip("/"))[:3])]
 total = sum(len(f["tasks"]) for f in features)
 print(f"{len(features)} features, {total} tasks", flush=True)
 
