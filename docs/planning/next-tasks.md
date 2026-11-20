@@ -1,6 +1,6 @@
 # Sprint 3–5 Task Estimates (features 012–021, unassigned)
 
-Estimates for the 219 tasks generated on 2026-11-15 for the remaining scope (`specs/012`–`specs/021`). Full list: [`next-tasks.csv`](next-tasks.csv). **No owners yet**: the `owner` column is empty on purpose. Method and hour scale are the same as Sprint 1 ([`sprint1-task-distribution.md`](sprint1-task-distribution.md) §7), so numbers are comparable.
+Estimates for the 219 tasks generated on 2026-11-15 for the remaining scope (`specs/012`–`specs/021`). Full list: [`next-tasks.csv`](next-tasks.csv). Owners: `owner` holds applied assignments (Mohammad Yavari's 103, also set on GitHub and Jira); `proposed_owner` holds everyone's proposed owner, not applied until they agree. See [`sprint3-5-assignments.md`](sprint3-5-assignments.md). Method and hour scale are the same as Sprint 1 ([`sprint1-task-distribution.md`](sprint1-task-distribution.md) §7), so numbers are comparable.
 
 ## 1. Method
 
