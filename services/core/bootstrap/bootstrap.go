@@ -3,6 +3,8 @@ package bootstrap
 import (
 	"log/slog"
 	"os"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 )
 
 // InitLogger initializes structured slog JSON logging according to contracts §2.
@@ -20,7 +22,8 @@ func InitLogger(serviceName string, cfg *Config) *slog.Logger {
 	}
 
 	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: level,
+		Level:       level,
+		ReplaceAttr: crypto.CryptoRedactAttr,
 	})
 
 	logger := slog.New(handler).With(

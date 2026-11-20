@@ -67,3 +67,34 @@ func TestCryptoRedactAttr_Slog(t *testing.T) {
 	require.NotContains(t, out, "TNPeeaaTK7K93GdchkKyQVs5qnxLpmETPF")
 	require.Contains(t, out, "[REDACTED_CRYPTO_ADDRESS]")
 }
+
+type stringerAddr string
+
+func (s stringerAddr) String() string { return string(s) }
+
+func TestCryptoRedactAttr_AnyGroupAndMessage(t *testing.T) {
+	var buf bytes.Buffer
+	handler := slog.NewJSONHandler(&buf, &slog.HandlerOptions{
+		ReplaceAttr: CryptoRedactAttr,
+	})
+	logger := slog.New(handler)
+
+	const evm = "0x52908400098527886E0F7030069857D2E4169EE7"
+	const tron = "TNPeeaaTK7K93GdchkKyQVs5qnxLpmETPF"
+	const btc = "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx"
+
+	logger.ErrorContext(context.Background(), "lookup failed for "+btc,
+		slog.Any("err", bytes.NewBufferString("bad addr "+evm)),
+		slog.Any("stringer", stringerAddr("wallet="+tron)),
+		slog.Group("nested",
+			slog.String("address", evm),
+			slog.String("note", "owner "+tron),
+		),
+	)
+
+	out := buf.String()
+	require.NotContains(t, out, evm)
+	require.NotContains(t, out, tron)
+	require.NotContains(t, out, btc)
+	require.Contains(t, out, "[REDACTED_CRYPTO_ADDRESS]")
+}

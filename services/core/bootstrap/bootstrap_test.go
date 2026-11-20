@@ -70,3 +70,23 @@ func TestInitLogger_ErrorTrackingDisabledLine(t *testing.T) {
 		}
 	})
 }
+
+func TestInitLogger_RedactsCryptoAddresses(t *testing.T) {
+	prev := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	const evm = "0x52908400098527886E0F7030069857D2E4169EE7"
+	const tron = "TNPeeaaTK7K93GdchkKyQVs5qnxLpmETPF"
+
+	out := captureStdout(t, func() {
+		logger := InitLogger("core-api", &Config{AppEnv: "ci", LogLevel: "INFO", SentryDSN: "https://k@example.invalid/1"})
+		logger.Info("checking "+evm, "address", tron)
+	})
+
+	if strings.Contains(out, evm) || strings.Contains(out, tron) {
+		t.Fatalf("InitLogger leaked crypto address: %s", out)
+	}
+	if !strings.Contains(out, "[REDACTED_CRYPTO_ADDRESS]") {
+		t.Fatalf("expected redaction marker in output: %s", out)
+	}
+}
