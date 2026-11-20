@@ -3,6 +3,7 @@ package crypto
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
@@ -13,7 +14,7 @@ var (
 	ErrAllProvidersUnavailable = errors.New("all crypto providers are unavailable")
 )
 
-// BalancesUseCase coordinates wallet balance lookups with validation, caching, singleflight coalescing, and stale fallback.
+// BalancesUseCase coordinates wallet balance lookups with validation, caching, rate limiting, and fallback.
 type BalancesUseCase struct {
 	evmProvider  ports.BalanceProvider
 	btcProvider  ports.BalanceProvider
@@ -27,17 +28,15 @@ type BalancesUseCase struct {
 
 // NewBalancesUseCase creates a new BalancesUseCase.
 func NewBalancesUseCase(
-	evm ports.BalanceProvider,
-	btc ports.BalanceProvider,
-	tron ports.BalanceProvider,
+	evmProvider, btcProvider, tronProvider ports.BalanceProvider,
 	validator ports.AddressValidator,
 	cache ports.CryptoCache,
 	limiter ports.RateLimiter,
 ) *BalancesUseCase {
 	return &BalancesUseCase{
-		evmProvider:  evm,
-		btcProvider:  btc,
-		tronProvider: tron,
+		evmProvider:  evmProvider,
+		btcProvider:  btcProvider,
+		tronProvider: tronProvider,
 		validator:    validator,
 		cache:        cache,
 		limiter:      limiter,
@@ -46,98 +45,127 @@ func NewBalancesUseCase(
 	}
 }
 
-// Execute looks up balances for up to 20 wallets.
+// Execute fetches balances for a slice of wallets (max 20) using bounded parallelism.
 func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRef) ([]ports.WalletBalanceResult, bool, error) {
-	if len(wallets) == 0 {
-		return []ports.WalletBalanceResult{}, false, nil
-	}
 	if len(wallets) > 20 {
 		wallets = wallets[:20]
 	}
 
 	results := make([]ports.WalletBalanceResult, len(wallets))
-	hasStale := false
-	allUnavailable := true
+	const maxConcurrentWallets = 5
+	sem := make(chan struct{}, maxConcurrentWallets)
+	var wg sync.WaitGroup
 
 	for i, w := range wallets {
-		results[i].Index = i
+		wg.Add(1)
+		go func(idx int, w ports.WalletRef) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
 
-		// 1. Validate public address per network
-		if uc.validator != nil {
-			valid, refusedSecret, err := uc.validator.Validate(w.Network, w.Address)
-			if err != nil || !valid || refusedSecret {
-				results[i].Status = "invalid_address"
-				results[i].IsStale = false
-				results[i].Assets = []ports.AssetBalance{}
-				allUnavailable = false // invalid_address is a definitive answer, not unavailable
-				continue
+			results[idx].Index = idx
+			addr := w.Address
+
+			// 1. Validate public address per network
+			if uc.validator != nil {
+				var valid, refusedSecret bool
+				var err error
+				if norm, ok := uc.validator.(interface {
+					ValidateAndNormalize(network, address string) (string, bool, bool, error)
+				}); ok {
+					var normalized string
+					normalized, valid, refusedSecret, err = norm.ValidateAndNormalize(w.Network, w.Address)
+					if normalized != "" {
+						addr = normalized
+					}
+				} else {
+					valid, refusedSecret, err = uc.validator.Validate(w.Network, w.Address)
+				}
+				if err != nil || !valid || refusedSecret {
+					results[idx].Status = "invalid_address"
+					results[idx].IsStale = false
+					results[idx].Assets = []ports.AssetBalance{}
+					return
+				}
 			}
-		}
 
-		// 2. Compute privacy hash key
-		cacheKey := ports.HashWalletKey(w.Network, w.Address)
+			// 2. Compute privacy hash key
+			cacheKey := ports.HashWalletKey(w.Network, addr)
 
-		// 3. Check cache
-		cached, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
-		if cached != nil && !isStale {
-			results[i] = *cached
-			results[i].Index = i
-			results[i].IsStale = false
+			// 3. Check cache
+			cached, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
+			if cached != nil && !isStale {
+				res := *cached
+				res.Index = idx
+				res.IsStale = false
+				results[idx] = res
+				return
+			}
+
+			// 4. Fetch from provider with rate limiting and singleflight coalescing
+			freshRes, err := uc.cache.DoBalance(ctx, cacheKey, func() (*ports.WalletBalanceResult, error) {
+				// Check fresh cache once more inside singleflight
+				cVal, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
+				if cVal != nil && !isStale {
+					return cVal, nil
+				}
+
+				if uc.limiter != nil {
+					providerName := uc.getProviderName(w.Chain)
+					if werr := uc.limiter.Wait(ctx, providerName); werr != nil {
+						return nil, werr
+					}
+				}
+
+				assets, fetchErr := uc.fetchFromProvider(ctx, w.Chain, w.Network, addr)
+				if fetchErr != nil {
+					return nil, fetchErr
+				}
+
+				now := time.Now().UTC()
+				res := &ports.WalletBalanceResult{
+					Status:    "ok",
+					IsStale:   false,
+					FetchedAt: &now,
+					Assets:    assets,
+				}
+				_ = uc.cache.SetBalance(ctx, cacheKey, res, uc.freshTTL, uc.staleTTL)
+				return res, nil
+			})
+
+			if err == nil && freshRes != nil {
+				res := *freshRes
+				res.Index = idx
+				results[idx] = res
+				return
+			}
+
+			// 5. Provider failed: check if stale cache exists
+			if cached != nil {
+				res := *cached
+				res.Index = idx
+				res.IsStale = true
+				results[idx] = res
+				return
+			}
+
+			// 6. Complete failure without cache
+			results[idx].Status = "unavailable"
+			results[idx].IsStale = false
+			results[idx].Assets = []ports.AssetBalance{}
+		}(i, w)
+	}
+	wg.Wait()
+
+	hasStale := false
+	allUnavailable := true
+	for _, r := range results {
+		if r.Status != "unavailable" {
 			allUnavailable = false
-			continue
 		}
-
-		// 4. Fetch from provider with rate limiting and singleflight coalescing
-		freshRes, err := uc.cache.DoBalance(ctx, cacheKey, func() (*ports.WalletBalanceResult, error) {
-			// Check fresh cache once more inside singleflight
-			cVal, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
-			if cVal != nil && !isStale {
-				return cVal, nil
-			}
-
-			if uc.limiter != nil {
-				providerName := uc.getProviderName(w.Chain)
-				_ = uc.limiter.Wait(ctx, providerName)
-			}
-
-			assets, fetchErr := uc.fetchFromProvider(ctx, w.Chain, w.Network, w.Address)
-			if fetchErr != nil {
-				return nil, fetchErr
-			}
-
-			now := time.Now().UTC()
-			res := &ports.WalletBalanceResult{
-				Status:    "ok",
-				IsStale:   false,
-				FetchedAt: &now,
-				Assets:    assets,
-			}
-			_ = uc.cache.SetBalance(ctx, cacheKey, res, uc.freshTTL, uc.staleTTL)
-			return res, nil
-		})
-
-		if err == nil && freshRes != nil {
-			res := *freshRes
-			res.Index = i
-			results[i] = res
-			allUnavailable = false
-			continue
-		}
-
-		// 5. Provider failed: check if stale cache exists
-		if cached != nil {
-			results[i] = *cached
-			results[i].Index = i
-			results[i].IsStale = true
+		if r.IsStale {
 			hasStale = true
-			allUnavailable = false
-			continue
 		}
-
-		// 6. Complete failure without cache
-		results[i].Status = "unavailable"
-		results[i].IsStale = false
-		results[i].Assets = []ports.AssetBalance{}
 	}
 
 	if allUnavailable && len(wallets) > 0 {
