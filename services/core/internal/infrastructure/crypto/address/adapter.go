@@ -18,3 +18,12 @@ func (v *ValidatorAdapter) Validate(network, address string) (bool, bool, error)
 	}
 	return res.Valid, res.RefusedSecret, nil
 }
+
+// ValidateAndNormalize validates the address and returns its canonical normalized form.
+func (v *ValidatorAdapter) ValidateAndNormalize(network, address string) (string, bool, bool, error) {
+	res, err := Validate(network, address)
+	if err != nil {
+		return "", false, res.RefusedSecret, err
+	}
+	return res.Normalized, res.Valid, res.RefusedSecret, nil
+}
