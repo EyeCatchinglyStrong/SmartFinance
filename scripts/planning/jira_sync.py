@@ -19,7 +19,7 @@ PROJECT = os.environ.get("JIRA_PROJECT", "SCRUM")
 BOARD = int(os.environ.get("JIRA_BOARD", "1"))
 EMAIL = os.environ.get("JIRA_EMAIL") or sys.exit("Set JIRA_EMAIL to the Atlassian account email that owns the token")
 GH_REPO = "EyeCatchinglyStrong/SmartFinance"
-BRANCH = "sprint1/docs/speckit-specs-and-tasks"
+BRANCH = os.environ.get("SPECS_BRANCH", "sprint1/docs/speckit-specs-and-tasks")
 BLOB = f"https://github.com/{GH_REPO}/blob/{BRANCH}"
 ROOT = os.getcwd()
 CFG = os.path.expanduser("~/.config/smartfinance")
@@ -84,11 +84,26 @@ def short(desc, n=200):
     return d if len(d) <= n else d[:n].rsplit(" ", 1)[0].rstrip(",;:(") + " …"
 
 
+def in_scope(num):
+    """SPECKIT_FEATURES limits the sync to a range like 012-021 (default: every feature)."""
+    rng = os.environ.get("SPECKIT_FEATURES")
+    if not rng:
+        return True
+    lo, _, hi = rng.partition("-")
+    return int(lo) <= int(num) <= int(hi or lo)
+
+
 def load_tasks():
-    owners = {(r["feature"][:3], r["task"]): r for r in csv.DictReader(open(os.path.join(ROOT, "docs/planning/sprint1-assignments.csv"), encoding="utf-8"))}
+    owners = {}
+    for csv_name in ("sprint1-assignments.csv", "next-tasks.csv"):
+        path = os.path.join(ROOT, "docs/planning", csv_name)
+        if os.path.exists(path):
+            owners.update({(r["feature"][:3], r["task"]): r for r in csv.DictReader(open(path, encoding="utf-8"))})
     feats = []
     for d in sorted(glob.glob(os.path.join(ROOT, "specs/0*/"))):
         name = os.path.basename(d.rstrip("/"))
+        if not in_scope(name[:3]):
+            continue
         spec = open(d + "spec.md", encoding="utf-8").read()
         title = re.search(r"^# Feature Specification: (.+)$", spec, re.M).group(1)
         prio = {m[1]: m[2] for m in re.finditer(r"### User Story (\d+) - .*?\(Priority: (P\d)\)", spec)}
@@ -99,7 +114,7 @@ def load_tasks():
             m = re.match(r"- \[ \] (T\d{3,}) (\[P\] )?(?:\[US(\d+)\] )?\[(front|back|devops|ai|design)\] (.*)", line)
             if m:
                 tid, par, us, dom, desc = m.groups()
-                o = owners[(name[:3], tid)]
+                o = owners.get((name[:3], tid), {"owner": "", "size": "M", "design_gate": ""})
                 p = prio.get(us, "P2") if us else ("P3" if "Polish" in phase else "P1")
                 tasks.append(dict(id=tid, us=us, dom=dom, desc=desc.strip(), phase=phase, prio=p, par=bool(par),
                                   owner=o["owner"], size=o["size"], gate=o["design_gate"] == "yes"))
@@ -173,6 +188,8 @@ def main():
     import difflib
     def account(owner):
         o = owner.lower().split()
+        if not o:
+            return None
         best, score = None, 0.0
         for dn, aid in users.items():
             d = dn.split()
@@ -185,7 +202,7 @@ def main():
             if sur >= 0.8 and sc > score:
                 best, score = aid, sc
         return best
-    missing_people = sorted({t["owner"] for f in feats for t in f["tasks"] if not account(t["owner"])})
+    missing_people = sorted({t["owner"] for f in feats for t in f["tasks"] if t["owner"] and not account(t["owner"])})
     epic_type = tnames.get("Epic"); task_type = tnames.get("Task") or tnames.get("Story")
     print(f"types epic={epic_type} task={task_type} points={sp_field} sprint={sprint and sprint['name']}")
     print("owners without a Jira account (left unassigned):", missing_people or "none")
@@ -231,7 +248,7 @@ def main():
             summary = f"[{f['num']}] {t['id']}: {short(t['desc'], 200)}"[:250]
             labels = [t["dom"], f"feature-{f['num']}", t["prio"], "speckit"] + (["blocked-design"] if t["gate"] else [])
             desc = adf([
-                ("p", f"Task {t['id']} · domain [{t['dom']}] · {t['prio']}" + (f" · US{t['us']}" if t["us"] else "") + (" · parallel [P]" if t["par"] else "") + f" · owner: {t['owner']} · size {t['size']}"),
+                ("p", f"Task {t['id']} · domain [{t['dom']}] · {t['prio']}" + (f" · US{t['us']}" if t["us"] else "") + (" · parallel [P]" if t["par"] else "") + f" · owner: {t['owner'] or 'unassigned'} · size {t['size']}"),
                 ("p", f"Phase: {t['phase']}"),
                 ("h", "Task"), ("p", t["desc"].replace("`", "")),
                 ("h", "Links"),
