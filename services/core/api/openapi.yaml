@@ -35,6 +35,10 @@ tags:
     description: Natural-language ledger search interpretation (no ledger data sent) — feature 007
   - name: crypto
     description: Read-only public-address balance and price proxy (INV-8) — feature 010
+  - name: spaces
+    description: Shared spaces, shared expenses, balances and settlements (feature 013). Signed-in users only.
+  - name: sync
+    description: Opt-in replica sync (push/pull, LWW per record) and rollup-backed summaries (feature 016). Signed-in users only.
 
 paths:
   /healthz:
@@ -370,6 +374,16 @@ paths:
                 ok: {value: {id: '0193a1b2-0000-7000-8000-000000000001', masked_phone: '0912***6789', role: user, linked_devices: 1}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+    delete:
+      tags: [auth]
+      operationId: deleteMe
+      summary: Permanently delete the signed-in user (crypto-shred DEK, delete replica, revoke devices, emit user.deleted). Idempotent.
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted (or already deleted)}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
 
   /admin/v1/stats:
     get:
@@ -645,6 +659,805 @@ paths:
         '422': {$ref: '#/components/responses/ValidationProblem'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces:
+    get:
+      tags: [spaces]
+      operationId: listSpaces
+      summary: Spaces the caller belongs to, with the caller's signed balance in each
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Spaces
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceList'}
+              examples:
+                two: {value: {total_balance_minor: '1850000', spaces: [{id: '0193b000-0000-7000-8000-000000000001', name: 'سفر شمال', member_count: 4, my_balance_minor: '2100000', total_spent_minor: '12400000', updated_at: '2026-11-15T10:00:00Z'}, {id: '0193b000-0000-7000-8000-000000000002', name: 'هم‌خانه‌ها', member_count: 3, my_balance_minor: '-250000', total_spent_minor: '18600000', updated_at: '2026-11-15T09:00:00Z'}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [spaces]
+      operationId: createSpace
+      summary: Create a space; the caller becomes owner and an invite code is issued
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSpaceRequest'}
+            examples:
+              trip: {value: {name: 'سفر شمال', my_nickname: 'شما'}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/join:
+    post:
+      tags: [spaces]
+      operationId: joinSpace
+      summary: Join with an invite code, optionally claiming a placeholder member
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JoinSpaceRequest'}
+            examples:
+              claim: {value: {invite_code: '7KQ2M9XA', nickname: 'رضا', claim_member_id: '0193b000-0000-7000-8000-0000000000a3'}}
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/spaces/{space_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: getSpace
+      summary: Space detail with members, balances and the first page of expenses (404 for non-members)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Detail
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+              examples:
+                trip:
+                  value:
+                    id: '0193b000-0000-7000-8000-000000000001'
+                    name: 'سفر شمال'
+                    my_member_id: '0193b000-0000-7000-8000-0000000000a1'
+                    my_role: owner
+                    invite_code: '7KQ2M9XA'
+                    invite_expires_at: '2026-11-22T10:00:00Z'
+                    currency: IRR
+                    total_spent_minor: '12400000'
+                    members:
+                      - {id: '0193b000-0000-7000-8000-0000000000a1', nickname: 'شما', role: owner, kind: user, balance_minor: '2100000'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a2', nickname: 'علی', role: member, kind: user, balance_minor: '0'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a3', nickname: 'رضا', role: member, kind: placeholder, balance_minor: '-1200000'}
+                      - {id: '0193b000-0000-7000-8000-0000000000a4', nickname: 'سارا', role: member, kind: user, balance_minor: '-900000'}
+                    expenses: {items: [], next_cursor: null}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+    patch:
+      tags: [spaces]
+      operationId: updateSpace
+      summary: Rename or transfer ownership (owner only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateSpaceRequest'}
+            examples:
+              rename: {value: {name: 'سفر شمال و رامسر'}}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    delete:
+      tags: [spaces]
+      operationId: deleteSpace
+      summary: Delete the space (owner only; all balances must be zero)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/invite-code:rotate:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: rotateSpaceInvite
+      summary: Issue a new invite code and invalidate the old one (owner only)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: New code
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceInvite'}
+              examples:
+                ok: {value: {invite_code: 'P3VD8HQ1', invite_expires_at: '2026-11-22T10:00:00Z'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/members:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: addPlaceholderMember
+      summary: Add a placeholder member by nickname (owner only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AddPlaceholderRequest'}
+            examples:
+              reza: {value: {nickname: 'رضا'}}
+      responses:
+        '201':
+          description: Member
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceMember'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/members/{member_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: member_id, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [spaces]
+      operationId: removeSpaceMember
+      summary: Leave (self) or remove a member (owner); the member's balance must be zero
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Removed}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/expenses:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: listSpaceExpenses
+      summary: Expenses, newest first, cursor-paginated (50 per page)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: cursor, in: query, required: false, schema: {type: string, maxLength: 128}}
+      responses:
+        '200':
+          description: Page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceExpensePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    post:
+      tags: [spaces]
+      operationId: createSpaceExpense
+      summary: Record a shared expense with its split (shares must sum to the total)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSpaceExpenseRequest'}
+            examples:
+              equal: {value: {description: 'ویلا و اقامتگاه (۲ شب)', total: {amount_minor: '6000000', currency: IRR}, paid_by_member_id: '0193b000-0000-7000-8000-0000000000a1', occurred_at: '2026-11-10T18:00:00Z', split_type: equal, participants: [{member_id: '0193b000-0000-7000-8000-0000000000a1'}, {member_id: '0193b000-0000-7000-8000-0000000000a2'}, {member_id: '0193b000-0000-7000-8000-0000000000a3'}, {member_id: '0193b000-0000-7000-8000-0000000000a4'}]}}
+              exact: {value: {description: 'شام رستوران', total: {amount_minor: '2400000', currency: IRR}, paid_by_member_id: '0193b000-0000-7000-8000-0000000000a2', occurred_at: '2026-11-11T20:00:00Z', split_type: exact, participants: [{member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '600000'}, {member_id: '0193b000-0000-7000-8000-0000000000a2', amount_minor: '1200000'}, {member_id: '0193b000-0000-7000-8000-0000000000a4', amount_minor: '600000'}]}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpaceExpense'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/expenses/{expense_id}:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: expense_id, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      tags: [spaces]
+      operationId: deleteSpaceExpense
+      summary: Soft-delete an expense (its creator or the owner)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/settlement-plan:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spaces]
+      operationId: getSettlementPlan
+      summary: Suggested transfers that zero all balances (greedy, at most n-1 transfers)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettlementPlan'}
+              examples:
+                two: {value: {transfers: [{from_member_id: '0193b000-0000-7000-8000-0000000000a3', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '1200000'}, {from_member_id: '0193b000-0000-7000-8000-0000000000a4', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount_minor: '900000'}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /v1/spaces/{space_id}/settlements:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: createSettlement
+      summary: Record a payment between two members (pending until the receiver confirms)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSettlementRequest'}
+            examples:
+              reza: {value: {from_member_id: '0193b000-0000-7000-8000-0000000000a3', to_member_id: '0193b000-0000-7000-8000-0000000000a1', amount: {amount_minor: '1200000', currency: IRR}, method: card_to_card}}
+      responses:
+        '201':
+          description: Pending settlement
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settlement'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/spaces/{space_id}/settlements/{settlement_id}:confirm:
+    parameters:
+      - {name: space_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: settlement_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [spaces]
+      operationId: confirmSettlement
+      summary: Receiver confirms the payment (idempotent)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settlement'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /v1/sync/status:
+    get:
+      tags: [sync]
+      operationId: getSyncStatus
+      summary: Whether the caller has a replica, its size, and how many devices synced in the last 30 days
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncStatus'}
+              examples:
+                has: {value: {has_replica: true, record_count: 2412, last_push_at: '2026-11-15T15:00:00Z', syncing_devices_30d: 1, server_cursor: '98231'}}
+                none: {value: {has_replica: false, record_count: 0, last_push_at: null, syncing_devices_30d: 0, server_cursor: '0'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /v1/sync/push:
+    post:
+      tags: [sync]
+      operationId: syncPush
+      summary: Upsert up to 500 changed records (LWW per record); one transaction per batch
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SyncPushRequest'}
+            examples:
+              one:
+                value:
+                  device_id: '0193a1b2-0000-7000-8000-00000000d001'
+                  records:
+                    - table: transactions
+                      id: '0193c000-0000-7000-8000-000000000101'
+                      version: 3
+                      updated_at: '2026-11-15T14:59:00Z'
+                      deleted_at: null
+                      fields: {account_id: '0193c000-0000-7000-8000-000000000001', occurred_at: '2026-11-15T09:12:00Z', amount_minor: '2840000', currency: IRR, direction: expense, type: purchase, category_id: food.restaurant, status: confirmed, merchant_name: 'اسنپ‌فود', note: null}
+      responses:
+        '200':
+          description: Per-record results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncPushResponse'}
+              examples:
+                one: {value: {results: [{id: '0193c000-0000-7000-8000-000000000101', status: applied, server_seq: '98232'}], server_cursor: '98232'}}
+                stale: {value: {results: [{id: '0193c000-0000-7000-8000-000000000101', status: stale, server_seq: '98100'}], server_cursor: '98231'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/sync/pull:
+    get:
+      tags: [sync]
+      operationId: syncPull
+      summary: Records changed after the cursor (server sequence), up to 500 per page
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: cursor, in: query, required: true, schema: {type: string, pattern: '^[0-9]{1,19}$'}, example: '98100'}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 500, default: 500}}
+      responses:
+        '200':
+          description: Page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncPullResponse'}
+              examples:
+                page: {value: {records: [{table: budgets, id: '0193c000-0000-7000-8000-000000000201', version: 1, updated_at: '2026-11-14T10:00:00Z', deleted_at: null, server_seq: '98101', fields: {category_id: food.groceries, limit_amount_minor: '10000000', currency: IRR, effective_from_ym: 140308}}], next_cursor: '98101', has_more: false}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/sync/replica:
+    delete:
+      tags: [sync]
+      operationId: deleteSyncReplica
+      summary: Delete the caller's replica rows and rollups (the account remains)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /v1/dashboard/summary:
+    get:
+      tags: [sync]
+      operationId: getDashboardSummary
+      summary: Monthly totals by category from rollups (synced users only; no per-transaction data)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: month, in: query, required: true, schema: {type: integer, minimum: 130001, maximum: 160012}, description: 'Jalali yyyymm', example: 140308}
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DashboardSummary'}
+              examples:
+                aban: {value: {month: 140308, currency: IRR, income_minor: '85000000', expense_minor: '51400000', categories: [{category_id: food.groceries, expense_minor: '19532000', count: 41}, {category_id: food.restaurant, expense_minor: '10280000', count: 17}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/devices/me:
+    delete:
+      tags: [devices]
+      operationId: deleteMyDevice
+      summary: Revoke the calling device (guest or linked). For a linked device whose user token is unavailable, also deletes the linked user. Authenticated by a device or user token.
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: delete_linked_user, in: query, required: false, schema: {type: boolean, default: false}, description: 'When true and the device is linked, run the full user deletion (same as DELETE /v1/me).'}
+      responses:
+        '204': {description: Revoked}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /admin/v1/auth/login:
+    post:
+      tags: [admin]
+      operationId: adminLogin
+      summary: Email + password + TOTP sign-in. Sets the refresh cookie; returns a 10-minute admin access token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminLoginRequest'}
+            examples:
+              ok: {value: {email: 'operator@example.com', password: 'correct horse battery staple', totp: '492039'}}
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie: {schema: {type: string}, description: 'sf_admin_refresh; HttpOnly; Secure; SameSite=Strict; Path=/admin/v1/auth'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSession'}
+              examples:
+                ok: {value: {access_token: 'eyJhbGciOiJFZERTQSJ9.e30.sig', expires_in: 600, must_change_password: false}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '423': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /admin/v1/auth/refresh:
+    post:
+      tags: [admin]
+      operationId: adminRefresh
+      summary: Rotate the refresh cookie and issue a new access token
+      security: []
+      responses:
+        '200':
+          description: Refreshed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /admin/v1/auth/logout:
+    post:
+      tags: [admin]
+      operationId: adminLogout
+      summary: Revoke the refresh family and clear the cookie
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Signed out}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /admin/v1/auth/password:
+    post:
+      tags: [admin]
+      operationId: adminChangePassword
+      summary: Change the admin password (required after a one-time password)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminPasswordChange'}
+      responses:
+        '204': {description: Changed}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /admin/v1/templates:
+    get:
+      tags: [admin]
+      operationId: adminListTemplates
+      summary: Templates of the active bundle with aggregate health (k >= 5 devices for match rates)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminTemplateList'}
+              examples:
+                ok: {value: {bundle_version: 42, bundle_sha256: '8f2c…410b', key_id: 'catalog-2026a', templates: [{template_id: saman_debit_v2, bank_id: bank-saman, version: '2.1', match_rate_bp: 9980, fixtures_passing: 48, open_proposals: 0, needs_review: false}, {template_id: saderat_debit_v1, bank_id: bank-saderat, version: '1.0', match_rate_bp: 8820, fixtures_passing: 12, open_proposals: 1, needs_review: true}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/template-drafts:
+    get:
+      tags: [admin]
+      operationId: adminListDrafts
+      summary: Open template drafts
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Drafts
+          content:
+            application/json:
+              schema: {type: object, required: [drafts], properties: {drafts: {type: array, items: {$ref: '#/components/schemas/TemplateDraft'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [admin]
+      operationId: adminCreateDraft
+      summary: Create a draft from an active template, a proposal, or empty (new bank format)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateDraftRequest'}
+            examples:
+              fromProposal: {value: {source: proposal, proposal_id: '0193d000-0000-7000-8000-000000000301'}}
+      responses:
+        '201':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /admin/v1/template-drafts/{draft_id}:
+    parameters:
+      - {name: draft_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [admin]
+      operationId: adminGetDraft
+      summary: Draft detail
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [admin]
+      operationId: adminUpdateDraft
+      summary: Save the draft YAML (optimistic concurrency via version)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateDraftRequest'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    delete:
+      tags: [admin]
+      operationId: adminDeleteDraft
+      summary: Discard the draft
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/template-drafts/{draft_id}:test:
+    parameters:
+      - {name: draft_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [admin]
+      operationId: adminTestDraft
+      summary: Run the Go validator (RE2 compile, size limit, fixtures, taxonomy ids) and cluster samples against the draft
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DraftTestResult'}
+              examples:
+                green: {value: {passed: true, re2_safe: true, fixtures: [{fixture_id: saman_debit_v2_f01, passed: true, diff: null}], samples_matched: 3, samples_total: 3}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/proposals:
+    get:
+      tags: [admin]
+      operationId: adminListProposals
+      summary: Open AI template proposals (clusters with >= 3 devices)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Proposals
+          content:
+            application/json:
+              schema: {type: object, required: [proposals], properties: {proposals: {type: array, items: {$ref: '#/components/schemas/TemplateProposal'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/proposals/{proposal_id}/samples:
+    parameters:
+      - {name: proposal_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [admin]
+      operationId: adminProposalSamples
+      summary: Representative skeletons for the proposal's cluster (placeholders only)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Samples
+          content:
+            application/json:
+              schema: {type: object, required: [samples], properties: {samples: {type: array, maxItems: 10, items: {type: object, required: [skeleton_text, device_count], properties: {skeleton_text: {type: string}, device_count: {type: integer}}}}}}
+              examples:
+                ok: {value: {samples: [{skeleton_text: 'بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]', device_count: 7}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/proposals/{proposal_id}:reject:
+    parameters:
+      - {name: proposal_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [admin]
+      operationId: adminRejectProposal
+      summary: Reject with a reason; mutes the cluster for 30 days
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 3, maxLength: 256}}}
+      responses:
+        '204': {description: Rejected}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/bundles:
+    get:
+      tags: [admin]
+      operationId: adminListBundles
+      summary: Published bundle history (version, hash, key id, publisher, time)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Bundles
+          content:
+            application/json:
+              schema: {type: object, required: [bundles], properties: {bundles: {type: array, items: {$ref: '#/components/schemas/BundleInfo'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/bundles:publish:
+    post:
+      tags: [admin]
+      operationId: adminPublishBundle
+      summary: Validate, sign (Ed25519) and publish bundle N+1 from the active bundle plus drafts. Requires catalog_publisher and a fresh TOTP.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PublishBundleRequest'}
+            examples:
+              ok: {value: {draft_ids: ['0193d000-0000-7000-8000-000000000401'], totp: '118204', expected_active_version: 42}}
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BundleInfo'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/quality:
+    get:
+      tags: [admin]
+      operationId: adminQuality
+      summary: Aggregate classification quality, latency and cost (INV-9)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: window, in: query, required: false, schema: {type: string, enum: ['24h', '7d', '30d'], default: '24h'}}
+      responses:
+        '200':
+          description: Quality
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QualityStats'}
+              examples:
+                day: {value: {healthy: true, calibrated_accuracy_bp: 9420, p95_latency_ms: 24, offline_resolved_bp: 8650, llm_cost_usd_cents: '142', llm_share_bp: 1350, levels: [{level: rules, share_bp: 4400}, {level: user_cache, share_bp: 2800}, {level: retrieval, share_bp: 1450}, {level: llm, share_bp: 1350}], buckets: [{min_bp: 9500, max_bp: 10000, share_bp: 6800}, {min_bp: 8000, max_bp: 9500, share_bp: 2200}, {min_bp: 0, max_bp: 8000, share_bp: 1000}], predictions_total: 18250, generated_at: '2026-11-15T15:00:00Z'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/catalog/skeletons:
+    post:
+      tags: [catalog]
+      operationId: submitSkeletons
+      summary: Structure-only samples of unmatched messages (consenting devices; placeholders only; max 20 per day)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SkeletonBatch'}
+            examples:
+              one: {value: {bundle_version: 42, skeletons: [{bank_id: bank-saderat, sender_id: '9890002', skeleton_text: 'بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]', skeleton_hash: '3b1f…9a0c'}]}}
+      responses:
+        '202':
+          description: Accepted for processing
+          content:
+            application/json:
+              schema: {type: object, required: [accepted, rejected_pii, duplicates], properties: {accepted: {type: integer}, rejected_pii: {type: integer}, duplicates: {type: integer}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/catalog/parse-stats:
+    post:
+      tags: [catalog]
+      operationId: submitParseStats
+      summary: Daily per-template matched/fallback counts (consenting devices; counts only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ParseStatsBatch'}
+            examples:
+              day: {value: {day: '2026-11-14', bundle_version: 42, counts: [{template_id: saman_debit_v2, matched: 6, fallback: 0}, {template_id: '_generic', matched: 0, fallback: 1}]}}
+      responses:
+        '204': {description: Stored}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
 
 components:
   parameters:
@@ -1206,3 +2019,420 @@ components:
         is_stale: {type: boolean}
         priced_at: {type: string, format: date-time}
         prices: {type: array, items: {$ref: '#/components/schemas/CryptoPrice'}}
+
+    Nickname:
+      type: string
+      minLength: 1
+      maxLength: 32
+      description: User-chosen display name, envelope-encrypted at rest, never logged.
+
+    SpaceSummary:
+      type: object
+      required: [id, name, member_count, my_balance_minor, total_spent_minor, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, maxLength: 64}
+        member_count: {type: integer, minimum: 1, maximum: 20}
+        my_balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+        total_spent_minor: {$ref: '#/components/schemas/MinorUnits'}
+        last_expense: {type: [object, 'null'], properties: {description: {type: string}, paid_by_nickname: {type: string}}}
+        updated_at: {type: string, format: date-time}
+
+    SpaceList:
+      type: object
+      required: [total_balance_minor, spaces]
+      properties:
+        total_balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+        spaces: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SpaceSummary'}}
+
+    SpaceMember:
+      type: object
+      required: [id, nickname, role, kind, balance_minor]
+      properties:
+        id: {type: string, format: uuid}
+        nickname: {$ref: '#/components/schemas/Nickname'}
+        role: {type: string, enum: [owner, member]}
+        kind: {type: string, enum: [user, placeholder, deleted]}
+        balance_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+    SpaceInvite:
+      type: object
+      required: [invite_code, invite_expires_at]
+      properties:
+        invite_code: {type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{8}$'}
+        invite_expires_at: {type: string, format: date-time}
+
+    SpaceDetail:
+      type: object
+      required: [id, name, my_member_id, my_role, currency, total_spent_minor, members, expenses]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, maxLength: 64}
+        my_member_id: {type: string, format: uuid}
+        my_role: {type: string, enum: [owner, member]}
+        invite_code: {type: [string, 'null'], description: 'Present for the owner only'}
+        invite_expires_at: {type: [string, 'null'], format: date-time}
+        currency: {$ref: '#/components/schemas/CurrencyCode'}
+        total_spent_minor: {$ref: '#/components/schemas/MinorUnits'}
+        members: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SpaceMember'}}
+        pending_settlements: {type: array, items: {$ref: '#/components/schemas/Settlement'}}
+        expenses: {$ref: '#/components/schemas/SpaceExpensePage'}
+
+    CreateSpaceRequest:
+      type: object
+      required: [name, my_nickname]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 64}
+        my_nickname: {$ref: '#/components/schemas/Nickname'}
+
+    UpdateSpaceRequest:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1, maxLength: 64}
+        new_owner_member_id: {type: string, format: uuid}
+
+    JoinSpaceRequest:
+      type: object
+      required: [invite_code, nickname]
+      properties:
+        invite_code: {type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{8}$'}
+        nickname: {$ref: '#/components/schemas/Nickname'}
+        claim_member_id: {type: [string, 'null'], format: uuid}
+
+    AddPlaceholderRequest:
+      type: object
+      required: [nickname]
+      properties:
+        nickname: {$ref: '#/components/schemas/Nickname'}
+
+    SplitParticipant:
+      type: object
+      required: [member_id]
+      properties:
+        member_id: {type: string, format: uuid}
+        amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+        percent_bp: {type: integer, minimum: 0, maximum: 10000, description: 'Basis points; all participants sum to 10000'}
+
+    CreateSpaceExpenseRequest:
+      type: object
+      required: [description, total, paid_by_member_id, occurred_at, split_type, participants]
+      properties:
+        description: {type: string, minLength: 1, maxLength: 128}
+        total: {$ref: '#/components/schemas/Money'}
+        paid_by_member_id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
+        split_type: {type: string, enum: [equal, exact, percent]}
+        participants: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/SplitParticipant'}}
+
+    SpaceExpenseShare:
+      type: object
+      required: [member_id, amount_minor]
+      properties:
+        member_id: {type: string, format: uuid}
+        amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+    SpaceExpense:
+      type: object
+      required: [id, description, total, paid_by_member_id, occurred_at, split_type, shares, created_by_member_id]
+      properties:
+        id: {type: string, format: uuid}
+        description: {type: string}
+        total: {$ref: '#/components/schemas/Money'}
+        paid_by_member_id: {type: string, format: uuid}
+        created_by_member_id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
+        split_type: {type: string, enum: [equal, exact, percent]}
+        shares: {type: array, items: {$ref: '#/components/schemas/SpaceExpenseShare'}}
+
+    SpaceExpensePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/SpaceExpense'}}
+        next_cursor: {type: [string, 'null']}
+
+    SettlementTransfer:
+      type: object
+      required: [from_member_id, to_member_id, amount_minor]
+      properties:
+        from_member_id: {type: string, format: uuid}
+        to_member_id: {type: string, format: uuid}
+        amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+
+    SettlementPlan:
+      type: object
+      required: [transfers]
+      properties:
+        transfers: {type: array, items: {$ref: '#/components/schemas/SettlementTransfer'}}
+
+    CreateSettlementRequest:
+      type: object
+      required: [from_member_id, to_member_id, amount]
+      properties:
+        from_member_id: {type: string, format: uuid}
+        to_member_id: {type: string, format: uuid}
+        amount: {$ref: '#/components/schemas/Money'}
+        method: {type: string, enum: [card_to_card, paya_satna, cash, other]}
+
+    Settlement:
+      type: object
+      required: [id, from_member_id, to_member_id, amount, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        from_member_id: {type: string, format: uuid}
+        to_member_id: {type: string, format: uuid}
+        amount: {$ref: '#/components/schemas/Money'}
+        method: {type: [string, 'null'], enum: [card_to_card, paya_satna, cash, other, null]}
+        status: {type: string, enum: [pending, confirmed, cancelled]}
+        created_at: {type: string, format: date-time}
+        confirmed_at: {type: [string, 'null'], format: date-time}
+
+    SyncTable:
+      type: string
+      enum: [accounts, transactions, transaction_splits, user_categories, rules, budgets]
+
+    SyncRecord:
+      type: object
+      required: [table, id, version, updated_at, fields]
+      properties:
+        table: {$ref: '#/components/schemas/SyncTable'}
+        id: {type: string, format: uuid, description: 'Device-generated UUIDv7'}
+        version: {type: integer, minimum: 1}
+        updated_at: {type: string, format: date-time}
+        deleted_at: {type: [string, 'null'], format: date-time}
+        fields:
+          type: object
+          description: 'Allow-listed columns for the table (see specs/016-cloud-sync/data-model.md). Money fields are MinorUnits strings. Unknown keys are rejected.'
+          additionalProperties: true
+
+    SyncPushRequest:
+      type: object
+      required: [device_id, records]
+      properties:
+        device_id: {type: string, format: uuid}
+        records: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/SyncRecord'}}
+
+    SyncPushResult:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [applied, stale, rejected]}
+        reason: {type: [string, 'null'], enum: [clock_skew, invalid_fields, null]}
+        server_seq: {type: [string, 'null'], pattern: '^[0-9]{1,19}$'}
+
+    SyncPushResponse:
+      type: object
+      required: [results, server_cursor]
+      properties:
+        results: {type: array, items: {$ref: '#/components/schemas/SyncPushResult'}}
+        server_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+
+    SyncPulledRecord:
+      allOf:
+        - {$ref: '#/components/schemas/SyncRecord'}
+        - type: object
+          required: [server_seq]
+          properties:
+            server_seq: {type: string, pattern: '^[0-9]{1,19}$'}
+
+    SyncPullResponse:
+      type: object
+      required: [records, next_cursor, has_more]
+      properties:
+        records: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/SyncPulledRecord'}}
+        next_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+        has_more: {type: boolean}
+
+    SyncStatus:
+      type: object
+      required: [has_replica, record_count, last_push_at, syncing_devices_30d, server_cursor]
+      properties:
+        has_replica: {type: boolean}
+        record_count: {type: integer, minimum: 0}
+        last_push_at: {type: [string, 'null'], format: date-time}
+        syncing_devices_30d: {type: integer, minimum: 0}
+        server_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+
+    DashboardCategoryTotal:
+      type: object
+      required: [category_id, expense_minor, count]
+      properties:
+        category_id: {type: string}
+        expense_minor: {$ref: '#/components/schemas/MinorUnits'}
+        count: {type: integer, minimum: 0}
+
+    DashboardSummary:
+      type: object
+      required: [month, currency, income_minor, expense_minor, categories]
+      properties:
+        month: {type: integer}
+        currency: {$ref: '#/components/schemas/CurrencyCode'}
+        income_minor: {$ref: '#/components/schemas/MinorUnits'}
+        expense_minor: {$ref: '#/components/schemas/MinorUnits'}
+        categories: {type: array, items: {$ref: '#/components/schemas/DashboardCategoryTotal'}}
+
+    AdminLoginRequest:
+      type: object
+      required: [email, password, totp]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 1, maxLength: 256}
+        totp: {type: string, pattern: '^[0-9]{6}$'}
+
+    AdminSession:
+      type: object
+      required: [access_token, expires_in, must_change_password]
+      properties:
+        access_token: {type: string}
+        expires_in: {type: integer}
+        must_change_password: {type: boolean}
+
+    AdminPasswordChange:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: {type: string, maxLength: 256}
+        new_password: {type: string, minLength: 12, maxLength: 256}
+
+    AdminTemplate:
+      type: object
+      required: [template_id, bank_id, version, fixtures_passing, open_proposals, needs_review]
+      properties:
+        template_id: {type: string}
+        bank_id: {type: string}
+        version: {type: string}
+        match_rate_bp: {type: [integer, 'null'], description: 'null when fewer than 5 devices contributed in 7 days'}
+        fixtures_passing: {type: integer}
+        open_proposals: {type: integer}
+        needs_review: {type: boolean}
+
+    AdminTemplateList:
+      type: object
+      required: [bundle_version, bundle_sha256, key_id, templates]
+      properties:
+        bundle_version: {type: integer}
+        bundle_sha256: {type: string}
+        key_id: {type: string}
+        templates: {type: array, items: {$ref: '#/components/schemas/AdminTemplate'}}
+
+    TemplateDraft:
+      type: object
+      required: [id, bank_id, yaml, version, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        bank_id: {type: string}
+        base_template_id: {type: [string, 'null']}
+        proposal_id: {type: [string, 'null'], format: uuid}
+        yaml: {type: string, maxLength: 65536, description: 'Template YAML (catalog/templates format) incl. synthetic fixtures'}
+        version: {type: integer}
+        last_test: {oneOf: [{$ref: '#/components/schemas/DraftTestResult'}, {type: 'null'}]}
+        updated_at: {type: string, format: date-time}
+
+    CreateDraftRequest:
+      type: object
+      required: [source]
+      properties:
+        source: {type: string, enum: [template, proposal, empty]}
+        template_id: {type: string}
+        proposal_id: {type: string, format: uuid}
+        bank_id: {type: string}
+
+    UpdateDraftRequest:
+      type: object
+      required: [yaml, version]
+      properties:
+        yaml: {type: string, maxLength: 65536}
+        version: {type: integer}
+
+    FixtureResult:
+      type: object
+      required: [fixture_id, passed]
+      properties:
+        fixture_id: {type: string}
+        passed: {type: boolean}
+        diff: {type: [string, 'null'], description: 'Expected vs actual field diff (synthetic fixture values only)'}
+
+    DraftTestResult:
+      type: object
+      required: [passed, re2_safe, fixtures, samples_matched, samples_total]
+      properties:
+        passed: {type: boolean}
+        re2_safe: {type: boolean}
+        errors: {type: array, items: {type: string}}
+        fixtures: {type: array, items: {$ref: '#/components/schemas/FixtureResult'}}
+        samples_matched: {type: integer}
+        samples_total: {type: integer}
+
+    TemplateProposal:
+      type: object
+      required: [id, bank_id, proposed_pattern, cluster_devices, status, created_at, provenance]
+      properties:
+        id: {type: string, format: uuid}
+        bank_id: {type: string}
+        base_template_id: {type: [string, 'null']}
+        current_pattern: {type: [string, 'null']}
+        proposed_pattern: {type: string}
+        cluster_devices: {type: integer, minimum: 3}
+        status: {type: string, enum: [open, drafted, rejected]}
+        provenance: {type: object, required: [model_id, prompt_version, calibrated_confidence_bp], properties: {model_id: {type: string}, prompt_version: {type: string}, calibrated_confidence_bp: {type: integer}}}
+        created_at: {type: string, format: date-time}
+
+    BundleInfo:
+      type: object
+      required: [version, sha256, key_id, published_at, template_count]
+      properties:
+        version: {type: integer}
+        sha256: {type: string}
+        key_id: {type: string}
+        published_at: {type: string, format: date-time}
+        published_by: {type: [string, 'null'], description: 'Admin email (operators only; never a user identity)'}
+        template_count: {type: integer}
+
+    PublishBundleRequest:
+      type: object
+      required: [draft_ids, totp, expected_active_version]
+      properties:
+        draft_ids: {type: array, minItems: 1, maxItems: 50, items: {type: string, format: uuid}}
+        totp: {type: string, pattern: '^[0-9]{6}$'}
+        expected_active_version: {type: integer}
+
+    QualityStats:
+      type: object
+      required: [healthy, calibrated_accuracy_bp, p95_latency_ms, offline_resolved_bp, llm_cost_usd_cents, llm_share_bp, levels, buckets, predictions_total, generated_at]
+      properties:
+        healthy: {type: boolean}
+        calibrated_accuracy_bp: {type: integer}
+        p95_latency_ms: {type: integer}
+        offline_resolved_bp: {type: integer}
+        llm_cost_usd_cents: {$ref: '#/components/schemas/MinorUnits'}
+        llm_share_bp: {type: integer}
+        levels: {type: array, items: {type: object, required: [level, share_bp], properties: {level: {type: string}, share_bp: {type: integer}}}}
+        buckets: {type: array, items: {type: object, required: [min_bp, max_bp, share_bp], properties: {min_bp: {type: integer}, max_bp: {type: integer}, share_bp: {type: integer}}}}
+        predictions_total: {type: integer}
+        generated_at: {type: string, format: date-time}
+
+    SkeletonItem:
+      type: object
+      required: [bank_id, sender_id, skeleton_text, skeleton_hash]
+      properties:
+        bank_id: {type: string}
+        sender_id: {type: string, maxLength: 32}
+        skeleton_text: {type: string, maxLength: 1024, description: 'Placeholders only: [مبلغ] [کارت] [مانده] [تاریخ] [ساعت] [کد] [نام] [متن]'}
+        skeleton_hash: {type: string, maxLength: 64}
+
+    SkeletonBatch:
+      type: object
+      required: [bundle_version, skeletons]
+      properties:
+        bundle_version: {type: integer}
+        skeletons: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/SkeletonItem'}}
+
+    ParseStatsBatch:
+      type: object
+      required: [day, bundle_version, counts]
+      properties:
+        day: {type: string, format: date}
+        bundle_version: {type: integer}
+        counts: {type: array, maxItems: 200, items: {type: object, required: [template_id, matched, fallback], properties: {template_id: {type: string}, matched: {type: integer, minimum: 0}, fallback: {type: integer, minimum: 0}}}}
