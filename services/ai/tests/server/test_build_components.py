@@ -28,9 +28,10 @@ def test_retrieval_is_skipped_when_the_model_is_missing(
 
 def test_label_anchors_cover_leaves_in_both_languages_except_the_fallback() -> None:
     anchors = label_anchors(TAXONOMY)
+    cafe = TAXONOMY.get("food.cafe")
 
-    assert ("کافه", "food.cafe") in anchors
-    assert ("Cafes", "food.cafe") in anchors
+    assert (cafe.label_fa, "food.cafe") in anchors
+    assert (cafe.label_en, "food.cafe") in anchors
     assert all(category_id != "other" for _, category_id in anchors)
 
 
@@ -41,7 +42,8 @@ async def test_cascade_runs_retrieval_between_dictionary_and_llm(
     settings = Settings(_env_file=None, retrieval_label_anchors=anchors)
 
     components = build_components(settings, embedder=TrigramEmbedder())
-    (prediction,) = await components.cascade.classify([Item("1", "داروخانه", Direction.DEBIT)])
+    label = TAXONOMY.get("health.pharmacy").label_fa
+    (prediction,) = await components.cascade.classify([Item("1", label, Direction.DEBIT)])
 
     if expected_level is None:
         assert prediction.category_id != "health.pharmacy"
