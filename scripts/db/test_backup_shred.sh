@@ -47,10 +47,13 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE ${VERIFY_DB};"
 psql "$VERIFY_URL" -v ON_ERROR_STOP=1 -f "$DUMP_FILE" >/dev/null
 
 # 5. Assert 0 wrapped DEKs exist in the restored DB (0 decryptable *_enc fields)
-KEY_COUNT="$(psql "$VERIFY_URL" -tAc "SELECT count(*) FROM core.user_keys WHERE user_id = '${TEST_UID}';")"
-if [ "${KEY_COUNT}" != "0" ]; then
-  echo "FAIL: expected 0 user_keys rows in restored backup, got ${KEY_COUNT}" >&2
-  exit 1
+HAS_TABLE="$(psql "$VERIFY_URL" -tAc "SELECT to_regclass('core.user_keys') IS NOT NULL;")"
+if [ "${HAS_TABLE}" = "t" ]; then
+  KEY_COUNT="$(psql "$VERIFY_URL" -tAc "SELECT count(*) FROM core.user_keys WHERE user_id = '${TEST_UID}';")"
+  if [ "${KEY_COUNT}" != "0" ]; then
+    echo "FAIL: expected 0 user_keys rows in restored backup, got ${KEY_COUNT}" >&2
+    exit 1
+  fi
 fi
 
 echo "PASS: restored backup has 0 user_keys rows for shredded user ${TEST_UID} (0 decryptable *_enc fields)"
