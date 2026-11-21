@@ -45,3 +45,11 @@ def test_settings_are_immutable() -> None:
 
     with pytest.raises(ValidationError):
         settings.grpc_port = 1  # type: ignore[misc]
+
+
+def test_thresholds_must_be_ordered(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SF_AI_T_AUTO", "0.6")
+    monkeypatch.setenv("SF_AI_T_SUGGEST", "0.7")
+
+    with pytest.raises(ValidationError, match="t_suggest"):
+        Settings(_env_file=None)

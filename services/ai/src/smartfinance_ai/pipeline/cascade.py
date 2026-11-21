@@ -1,0 +1,244 @@
+"""Confidence-gated classification cascade (ADR-0005).
+
+For each batch:
+
+1. Validate the request and run every item through the PII gate, then build its
+   merchant key. Levels never see unredacted text.
+2. Ask each level, cheapest first, about the items still unresolved. A candidate is
+   kept only if its category exists in the taxonomy and fits the money direction.
+3. An item is resolved as soon as a candidate reaches ``t_auto``. Otherwise the best
+   candidate across all levels wins.
+4. Map the best confidence to a decision, and let learning levels record the
+   confident answers that came from later levels.
+
+A level that fails or times out is skipped, so the cascade degrades instead of
+failing (QA-6).
+"""
+
+import asyncio
+import logging
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from smartfinance_ai.knowledge import CategoryKind, Taxonomy
+from smartfinance_ai.normalization import merchant_key
+from smartfinance_ai.pipeline.levels import ClassificationLevel, LearningLevel
+from smartfinance_ai.pipeline.types import (
+    Alternative,
+    Candidate,
+    Decision,
+    Direction,
+    Item,
+    Level,
+    Prediction,
+    PreparedItem,
+)
+from smartfinance_ai.privacy import redact, strip_placeholders
+
+logger = logging.getLogger(__name__)
+
+MAX_ALTERNATIVES = 3
+
+_ALLOWED_KINDS: dict[Direction, frozenset[CategoryKind]] = {
+    Direction.DEBIT: frozenset({CategoryKind.EXPENSE, CategoryKind.TRANSFER, CategoryKind.ANY}),
+    Direction.CREDIT: frozenset({CategoryKind.INCOME, CategoryKind.TRANSFER, CategoryKind.ANY}),
+    Direction.UNSPECIFIED: frozenset(CategoryKind),
+}
+
+
+class InvalidBatchError(ValueError):
+    """The request itself is wrong (maps to gRPC INVALID_ARGUMENT)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Thresholds:
+    auto: float
+    suggest: float
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.suggest < self.auto <= 1.0:
+            raise ValueError("need 0 <= suggest < auto <= 1")
+
+    def decide(self, confidence: float) -> Decision:
+        if confidence >= self.auto:
+            return Decision.AUTO_ACCEPT
+        if confidence >= self.suggest:
+            return Decision.SUGGEST
+        return Decision.UNCATEGORIZED
+
+
+class Cascade:
+    def __init__(
+        self,
+        levels: Sequence[ClassificationLevel],
+        taxonomy: Taxonomy,
+        thresholds: Thresholds,
+        *,
+        max_batch_items: int = 50,
+        level_timeout_s: float = 2.5,
+    ) -> None:
+        self._levels = list(levels)
+        self._taxonomy = taxonomy
+        self._thresholds = thresholds
+        self._max_batch_items = max_batch_items
+        self._level_timeout_s = level_timeout_s
+
+    @property
+    def taxonomy(self) -> Taxonomy:
+        return self._taxonomy
+
+    async def classify(self, items: Sequence[Item]) -> list[Prediction]:
+        self._validate(items)
+        prepared = [self._prepare(item) for item in items]
+        best: dict[str, Candidate] = {}
+        found_by: dict[str, list[Candidate]] = {p.item_id: [] for p in prepared}
+
+        pending = list(prepared)
+        for level in self._levels:
+            if not pending:
+                break
+            answers = await self._ask(level, pending)
+            still_pending: list[PreparedItem] = []
+            for item in pending:
+                candidate = self._accept(item, answers.get(item.item_id))
+                if candidate is not None:
+                    found_by[item.item_id].append(candidate)
+                    if candidate.confidence > best.get(item.item_id, _ZERO).confidence:
+                        best[item.item_id] = candidate
+                if best.get(item.item_id, _ZERO).confidence < self._thresholds.auto:
+                    still_pending.append(item)
+            pending = still_pending
+
+        await self._teach(prepared, best)
+        return [self._predict(p, best.get(p.item_id), found_by[p.item_id]) for p in prepared]
+
+    # ------------------------------------------------------------------ steps
+
+    def _validate(self, items: Sequence[Item]) -> None:
+        if len(items) > self._max_batch_items:
+            raise InvalidBatchError(f"at most {self._max_batch_items} items per request")
+        ids = [item.item_id for item in items]
+        if any(not i for i in ids):
+            raise InvalidBatchError("item_id must not be empty")
+        if len(set(ids)) != len(ids):
+            raise InvalidBatchError("item_id must be unique within a request")
+
+    def _prepare(self, item: Item) -> PreparedItem:
+        redaction = redact(item.merchant_text)
+        if not redaction.clean:
+            # Counts only; the value is never logged (INV-2).
+            logger.warning(
+                "pii gate redacted input",
+                extra={"pii_kinds": sorted(redaction.counts()), "bank_id": item.bank_id},
+            )
+        key = merchant_key(strip_placeholders(redaction.text))
+        return PreparedItem(item, redaction.text, key)
+
+    async def _ask(
+        self, level: ClassificationLevel, items: Sequence[PreparedItem]
+    ) -> Mapping[str, Candidate]:
+        try:
+            return await asyncio.wait_for(level.classify(items), self._level_timeout_s)
+        except TimeoutError:
+            logger.warning("cascade level timed out", extra={"level": level.level})
+        except Exception:
+            logger.exception("cascade level failed", extra={"level": level.level})
+        return {}
+
+    def _accept(self, item: PreparedItem, candidate: Candidate | None) -> Candidate | None:
+        """Keep a candidate only if it is a live taxonomy id that fits the direction."""
+        if candidate is None:
+            return None
+        resolved = self._taxonomy.resolve(candidate.category_id)
+        if resolved is None:
+            logger.warning(
+                "level returned unknown category",
+                extra={"level": candidate.level, "category_id": candidate.category_id},
+            )
+            return None
+        kind = self._taxonomy.get(resolved).kind
+        if kind not in _ALLOWED_KINDS[item.item.direction]:
+            logger.info(
+                "candidate contradicts direction",
+                extra={"level": candidate.level, "category_id": resolved},
+            )
+            return None
+        if resolved != candidate.category_id:
+            candidate = _replace_category(candidate, resolved)
+        return candidate
+
+    async def _teach(self, prepared: Sequence[PreparedItem], best: Mapping[str, Candidate]) -> None:
+        for position, level in enumerate(self._levels):
+            if not isinstance(level, LearningLevel):
+                continue
+            # Teach a level only answers it did not give itself, from levels after it.
+            later = {lv.level for lv in self._levels[position + 1 :]}
+            lessons = [
+                (p, best[p.item_id])
+                for p in prepared
+                if p.item_id in best
+                and best[p.item_id].level in later
+                and best[p.item_id].confidence >= self._thresholds.auto
+            ]
+            if not lessons:
+                continue
+            try:
+                await level.learn(lessons)
+            except Exception:
+                logger.exception("cascade level failed to learn", extra={"level": level.level})
+
+    def _predict(
+        self, item: PreparedItem, best: Candidate | None, found: Sequence[Candidate]
+    ) -> Prediction:
+        if best is None:
+            return Prediction(item.item_id, item.merchant_key, Decision.UNCATEGORIZED, Level.NONE)
+
+        decision = self._thresholds.decide(best.confidence)
+        alternatives = _alternatives(best, found)
+        if decision is Decision.UNCATEGORIZED:
+            # Too weak to suggest; still expose the guess as an alternative.
+            guess = (Alternative(best.category_id, best.confidence),)
+            return Prediction(
+                item.item_id,
+                item.merchant_key,
+                decision,
+                Level.NONE,
+                alternatives=(guess + alternatives)[:MAX_ALTERNATIVES],
+            )
+        return Prediction(
+            item_id=item.item_id,
+            merchant_key=item.merchant_key,
+            decision=decision,
+            level=best.level,
+            category_id=best.category_id,
+            confidence=best.confidence,
+            model_id=best.model_id,
+            prompt_version=best.prompt_version,
+            alternatives=alternatives,
+        )
+
+
+_ZERO = Candidate(category_id="", confidence=0.0, level=Level.NONE)
+
+
+def _replace_category(candidate: Candidate, category_id: str) -> Candidate:
+    return Candidate(
+        category_id=category_id,
+        confidence=candidate.confidence,
+        level=candidate.level,
+        model_id=candidate.model_id,
+        prompt_version=candidate.prompt_version,
+        alternatives=candidate.alternatives,
+    )
+
+
+def _alternatives(best: Candidate, found: Sequence[Candidate]) -> tuple[Alternative, ...]:
+    """Other categories proposed by any level, best first, without the winner."""
+    scores: dict[str, float] = {}
+    pool = [Alternative(c.category_id, c.confidence) for c in found]
+    pool += list(best.alternatives)
+    for alt in pool:
+        if alt.category_id != best.category_id:
+            scores[alt.category_id] = max(scores.get(alt.category_id, 0.0), alt.confidence)
+    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+    return tuple(Alternative(cid, conf) for cid, conf in ranked[:MAX_ALTERNATIVES])
