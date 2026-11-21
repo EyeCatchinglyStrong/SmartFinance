@@ -61,6 +61,7 @@ type DeleteUseCase struct {
 	uow         ports.UnitOfWork
 	phoneHasher Hasher
 	contributor Hasher
+	registry    *DeletionRegistry
 	now         func() time.Time
 	newEventID  func() string
 }
@@ -79,6 +80,12 @@ func NewDeleteUseCase(uow ports.UnitOfWork, phoneHasher, contributorHasher Hashe
 	}
 }
 
+// WithRegistry attaches a DeletionRegistry whose handlers execute inside the deletion transaction.
+func (u *DeleteUseCase) WithRegistry(reg *DeletionRegistry) *DeleteUseCase {
+	u.registry = reg
+	return u
+}
+
 // userDeletedData is the protojson form of smartfinance.events.v1.UserDeleted
 // (bytes are base64, field names are lowerCamelCase).
 type userDeletedData struct {
@@ -90,9 +97,6 @@ type userDeletedData struct {
 // entry. Neither the phone number nor any financial content is stored in the
 // event or the audit entry (INV-9). It returns a NotFoundError when no active
 // user has that number.
-//
-// This is the Sprint 1 placeholder: it does not purge the user's other data
-// (devices, synced rows); that belongs to the account deletion feature.
 func (u *DeleteUseCase) ByPhone(ctx context.Context, phoneE164 string) (*DeleteResult, error) {
 	var res *DeleteResult
 	err := u.uow.WithTransaction(func(f ports.RepositoryFactory) error {
@@ -104,6 +108,12 @@ func (u *DeleteUseCase) ByPhone(ctx context.Context, phoneE164 string) (*DeleteR
 			return fmt.Errorf("find user: %w", err)
 		}
 		userID := user.ID.String()
+
+		if u.registry != nil {
+			if err := u.registry.RunAll(ctx, f, user.ID); err != nil {
+				return err
+			}
+		}
 
 		if err := f.Users().SoftDelete(ctx, user.ID); err != nil {
 			return fmt.Errorf("soft delete user: %w", err)

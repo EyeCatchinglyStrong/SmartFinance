@@ -342,6 +342,7 @@ We decouple GORM from application use cases using the `UnitOfWork` and `Reposito
 type UnitOfWork interface {
     Factory() RepositoryFactory
     WithTransaction(fn func(RepositoryFactory) error) error
+    WithIsolation(level sql.IsolationLevel) UnitOfWork
 }
 
 // Domain Port (internal/domain/ports/repository_factory.go)
@@ -387,6 +388,19 @@ func (uc *SyncUsecase) PushBatch(ctx context.Context, userID uuid.UUID, batch dt
 - Migrations are managed strictly by `cmd/migrate/main.go` using `golang-migrate`:
   - **Local Development**: Run `go run cmd/migrate/main.go up` or `make migrate-up`.
   - **CI/CD & Production**: Executed as an isolated, single-runner Kubernetes Job or pre-deployment hook prior to rolling out new application pods.
+
+### 6.5 Transaction Isolation Levels & Serialization Retry
+PostgreSQL's default `READ COMMITTED` is used for single-row or append-only operations. Multi-record conflict-sensitive flows use `REPEATABLE READ` via `uow.WithIsolation(sql.LevelRepeatableRead)` wrapped in `persistence.RunInTx`, which retries PostgreSQL serialization failures (`40001`) and deadlocks (`40P01`) up to 3 times with exponential backoff and jitter. `SERIALIZABLE` is not used.
+
+| Use Case / Module | Isolation Level | Retry (`RunInTx`) | Rationale |
+|---|---|---|---|
+| Outbox relay (`outbox.Relay`) | `READ COMMITTED` (default) | No (`SKIP LOCKED`) | `FOR UPDATE SKIP LOCKED` guarantees disjoint row claims |
+| Account deletion (`account.DeleteUseCase`) | `READ COMMITTED` (default) | No | Idempotent hard delete + key destruction |
+| Catalog publish (`catalog.PublishUseCase`) | `READ COMMITTED` (default) | No | Single-bundle monotonic version insert |
+| Feedback & classification jobs (`classify`) | `READ COMMITTED` (default) | No | Idempotent outbox + processed-event insert |
+| Space expense create/delete (`spaces`) | `READ COMMITTED` (default) | No | Append/soft-delete within single UoW + `Idempotency-Key` |
+| Settlement confirmation (`spaces` `POST …/settlements/{sid}:confirm`) | `REPEATABLE READ` | Yes (`40001`/`40P01`, ≤ 3 retries) | Prevents concurrent balance/status lost updates |
+| Encrypted sync push batch (`sync` `POST /v1/sync/push`) | `REPEATABLE READ` | Yes (`40001`/`40P01`, ≤ 3 retries) | Atomic LWW batch + monthly rollup update without lost updates |
 
 ---
 

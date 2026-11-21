@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -90,6 +91,8 @@ func (f fakeFactory) AuditLog() postgres.AuditLogRepository { return fakeAudit{s
 type fakeUoW struct{ s *fakeStore }
 
 func (u fakeUoW) Factory() ports.RepositoryFactory { return fakeFactory{s: u.s} }
+
+func (u fakeUoW) WithIsolation(sql.IsolationLevel) ports.UnitOfWork { return u }
 
 func (u fakeUoW) WithTransaction(fn func(ports.RepositoryFactory) error) error {
 	u.s.txRuns++

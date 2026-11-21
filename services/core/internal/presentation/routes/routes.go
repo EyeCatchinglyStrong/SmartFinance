@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/docs"
@@ -17,6 +18,7 @@ type RouterConfig struct {
 	SystemCtrl   *controllers.SystemController
 	ExamplesCtrl *v1.ExamplesController
 	CryptoCtrl   *v1.CryptoController
+	Metrics      *observability.Registry
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -26,8 +28,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	r.HandleMethodNotAllowed = true
 	_ = r.SetTrustedProxies(nil)
 
-	// Register middleware in mandatory order: Request ID -> Localization -> Access Log -> Recovery -> MaxBodyBytes
+	// Register middleware in mandatory order: Request ID -> Metrics -> Localization -> Access Log -> Recovery -> MaxBodyBytes
 	r.Use(middleware.RequestID())
+	if cfg.Metrics != nil {
+		r.Use(middleware.Metrics(cfg.Metrics))
+	}
 	r.Use(middleware.Localization())
 	r.Use(middleware.AccessLog())
 	r.Use(middleware.Recovery())

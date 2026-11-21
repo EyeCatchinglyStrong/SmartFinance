@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -96,7 +97,8 @@ func (f factory) AuditLog() postgres.AuditLogRepository              { return au
 
 type uow struct{ s *store }
 
-func (u uow) Factory() ports.RepositoryFactory { return factory{s: u.s} }
+func (u uow) Factory() ports.RepositoryFactory                  { return factory{s: u.s} }
+func (u uow) WithIsolation(sql.IsolationLevel) ports.UnitOfWork { return u }
 func (u uow) WithTransaction(fn func(ports.RepositoryFactory) error) error {
 	u.s.txRuns++
 	nb, na := len(u.s.bundles), len(u.s.audit)

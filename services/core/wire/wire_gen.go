@@ -33,12 +33,14 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController)
+	metrics := ProvideMetrics(db)
+	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, metrics)
 	applicationAPI := &ApplicationAPI{
 		Engine:   engine,
 		Config:   cfg,
 		DB:       db,
 		AIClient: client,
+		Metrics:  metrics,
 	}
 	return applicationAPI, nil
 }
@@ -51,9 +53,11 @@ func InitializeWorker(cfg *bootstrap.Config) (*ApplicationWorker, error) {
 	if err != nil {
 		return nil, err
 	}
+	metrics := ProvideMetrics(db)
 	applicationWorker := &ApplicationWorker{
-		Config: cfg,
-		DB:     db,
+		Config:  cfg,
+		DB:      db,
+		Metrics: metrics,
 	}
 	return applicationWorker, nil
 }

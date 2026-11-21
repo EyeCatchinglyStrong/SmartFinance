@@ -33,7 +33,7 @@ Figma reproduces approved mockups only; designer review for fidelity (T003).
 
 - [x] T004 [P] [back] Write `docs/architecture/c4/workspace.dsl` (System Context, Container incl. mobile app, core-api, core-worker, ai-api, ai-worker, admin-web, Postgres, Redis, RabbitMQ, external providers; Component view of core-api's clean-architecture layers and modules) and export PNGs via `structurizr-cli` in Docker; link from `architecture.md` (rubric #7)
 - [x] T005 [P] [back] Add `alt`/`opt`/`break` error branches to the existing §7 sequence diagrams (7.1 parse failure → generic fallback, 7.3 job failure → retry/DLQ, 7.4 no consent, 7.5 PII gate rejection) and use `-)` for async messages consistently (rubric #14)
-- [ ] T006 [P] [back] Add new sequence diagrams: §7.0 phone OTP login (CAPTCHA missing/invalid, rate-limited, wrong code with remaining attempts, refresh reuse), §7.6 sync push/pull (stale, clock skew, 429 backoff), §7.7 account deletion (offline → pending retry), §7.9 template induction → admin publish (k < 3, AI down); render with `make docs-diagrams` (rubric #14)
+- [x] T006 [P] [back] Add new sequence diagrams: §7.0 phone OTP login (CAPTCHA missing/invalid, rate-limited, wrong code with remaining attempts, refresh reuse), §7.6 sync push/pull (stale, clock skew, 429 backoff), §7.7 account deletion (offline → pending retry), §7.9 template induction → admin publish (k < 3, AI down); render with `make docs-diagrams` (rubric #14)
 - [ ] T007 [P] [devops] CI check that every Mermaid block in `docs/architecture/*.md` renders (mermaid-cli in Docker) and that `c4/exports/` is newer than `workspace.dsl`
 
 ---
@@ -46,7 +46,7 @@ Figma reproduces approved mockups only; designer review for fidelity (T003).
 
 ## Phase 4: User Story 3 - Isolation level (Priority: P1)
 
-- [ ] T009 [back] Write tests, then add `WithIsolation(level)` to the UoW and `tx_retry.go` (retry SQLSTATE `40001`/`40P01` up to 3 times with jitter); document the per-use-case isolation table in `backend-architecture.md` (READ COMMITTED default; REPEATABLE READ for sync push and settlement confirm) (FR-010, rubric #17)
+- [x] T009 [back] Write tests, then add `WithIsolation(level)` to the UoW and `tx_retry.go` (retry SQLSTATE `40001`/`40P01` up to 3 times with jitter); document the per-use-case isolation table in `backend-architecture.md` (READ COMMITTED default; REPEATABLE READ for sync push and settlement confirm) (FR-010, rubric #17)
 - [ ] T010 [back] Write `tests/integration/concurrency_test.go`: 1,000 parallel iterations of competing sync pushes for one record and competing settlement confirmations → 0 lost updates, exactly one state change and audit entry (SC-003)
 
 ---
