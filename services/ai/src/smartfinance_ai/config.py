@@ -41,6 +41,15 @@ class Settings(BaseSettings):
     max_batch_items: int = Field(default=50, ge=1, le=500)
     level_timeout_s: float = Field(default=2.5, gt=0.0)
 
+    # Dictionary level: curated or k-anonymously promoted entries.
+    dictionary_confidence: float = Field(default=0.97, gt=0.0, le=1.0)
+
+    # Prediction cache level. Bump the namespace to invalidate every cached answer,
+    # e.g. after a taxonomy or prompt change that makes old answers wrong.
+    cache_namespace: str = "v1"
+    cache_ttl_s: int = Field(default=7 * 24 * 3600, ge=60)
+    cache_max_entries: int = Field(default=100_000, ge=1)
+
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
         if self.t_suggest >= self.t_auto:

@@ -1,0 +1,39 @@
+{
+  "taxonomy_version": 1,
+  "comment": "Curated starting entries. Names are written naturally; keys are derived with merchant_key() at load time. Each spelling is listed so that devices get every key.",
+  "entries": [
+    { "names": ["اسنپ", "snapp"], "category_id": "transport.ride_hailing" },
+    { "names": ["تپسی", "tapsi"], "category_id": "transport.ride_hailing" },
+    { "names": ["مترو تهران", "شرکت بهره برداری متروی تهران"], "category_id": "transport.public" },
+    { "names": ["اتوبوسرانی تهران"], "category_id": "transport.public" },
+
+    { "names": ["اسنپ فود", "snappfood", "snapp food"], "category_id": "food.delivery" },
+    { "names": ["اسنپ مارکت", "snapp market"], "category_id": "food.groceries" },
+    { "names": ["افق کوروش"], "category_id": "food.groceries" },
+    { "names": ["هایپراستار", "hyperstar"], "category_id": "food.groceries" },
+    { "names": ["فروشگاه رفاه", "رفاه"], "category_id": "food.groceries" },
+    { "names": ["شهروند"], "category_id": "food.groceries" },
+
+    { "names": ["دیجی کالا", "digikala"], "category_id": "shopping.online" },
+    { "names": ["باسلام", "basalam"], "category_id": "shopping.online" },
+    { "names": ["ترب", "torob"], "category_id": "shopping.online" },
+
+    { "names": ["فیلیمو", "filimo"], "category_id": "entertainment.streaming" },
+    { "names": ["نماوا", "namava"], "category_id": "entertainment.streaming" },
+
+    { "names": ["همراه اول", "mci"], "category_id": "bills.mobile" },
+    { "names": ["ایرانسل", "irancell"], "category_id": "bills.mobile" },
+    { "names": ["رایتل", "rightel"], "category_id": "bills.mobile" },
+    { "names": ["شاتل", "shatel"], "category_id": "bills.internet" },
+    { "names": ["آبفا"], "category_id": "bills.utilities" },
+    { "names": ["توانیر", "شرکت توزیع نیروی برق"], "category_id": "bills.utilities" },
+    { "names": ["شرکت ملی گاز"], "category_id": "bills.utilities" },
+
+    { "names": ["علی بابا", "alibaba"], "category_id": "travel.tickets" },
+    { "names": ["فلای تودی", "flytoday"], "category_id": "travel.tickets" },
+    { "names": ["اسنپ تریپ", "snapptrip"], "category_id": "travel.lodging" },
+    { "names": ["جاباما", "jabama"], "category_id": "travel.lodging" },
+
+    { "names": ["سازمان امور مالیاتی"], "category_id": "financial.taxes" }
+  ]
+}
