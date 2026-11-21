@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
 )
 
@@ -20,6 +21,7 @@ func RequestID() gin.HandlerFunc {
 
 		c.Set("request_id", reqID)
 		c.Header("X-Request-Id", reqID)
+		c.Request = c.Request.WithContext(aigrpc.WithRequestID(c.Request.Context(), reqID))
 
 		c.Next()
 	}
