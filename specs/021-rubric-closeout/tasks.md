@@ -32,7 +32,7 @@ Figma reproduces approved mockups only; designer review for fidelity (T003).
 ## Phase 2: User Story 2 - Architecture evidence (Priority: P1)
 
 - [ ] T004 [P] [back] Write `docs/architecture/c4/workspace.dsl` (System Context, Container incl. mobile app, core-api, core-worker, ai-api, ai-worker, admin-web, Postgres, Redis, RabbitMQ, external providers; Component view of core-api's clean-architecture layers and modules) and export PNGs via `structurizr-cli` in Docker; link from `architecture.md` (rubric #7)
-- [ ] T005 [P] [back] Add `alt`/`opt`/`break` error branches to the existing §7 sequence diagrams (7.1 parse failure → generic fallback, 7.3 job failure → retry/DLQ, 7.4 no consent, 7.5 PII gate rejection) and use `-)` for async messages consistently (rubric #14)
+- [x] T005 [P] [back] Add `alt`/`opt`/`break` error branches to the existing §7 sequence diagrams (7.1 parse failure → generic fallback, 7.3 job failure → retry/DLQ, 7.4 no consent, 7.5 PII gate rejection) and use `-)` for async messages consistently (rubric #14)
 - [ ] T006 [P] [back] Add new sequence diagrams: §7.0 phone OTP login (CAPTCHA missing/invalid, rate-limited, wrong code with remaining attempts, refresh reuse), §7.6 sync push/pull (stale, clock skew, 429 backoff), §7.7 account deletion (offline → pending retry), §7.9 template induction → admin publish (k < 3, AI down); render with `make docs-diagrams` (rubric #14)
 - [ ] T007 [P] [devops] CI check that every Mermaid block in `docs/architecture/*.md` renders (mermaid-cli in Docker) and that `c4/exports/` is newer than `workspace.dsl`
 
