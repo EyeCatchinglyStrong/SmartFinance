@@ -58,3 +58,13 @@ run-core-api: ## Run core-api server locally
 
 core-ping-ai: ## Ping the AI service over gRPC and check request-id propagation (needs AI_GRPC_ADDR)
 	@cd services/core && go run ./cmd/api ping-ai --request-id demo-req-0001
+
+perf-seed: ## Generate deterministic synthetic k6 seed manifest
+	@uv run python3 perf/k6/seed/seed.py
+
+perf-run: ## Run k6 load suite against BASE_URL (default VUS=50)
+	@k6 run -e VUS=$${VUS:-50} perf/k6/scenarios/api_load.js
+
+perf-compare: ## Compare two performance snapshots A=... B=...
+	@uv run python3 perf/report/build.py --a "$${A:-baseline}" --b "$${B:-after}"
+
