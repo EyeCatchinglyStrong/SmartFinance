@@ -36,6 +36,11 @@ func main() {
 		os.Exit(runUserCommand(context.Background(), os.Args[2:], os.Getenv, os.Stdout, os.Stderr))
 	}
 
+	// `api admin grant|revoke` provisions or revokes admin portal credentials (018).
+	if len(os.Args) > 1 && os.Args[1] == "admin" {
+		os.Exit(runAdminCommand(context.Background(), os.Args[2:], os.Getenv, os.Stdout, os.Stderr))
+	}
+
 	// `api ping-ai` calls the AI service once to check connectivity and
 	// request-id propagation (FR-051).
 	if len(os.Args) > 1 && os.Args[1] == "ping-ai" {

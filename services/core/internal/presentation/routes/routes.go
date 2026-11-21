@@ -15,15 +15,20 @@ import (
 
 // RouterConfig contains dependencies and configuration needed to assemble the HTTP router.
 type RouterConfig struct {
-	Env               string
-	SystemCtrl        *controllers.SystemController
-	ExamplesCtrl      *v1.ExamplesController
-	CryptoCtrl        *v1.CryptoController
-	AccountCtrl       *v1.AccountController
-	SpacesCtrl        *v1.SpacesController
-	SpaceMemberLookup middleware.SpaceMemberLookup
-	SyncCtrl          *v1.SyncController
-	Metrics           *observability.Registry
+	Env                  string
+	SystemCtrl           *controllers.SystemController
+	ExamplesCtrl         *v1.ExamplesController
+	CryptoCtrl           *v1.CryptoController
+	AccountCtrl          *v1.AccountController
+	SpacesCtrl           *v1.SpacesController
+	SpaceMemberLookup    middleware.SpaceMemberLookup
+	SyncCtrl             *v1.SyncController
+	AdminTokenVerifier   middleware.AdminTokenVerifier
+	AdminAuthCtrl        *v1.AdminAuthController
+	AdminStudioCtrl      *v1.AdminStudioController
+	AdminProposalsCtrl   *v1.AdminProposalsController
+	CatalogTelemetryCtrl *v1.CatalogTelemetryController
+	Metrics              *observability.Registry
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -99,6 +104,42 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.POST("/v1/sync/push", cfg.SyncCtrl.Push)
 		r.GET("/v1/sync/pull", cfg.SyncCtrl.Pull)
 		r.GET("/v1/sync/status", cfg.SyncCtrl.Status)
+	}
+
+	// Catalog telemetry endpoints (018)
+	if cfg.CatalogTelemetryCtrl != nil {
+		r.POST("/v1/catalog/skeletons", cfg.CatalogTelemetryCtrl.SubmitSkeletons)
+		r.POST("/v1/catalog/parse-stats", cfg.CatalogTelemetryCtrl.SubmitParseStats)
+	}
+
+	// Admin Portal endpoints (018)
+	if cfg.AdminAuthCtrl != nil {
+		r.POST("/admin/v1/auth/login", cfg.AdminAuthCtrl.Login)
+		r.POST("/admin/v1/auth/refresh", cfg.AdminAuthCtrl.Refresh)
+		r.POST("/admin/v1/auth/logout", cfg.AdminAuthCtrl.Logout)
+	}
+	if cfg.AdminAuthCtrl != nil || cfg.AdminStudioCtrl != nil || cfg.AdminProposalsCtrl != nil {
+		adm := r.Group("/admin/v1", middleware.AdminAuthMiddleware(cfg.AdminTokenVerifier))
+		if cfg.AdminAuthCtrl != nil {
+			adm.POST("/auth/password", cfg.AdminAuthCtrl.ChangePassword)
+		}
+		if cfg.AdminStudioCtrl != nil {
+			adm.GET("/templates", cfg.AdminStudioCtrl.ListTemplates)
+			adm.GET("/bundles", cfg.AdminStudioCtrl.ListBundles)
+			adm.POST("/bundles:publish", middleware.RequireAdminPermission("catalog_publisher"), cfg.AdminStudioCtrl.PublishBundle)
+			adm.GET("/template-drafts", cfg.AdminStudioCtrl.ListDrafts)
+			adm.POST("/template-drafts", cfg.AdminStudioCtrl.CreateDraft)
+			adm.GET("/template-drafts/:draft_id", cfg.AdminStudioCtrl.GetDraft)
+			adm.PUT("/template-drafts/:draft_id", cfg.AdminStudioCtrl.UpdateDraft)
+			adm.DELETE("/template-drafts/:draft_id", cfg.AdminStudioCtrl.DeleteDraft)
+			adm.POST("/template-drafts/:draft_id/test", cfg.AdminStudioCtrl.TestDraft)
+		}
+		if cfg.AdminProposalsCtrl != nil {
+			adm.GET("/proposals", cfg.AdminProposalsCtrl.ListProposals)
+			adm.GET("/proposals/:proposal_id/samples", cfg.AdminProposalsCtrl.GetSamples)
+			adm.POST("/proposals/:proposal_id/reject", cfg.AdminProposalsCtrl.RejectProposal)
+			adm.GET("/quality", cfg.AdminProposalsCtrl.GetQuality)
+		}
 	}
 
 	// Non-production endpoints
