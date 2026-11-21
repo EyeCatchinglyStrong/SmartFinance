@@ -49,6 +49,14 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
 | `SF_AI_CACHE_TTL_S` | `604800` | cached prediction lifetime |
 | `SF_AI_CACHE_MAX_ENTRIES` | `100000` | per-process LRU bound |
+| `SF_AI_LLM_BASE_URL` | unset | OpenAI-compatible endpoint; unset disables the LLM |
+| `SF_AI_LLM_API_KEY` | unset | secret |
+| `SF_AI_LLM_MODEL` | | model name at that endpoint |
+| `SF_AI_LLM_FALLBACK_BASE_URL` / `_API_KEY` / `_MODEL` | unset | e.g. self-hosted Ollama/vLLM |
+| `SF_AI_LLM_TIMEOUT_S` | `2.0` | per provider call |
+| `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
+| `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
+| `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
 
 ## Layout
 
@@ -56,6 +64,8 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 src/smartfinance_ai/
   __main__.py     CLI: one image, one subcommand per role
   config.py       all settings (SF_AI_*)
+  llm/            LLM gateway: OpenAI-compatible adapter, routing, retries,
+                  circuit breaker, daily token budget, request coalescing (ADR-0010)
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
