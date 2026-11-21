@@ -1,0 +1,60 @@
+# SmartFinance AI service
+
+Classifies scrubbed transaction text into the global category taxonomy, serves the
+merchant knowledge base, and learns from user feedback. Architecture:
+[`docs/architecture`](../../docs/architecture/architecture.md), especially §8.3 and
+ADR-0004 / ADR-0005 / ADR-0010.
+
+It never receives raw SMS, account numbers, balances, or user identity (INV-1, INV-2).
+
+## Requirements
+
+- Python 3.12
+- [uv](https://docs.astral.sh/uv/) (`brew install uv`)
+- Docker (for image builds)
+
+## Commands
+
+```bash
+make sync        # install locked dependencies into .venv
+make check       # lint + typecheck + tests (what CI runs)
+make fmt         # auto-format
+make docker-build
+```
+
+Run the CLI:
+
+```bash
+uv run smartfinance-ai version
+uv run smartfinance-ai check-config
+```
+
+## Configuration
+
+Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (git-ignored).
+
+| Variable | Default | Values |
+|----------|---------|--------|
+| `SF_AI_ENVIRONMENT` | `local` | `local`, `ci`, `staging`, `prod` |
+| `SF_AI_LOG_LEVEL` | `INFO` | `DEBUG` … `CRITICAL` |
+| `SF_AI_LOG_FORMAT` | `json` | `json`, `console` |
+| `SF_AI_GRPC_HOST` | `0.0.0.0` | |
+| `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
+
+## Layout
+
+```
+src/smartfinance_ai/
+  __main__.py     CLI: one image, one subcommand per role
+  config.py       all settings (SF_AI_*)
+  log.py          JSON logging for Loki
+tests/
+```
+
+Packages planned in `docs/architecture` §8.3 (`pipeline/`, `normalization/`,
+`privacy/`, `knowledge/`, `llm/`, …) are added by their own feature branches.
+
+## Branches
+
+`sprint1/Ai/<type>/<feature-name>`, one feature per branch. `<type>` is one of
+`feat`, `test`, `fix`, `chore`, `docs`, `refactor`.
