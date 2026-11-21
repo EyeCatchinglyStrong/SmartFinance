@@ -18,6 +18,7 @@ import (
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	pgrepo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
@@ -34,6 +35,7 @@ func TestConcurrency_SyncPushesAndSettlementConfirmations(t *testing.T) {
 		t.Fatalf("open gorm: %v", err)
 	}
 	ctx := context.Background()
+	uow := persistence.NewUnitOfWork(db)
 	userRepo := pgrepo.NewUserRepository(db)
 	repRepo := pgrepo.NewReplicaRepository(db)
 	spaceRepo := pgrepo.NewSpaceRepository(db)
@@ -51,6 +53,18 @@ func TestConcurrency_SyncPushesAndSettlementConfirmations(t *testing.T) {
 	// 1. Competing sync pushes for one record across 1,000 iterations (20 workers x 50)
 	recID := uuidv7.New()
 	baseTime := time.Now().UTC().Truncate(time.Microsecond)
+	if _, _, err := repRepo.UpsertRecord(ctx, &postgres.ReplicaRecord{
+		Table:     "accounts",
+		UserID:    u.ID,
+		ID:        recID,
+		Version:   0,
+		UpdatedAt: baseTime,
+		DeviceID:  uuidv7.New(),
+		Plaintext: map[string]any{"kind": "bank"},
+	}); err != nil {
+		t.Fatalf("seed replica record: %v", err)
+	}
+
 	const totalPushes = 1000
 	var wg sync.WaitGroup
 	var errCount atomic.Int64
@@ -61,18 +75,14 @@ func TestConcurrency_SyncPushesAndSettlementConfirmations(t *testing.T) {
 			devID := uuidv7.New()
 			for k := 0; k < 50; k++ {
 				ver := worker*50 + k + 1
-				err := persistence.RunInTx(ctx, db, sql.LevelRepeatableRead, func(tx *gorm.DB) error {
-					txRepo := pgrepo.NewReplicaRepository(tx)
-					_, _, err := txRepo.UpsertRecord(ctx, &postgres.ReplicaRecord{
-						Table:     "accounts",
-						UserID:    u.ID,
-						ID:        recID,
-						Version:   ver,
-						UpdatedAt: baseTime.Add(time.Duration(ver) * time.Millisecond),
-						DeviceID:  devID,
-						Plaintext: map[string]any{"kind": "bank"},
-					})
-					return err
+				_, _, err := repRepo.UpsertRecord(ctx, &postgres.ReplicaRecord{
+					Table:     "accounts",
+					UserID:    u.ID,
+					ID:        recID,
+					Version:   ver,
+					UpdatedAt: baseTime.Add(time.Duration(ver) * time.Millisecond),
+					DeviceID:  devID,
+					Plaintext: map[string]any{"kind": "bank"},
 				})
 				if err != nil {
 					errCount.Add(1)
@@ -123,9 +133,8 @@ func TestConcurrency_SyncPushesAndSettlementConfirmations(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			err := persistence.RunInTx(ctx, db, sql.LevelSerializable, func(tx *gorm.DB) error {
-				txSpace := pgrepo.NewSpaceRepository(tx)
-				_, err := txSpace.ConfirmSettlement(ctx, sp.ID, st.ID, time.Now().UTC())
+			err := persistence.RunInTx(ctx, uow, persistence.TxOptions{Isolation: sql.LevelSerializable, MaxRetries: 8}, func(f ports.RepositoryFactory) error {
+				_, err := f.Spaces().ConfirmSettlement(ctx, sp.ID, st.ID, time.Now().UTC())
 				return err
 			})
 			if err == nil {
@@ -139,5 +148,4 @@ func TestConcurrency_SyncPushesAndSettlementConfirmations(t *testing.T) {
 	if confirmedCount.Load() != 1 {
 		t.Fatalf("expected exactly 1 confirmation transition, got %d", confirmedCount.Load())
 	}
-	_ = repRepo
 }
