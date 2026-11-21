@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -35,32 +36,58 @@ func Recovery() gin.HandlerFunc {
 			if r := recover(); r != nil {
 				reqID := controllers.GetRequestID(c)
 
-				switch e := r.(type) {
-				case *exceptions.ValidationError:
-					controllers.RenderProblem(c, http.StatusUnprocessableEntity, "validation-failed", e.Message, e.InvalidParams)
-				case *exceptions.NotFoundError:
-					controllers.RenderProblem(c, http.StatusNotFound, "not-found", e.Message, nil)
-				case *exceptions.ConflictError:
-					controllers.RenderProblem(c, http.StatusConflict, "conflict", e.Message, nil)
-				case *exceptions.UnauthorizedError:
-					controllers.RenderProblem(c, http.StatusUnauthorized, "unauthorized", e.Message, nil)
-				case *exceptions.ForbiddenError:
-					controllers.RenderProblem(c, http.StatusForbidden, "forbidden", e.Message, nil)
-				case *exceptions.MethodNotAllowedError:
-					controllers.RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", e.Message, nil)
-				default:
-					// Log stack trace securely to slog without leaking to HTTP response
-					slog.Error("unhandled panic recovered in HTTP pipeline",
-						"error", r,
-						"request_id", reqID,
-						"path", c.Request.URL.Path,
-						"stack", string(debug.Stack()),
-					)
-					if rep := panicReporter.Load(); rep != nil {
-						(*rep)(r, reqID, c.FullPath())
+				if err, ok := r.(error); ok {
+					var valErr *exceptions.ValidationError
+					var nfErr *exceptions.NotFoundError
+					var confErr *exceptions.ConflictError
+					var unauthErr *exceptions.UnauthorizedError
+					var forbErr *exceptions.ForbiddenError
+					var methodErr *exceptions.MethodNotAllowedError
+					var maxBytesErr *http.MaxBytesError
+
+					switch {
+					case errors.As(err, &valErr):
+						controllers.RenderProblem(c, http.StatusUnprocessableEntity, "validation-failed", valErr.Message, valErr.InvalidParams)
+						c.Abort()
+						return
+					case errors.As(err, &nfErr):
+						controllers.RenderProblem(c, http.StatusNotFound, "not-found", nfErr.Message, nil)
+						c.Abort()
+						return
+					case errors.As(err, &confErr):
+						controllers.RenderProblem(c, http.StatusConflict, "conflict", confErr.Message, nil)
+						c.Abort()
+						return
+					case errors.As(err, &unauthErr):
+						controllers.RenderProblem(c, http.StatusUnauthorized, "unauthorized", unauthErr.Message, nil)
+						c.Abort()
+						return
+					case errors.As(err, &forbErr):
+						controllers.RenderProblem(c, http.StatusForbidden, "forbidden", forbErr.Message, nil)
+						c.Abort()
+						return
+					case errors.As(err, &methodErr):
+						controllers.RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", methodErr.Message, nil)
+						c.Abort()
+						return
+					case errors.As(err, &maxBytesErr):
+						controllers.RenderProblem(c, http.StatusRequestEntityTooLarge, "payload-too-large", "request body exceeds maximum allowed size", nil)
+						c.Abort()
+						return
 					}
-					controllers.RenderProblem(c, http.StatusInternalServerError, "internal-error", "", nil)
 				}
+
+				// Log stack trace securely to slog without leaking to HTTP response
+				slog.Error("unhandled panic recovered in HTTP pipeline",
+					"error", r,
+					"request_id", reqID,
+					"path", c.Request.URL.Path,
+					"stack", string(debug.Stack()),
+				)
+				if rep := panicReporter.Load(); rep != nil {
+					(*rep)(r, reqID, c.FullPath())
+				}
+				controllers.RenderProblem(c, http.StatusInternalServerError, "internal-error", "", nil)
 				c.Abort()
 			}
 		}()

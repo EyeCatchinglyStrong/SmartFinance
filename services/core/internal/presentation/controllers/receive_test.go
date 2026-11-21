@@ -137,4 +137,31 @@ func TestReceiveBindingAndValidation(t *testing.T) {
 			t.Errorf("expected total.amount_minor in invalid params, got %+v", caughtErr.InvalidParams)
 		}
 	})
+
+	t.Run("Rejects trailing garbage after JSON", func(t *testing.T) {
+		r := gin.New()
+		var caughtErr *exceptions.ValidationError
+
+		r.POST("/items/:id", func(c *gin.Context) {
+			defer func() {
+				if rec := recover(); rec != nil {
+					if vErr, ok := rec.(*exceptions.ValidationError); ok {
+						caughtErr = vErr
+						c.AbortWithStatus(http.StatusUnprocessableEntity)
+					}
+				}
+			}()
+			_ = controllers.Receive[TestRequestDTO](c)
+		})
+
+		body := `{"total":{"amount_minor":1000,"currency":"IRR"}} GARBAGE_TRAILING`
+		req := httptest.NewRequest(http.MethodPost, "/items/item-123", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusUnprocessableEntity || caughtErr == nil {
+			t.Fatalf("expected 422 ValidationError for trailing JSON garbage, got status=%d err=%v", w.Code, caughtErr)
+		}
+	})
 }

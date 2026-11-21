@@ -2,6 +2,7 @@ package middleware_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -208,4 +209,41 @@ func TestRecoveryWithoutReporter(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d", w.Code)
 	}
+}
+
+func TestRecoveryAndRenderError_WrappedDomainErrorsAndMaxBytes(t *testing.T) {
+	r := setupTestRouter()
+	r.GET("/wrapped-not-found", func(c *gin.Context) {
+		panic(fmt.Errorf("repo: %w", exceptions.NewNotFoundError("tx", "1")))
+	})
+	r.GET("/max-bytes", func(c *gin.Context) {
+		panic(&http.MaxBytesError{Limit: 1 << 20})
+	})
+	r.GET("/render-wrapped", func(c *gin.Context) {
+		controllers.RenderError(c, fmt.Errorf("svc: %w", exceptions.NewForbiddenError("denied")))
+	})
+
+	t.Run("Recovery unwraps wrapped NotFoundError", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/wrapped-not-found", nil))
+		if w.Code != http.StatusNotFound {
+			t.Fatalf("expected 404, got %d", w.Code)
+		}
+	})
+
+	t.Run("Recovery maps MaxBytesError to 413", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/max-bytes", nil))
+		if w.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("expected 413, got %d", w.Code)
+		}
+	})
+
+	t.Run("RenderError unwraps wrapped ForbiddenError", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/render-wrapped", nil))
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("expected 403, got %d", w.Code)
+		}
+	})
 }
