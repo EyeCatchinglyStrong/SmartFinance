@@ -17,6 +17,9 @@ type RouterConfig struct {
 	SystemCtrl   *controllers.SystemController
 	ExamplesCtrl *v1.ExamplesController
 	CryptoCtrl   *v1.CryptoController
+	// CatalogCtrl is nil until feature 005 supplies guest-token auth and the
+	// per-device rate limit these routes require (FR-033).
+	CatalogCtrl *v1.CatalogController
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -55,6 +58,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	if cfg.CryptoCtrl != nil {
 		r.POST("/v1/crypto/balances", cfg.CryptoCtrl.GetBalances)
 		r.GET("/v1/crypto/prices", cfg.CryptoCtrl.GetPrices)
+	}
+
+	// Parser template catalog
+	if cfg.CatalogCtrl != nil {
+		r.GET("/v1/catalog/taxonomy", cfg.CatalogCtrl.GetTaxonomy)
+		r.GET("/v1/catalog/templates", cfg.CatalogCtrl.GetTemplates)
 	}
 
 	// Non-production endpoints
