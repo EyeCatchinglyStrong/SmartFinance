@@ -193,6 +193,16 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: make core-test-integration CORE_TEST_RUNNER='gotestsum --junitfile junit-integration.xml --format github-actions --'
 
+      - name: Backup crypto-shredding verification
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        env:
+          CORE_MIGRATE_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/smartfinance?sslmode=disable
+        run: |
+          if ! command -v pg_dump >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          fi
+          bash scripts/db/test_backup_shred.sh
+
       - name: Annotate test failures
         if: ${{ !cancelled() && hashFiles('services/core/junit-*.xml') != '' }}
         run: python3 scripts/ci/annotate.py junit services/core/junit-*.xml
