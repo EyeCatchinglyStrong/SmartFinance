@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/api"
 	"github.com/gin-gonic/gin"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/api"
 )
 
 //go:embed swagger-ui/*
