@@ -54,7 +54,7 @@ func main() {
 		logger.Warn("error tracking disabled: sentry init failed", "error", err)
 	}
 	middleware.SetPanicReporter(sentry.ReportPanic)
-	logger.Info("starting core-api", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+	logger.Info("starting core-api", "addr", cfg.HTTPAddr)
 
 	app, err := wire.InitializeAPI(cfg)
 	if err != nil {
