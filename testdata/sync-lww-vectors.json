@@ -1,0 +1,772 @@
+{
+  "vectors": [
+    {
+      "name": "newer_ts_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "older_ts_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 99,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "newer_ts_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "older_ts_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 100,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "newer_ts_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "older_ts_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 101,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "newer_ts_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "older_ts_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 102,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "newer_ts_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "older_ts_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:00Z",
+        "version": 103,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_higher_ver_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_lower_ver_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_higher_ver_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_lower_ver_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_higher_ver_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_lower_ver_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_higher_ver_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_lower_ver_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 8,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_higher_ver_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_lower_ver_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 9,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 8,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_ver_higher_dev_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_ver_lower_dev_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_ver_higher_dev_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_ver_lower_dev_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_ver_higher_dev_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_ver_lower_dev_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_ver_higher_dev_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_ver_lower_dev_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "same_ts_ver_higher_dev_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "same_ts_ver_lower_dev_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "tombstone_newer_ts_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_older_ts_0",
+      "current": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 10,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": true
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "resurrect_newer_ts_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_same_ts_higher_ver_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_same_ts_higher_dev_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_newer_ts_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_older_ts_1",
+      "current": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 11,
+        "device_id": "01900000-0000-7000-8000-000000000003",
+        "deleted": true
+      },
+      "expected": "stale"
+    },
+    {
+      "name": "resurrect_newer_ts_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:05:00Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_same_ts_higher_ver_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "tombstone_same_ts_higher_dev_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000001",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "apply"
+    },
+    {
+      "name": "identical_replay_0",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 1,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_1",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 2,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_2",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 3,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_3",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 4,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_4",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 5,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_5",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 6,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_6",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 7,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": false
+      },
+      "expected": "noop"
+    },
+    {
+      "name": "identical_replay_7",
+      "current": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 8,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "incoming": {
+        "updated_at": "2026-11-20T10:00:01Z",
+        "version": 8,
+        "device_id": "01900000-0000-7000-8000-000000000002",
+        "deleted": true
+      },
+      "expected": "noop"
+    }
+  ]
+}
