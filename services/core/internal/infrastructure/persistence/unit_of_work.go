@@ -1,8 +1,9 @@
 package persistence
 
 import (
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"gorm.io/gorm"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 )
 
 type unitOfWork struct {

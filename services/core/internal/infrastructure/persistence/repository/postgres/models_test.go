@@ -4,10 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
-	"github.com/google/uuid"
 )
 
 func TestModels_TableNames(t *testing.T) {

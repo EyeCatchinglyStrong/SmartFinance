@@ -4,8 +4,9 @@
 package wire
 
 import (
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	"github.com/google/wire"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 )
 
 // InitializeAPI initializes the API application graph.
