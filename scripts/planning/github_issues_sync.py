@@ -8,20 +8,25 @@ Idempotent and resumable:
   3. edits existing issues whose title/body no longer match tasks.md,
   4. creates issues for tasks that have none.
 """
-import glob, json, os, re, subprocess, sys, tempfile, time
+import csv, glob, json, os, re, subprocess, sys, tempfile, time
 
 REPO = "EyeCatchinglyStrong/SmartFinance"
 BRANCH = os.environ.get("SPECS_BRANCH", "sprint1/docs/speckit-specs-and-tasks")
 BLOB = f"https://github.com/{REPO}/blob/{BRANCH}"
-root = sys.argv[1]
-DRY = "--dry-run" in sys.argv
 
 DOMAIN_COLORS = {"front": "0E7C86", "back": "2A3F9E", "devops": "A8480A", "ai": "6A3FA0", "design": "1F7A4D"}
 DOMAIN_DESC = {"front": "Flutter app and Kotlin capture adapter", "back": "Go core-api / core-worker",
                "devops": "CI/CD, containers, infra, observability", "ai": "Python AI service, prompts, evals",
                "design": "Receipt design system and mockups"}
 PRIO_COLORS = {"P1": "B3261E", "P2": "A8480A", "P3": "5E5D53"}
-EXTRA = {"type:task": "1E1E1A", "type:bug": "B3261E", "type:spike": "F3F1EA", "blocked:design": "F6EBB4"}
+EXTRA = {
+    "type:task": "1E1E1A",
+    "type:feature": "0E7C86",
+    "type:chore": "5E5D53",
+    "type:bug": "B3261E",
+    "type:spike": "F3F1EA",
+    "blocked:design": "F6EBB4",
+}
 
 
 def gh(args, retries=8):
@@ -68,17 +73,42 @@ def make_title(f, t):
     return f"[{f['num']}] {t['id']}: {short_title(t['desc'])}"
 
 
-def make_body(f, t, existing):
+def classify_type_label(t):
+    """Classify task as type:feature or type:chore (type:bug is reserved for defects)."""
+    if t.get("us") or "User Story" in t.get("phase", ""):
+        return "type:feature"
+    if t.get("domain") == "devops" or "Polish" in t.get("phase", "") or "Setup" in t.get("phase", ""):
+        return "type:chore"
+    return "type:feature"
+
+
+def load_estimates(root_dir):
+    estimates = {}
+    for csv_name in ("sprint1-assignments.csv", "next-tasks.csv"):
+        path = os.path.join(root_dir, "docs", "planning", csv_name)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    estimates[(row["feature"][:3], row["task"])] = row
+    return estimates
+
+
+def make_body(f, t, existing, estimates=None):
     def link_ref(m):
         feat, tid = (m.group(1) or f["num"]), m.group(2)
         n = existing.get((feat, tid))
         return f"{m.group(0)} (#{n})" if n else m.group(0)
     desc_linked = re.sub(r"(?:(\d{3}) )?\b(T\d{3,})\b", link_ref, t["desc"])
+    est_line = ""
+    if estimates and (f["num"], t["id"]) in estimates:
+        row = estimates[(f["num"], t["id"])]
+        est_line = f" · **Estimate**: {row.get('size', '?')} ({row.get('careful_h', '?')}h careful / {row.get('trust_h', '?')}h trust)"
     return "\n".join([
         f"**Feature**: [{f['name']}]({BLOB}/specs/{f['name']}/spec.md) — {f['title']}",
         f"**Task**: `{t['id']}` · **Domain**: `[{t['domain']}]` · **Priority**: {t['priority']}"
         + (f" · **User story**: US{t['us']}" if t["us"] else "")
-        + (" · **Parallelizable** `[P]`" if t["parallel"] else ""),
+        + (" · **Parallelizable** `[P]`" if t["parallel"] else "")
+        + est_line,
         f"**Phase**: {t['phase']}", "", "### Task", desc_linked, "", "### References",
         f"- Tasks & dependency order: [{f['name']}/tasks.md]({BLOB}/specs/{f['name']}/tasks.md)",
         f"- Plan: [{f['name']}/plan.md]({BLOB}/specs/{f['name']}/plan.md) · Contracts: [{f['name']}/contracts/]({BLOB}/specs/{f['name']}/contracts/README.md)",
@@ -111,80 +141,88 @@ def in_scope(num):
     return int(lo) <= int(num) <= int(hi or lo)
 
 
-features = [parse_feature(d) for d in sorted(glob.glob(os.path.join(root, "specs/0*/")))
-            if in_scope(os.path.basename(d.rstrip("/"))[:3])]
-total = sum(len(f["tasks"]) for f in features)
-print(f"{len(features)} features, {total} tasks", flush=True)
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else "."
+    dry = "--dry-run" in sys.argv
+    estimates = load_estimates(root)
+    features = [parse_feature(d) for d in sorted(glob.glob(os.path.join(root, "specs/0*/")))
+                if in_scope(os.path.basename(d.rstrip("/"))[:3])]
+    total = sum(len(f["tasks"]) for f in features)
+    print(f"{len(features)} features, {total} tasks", flush=True)
 
-# labels + milestones
-if not DRY:
-    for dom, col in DOMAIN_COLORS.items():
-        gh(["label", "create", dom, "--repo", REPO, "--color", col, "--description", DOMAIN_DESC[dom], "--force"])
-    for p, col in PRIO_COLORS.items():
-        gh(["label", "create", f"priority:{p}", "--repo", REPO, "--color", col, "--force"])
-    for t, col in EXTRA.items():
-        gh(["label", "create", t, "--repo", REPO, "--color", col, "--force"])
+    # labels + milestones
+    if not dry:
+        for dom, col in DOMAIN_COLORS.items():
+            gh(["label", "create", dom, "--repo", REPO, "--color", col, "--description", DOMAIN_DESC[dom], "--force"])
+        for p, col in PRIO_COLORS.items():
+            gh(["label", "create", f"priority:{p}", "--repo", REPO, "--color", col, "--force"])
+        for t, col in EXTRA.items():
+            gh(["label", "create", t, "--repo", REPO, "--color", col, "--force"])
+        for f in features:
+            gh(["label", "create", f"feature:{f['name']}", "--repo", REPO, "--color", "5E5D53", "--description", f["title"][:100], "--force"])
+    ms = {m["title"]: m["number"] for m in json.loads(gh(["api", f"repos/{REPO}/milestones?state=all&per_page=100"]))}
     for f in features:
-        gh(["label", "create", f"feature:{f['name']}", "--repo", REPO, "--color", "5E5D53", "--description", f["title"][:100], "--force"])
-ms = {m["title"]: m["number"] for m in json.loads(gh(["api", f"repos/{REPO}/milestones?state=all&per_page=100"]))}
-for f in features:
-    f["milestone"] = f"{f['num']} {f['name'][4:]}"
-    if f["milestone"] not in ms and not DRY:
-        gh(["api", f"repos/{REPO}/milestones", "-f", f"title={f['milestone']}", "-f",
-            f"description={f['title']} — {BLOB}/specs/{f['name']}/spec.md"])
-print("labels/milestones ok", flush=True)
+        f["milestone"] = f"{f['num']} {f['name'][4:]}"
+        if f["milestone"] not in ms and not dry:
+            gh(["api", f"repos/{REPO}/milestones", "-f", f"title={f['milestone']}", "-f",
+                f"description={f['title']} — {BLOB}/specs/{f['name']}/spec.md"])
+    print("labels/milestones ok", flush=True)
 
-# existing issues (all states), grouped by key
-issues = json.loads(gh(["issue", "list", "--repo", REPO, "--state", "all", "--limit", "2000", "--json", "number,title,body,state"]))
-groups = {}
-for i in issues:
-    m = re.match(r"\[(\d{3})\] (T\d{3,}):", i["title"])
-    if m:
-        groups.setdefault((m.group(1), m.group(2)), []).append(i)
-existing = {}
-dupes = 0
-for k, lst in groups.items():
-    lst.sort(key=lambda x: x["number"])
-    existing[k] = lst[0]["number"]
-    for extra in lst[1:]:
-        if extra["state"] == "OPEN":
-            dupes += 1
-            print(f"duplicate #{extra['number']} of #{lst[0]['number']} {k}", flush=True)
-            if not DRY:
-                gh(["issue", "close", str(extra["number"]), "--repo", REPO, "--reason", "not planned",
-                    "--comment", f"Duplicate of #{lst[0]['number']} (created twice by a retried request)."])
-print(f"{len(existing)} task issues exist, {dupes} duplicates closed", flush=True)
-byn = {i["number"]: i for i in issues}
+    # existing issues (all states), grouped by key
+    issues = json.loads(gh(["issue", "list", "--repo", REPO, "--state", "all", "--limit", "2000", "--json", "number,title,body,state"]))
+    groups = {}
+    for i in issues:
+        m = re.match(r"\[(\d{3})\] (T\d{3,}):", i["title"])
+        if m:
+            groups.setdefault((m.group(1), m.group(2)), []).append(i)
+    existing = {}
+    dupes = 0
+    for k, lst in groups.items():
+        lst.sort(key=lambda x: x["number"])
+        existing[k] = lst[0]["number"]
+        for extra in lst[1:]:
+            if extra["state"] == "OPEN":
+                dupes += 1
+                print(f"duplicate #{extra['number']} of #{lst[0]['number']} {k}", flush=True)
+                if not dry:
+                    gh(["issue", "close", str(extra["number"]), "--repo", REPO, "--reason", "not planned",
+                        "--comment", f"Duplicate of #{lst[0]['number']} (created twice by a retried request)."])
+    print(f"{len(existing)} task issues exist, {dupes} duplicates closed", flush=True)
+    byn = {i["number"]: i for i in issues}
 
-# sync changed + create missing
-edited = created = 0
-for f in features:
-    for t in f["tasks"]:
-        key = (f["num"], t["id"])
-        title = make_title(f, t)
-        if key in existing:
-            cur = byn[existing[key]]
-            if cur["title"] != title or task_section(cur["body"]) != t["desc"]:
-                edited += 1
-                print(f"edit #{cur['number']} {key}", flush=True)
-                if not DRY:
-                    path = body_file(make_body(f, t, existing))
-                    gh(["issue", "edit", str(cur["number"]), "--repo", REPO, "--title", title, "--body-file", path])
-                    os.unlink(path)
-                    time.sleep(1.0)
-            continue
-        created += 1
-        if DRY:
-            continue
-        labels = [t["domain"], f"feature:{f['name']}", "type:task", f"priority:{t['priority']}"]
-        if re.search(r"[Bb]locked by", t["desc"]):
-            labels.append("blocked:design")
-        path = body_file(make_body(f, t, existing))
-        out = gh(["issue", "create", "--repo", REPO, "--title", title, "--body-file", path,
-                  "--label", ",".join(labels), "--milestone", f["milestone"]])
-        os.unlink(path)
-        num = int(out.strip().rsplit("/", 1)[-1])
-        existing[key] = num
-        print(f"#{num} {title[:90]}", flush=True)
-        time.sleep(1.2)
-print(f"DONE edited={edited} created={created} total={len(existing)}", flush=True)
+    # sync changed + create missing
+    edited = created = 0
+    for f in features:
+        for t in f["tasks"]:
+            key = (f["num"], t["id"])
+            title = make_title(f, t)
+            if key in existing:
+                cur = byn[existing[key]]
+                if cur["title"] != title or task_section(cur["body"]) != t["desc"]:
+                    edited += 1
+                    print(f"edit #{cur['number']} {key}", flush=True)
+                    if not dry:
+                        path = body_file(make_body(f, t, existing, estimates))
+                        gh(["issue", "edit", str(cur["number"]), "--repo", REPO, "--title", title, "--body-file", path])
+                        os.unlink(path)
+                        time.sleep(1.0)
+                continue
+            created += 1
+            if dry:
+                continue
+            labels = [t["domain"], f"feature:{f['name']}", classify_type_label(t), f"priority:{t['priority']}"]
+            if re.search(r"[Bb]locked by", t["desc"]):
+                labels.append("blocked:design")
+            path = body_file(make_body(f, t, existing, estimates))
+            out = gh(["issue", "create", "--repo", REPO, "--title", title, "--body-file", path,
+                      "--label", ",".join(labels), "--milestone", f["milestone"]])
+            os.unlink(path)
+            num = int(out.strip().rsplit("/", 1)[-1])
+            existing[key] = num
+            print(f"#{num} {title[:90]}", flush=True)
+            time.sleep(1.2)
+    print(f"DONE edited={edited} created={created} total={len(existing)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
