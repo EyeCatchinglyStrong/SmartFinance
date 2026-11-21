@@ -3,16 +3,19 @@ package postgres
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
 	"time"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
 	"github.com/google/uuid"
 	gormpg "gorm.io/driver/postgres"
 	"gorm.io/gorm"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 )
 
 func getTestDB(t *testing.T) *gorm.DB {
@@ -49,6 +52,9 @@ func TestRepositories_All(t *testing.T) {
 		if err := repo.Create(ctx, user); err != nil {
 			t.Fatalf("failed to create user: %v", err)
 		}
+		t.Cleanup(func() {
+			_ = db.Exec(`DELETE FROM core.users WHERE id = ?`, user.ID.ToGoogleUUID()).Error
+		})
 
 		fetched, err := repo.GetByID(ctx, user.ID)
 		if err != nil {
@@ -71,6 +77,9 @@ func TestRepositories_All(t *testing.T) {
 		if err := repo.SoftDelete(ctx, user.ID); err != nil {
 			t.Fatalf("failed to soft delete user: %v", err)
 		}
+		if _, err := repo.GetByID(ctx, user.ID); !errors.Is(err, postgres.ErrNotFound) {
+			t.Errorf("expected postgres.ErrNotFound after SoftDelete, got %v", err)
+		}
 	})
 
 	// 2. DeviceRepository
@@ -89,6 +98,9 @@ func TestRepositories_All(t *testing.T) {
 		if err := repo.Create(ctx, dev); err != nil {
 			t.Fatalf("failed to create device: %v", err)
 		}
+		t.Cleanup(func() {
+			_ = db.Exec(`DELETE FROM core.devices WHERE id = ?`, dev.ID.ToGoogleUUID()).Error
+		})
 
 		fetched, err := repo.GetByID(ctx, dev.ID)
 		if err != nil || fetched.AppVersion != "1.0.0" {
@@ -226,6 +238,9 @@ func TestRepositories_All(t *testing.T) {
 		if err := repo.Create(ctx, evt); err != nil {
 			t.Fatalf("failed to create outbox event: %v", err)
 		}
+		t.Cleanup(func() {
+			_ = db.Exec(`DELETE FROM core.outbox_events WHERE event_id = ?`, evtID).Error
+		})
 
 		locked, err := repo.LockPending(ctx, 5)
 		if err != nil {
@@ -254,6 +269,9 @@ func TestRepositories_All(t *testing.T) {
 		if err := repo.Record(ctx, evtID, consumer); err != nil {
 			t.Fatalf("failed to record processed event: %v", err)
 		}
+		t.Cleanup(func() {
+			_ = db.Exec(`DELETE FROM core.processed_events WHERE event_id = ? AND consumer = ?`, evtID, consumer).Error
+		})
 
 		exists, err = repo.Exists(ctx, evtID, consumer)
 		if err != nil || !exists {

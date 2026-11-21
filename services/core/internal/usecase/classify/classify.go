@@ -150,7 +150,8 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 		return nil, err
 	}
 
-	rec, err := u.idem.Get(ctx, caller.DeviceID, req.IdempotencyKey)
+	idemKey := "classify|" + req.IdempotencyKey
+	rec, err := u.idem.Get(ctx, caller.DeviceID, idemKey)
 	if err != nil {
 		return nil, fmt.Errorf("read idempotency record: %w", err)
 	}
@@ -208,7 +209,10 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 	preds, aiErr := u.ai.Classify(aiCtx, req.TaxonomyVersion, items)
 	if aiErr != nil {
 		u.log.Warn("classification unavailable; answering level none", "error", aiErr, "items", n)
-		if rerr := u.quota.Release(ctx, caller.DeviceID, day, n); rerr != nil {
+		relCtx, relCancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		rerr := u.quota.Release(relCtx, caller.DeviceID, day, n)
+		relCancel()
+		if rerr != nil {
 			u.log.Error("could not release quota", "error", rerr)
 		} else {
 			remaining += n
@@ -226,7 +230,7 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 	if err != nil {
 		return nil, fmt.Errorf("encode response: %w", err)
 	}
-	if err := u.idem.Put(ctx, caller.DeviceID, req.IdempotencyKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
+	if err := u.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
 		// The caller still gets its answer; only replay protection is lost.
 		u.log.Error("could not store idempotent response", "error", err)
 	}

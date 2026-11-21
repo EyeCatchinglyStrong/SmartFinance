@@ -1,6 +1,7 @@
 package rabbitmq
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -52,5 +53,16 @@ func TestRetryHeaders_CopiesAndSetsAttempt(t *testing.T) {
 func TestShortDurationMilliseconds(t *testing.T) {
 	if got := RetryQueueName("q", 200*time.Millisecond); got != "q.retry.200ms" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestConsumerCallHandler_RecoversPanicAsError(t *testing.T) {
+	c := NewConsumer("amqp://unused", "q", func(_ context.Context, _ Delivery) error {
+		panic("boom")
+	}, nil)
+
+	err := c.callHandler(context.Background(), Delivery{MessageID: "m-1"})
+	if err == nil {
+		t.Fatal("expected error from recovered panic, got nil")
 	}
 }

@@ -54,7 +54,7 @@ func main() {
 		logger.Warn("error tracking disabled: sentry init failed", "error", err)
 	}
 	middleware.SetPanicReporter(sentry.ReportPanic)
-	logger.Info("starting core-api", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
+	logger.Info("starting core-api", "addr", cfg.HTTPAddr)
 
 	app, err := wire.InitializeAPI(cfg)
 	if err != nil {
@@ -96,6 +96,9 @@ func main() {
 		logger.Info("http server gracefully stopped")
 	}
 
+	if app.AIClient != nil {
+		_ = app.AIClient.Close()
+	}
 	if app.DB != nil {
 		if sqlDB, err := app.DB.DB(); err == nil {
 			_ = sqlDB.Close()

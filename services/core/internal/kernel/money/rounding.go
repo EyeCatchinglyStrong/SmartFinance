@@ -3,6 +3,7 @@ package money
 import (
 	"errors"
 	"math"
+	"math/big"
 	"sort"
 )
 
@@ -22,7 +23,7 @@ func TomanTruncate(rials int64) int64 {
 
 type remainderEntry struct {
 	index     int
-	remainder int64
+	remainder *big.Int
 }
 
 // Allocate splits a Money amount across proportions using the largest-remainder method,
@@ -31,59 +32,68 @@ func Allocate[T ~int | ~int64](total Money, ratios []T) ([]Money, error) {
 	if len(ratios) == 0 {
 		return nil, ErrInvalidAllocation
 	}
-	var totalWeight int64
+	totalWeight := new(big.Int)
 	for _, r := range ratios {
 		if r < 0 {
 			return nil, ErrInvalidAllocation
 		}
-		totalWeight += int64(r)
+		totalWeight.Add(totalWeight, big.NewInt(int64(r)))
 	}
-	if totalWeight <= 0 {
+	if totalWeight.Sign() <= 0 {
 		return nil, ErrInvalidAllocation
 	}
 
 	totalAmount := total.amount
 	isNegative := totalAmount < 0
-	absAmount := totalAmount
-	if isNegative {
-		absAmount = -absAmount
-	}
+	absAmount := new(big.Int).Abs(big.NewInt(totalAmount))
 
-	results := make([]int64, len(ratios))
+	results := make([]uint64, len(ratios))
 	remainders := make([]remainderEntry, len(ratios))
-	var allocatedSum int64
+	var allocatedSum uint64
 
+	prod := new(big.Int)
+	weightBig := new(big.Int)
 	for i, r := range ratios {
-		weight := int64(r)
-		share := (absAmount * weight) / totalWeight
-		results[i] = share
-		allocatedSum += share
+		weightBig.SetInt64(int64(r))
+		prod.Mul(absAmount, weightBig)
+		share, rem := new(big.Int).QuoRem(prod, totalWeight, new(big.Int))
+		shareU := share.Uint64()
+		results[i] = shareU
+		allocatedSum += shareU
 		remainders[i] = remainderEntry{
 			index:     i,
-			remainder: (absAmount * weight) % totalWeight,
+			remainder: rem,
 		}
 	}
 
-	unassigned := absAmount - allocatedSum
+	unassigned := absAmount.Uint64() - allocatedSum
 
 	// Sort remainders descending, breaking ties by index
 	sort.SliceStable(remainders, func(i, j int) bool {
-		if remainders[i].remainder == remainders[j].remainder {
+		cmp := remainders[i].remainder.Cmp(remainders[j].remainder)
+		if cmp == 0 {
 			return remainders[i].index < remainders[j].index
 		}
-		return remainders[i].remainder > remainders[j].remainder
+		return cmp > 0
 	})
 
-	for i := 0; int64(i) < unassigned; i++ {
+	for i := uint64(0); i < unassigned; i++ {
 		results[remainders[i].index]++
 	}
 
 	parts := make([]Money, len(ratios))
 	for i, val := range results {
+		var signed int64
 		if isNegative {
-			val = -val
+			if val == uint64(1)<<63 {
+				signed = math.MinInt64
+			} else {
+				signed = -int64(val)
+			}
+		} else {
+			signed = int64(val)
 		}
-		parts[i] = Money{amount: val, currency: total.currency}
+		parts[i] = Money{amount: signed, currency: total.currency}
 	}
 	return parts, nil
 }

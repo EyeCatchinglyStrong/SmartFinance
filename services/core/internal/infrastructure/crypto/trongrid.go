@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
@@ -50,7 +51,7 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 		return nil, fmt.Errorf("unsupported chain/network for trongrid: %s/%s", chain, network)
 	}
 
-	reqURL := fmt.Sprintf("%s/v1/accounts/%s", p.baseURL, address)
+	reqURL := fmt.Sprintf("%s/v1/accounts/%s", p.baseURL, url.PathEscape(address))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, err
@@ -69,7 +70,7 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 		return nil, fmt.Errorf("trongrid returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +78,9 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 	var tgResp tronGridResponse
 	if err := json.Unmarshal(bodyBytes, &tgResp); err != nil {
 		return nil, fmt.Errorf("unmarshal trongrid response: %w", err)
+	}
+	if !tgResp.Success {
+		return nil, fmt.Errorf("trongrid returned success=false")
 	}
 
 	var results []ports.AssetBalance

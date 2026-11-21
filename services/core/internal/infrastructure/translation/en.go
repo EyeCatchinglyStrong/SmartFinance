@@ -32,14 +32,19 @@ func registerEnTranslations(trans ut.Translator) {
 		"money_invalid_currency":   "Invalid currency.",
 
 		// Validator tags
-		"required": "Field {0} is required.",
-		"min":      "Field {0} must be at least {1} characters.",
-		"max":      "Field {0} may not exceed {1} characters.",
-		"gt":       "Field {0} must be greater than {1}.",
-		"gte":      "Field {0} must be greater than or equal to {1}.",
-		"lt":       "Field {0} must be less than {1}.",
-		"lte":      "Field {0} must be less than or equal to {1}.",
-		"email":    "Invalid email format.",
+		"required":    "Field {0} is required.",
+		"min":         "Field {0} must be at least {1} characters.",
+		"max":         "Field {0} may not exceed {1} characters.",
+		"min-items":   "Field {0} must contain at least {1} item(s).",
+		"max-items":   "Field {0} may not contain more than {1} item(s).",
+		"min-numeric": "Field {0} must be at least {1}.",
+		"max-numeric": "Field {0} may not be greater than {1}.",
+		"oneof":       "Field {0} must be one of [{1}].",
+		"gt":          "Field {0} must be greater than {1}.",
+		"gte":         "Field {0} must be greater than or equal to {1}.",
+		"lt":          "Field {0} must be less than {1}.",
+		"lte":         "Field {0} must be less than or equal to {1}.",
+		"email":       "Invalid email format.",
 	}
 
 	for key, rule := range messages {

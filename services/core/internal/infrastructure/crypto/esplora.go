@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -46,7 +47,7 @@ func (p *EsploraProvider) GetBalances(ctx context.Context, chain, network, addre
 		return nil, fmt.Errorf("unsupported chain/network for esplora: %s/%s", chain, network)
 	}
 
-	reqURL := fmt.Sprintf("%s/address/%s", p.baseURL, address)
+	reqURL := fmt.Sprintf("%s/address/%s", p.baseURL, url.PathEscape(address))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, err
@@ -62,7 +63,7 @@ func (p *EsploraProvider) GetBalances(ctx context.Context, chain, network, addre
 		return nil, fmt.Errorf("esplora returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return nil, err
 	}

@@ -2,8 +2,6 @@ package postgres
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
@@ -24,7 +22,7 @@ func NewUserRepository(db *gorm.DB) postgres.UserRepository {
 func (r *userRepository) Create(ctx context.Context, user *entities.User) error {
 	m := toUserModel(user)
 	if m.ID == uuid.Nil {
-		m.ID = uuid.New()
+		m.ID = uuidv7.New().ToGoogleUUID()
 	}
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
 		return err
@@ -37,8 +35,8 @@ func (r *userRepository) Create(ctx context.Context, user *entities.User) error 
 
 func (r *userRepository) GetByID(ctx context.Context, id uuidv7.UUID) (*entities.User, error) {
 	var m UserModel
-	if err := r.db.WithContext(ctx).Where("id = ?", id.ToGoogleUUID()).First(&m).Error; err != nil {
-		return nil, err
+	if err := r.db.WithContext(ctx).Where("id = ? AND deleted_at IS NULL", id.ToGoogleUUID()).First(&m).Error; err != nil {
+		return nil, notFound(err)
 	}
 	return toUserDomain(&m), nil
 }
@@ -46,10 +44,7 @@ func (r *userRepository) GetByID(ctx context.Context, id uuidv7.UUID) (*entities
 func (r *userRepository) GetByPhoneHMAC(ctx context.Context, phoneHMAC []byte) (*entities.User, error) {
 	var m UserModel
 	if err := r.db.WithContext(ctx).Where("phone_hmac = ? AND deleted_at IS NULL", phoneHMAC).First(&m).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("%w: %w", postgres.ErrNotFound, err)
-		}
-		return nil, err
+		return nil, notFound(err)
 	}
 	return toUserDomain(&m), nil
 }
@@ -66,5 +61,10 @@ func (r *userRepository) Update(ctx context.Context, user *entities.User) error 
 
 func (r *userRepository) SoftDelete(ctx context.Context, id uuidv7.UUID) error {
 	now := time.Now()
-	return r.db.WithContext(ctx).Model(&UserModel{}).Where("id = ?", id.ToGoogleUUID()).Update("deleted_at", now).Error
+	return r.db.WithContext(ctx).Model(&UserModel{}).
+		Where("id = ? AND deleted_at IS NULL", id.ToGoogleUUID()).
+		Updates(map[string]any{
+			"deleted_at": now,
+			"updated_at": now,
+		}).Error
 }

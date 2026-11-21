@@ -35,7 +35,7 @@ func (r *outboxRepository) Create(ctx context.Context, event *entities.OutboxEve
 		PublishedAt: event.PublishedAt,
 	}
 	if m.ID == uuid.Nil {
-		m.ID = uuid.New()
+		m.ID = uuidv7.New().ToGoogleUUID()
 	}
 	if m.Status == "" {
 		m.Status = string(enums.OutboxStatusPending)

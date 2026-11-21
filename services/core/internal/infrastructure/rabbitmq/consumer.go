@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"runtime/debug"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -106,6 +107,7 @@ func (c *Consumer) session(ctx context.Context) error {
 	if err := pubCh.Confirm(false); err != nil {
 		return err
 	}
+	returns := pubCh.NotifyReturn(make(chan amqp.Return, 16))
 
 	const tag = "core-worker"
 	deliveries, err := ch.Consume(c.queue, tag, false, false, false, false, nil)
@@ -128,14 +130,14 @@ func (c *Consumer) session(ctx context.Context) error {
 			if !ok {
 				return errors.New("delivery channel closed")
 			}
-			c.handle(ctx, pubCh, d)
+			c.handle(ctx, pubCh, returns, d)
 		}
 	}
 }
 
-func (c *Consumer) handle(ctx context.Context, pubCh *amqp.Channel, d amqp.Delivery) {
+func (c *Consumer) handle(ctx context.Context, pubCh *amqp.Channel, returns <-chan amqp.Return, d amqp.Delivery) {
 	attempt := attemptOf(d.Headers)
-	herr := c.handler(ctx, Delivery{
+	herr := c.callHandler(ctx, Delivery{
 		MessageID:   d.MessageId,
 		RoutingKey:  d.RoutingKey,
 		ContentType: d.ContentType,
@@ -154,7 +156,7 @@ func (c *Consumer) handle(ctx context.Context, pubCh *amqp.Channel, d amqp.Deliv
 	c.log.Warn("rabbitmq handler failed", "queue", c.queue, "message_id", d.MessageId,
 		"attempt", attempt+1, "next", target, "dead", dead, "error", herr)
 
-	if err := c.republish(ctx, pubCh, d, target, attempt+1); err != nil {
+	if err := c.republish(ctx, pubCh, returns, d, target, attempt+1); err != nil {
 		// Could not park the message: put it back so it is not lost.
 		c.log.Error("rabbitmq republish failed; requeueing", "queue", c.queue, "message_id", d.MessageId, "error", err)
 		_ = d.Nack(false, true)
@@ -165,12 +167,32 @@ func (c *Consumer) handle(ctx context.Context, pubCh *amqp.Channel, d amqp.Deliv
 	}
 }
 
+func (c *Consumer) callHandler(ctx context.Context, del Delivery) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			c.log.Error("rabbitmq handler panicked", "queue", c.queue, "message_id", del.MessageID, "panic", r, "stack", string(debug.Stack()))
+			err = fmt.Errorf("handler panic: %v", r)
+		}
+	}()
+	return c.handler(ctx, del)
+}
+
 // republish copies d to queue through the default exchange and waits for the
 // broker to confirm it.
-func (c *Consumer) republish(ctx context.Context, pubCh *amqp.Channel, d amqp.Delivery, queue string, failed int) error {
+func (c *Consumer) republish(ctx context.Context, pubCh *amqp.Channel, returns <-chan amqp.Return, d amqp.Delivery, queue string, failed int) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), DefaultConfirmTimeout)
 	defer cancel()
 
+	// Drain any stale returns from prior publishes.
+	for {
+		select {
+		case <-returns:
+		default:
+			goto publish
+		}
+	}
+
+publish:
 	dc, err := pubCh.PublishWithDeferredConfirmWithContext(ctx, "", queue, true, false, amqp.Publishing{
 		Headers:      retryHeaders(d.Headers, failed),
 		ContentType:  d.ContentType,
@@ -190,7 +212,12 @@ func (c *Consumer) republish(ctx context.Context, pubCh *amqp.Channel, d amqp.De
 	if !acked {
 		return fmt.Errorf("broker nacked the copy for %q", queue)
 	}
-	return nil
+	select {
+	case ret := <-returns:
+		return fmt.Errorf("broker returned unroutable copy for %q (reply=%d %s)", queue, ret.ReplyCode, ret.ReplyText)
+	default:
+		return nil
+	}
 }
 
 // attemptOf reads the failed-delivery count from message headers. A missing or

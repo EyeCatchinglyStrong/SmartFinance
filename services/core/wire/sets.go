@@ -1,6 +1,8 @@
 package wire
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/wire"
 	"gorm.io/gorm"
@@ -8,6 +10,7 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
+	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
@@ -19,9 +22,10 @@ import (
 
 // ApplicationAPI holds the assembled API components.
 type ApplicationAPI struct {
-	Engine *gin.Engine
-	Config *bootstrap.Config
-	DB     *gorm.DB
+	Engine   *gin.Engine
+	Config   *bootstrap.Config
+	DB       *gorm.DB
+	AIClient *aigrpc.Client
 }
 
 // ApplicationWorker holds the assembled worker components (without presentation/Gin).
@@ -38,30 +42,50 @@ func ProvideDatabase(cfg *bootstrap.Config) (*gorm.DB, error) {
 	return persistence.NewGORMDatabase(cfg.CoreDatabaseURL)
 }
 
+// ProvideAIClient initializes the lazy AI gRPC client if AIGRPCAddr is configured.
+func ProvideAIClient(cfg *bootstrap.Config) (*aigrpc.Client, error) {
+	if cfg.AIGRPCAddr == "" {
+		return nil, nil
+	}
+	return aigrpc.Dial(aigrpc.Config{Target: cfg.AIGRPCAddr})
+}
+
+type aiHealthAdapter struct {
+	client *aigrpc.Client
+}
+
+func (a aiHealthAdapter) Ping(ctx context.Context) error {
+	return a.client.Health(ctx)
+}
+
 // ProvideHealthChecker initializes the health and readiness checker.
-func ProvideHealthChecker(db *gorm.DB) *health.Checker {
+func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client) *health.Checker {
 	var sqlDB health.DBPinger
 	if db != nil {
 		if s, err := db.DB(); err == nil {
 			sqlDB = s
 		}
 	}
-	return health.NewChecker(sqlDB, nil)
+	var aiPinger health.AIPinger
+	if aiClient != nil {
+		aiPinger = aiHealthAdapter{client: aiClient}
+	}
+	return health.NewChecker(sqlDB, aiPinger)
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.
-func ProvideCryptoController(cfg *bootstrap.Config) *v1.CryptoController {
+func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error) {
 	cache := infraCrypto.NewMemoryCryptoCache()
-	var tokens *infraCrypto.CryptoTokensConfig
-	if cfgFile, err := infraCrypto.FindTokensConfigFile(); err == nil {
-		tokens, _ = infraCrypto.LoadCryptoTokensConfig(cfgFile)
+	tokens, err := infraCrypto.LoadDefaultCryptoTokensConfig()
+	if err != nil {
+		return nil, err
 	}
 
-	evm := infraCrypto.NewEtherscanProvider("", "", tokens, nil)
+	evm := infraCrypto.NewEtherscanProvider("", cfg.EtherscanAPIKey, tokens, nil)
 	btc := infraCrypto.NewEsploraProvider("", nil)
-	tron := infraCrypto.NewTronGridProvider("", "", tokens, nil)
-	cg := infraCrypto.NewCoinGeckoProvider("", "", nil)
-	nob := infraCrypto.NewNobitexProvider("", nil)
+	tron := infraCrypto.NewTronGridProvider("", cfg.TronGridAPIKey, tokens, nil)
+	cg := infraCrypto.NewCoinGeckoProvider("", cfg.CoinGeckoAPIKey, nil)
+	nob := infraCrypto.NewNobitexProvider(cfg.NobitexBaseURL, nil)
 
 	limiter := infraCrypto.NewProviderRateLimiter()
 	valAdapter := address.NewValidatorAdapter()
@@ -69,7 +93,7 @@ func ProvideCryptoController(cfg *bootstrap.Config) *v1.CryptoController {
 	priceUC := cryptoUseCase.NewPricesUseCase(cg, nob, cache, limiter)
 	devLimiter := infraCrypto.NewDeviceRateLimiter()
 
-	return v1.NewCryptoController(balUC, priceUC, devLimiter)
+	return v1.NewCryptoController(balUC, priceUC, devLimiter), nil
 }
 
 // ProvideRouter initializes the Gin engine with all routes.
@@ -84,6 +108,7 @@ func ProvideRouter(cfg *bootstrap.Config, sysCtrl *controllers.SystemController,
 
 var CoreSet = wire.NewSet(
 	ProvideDatabase,
+	ProvideAIClient,
 	ProvideHealthChecker,
 	persistence.NewUnitOfWork,
 )
