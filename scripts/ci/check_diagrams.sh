@@ -51,29 +51,28 @@ elif [ "${CHECK_DIAGRAMS_USE_DOCKER:-auto}" = "auto" ] && command -v docker >/de
   use_docker=true
 fi
 
-for mmd in "${TMP_DIR}"/*.mmd; do
-  base="$(basename "${mmd}" .mmd)"
-  svg="${TMP_DIR}/${base}.svg"
-  if [ "${use_docker}" = true ]; then
-    docker run --rm \
-      -u "$(id -u):$(id -g)" \
-      -v "${TMP_DIR}:/data" \
-      "${MERMAID_IMAGE}" \
-      -i "/data/${base}.mmd" \
-      -o "/data/${base}.svg" \
-      -p /data/puppeteer-config.json
-  else
+chmod 777 "${TMP_DIR}"
+if [ "${use_docker}" = true ]; then
+  docker run --rm \
+    --entrypoint sh \
+    -v "${TMP_DIR}:/data" \
+    "${MERMAID_IMAGE}" \
+    -c 'set -e; for mmd in /data/*.mmd; do base="$(basename "$mmd" .mmd)"; svg="/data/${base}.svg"; /home/mermaidcli/node_modules/.bin/mmdc -i "$mmd" -o "$svg" -p /data/puppeteer-config.json; test -s "$svg"; echo "OK: ${base}.mmd rendered"; done'
+else
+  for mmd in "${TMP_DIR}"/*.mmd; do
+    base="$(basename "${mmd}" .mmd)"
+    svg="${TMP_DIR}/${base}.svg"
     npx --yes @mermaid-js/mermaid-cli@11 \
       -i "${mmd}" \
       -o "${svg}" \
       -p "${TMP_DIR}/puppeteer-config.json"
-  fi
-  if [ ! -s "${svg}" ]; then
-    echo "Rendered SVG missing or empty for ${base}.mmd" >&2
-    exit 1
-  fi
-  echo "OK: ${base}.mmd rendered"
-done
+    if [ ! -s "${svg}" ]; then
+      echo "Rendered SVG missing or empty for ${base}.mmd" >&2
+      exit 1
+    fi
+    echo "OK: ${base}.mmd rendered"
+  done
+fi
 
 if [ -f "${C4_DSL}" ]; then
   if [ -d "${C4_EXPORTS}" ] && [ -n "$(ls -A "${C4_EXPORTS}")" ]; then
