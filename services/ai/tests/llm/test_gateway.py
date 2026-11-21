@@ -192,3 +192,32 @@ def test_build_gateway_from_settings() -> None:
     assert not disabled.enabled
     assert configured.enabled
     assert set(configured.stats.providers) == {"primary", "fallback"}
+
+
+async def test_a_cancelled_leader_degrades_its_followers_instead_of_cancelling_them() -> None:
+    gateway = _gateway(SlowProvider([{"ok": 1}]))
+
+    leader = asyncio.create_task(gateway.complete(_request()))
+    await asyncio.sleep(0)
+    follower = asyncio.create_task(gateway.complete(_request()))
+    await asyncio.sleep(0)
+    leader.cancel()
+    outcomes = await asyncio.gather(leader, follower, return_exceptions=True)
+
+    assert isinstance(outcomes[0], asyncio.CancelledError)
+    assert isinstance(outcomes[1], LlmUnavailableError)
+
+
+async def test_provider_reporting_no_usage_still_spends_the_budget() -> None:
+    class NoUsage(ScriptedProvider):
+        async def complete(self, request: CompletionRequest) -> CompletionResult:
+            answer = await super().complete(request)
+            return CompletionResult(answer.data, answer.provider, answer.model_id, 0, 0)
+
+    budget = TokenBudget(1_000_000)
+    gateway = LlmGateway([NoUsage([{"ok": 1}])], budget, backoff_s=0)
+
+    request = _request()
+    await gateway.complete(request)
+
+    assert budget.used == request.estimated_tokens()

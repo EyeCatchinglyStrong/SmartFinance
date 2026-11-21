@@ -1,10 +1,18 @@
+import asyncio
 import json
 from typing import Any
 
 import pytest
 
 from smartfinance_ai.knowledge import load_taxonomy
-from smartfinance_ai.llm import LlmGateway, ProviderError, ScriptedProvider, TokenBudget
+from smartfinance_ai.llm import (
+    CompletionRequest,
+    CompletionResult,
+    LlmGateway,
+    ProviderError,
+    ScriptedProvider,
+    TokenBudget,
+)
 from smartfinance_ai.normalization import merchant_key
 from smartfinance_ai.pipeline import Direction, Item, Level, PreparedItem
 from smartfinance_ai.pipeline.calibration import LLM_PRIOR, PiecewiseLinearCalibrator
@@ -45,7 +53,7 @@ async def test_classifies_with_provenance() -> None:
     assert (candidate.category_id, candidate.confidence) == ("food.cafe", 0.95)
     assert candidate.level is Level.LLM
     assert candidate.model_id == "model-x"
-    assert candidate.prompt_version == "classify@1.0.0"
+    assert candidate.prompt_version == "classify@1.0.1"
 
 
 async def test_request_constrains_output_to_taxonomy_ids() -> None:
@@ -185,10 +193,75 @@ class TestPrompts:
     def test_classify_prompt_has_placeholders(self) -> None:
         prompt = load_prompt("classify")
 
-        assert prompt.ref == "classify@1.0.0"
+        assert prompt.ref == "classify@1.0.1"
         assert "{categories}" in prompt.system
         assert "{items}" in prompt.user
 
     def test_unknown_prompt(self) -> None:
         with pytest.raises(PromptError):
             load_prompt("nope")
+
+
+class _Gated(ScriptedProvider):
+    """Holds calls until all have started, to observe concurrency and deadlines."""
+
+    def __init__(self, outcomes: list[dict[str, Any]], *, hang: int | None = None) -> None:
+        super().__init__(outcomes)
+        self.started = 0
+        self.all_started = asyncio.Event()
+        self.expected = len(outcomes)
+        self.hang = hang
+
+    async def complete(self, request: CompletionRequest) -> CompletionResult:
+        call = self.started
+        self.started += 1
+        if self.started == self.expected:
+            self.all_started.set()
+        await self.all_started.wait()
+        if call == self.hang:
+            await asyncio.sleep(60)
+        return await super().complete(request)
+
+
+def _gated_level(provider: _Gated, deadline_s: float | None = None) -> LlmLevel:
+    return LlmLevel(
+        LlmGateway([provider], TokenBudget(10_000_000), backoff_s=0),
+        TAXONOMY,
+        batch_size=1,
+        calibrator=IDENTITY,
+        deadline_s=deadline_s,
+    )
+
+
+async def test_batches_run_concurrently() -> None:
+    # Each call waits until every call has started, so sequential batches would hang.
+    level = _gated_level(_Gated([_answer(("0", "food.cafe", 0.9))] * 2))
+
+    answers = await asyncio.wait_for(level.classify([_item("a", "کافه"), _item("b", "رستوران")]), 1)
+
+    assert set(answers) == {"a", "b"}
+
+
+async def test_finished_batches_survive_a_slow_one() -> None:
+    level = _gated_level(_Gated([_answer(("0", "food.cafe", 0.9))] * 2, hang=1), deadline_s=0.05)
+
+    answers = await level.classify([_item("a", "کافه"), _item("b", "رستوران")])
+
+    assert set(answers) == {"a"}
+
+
+async def test_item_with_nothing_but_placeholders_is_not_sent() -> None:
+    level, provider = _level()
+    only_pii = PreparedItem(Item("t1", "6037", Direction.DEBIT), "<CARD>", merchant_key(""))
+
+    answers = await level.classify([only_pii])
+
+    assert answers == {}
+    assert provider.requests == []
+
+
+def test_prompt_names_the_reference_field_the_schema_requires() -> None:
+    system = load_prompt("classify").system
+
+    assert '"ref"' in system
+    assert '"id"' not in system

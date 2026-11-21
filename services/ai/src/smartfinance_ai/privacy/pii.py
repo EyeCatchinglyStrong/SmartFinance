@@ -65,7 +65,9 @@ class Redaction:
 # The class is disjoint from \d, so the patterns cannot backtrack catastrophically.
 _SEPARATOR_CHARS = " .-"
 _SEP = r"[ .\-]*"
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Starts only at a token boundary and never gives back what it consumed: without
+# both, a long run of word characters is scanned once per start position (quadratic).
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]++@[\w-]+(?:\.[\w-]+)+")
 _IBAN = re.compile(rf"\bIR{_SEP}(?:\d{_SEP}){{23}}\d\b", re.IGNORECASE)
 _CARD = re.compile(rf"(?<!\d)(?:\d{_SEP}){{15}}\d(?!\d)")
 _PHONE = re.compile(r"(?<!\d)(?:\+98|0098|0)?9\d{9}(?!\d)")

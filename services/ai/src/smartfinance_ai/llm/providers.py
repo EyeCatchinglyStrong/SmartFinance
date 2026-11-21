@@ -88,9 +88,13 @@ class OpenAICompatibleProvider:
         if response.status_code >= 400:
             raise ProviderError(f"{self._name}: HTTP {response.status_code}", retryable=False)
 
-        return self._parse(response.json(), time.monotonic() - started)
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise ProviderError(f"{self._name}: malformed response", retryable=False) from exc
+        return self._parse(payload, time.monotonic() - started)
 
-    def _parse(self, payload: dict[str, Any], latency_s: float) -> CompletionResult:
+    def _parse(self, payload: Any, latency_s: float) -> CompletionResult:
         try:
             content = payload["choices"][0]["message"]["content"]
             data = json.loads(content)
@@ -99,13 +103,15 @@ class OpenAICompatibleProvider:
             raise ProviderError(f"{self._name}: malformed response", retryable=False) from exc
         if not isinstance(data, dict):
             raise ProviderError(f"{self._name}: response is not a JSON object", retryable=False)
-        usage = payload.get("usage") or {}
+        usage = payload.get("usage")
+        if not isinstance(usage, dict):
+            usage = {}
         return CompletionResult(
             data=data,
             provider=self._name,
             model_id=str(payload.get("model") or self._model),
-            input_tokens=int(usage.get("prompt_tokens", 0)),
-            output_tokens=int(usage.get("completion_tokens", 0)),
+            input_tokens=int(usage.get("prompt_tokens") or 0),
+            output_tokens=int(usage.get("completion_tokens") or 0),
             latency_s=latency_s,
         )
 

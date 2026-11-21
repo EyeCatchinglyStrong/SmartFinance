@@ -16,6 +16,7 @@ from smartfinance_ai.pipeline import (
     PreparedItem,
     Thresholds,
 )
+from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
 
 THRESHOLDS = Thresholds(auto=0.9, suggest=0.5)
 
@@ -221,3 +222,12 @@ def test_thresholds_must_be_ordered() -> None:
     assert THRESHOLDS.decide(0.9) is Decision.AUTO_ACCEPT
     assert THRESHOLDS.decide(0.5) is Decision.SUGGEST
     assert THRESHOLDS.decide(0.49) is Decision.UNCATEGORIZED
+
+
+async def test_long_merchant_text_is_cut_before_any_level_sees_it() -> None:
+    level = FakeLevel(Level.LLM, {})
+    cascade = Cascade([level], load_taxonomy(1), THRESHOLDS)
+
+    await asyncio.wait_for(cascade.classify([Item("1", "ا" * 4_000_000)]), 5)
+
+    assert len(level.seen[0].merchant_text) == MAX_MERCHANT_CHARS

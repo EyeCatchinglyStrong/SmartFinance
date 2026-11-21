@@ -52,6 +52,10 @@ class MerchantDictionary:
         return self._version
 
     @property
+    def taxonomy(self) -> Taxonomy:
+        return self._taxonomy
+
+    @property
     def taxonomy_version(self) -> int:
         return self._taxonomy.version
 

@@ -63,6 +63,10 @@ class RetrievalLevel:
     def level(self) -> Level:
         return Level.RETRIEVAL
 
+    @property
+    def model_id(self) -> str:
+        return self._embedder.model_id
+
     async def classify(self, items: Sequence[PreparedItem]) -> Mapping[str, Candidate]:
         todo = [item for item in items if item.merchant_key]
         if not todo or len(self._index) == 0:

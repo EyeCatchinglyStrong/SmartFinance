@@ -5,9 +5,13 @@ across users, so once any user's "SNAPP*TRIP" has been resolved by retrieval or 
 LLM, every later identical merchant is answered here for free. The hit rate rises
 with the number of users.
 
+Dictionary answers are not cached: the dictionary level runs first, so a dictionary
+change is visible immediately.
+
 The cache key includes the money direction (a merchant's refund and its purchase
-are different categories), the taxonomy version, and a namespace that operators
-bump to invalidate everything. Provenance of the original answer (model id, prompt
+are different categories), the taxonomy version, and a namespace that combines a
+fingerprint of the prompt and models with a value operators bump to invalidate
+everything. Provenance of the original answer (model id, prompt
 version) is kept on the cached candidate (INV-6).
 
 ``InMemoryPredictionCache`` is per process. A Redis implementation of

@@ -42,8 +42,8 @@ reaches `SF_AI_T_AUTO` (ADR-0005):
 
 | Level | Answers from | Cost |
 |-------|--------------|------|
-| cache | earlier confident answers for the same merchant key, across users | dict lookup |
-| dictionary | exact merchant key in the curated / promoted dictionary | dict lookup |
+| dictionary | exact merchant key in the curated / promoted dictionary; a credit from a known expense merchant is suggested as a refund | dict lookup |
+| cache | earlier confident retrieval or LLM answers for the same merchant key, across users | dict lookup |
 | retrieval | nearest labeled merchants by sentence embedding | ~5 ms CPU per batch |
 | LLM | enum-constrained LLM call | network, tokens |
 
