@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"sync"
@@ -10,6 +12,7 @@ import (
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/outbox"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/rabbitmq"
@@ -42,6 +45,16 @@ func main() {
 	if err != nil {
 		logger.Error("failed to initialize worker graph", "error", err)
 		os.Exit(1)
+	}
+
+	var metricsSrv *http.Server
+	if cfg.MetricsAddr != "" && app.Metrics != nil {
+		metricsSrv = observability.NewInternalServer(cfg.MetricsAddr, app.Metrics, cfg.PprofEnabled)
+		go func() {
+			if err := metricsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Warn("metrics server stopped", "addr", cfg.MetricsAddr, "error", err)
+			}
+		}()
 	}
 
 	logger.Info("no consumers registered")
@@ -98,6 +111,12 @@ func main() {
 
 	stopHeartbeat()
 	_ = os.Remove(livePath)
+
+	if metricsSrv != nil {
+		shutCtx, shutCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = metricsSrv.Shutdown(shutCtx)
+		shutCancel()
+	}
 
 	if app.DB != nil {
 		if sqlDB, err := app.DB.DB(); err == nil {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/sentry"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/wire"
@@ -71,6 +72,16 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
+	var metricsSrv *http.Server
+	if cfg.MetricsAddr != "" && app.Metrics != nil {
+		metricsSrv = observability.NewInternalServer(cfg.MetricsAddr, app.Metrics, cfg.PprofEnabled)
+		go func() {
+			if err := metricsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Warn("metrics server stopped", "addr", cfg.MetricsAddr, "error", err)
+			}
+		}()
+	}
+
 	serverErrors := make(chan error, 1)
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -96,6 +107,9 @@ func main() {
 		logger.Error("graceful shutdown failed", "error", err)
 	} else {
 		logger.Info("http server gracefully stopped")
+	}
+	if metricsSrv != nil {
+		_ = metricsSrv.Shutdown(ctx)
 	}
 
 	if app.AIClient != nil {

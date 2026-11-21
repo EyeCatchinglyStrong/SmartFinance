@@ -22,6 +22,8 @@ type Config struct {
 	EtherscanAPIKey string
 	TronGridAPIKey  string
 	CoinGeckoAPIKey string
+	MetricsAddr     string
+	PprofEnabled    bool
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -56,6 +58,8 @@ func LoadConfig() (*Config, error) {
 		EtherscanAPIKey:        strings.TrimSpace(os.Getenv("ETHERSCAN_API_KEY")),
 		TronGridAPIKey:         strings.TrimSpace(os.Getenv("TRONGRID_API_KEY")),
 		CoinGeckoAPIKey:        strings.TrimSpace(os.Getenv("COINGECKO_API_KEY")),
+		MetricsAddr:            getEnvOrDefault("METRICS_ADDR", ":9090"),
+		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 	}
 
 	return cfg, nil
