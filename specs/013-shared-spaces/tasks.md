@@ -43,7 +43,7 @@ description: "Task list for 013-shared-spaces"
 ## Phase 2: Foundational (backend)
 
 - [ ] T007 [P] [back] Write tests from the shared vectors, then confirm/extend `kernel/money.Allocate` for weights and deterministic tie order (research R1)
-- [ ] T008 [P] [back] Write tests (round-trip, AAD mismatch fails, DEK destroy makes ciphertext unreadable), then implement `infrastructure/envelope/space_keys.go` (`SpaceKeyring`) on 005's KEK provider (FR-003, research R4)
+- [x] T008 [P] [back] Write tests (round-trip, AAD mismatch fails, DEK destroy makes ciphertext unreadable), then implement `infrastructure/envelope/space_keys.go` (`SpaceKeyring`) on 005's KEK provider (FR-003, research R4)
 - [ ] T009 [back] Write tests, then implement domain entities (`Space`, `SpaceMember`, `SpaceExpense`, `Share`, `Settlement`, invariants: shares sum, ≤ 20 members, IRR only), ports, and the GORM `space_repository.go` with integration tests on Postgres
 - [ ] T010 [P] [back] Write tests (balances sum to 0, greedy ≤ n−1 transfers and zeroes all balances over 1,000 random vectors), then implement `usecase/spaces/balances.go` (single SQL aggregate) and `settlement_plan.go` (FR-020, SC-003, research R2–R3)
 - [ ] T011 [P] [back] Write tests, then implement `SpaceMembershipMiddleware` (non-member → 404) and `RequireSpaceRole(owner)` (→ 403) (FR-002, research R7)
