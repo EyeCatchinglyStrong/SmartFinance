@@ -107,56 +107,117 @@ func (u *DeleteUseCase) ByPhone(ctx context.Context, phoneE164 string) (*DeleteR
 			}
 			return fmt.Errorf("find user: %w", err)
 		}
-		userID := user.ID.String()
-
-		if u.registry != nil {
-			if err := u.registry.RunAll(ctx, f, user.ID); err != nil {
-				return err
-			}
-		}
-
-		if err := f.Users().SoftDelete(ctx, user.ID); err != nil {
-			return fmt.Errorf("soft delete user: %w", err)
-		}
-
-		payload, err := json.Marshal(userDeletedData{
-			ContributorHMAC: base64.StdEncoding.EncodeToString(u.contributor.Sum(userID)),
-		})
-		if err != nil {
-			return fmt.Errorf("encode event: %w", err)
-		}
-		now := u.now()
-		eventID := u.newEventID()
-		if err := f.Outbox().Create(ctx, &entities.OutboxEvent{
-			ID:         uuidv7.New(),
-			EventID:    eventID,
-			Topic:      EventsExchange,
-			RoutingKey: UserDeletedRoutingKey,
-			Payload:    payload,
-			Status:     enums.OutboxStatusPending,
-			CreatedAt:  now,
-		}); err != nil {
-			return fmt.Errorf("write outbox event: %w", err)
-		}
-
-		target := "user"
-		meta, _ := json.Marshal(map[string]string{"via": "admin_cli", "event_id": eventID})
-		if err := f.AuditLog().Append(ctx, &entities.AuditEntry{
-			OccurredAt: now,
-			ActorType:  enums.ActorTypeAdmin,
-			Action:     AuditActionDelete,
-			TargetType: &target,
-			TargetID:   &userID,
-			Meta:       meta,
-		}); err != nil {
-			return fmt.Errorf("write audit entry: %w", err)
-		}
-
-		res = &DeleteResult{UserID: userID, EventID: eventID}
-		return nil
+		var derr error
+		res, derr = u.deleteUserInTx(ctx, f, user, "admin_cli", enums.ActorTypeAdmin)
+		return derr
 	})
 	if err != nil {
 		return nil, err
 	}
 	return res, nil
+}
+
+// ByUserID idempotently deletes an active user by ID (017 FR-041).
+// If the user is already deleted, it returns nil error with UserID set.
+func (u *DeleteUseCase) ByUserID(ctx context.Context, userID uuidv7.UUID) (*DeleteResult, error) {
+	var res *DeleteResult
+	err := u.uow.WithTransaction(func(f ports.RepositoryFactory) error {
+		user, err := f.Users().GetByID(ctx, userID)
+		if err != nil {
+			if errors.Is(err, postgres.ErrNotFound) {
+				res = &DeleteResult{UserID: userID.String()}
+				return nil
+			}
+			return fmt.Errorf("find user: %w", err)
+		}
+		var derr error
+		res, derr = u.deleteUserInTx(ctx, f, user, "self_service", enums.ActorTypeUser)
+		return derr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// RevokeDevice revokes a device and, if deleteLinkedUser is true, deletes its linked user
+// in the same UnitOfWork transaction (017 FR-040, R3).
+func (u *DeleteUseCase) RevokeDevice(ctx context.Context, deviceID uuidv7.UUID, deleteLinkedUser bool, callerUserID *uuidv7.UUID) error {
+	return u.uow.WithTransaction(func(f ports.RepositoryFactory) error {
+		dev, err := f.Devices().GetByID(ctx, deviceID)
+		if err != nil {
+			if errors.Is(err, postgres.ErrNotFound) {
+				return nil
+			}
+			return fmt.Errorf("find device: %w", err)
+		}
+		if deleteLinkedUser && callerUserID != nil && dev.UserID != nil && *dev.UserID != *callerUserID {
+			return exceptions.NewForbiddenError("device does not belong to authenticated user")
+		}
+		if err := f.Devices().Revoke(ctx, deviceID); err != nil {
+			return fmt.Errorf("revoke device: %w", err)
+		}
+		if deleteLinkedUser && dev.UserID != nil {
+			user, err := f.Users().GetByID(ctx, *dev.UserID)
+			if err != nil {
+				if errors.Is(err, postgres.ErrNotFound) {
+					return nil
+				}
+				return fmt.Errorf("find linked user: %w", err)
+			}
+			if _, err := u.deleteUserInTx(ctx, f, user, "device_revoke", enums.ActorTypeDevice); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (u *DeleteUseCase) deleteUserInTx(ctx context.Context, f ports.RepositoryFactory, user *entities.User, via string, actorType enums.ActorType) (*DeleteResult, error) {
+	userID := user.ID.String()
+
+	if u.registry != nil {
+		if err := u.registry.RunAll(ctx, f, user.ID); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := f.Users().SoftDelete(ctx, user.ID); err != nil {
+		return nil, fmt.Errorf("soft delete user: %w", err)
+	}
+
+	payload, err := json.Marshal(userDeletedData{
+		ContributorHMAC: base64.StdEncoding.EncodeToString(u.contributor.Sum(userID)),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("encode event: %w", err)
+	}
+	now := u.now()
+	eventID := u.newEventID()
+	if err := f.Outbox().Create(ctx, &entities.OutboxEvent{
+		ID:         uuidv7.New(),
+		EventID:    eventID,
+		Topic:      EventsExchange,
+		RoutingKey: UserDeletedRoutingKey,
+		Payload:    payload,
+		Status:     enums.OutboxStatusPending,
+		CreatedAt:  now,
+	}); err != nil {
+		return nil, fmt.Errorf("write outbox event: %w", err)
+	}
+
+	target := "user"
+	meta, _ := json.Marshal(map[string]string{"via": via, "event_id": eventID})
+	if err := f.AuditLog().Append(ctx, &entities.AuditEntry{
+		OccurredAt: now,
+		ActorType:  actorType,
+		Action:     AuditActionDelete,
+		TargetType: &target,
+		TargetID:   &userID,
+		Meta:       meta,
+	}); err != nil {
+		return nil, fmt.Errorf("write audit entry: %w", err)
+	}
+
+	return &DeleteResult{UserID: userID, EventID: eventID}, nil
 }

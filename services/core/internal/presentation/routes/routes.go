@@ -18,6 +18,7 @@ type RouterConfig struct {
 	SystemCtrl   *controllers.SystemController
 	ExamplesCtrl *v1.ExamplesController
 	CryptoCtrl   *v1.CryptoController
+	AccountCtrl  *v1.AccountController
 	Metrics      *observability.Registry
 }
 
@@ -60,6 +61,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	if cfg.CryptoCtrl != nil {
 		r.POST("/v1/crypto/balances", cfg.CryptoCtrl.GetBalances)
 		r.GET("/v1/crypto/prices", cfg.CryptoCtrl.GetPrices)
+	}
+
+	// Account & device deletion endpoints (017)
+	if cfg.AccountCtrl != nil {
+		r.DELETE("/v1/me", cfg.AccountCtrl.DeleteMe)
+		r.DELETE("/v1/devices/me", cfg.AccountCtrl.DeleteMyDevice)
 	}
 
 	// Non-production endpoints
