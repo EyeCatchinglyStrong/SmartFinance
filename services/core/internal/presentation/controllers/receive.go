@@ -128,9 +128,20 @@ func Receive[T any](c *gin.Context) T {
 
 				tag := fe.Tag()
 				param := fe.Param()
+				transKey := tag
+				if tag == "min" || tag == "max" {
+					switch fe.Kind() {
+					case reflect.Slice, reflect.Array, reflect.Map:
+						transKey = tag + "-items"
+					case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+						reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+						reflect.Float32, reflect.Float64:
+						transKey = tag + "-numeric"
+					}
+				}
 
-				reason := translation.Translate(trans, tag, fieldName, param)
-				if reason == tag {
+				reason := translation.Translate(trans, transKey, fieldName, param)
+				if reason == transKey {
 					reason = fmt.Sprintf("field %s failed validation for %s", fieldName, tag)
 				}
 
@@ -146,7 +157,7 @@ func Receive[T any](c *gin.Context) T {
 			})
 		}
 
-		panic(exceptions.NewValidationError("validation failed", invalidParams...))
+		panic(exceptions.NewValidationError("", invalidParams...))
 	}
 
 	return target

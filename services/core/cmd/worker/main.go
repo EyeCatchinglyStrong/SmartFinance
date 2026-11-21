@@ -36,7 +36,7 @@ func main() {
 	if err != nil {
 		logger.Warn("error tracking disabled: sentry init failed", "error", err)
 	}
-	logger.Info("starting core-worker", "env", cfg.AppEnv)
+	logger.Info("starting core-worker")
 
 	app, err := wire.InitializeWorker(cfg)
 	if err != nil {

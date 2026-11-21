@@ -69,7 +69,7 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 		return nil, fmt.Errorf("trongrid returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +77,9 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 	var tgResp tronGridResponse
 	if err := json.Unmarshal(bodyBytes, &tgResp); err != nil {
 		return nil, fmt.Errorf("unmarshal trongrid response: %w", err)
+	}
+	if !tgResp.Success {
+		return nil, fmt.Errorf("trongrid returned success=false")
 	}
 
 	var results []ports.AssetBalance
