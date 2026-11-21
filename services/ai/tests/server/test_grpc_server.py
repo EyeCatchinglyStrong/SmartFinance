@@ -73,7 +73,7 @@ async def test_classify_end_to_end(client: Client) -> None:
     assert known.decision == types_pb2.DECISION_AUTO_ACCEPT
     assert (new.category_id, new.level) == ("food.cafe", types_pb2.LEVEL_LLM)
     assert new.model_id == "model-x"
-    assert new.prompt_version == "classify@1.0.1"
+    assert new.prompt_version == "classify@1.1.0"
     assert new.merchant_key == "کافهلمیز"
 
 

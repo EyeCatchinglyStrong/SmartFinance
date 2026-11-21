@@ -7,6 +7,11 @@ request takes about one call, not one call per batch. Batches still running at
 ``deadline_s`` are dropped and the finished ones kept, so one slow call does not
 cost the whole request its answers.
 
+When an ``ExampleSource`` is given, each merchant goes out with its closest labeled
+merchants as evidence (the RAG step of architecture §8.3). The catalog is public
+knowledge, nothing from another user's transactions. A failing source only costs
+the examples, never the classification.
+
 Safety properties:
 - The output schema restricts ``category_id`` to an enum of taxonomy ids, so the
   model cannot invent a category. Answers are still re-validated.
@@ -21,15 +26,23 @@ import asyncio
 import json
 import logging
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Protocol
 
 from smartfinance_ai.knowledge import Taxonomy
 from smartfinance_ai.llm import CompletionRequest, LlmGateway, LlmUnavailableError, Message
 from smartfinance_ai.pipeline.calibration import LLM_PRIOR, Calibrator
-from smartfinance_ai.pipeline.types import Candidate, Level, PreparedItem
+from smartfinance_ai.pipeline.types import Candidate, Example, Level, PreparedItem
 from smartfinance_ai.prompts import Prompt, load_prompt
 
 logger = logging.getLogger(__name__)
+
+
+class ExampleSource(Protocol):
+    async def examples(
+        self, items: Sequence[PreparedItem], limit: int
+    ) -> Mapping[str, Sequence[Example]]:
+        """Labeled merchants similar to each item, keyed by ``item_id``, closest first."""
+        ...
 
 
 def _output_schema(category_ids: Sequence[str]) -> dict[str, Any]:
@@ -65,11 +78,15 @@ class LlmLevel:
         calibrator: Calibrator = LLM_PRIOR,
         prompt: Prompt | None = None,
         deadline_s: float | None = None,
+        examples: ExampleSource | None = None,
+        few_shot_k: int = 3,
     ) -> None:
         self._gateway = gateway
         self._taxonomy = taxonomy
         self._batch_size = batch_size
         self._deadline_s = deadline_s
+        self._examples = examples
+        self._few_shot_k = few_shot_k
         self._calibrate = calibrator
         self._prompt = prompt or load_prompt("classify")
         ids = sorted(taxonomy.ids())
@@ -99,7 +116,8 @@ class LlmLevel:
         if not batches:
             return {}
 
-        tasks = [asyncio.create_task(self._classify_batch(batch)) for batch in batches]
+        examples = await self._find_examples([members[0] for members in unique])
+        tasks = [asyncio.create_task(self._classify_batch(batch, examples)) for batch in batches]
         try:
             await asyncio.wait(tasks, timeout=self._deadline_s)
         finally:
@@ -120,17 +138,37 @@ class LlmLevel:
                         answers[item.item_id] = candidate
         return answers
 
-    def build_request(self, batch: Sequence[Sequence[PreparedItem]]) -> CompletionRequest:
-        payload = [
-            {
+    async def _find_examples(
+        self, items: Sequence[PreparedItem]
+    ) -> Mapping[str, Sequence[Example]]:
+        if self._examples is None or self._few_shot_k <= 0:
+            return {}
+        try:
+            return await self._examples.examples(items, self._few_shot_k)
+        except Exception:
+            logger.exception("few-shot examples unavailable")
+            return {}
+
+    def build_request(
+        self,
+        batch: Sequence[Sequence[PreparedItem]],
+        examples: Mapping[str, Sequence[Example]] | None = None,
+    ) -> CompletionRequest:
+        payload: list[dict[str, Any]] = []
+        for index, members in enumerate(batch):
+            entry: dict[str, Any] = {
                 "ref": str(index),
                 "merchant": members[0].merchant_text,
                 "direction": str(members[0].item.direction),
                 "type": str(members[0].item.transaction_type),
                 "magnitude": members[0].item.amount_bucket,
             }
-            for index, members in enumerate(batch)
-        ]
+            similar = (examples or {}).get(members[0].item_id)
+            if similar:
+                entry["similar"] = [
+                    {"merchant": e.merchant, "category_id": e.category_id} for e in similar
+                ]
+            payload.append(entry)
         items_json = json.dumps(payload, ensure_ascii=False, indent=1)
         return CompletionRequest(
             messages=(
@@ -145,10 +183,12 @@ class LlmLevel:
         )
 
     async def _classify_batch(
-        self, batch: Sequence[Sequence[PreparedItem]]
+        self,
+        batch: Sequence[Sequence[PreparedItem]],
+        examples: Mapping[str, Sequence[Example]] | None = None,
     ) -> list[Candidate | None]:
         try:
-            result = await self._gateway.complete(self.build_request(batch))
+            result = await self._gateway.complete(self.build_request(batch, examples))
         except LlmUnavailableError as exc:
             logger.info("llm level skipped", extra={"reason": str(exc), "items": len(batch)})
             return [None] * len(batch)

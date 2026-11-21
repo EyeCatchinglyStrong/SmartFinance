@@ -1,5 +1,6 @@
 import asyncio
 import json
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from smartfinance_ai.llm import (
     TokenBudget,
 )
 from smartfinance_ai.normalization import merchant_key
-from smartfinance_ai.pipeline import Direction, Item, Level, PreparedItem
+from smartfinance_ai.pipeline import Direction, Example, Item, Level, PreparedItem
 from smartfinance_ai.pipeline.calibration import LLM_PRIOR, PiecewiseLinearCalibrator
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.prompts import PromptError, load_prompt
@@ -53,7 +54,7 @@ async def test_classifies_with_provenance() -> None:
     assert (candidate.category_id, candidate.confidence) == ("food.cafe", 0.95)
     assert candidate.level is Level.LLM
     assert candidate.model_id == "model-x"
-    assert candidate.prompt_version == "classify@1.0.1"
+    assert candidate.prompt_version == "classify@1.1.0"
 
 
 async def test_request_constrains_output_to_taxonomy_ids() -> None:
@@ -193,7 +194,7 @@ class TestPrompts:
     def test_classify_prompt_has_placeholders(self) -> None:
         prompt = load_prompt("classify")
 
-        assert prompt.ref == "classify@1.0.1"
+        assert prompt.ref == "classify@1.1.0"
         assert "{categories}" in prompt.system
         assert "{items}" in prompt.user
 
@@ -265,3 +266,62 @@ def test_prompt_names_the_reference_field_the_schema_requires() -> None:
 
     assert '"ref"' in system
     assert '"id"' not in system
+
+
+class _Examples:
+    def __init__(self, found: Mapping[str, Sequence[Example]] | Exception) -> None:
+        self._found = found
+        self.limits: list[int] = []
+
+    async def examples(
+        self, items: Sequence[PreparedItem], limit: int
+    ) -> Mapping[str, Sequence[Example]]:
+        self.limits.append(limit)
+        if isinstance(self._found, Exception):
+            raise self._found
+        return self._found
+
+
+def _few_shot_level(source: _Examples, few_shot_k: int = 3) -> tuple[LlmLevel, ScriptedProvider]:
+    provider = ScriptedProvider([_answer(("0", "food.cafe", 0.9))])
+    gateway = LlmGateway([provider], TokenBudget(10_000_000), backoff_s=0)
+    level = LlmLevel(gateway, TAXONOMY, calibrator=IDENTITY, examples=source, few_shot_k=few_shot_k)
+    return level, provider
+
+
+async def test_similar_labeled_merchants_are_sent_as_evidence() -> None:
+    source = _Examples({"t1": [Example("کافه لمیز", "food.cafe")]})
+    level, provider = _few_shot_level(source, few_shot_k=2)
+
+    await level.classify([_item("t1", "کافه نادری")])
+
+    (sent,) = _sent_items(provider)
+    assert sent["similar"] == [{"merchant": "کافه لمیز", "category_id": "food.cafe"}]
+    assert source.limits == [2]
+
+
+async def test_items_without_examples_carry_no_similar_field() -> None:
+    level, provider = _few_shot_level(_Examples({}))
+
+    await level.classify([_item("t1", "کافه نادری")])
+
+    assert "similar" not in _sent_items(provider)[0]
+
+
+async def test_failing_example_source_only_costs_the_examples() -> None:
+    level, provider = _few_shot_level(_Examples(RuntimeError("index down")))
+
+    answers = await level.classify([_item("t1", "کافه نادری")])
+
+    assert answers["t1"].category_id == "food.cafe"
+    assert "similar" not in _sent_items(provider)[0]
+
+
+async def test_few_shot_can_be_turned_off() -> None:
+    source = _Examples({"t1": [Example("کافه لمیز", "food.cafe")]})
+    level, provider = _few_shot_level(source, few_shot_k=0)
+
+    await level.classify([_item("t1", "کافه نادری")])
+
+    assert source.limits == []
+    assert "similar" not in _sent_items(provider)[0]

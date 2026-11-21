@@ -101,6 +101,14 @@ class Candidate:
 
 
 @dataclass(frozen=True, slots=True)
+class Example:
+    """A labeled merchant shown to the LLM as evidence (few-shot)."""
+
+    merchant: str
+    category_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class Prediction:
     item_id: str
     merchant_key: MerchantKey

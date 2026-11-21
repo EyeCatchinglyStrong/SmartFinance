@@ -31,10 +31,14 @@ from collections.abc import Mapping, Sequence
 from smartfinance_ai.knowledge import Taxonomy
 from smartfinance_ai.pipeline.calibration import RETRIEVAL_PRIOR, Calibrator
 from smartfinance_ai.pipeline.cascade import ALLOWED_KINDS
-from smartfinance_ai.pipeline.types import Alternative, Candidate, Level, PreparedItem
+from smartfinance_ai.pipeline.types import Alternative, Candidate, Example, Level, PreparedItem
 from smartfinance_ai.retrieval import Embedder, Neighbour, VectorIndex, embedding_text
 
 MAX_ALTERNATIVES = 3
+
+# Below this an E5 neighbour is unrelated text (see calibration.RETRIEVAL_PRIOR), and
+# showing it to the LLM as a similar merchant would mislead rather than help.
+MIN_EXAMPLE_SIMILARITY = 0.80
 
 
 class RetrievalLevel:
@@ -69,31 +73,54 @@ class RetrievalLevel:
 
     async def classify(self, items: Sequence[PreparedItem]) -> Mapping[str, Candidate]:
         todo = [item for item in items if item.merchant_key]
-        if not todo or len(self._index) == 0:
-            return {}
-        texts = list(dict.fromkeys(embedding_text(item.merchant_text) for item in todo))
-        vectors = await asyncio.to_thread(self._embedder.embed, texts)
-        # Extra neighbours so k remain after the direction filter.
-        found = dict(zip(texts, self._index.search(vectors, self._k * 2), strict=True))
+        found = await self._search(todo)
 
         answers: dict[str, Candidate] = {}
         for item in todo:
-            neighbours = self._fitting(item, found[embedding_text(item.merchant_text)])
-            candidate = self._score(neighbours[: self._k])
+            neighbours = self._fitting(item, found.get(embedding_text(item.merchant_text), ()))
+            candidate = self._score([(c, s) for c, s, _ in neighbours[: self._k]])
             if candidate is not None:
                 answers[item.item_id] = candidate
         return answers
 
+    async def examples(
+        self, items: Sequence[PreparedItem], limit: int
+    ) -> Mapping[str, Sequence[Example]]:
+        """Closest labeled merchants per item, as few-shot evidence for the LLM level."""
+        todo = [item for item in items if item.merchant_key]
+        found = await self._search(todo)
+
+        examples: dict[str, Sequence[Example]] = {}
+        for item in todo:
+            neighbours = self._fitting(item, found.get(embedding_text(item.merchant_text), ()))
+            close = [
+                Example(text, category_id)
+                for category_id, similarity, text in neighbours
+                if similarity >= MIN_EXAMPLE_SIMILARITY
+            ]
+            if close:
+                examples[item.item_id] = close[:limit]
+        return examples
+
+    async def _search(self, items: Sequence[PreparedItem]) -> dict[str, list[Neighbour]]:
+        """Neighbours per distinct embedding text."""
+        if not items or len(self._index) == 0:
+            return {}
+        texts = list(dict.fromkeys(embedding_text(item.merchant_text) for item in items))
+        vectors = await asyncio.to_thread(self._embedder.embed, texts)
+        # Extra neighbours so k remain after the direction filter.
+        return dict(zip(texts, self._index.search(vectors, self._k * 2), strict=True))
+
     def _fitting(
         self, item: PreparedItem, neighbours: Sequence[Neighbour]
-    ) -> list[tuple[str, float]]:
-        """``(current category id, similarity)`` of neighbours that fit the direction."""
+    ) -> list[tuple[str, float, str]]:
+        """``(current category id, similarity, text)`` of neighbours fitting the direction."""
         allowed = ALLOWED_KINDS[item.item.direction]
-        fitting: list[tuple[str, float]] = []
+        fitting: list[tuple[str, float, str]] = []
         for n in neighbours:
             category_id = self._taxonomy.resolve(n.entry.category_id)
             if category_id is not None and self._taxonomy.get(category_id).kind in allowed:
-                fitting.append((category_id, n.similarity))
+                fitting.append((category_id, n.similarity, n.entry.text))
         return fitting
 
     def _score(self, neighbours: Sequence[tuple[str, float]]) -> Candidate | None:

@@ -78,6 +78,8 @@ class Settings(BaseSettings):
     llm_breaker_open_s: float = Field(default=30.0, gt=0.0)
     # Distinct merchants per LLM call; the taxonomy in the prompt is paid once per batch.
     llm_batch_size: int = Field(default=10, ge=1, le=50)
+    # Labeled merchants shown per item as evidence (RAG). 0 turns it off.
+    llm_few_shot_k: int = Field(default=3, ge=0, le=10)
 
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
