@@ -14,9 +14,16 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/envelope"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
 )
+
+// SpaceKeyring abstracts per-space DEK wrapping and AES-GCM field encryption.
+type SpaceKeyring interface {
+	NewSpaceDEK() ([]byte, []byte, string, error)
+	UnwrapSpaceDEK(wrapped []byte, kekID string) ([]byte, error)
+	EncryptField(dek, plaintext []byte, spaceID, table, column, rowID string) ([]byte, error)
+	DecryptField(dek, ciphertext []byte, spaceID, table, column, rowID string) ([]byte, error)
+}
 
 var (
 	ErrInvalidInviteCode = errors.New("invalid or expired invite code")
@@ -50,7 +57,7 @@ type AuditRecorder interface {
 type Service struct {
 	repo         postgres.SpaceRepository
 	uow          ports.UnitOfWork
-	keyring      *envelope.SpaceKeyring
+	keyring      SpaceKeyring
 	inviteSecret []byte
 	joinLimiter  JoinFailureLimiter
 	audit        AuditRecorder
@@ -60,7 +67,7 @@ type Service struct {
 func NewService(
 	repo postgres.SpaceRepository,
 	uow ports.UnitOfWork,
-	keyring *envelope.SpaceKeyring,
+	keyring SpaceKeyring,
 	inviteSecret []byte,
 	joinLimiter JoinFailureLimiter,
 	audit AuditRecorder,
