@@ -4,8 +4,9 @@
 package wire
 
 import (
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	"github.com/google/wire"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 )
 
 // InitializeWorker initializes the worker application graph (no Gin, no HTTP).

@@ -14,7 +14,7 @@ import (
 	"github.com/getkin/kin-openapi/routers/gorillamux"
 	"github.com/gin-gonic/gin"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
+	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
 )

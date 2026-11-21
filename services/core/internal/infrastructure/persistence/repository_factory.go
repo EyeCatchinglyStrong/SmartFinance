@@ -1,10 +1,11 @@
 package persistence
 
 import (
+	"gorm.io/gorm"
+
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	repo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
-	"gorm.io/gorm"
 )
 
 type repositoryFactory struct {
