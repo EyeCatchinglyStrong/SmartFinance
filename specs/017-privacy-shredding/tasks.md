@@ -37,7 +37,7 @@ description: "Task list for 017-privacy-shredding"
 
 ## Phase 2: Foundational (backend)
 
-- [ ] T005 [back] Write migration test, then add migration `0000NN_core_user_keys` (create `core.user_keys`, copy `users.dek_wrapped/kek_id`, drop the columns, make phone fields nullable) and update 005's DEK provider to read from it; update `docs/architecture/data-model.md` §3
+- [x] T005 [back] Write migration test, then add migration `0000NN_core_user_keys` (create `core.user_keys`, copy `users.dek_wrapped/kek_id`, drop the columns, make phone fields nullable) and update 005's DEK provider to read from it; update `docs/architecture/data-model.md` §3
 - [ ] T006 [back] Write tests, then implement `usecase/account/registry.go` (`UserDeletionHandler`, ordered registration) and register 005's handlers (revoke devices, delete Redis refresh families) in the composition root (FR-042, research R1)
 
 ---

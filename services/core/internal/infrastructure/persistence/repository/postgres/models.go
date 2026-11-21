@@ -12,33 +12,40 @@ import (
 
 // UserModel represents the core.users GORM database model.
 type UserModel struct {
-	ID         uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	PhoneHMAC  []byte     `gorm:"column:phone_hmac;not null"`
-	PhoneEnc   []byte     `gorm:"column:phone_enc"`
-	Role       string     `gorm:"column:role;not null;default:'user'"`
-	DEKWrapped []byte     `gorm:"column:dek_wrapped;not null"`
-	KEKID      string     `gorm:"column:kek_id;not null"`
-	CreatedAt  time.Time  `gorm:"column:created_at;not null;default:now()"`
-	UpdatedAt  time.Time  `gorm:"column:updated_at;not null;default:now()"`
-	DeletedAt  *time.Time `gorm:"column:deleted_at"`
+	ID        uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
+	PhoneHMAC []byte     `gorm:"column:phone_hmac"`
+	PhoneEnc  []byte     `gorm:"column:phone_enc"`
+	Role      string     `gorm:"column:role;not null;default:'user'"`
+	CreatedAt time.Time  `gorm:"column:created_at;not null;default:now()"`
+	UpdatedAt time.Time  `gorm:"column:updated_at;not null;default:now()"`
+	DeletedAt *time.Time `gorm:"column:deleted_at"`
 }
 
 func (UserModel) TableName() string { return "core.users" }
+
+// UserKeyModel represents the core.user_keys GORM database model.
+type UserKeyModel struct {
+	UserID     uuid.UUID `gorm:"type:uuid;primaryKey"`
+	DEKWrapped []byte    `gorm:"column:dek_wrapped;not null"`
+	KEKID      string    `gorm:"column:kek_id;not null"`
+	CreatedAt  time.Time `gorm:"column:created_at;not null;default:now()"`
+	UpdatedAt  time.Time `gorm:"column:updated_at;not null;default:now()"`
+}
+
+func (UserKeyModel) TableName() string { return "core.user_keys" }
 
 func toUserDomain(m *UserModel) *entities.User {
 	if m == nil {
 		return nil
 	}
 	return &entities.User{
-		ID:         uuidv7.FromGoogleUUID(m.ID),
-		PhoneHMAC:  m.PhoneHMAC,
-		PhoneEnc:   m.PhoneEnc,
-		Role:       enums.UserRole(m.Role),
-		DEKWrapped: m.DEKWrapped,
-		KEKID:      m.KEKID,
-		CreatedAt:  m.CreatedAt,
-		UpdatedAt:  m.UpdatedAt,
-		DeletedAt:  m.DeletedAt,
+		ID:        uuidv7.FromGoogleUUID(m.ID),
+		PhoneHMAC: m.PhoneHMAC,
+		PhoneEnc:  m.PhoneEnc,
+		Role:      enums.UserRole(m.Role),
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
+		DeletedAt: m.DeletedAt,
 	}
 }
 
@@ -51,15 +58,13 @@ func toUserModel(e *entities.User) *UserModel {
 		role = string(enums.UserRoleUser)
 	}
 	return &UserModel{
-		ID:         e.ID.ToGoogleUUID(),
-		PhoneHMAC:  e.PhoneHMAC,
-		PhoneEnc:   e.PhoneEnc,
-		Role:       role,
-		DEKWrapped: e.DEKWrapped,
-		KEKID:      e.KEKID,
-		CreatedAt:  e.CreatedAt,
-		UpdatedAt:  e.UpdatedAt,
-		DeletedAt:  e.DeletedAt,
+		ID:        e.ID.ToGoogleUUID(),
+		PhoneHMAC: e.PhoneHMAC,
+		PhoneEnc:  e.PhoneEnc,
+		Role:      role,
+		CreatedAt: e.CreatedAt,
+		UpdatedAt: e.UpdatedAt,
+		DeletedAt: e.DeletedAt,
 	}
 }
 
