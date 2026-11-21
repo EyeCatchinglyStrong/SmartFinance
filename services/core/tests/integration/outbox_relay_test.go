@@ -12,10 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/outbox"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/outbox"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 )
 
 // recordingPublisher records the IDs it sends and fails the ones in errs.

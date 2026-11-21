@@ -11,11 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
 type degradedAIPinger struct{}

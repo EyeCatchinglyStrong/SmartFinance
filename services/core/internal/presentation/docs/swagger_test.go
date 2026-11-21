@@ -5,8 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/docs"
 	"github.com/gin-gonic/gin"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/docs"
 )
 
 func TestRegisterDocs(t *testing.T) {

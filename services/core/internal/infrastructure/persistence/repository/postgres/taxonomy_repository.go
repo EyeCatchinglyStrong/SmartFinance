@@ -3,10 +3,11 @@ package postgres
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
-	"gorm.io/gorm"
 )
 
 type taxonomyRepository struct {
