@@ -3,8 +3,12 @@
 package integration
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -18,21 +22,40 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/rabbitmq"
 )
 
-// TestRabbitMQPublisherAndConsumer runs the publisher, consumer, retry queues
-// and dead-letter queue against a real broker in a container. It is skipped
-// when Docker is not available.
-func TestRabbitMQPublisherAndConsumer(t *testing.T) {
-	testcontainers.SkipIfProviderIsNotHealthy(t)
-
-	ctx := context.Background()
-	ctr, err := tcrabbit.Run(ctx, "rabbitmq:3.13-alpine")
-	testcontainers.CleanupContainer(t, ctr)
+func rabbitMQImageFromVersionsEnv() string {
+	const fallback = "rabbitmq:3.13-management-alpine"
+	f, err := os.Open(filepath.Join("..", "..", "..", "..", "deploy", "compose", "versions.env"))
 	if err != nil {
-		t.Fatalf("start rabbitmq: %v", err)
+		return fallback
 	}
-	url, err := ctr.AmqpURL(ctx)
-	if err != nil {
-		t.Fatalf("amqp url: %v", err)
+	defer func() { _ = f.Close() }()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if val, ok := strings.CutPrefix(line, "RABBITMQ_IMAGE="); ok && val != "" {
+			return strings.TrimSpace(val)
+		}
+	}
+	return fallback
+}
+
+// TestRabbitMQPublisherAndConsumer runs the publisher, consumer, retry queues
+// and dead-letter queue against a real broker in a container (or RABBITMQ_URL).
+// It is skipped when RABBITMQ_URL is unset and Docker is not available.
+func TestRabbitMQPublisherAndConsumer(t *testing.T) {
+	ctx := context.Background()
+	url := strings.TrimSpace(os.Getenv("RABBITMQ_URL"))
+	if url == "" {
+		testcontainers.SkipIfProviderIsNotHealthy(t)
+		ctr, err := tcrabbit.Run(ctx, rabbitMQImageFromVersionsEnv())
+		testcontainers.CleanupContainer(t, ctr)
+		if err != nil {
+			t.Fatalf("start rabbitmq: %v", err)
+		}
+		url, err = ctr.AmqpURL(ctx)
+		if err != nil {
+			t.Fatalf("amqp url: %v", err)
+		}
 	}
 
 	// Short retry delays so the retry and dead-letter paths finish in seconds.

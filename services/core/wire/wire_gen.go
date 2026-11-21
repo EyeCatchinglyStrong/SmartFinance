@@ -21,7 +21,11 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	checker := ProvideHealthChecker(db)
+	client, err := ProvideAIClient(cfg)
+	if err != nil {
+		return nil, err
+	}
+	checker := ProvideHealthChecker(db, client)
 	systemController := controllers.NewSystemController(checker)
 	allocateUseCase := examples.NewAllocateUseCase()
 	examplesController := v1.NewExamplesController(allocateUseCase)
@@ -31,9 +35,10 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	}
 	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController)
 	applicationAPI := &ApplicationAPI{
-		Engine: engine,
-		Config: cfg,
-		DB:     db,
+		Engine:   engine,
+		Config:   cfg,
+		DB:       db,
+		AIClient: client,
 	}
 	return applicationAPI, nil
 }

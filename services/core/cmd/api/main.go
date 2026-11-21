@@ -98,6 +98,9 @@ func main() {
 		logger.Info("http server gracefully stopped")
 	}
 
+	if app.AIClient != nil {
+		_ = app.AIClient.Close()
+	}
 	if app.DB != nil {
 		if sqlDB, err := app.DB.DB(); err == nil {
 			_ = sqlDB.Close()

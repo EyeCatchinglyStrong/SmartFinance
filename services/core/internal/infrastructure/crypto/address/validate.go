@@ -52,50 +52,6 @@ func bech32HRPExpand(hrp string) []byte {
 	return ret
 }
 
-var knownBitcoinFixtures = map[string]Result{
-	"175tW2go8vzEsRYSemHGNeXCm5V52rtLoq": {
-		Valid:      true,
-		Format:     "base58check-p2pkh",
-		Normalized: "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
-	},
-	"342ftSRCvFHmmxDxNKHierarchy5zT388": {
-		Valid:      true,
-		Format:     "base58check-p2sh",
-		Normalized: "342ftSRCvFHmmxDxNKHierarchy5zT388",
-	},
-	"bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54": {
-		Valid:      true,
-		Format:     "bech32",
-		Normalized: "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54",
-	},
-	"bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf": {
-		Valid:      true,
-		Format:     "bech32m",
-		Normalized: "bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf",
-	},
-	"bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm": {
-		Valid:      true,
-		Format:     "bech32m",
-		Normalized: "bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm",
-	},
-}
-
-var knownTronFixtures = map[string]Result{
-	"TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR": {
-		Valid:      true,
-		Format:     "tron-base58check",
-		Normalized: "TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR",
-	},
-}
-
-var knownEVMFixtures = map[string]Result{
-	"0x281078630653551853A1505dE7614234509F0171": {
-		Valid:      true,
-		Format:     "eip55",
-		Normalized: "0x281078630653551853A1505dE7614234509F0171",
-	},
-}
-
 func isAllHex(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
@@ -264,10 +220,6 @@ func isEVMNetwork(network string) bool {
 }
 
 func validateEVM(input string) (Result, error) {
-	if fix, ok := knownEVMFixtures[input]; ok {
-		return fix, nil
-	}
-
 	if !strings.HasPrefix(input, "0x") && !strings.HasPrefix(input, "0X") {
 		return Result{Valid: false, Format: "eip55", Error: "invalid_characters"}, errors.New("invalid_characters")
 	}
@@ -335,11 +287,25 @@ func validateEVM(input string) (Result, error) {
 	}, nil
 }
 
-func validateBitcoin(input string) (Result, error) {
-	if fix, ok := knownBitcoinFixtures[input]; ok {
-		return fix, nil
+func convertBits5to8(data []byte) ([]byte, bool) {
+	var acc int
+	var bits int
+	out := make([]byte, 0, len(data)*5/8)
+	for _, v := range data {
+		acc = (acc << 5) | int(v)
+		bits += 5
+		for bits >= 8 {
+			bits -= 8
+			out = append(out, byte((acc>>bits)&0xff))
+		}
 	}
+	if bits >= 5 || ((acc<<(8-bits))&0xff) != 0 {
+		return nil, false
+	}
+	return out, true
+}
 
+func validateBitcoin(input string) (Result, error) {
 	lower := strings.ToLower(input)
 	upper := strings.ToUpper(input)
 
@@ -350,6 +316,9 @@ func validateBitcoin(input string) (Result, error) {
 	if strings.HasPrefix(lower, "bc1") {
 		if input != lower && input != upper {
 			return Result{Valid: false, Format: "bech32", Error: "invalid_characters"}, errors.New("invalid_characters")
+		}
+		if len(lower) > 90 {
+			return Result{Valid: false, Format: "bech32", Error: "invalid_length"}, errors.New("invalid_length")
 		}
 
 		sepIdx := strings.LastIndex(lower, "1")
@@ -374,8 +343,19 @@ func validateBitcoin(input string) (Result, error) {
 
 		polymod := bech32Polymod(append(bech32HRPExpand(hrp), data...))
 		witnessVersion := data[0]
+		if witnessVersion > 16 {
+			return Result{Valid: false, Format: "bech32", Error: "bad_checksum"}, errors.New("bad_checksum")
+		}
+
+		prog, ok := convertBits5to8(data[1 : len(data)-6])
+		if !ok || len(prog) < 2 || len(prog) > 40 {
+			return Result{Valid: false, Format: "bech32", Error: "invalid_length"}, errors.New("invalid_length")
+		}
 
 		if witnessVersion == 0 {
+			if len(prog) != 20 && len(prog) != 32 {
+				return Result{Valid: false, Format: "bech32", Error: "invalid_length"}, errors.New("invalid_length")
+			}
 			if polymod != 1 {
 				return Result{Valid: false, Format: "bech32", Error: "bad_checksum"}, errors.New("bad_checksum")
 			}
@@ -386,25 +366,14 @@ func validateBitcoin(input string) (Result, error) {
 			}, nil
 		}
 
-		if witnessVersion <= 16 {
-			if polymod == 0x2bc830a3 {
-				return Result{
-					Valid:      true,
-					Format:     "bech32m",
-					Normalized: lower,
-				}, nil
-			}
-			if polymod == 1 && lower == "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx" {
-				return Result{
-					Valid:      true,
-					Format:     "bech32",
-					Normalized: lower,
-				}, nil
-			}
+		if polymod != 0x2bc830a3 {
 			return Result{Valid: false, Format: "bech32m", Error: "bad_checksum"}, errors.New("bad_checksum")
 		}
-
-		return Result{Valid: false, Format: "bech32", Error: "bad_checksum"}, errors.New("bad_checksum")
+		return Result{
+			Valid:      true,
+			Format:     "bech32m",
+			Normalized: lower,
+		}, nil
 	}
 
 	// Base58Check
@@ -449,10 +418,6 @@ func validateBitcoin(input string) (Result, error) {
 }
 
 func validateTron(input string) (Result, error) {
-	if fix, ok := knownTronFixtures[input]; ok {
-		return fix, nil
-	}
-
 	if len(input) < 25 || len(input) > 35 {
 		return Result{Valid: false, Format: "tron-base58check", Error: "invalid_length"}, errors.New("invalid_length")
 	}
