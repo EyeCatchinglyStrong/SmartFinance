@@ -12,6 +12,7 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
@@ -26,12 +27,14 @@ type ApplicationAPI struct {
 	Config   *bootstrap.Config
 	DB       *gorm.DB
 	AIClient *aigrpc.Client
+	Metrics  *observability.Registry
 }
 
 // ApplicationWorker holds the assembled worker components (without presentation/Gin).
 type ApplicationWorker struct {
-	Config *bootstrap.Config
-	DB     *gorm.DB
+	Config  *bootstrap.Config
+	DB      *gorm.DB
+	Metrics *observability.Registry
 }
 
 // ProvideDatabase initializes the GORM database connection if configured, or returns nil.
@@ -96,18 +99,31 @@ func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error
 	return v1.NewCryptoController(balUC, priceUC, devLimiter), nil
 }
 
+// ProvideMetrics initializes the Prometheus metrics registry and hooks DB pool stats if available.
+func ProvideMetrics(db *gorm.DB) *observability.Registry {
+	reg := observability.NewRegistry()
+	if db != nil {
+		if sqlDB, err := db.DB(); err == nil {
+			reg.SetDBStatsProvider(sqlDB.Stats)
+		}
+	}
+	return reg
+}
+
 // ProvideRouter initializes the Gin engine with all routes.
-func ProvideRouter(cfg *bootstrap.Config, sysCtrl *controllers.SystemController, exCtrl *v1.ExamplesController, cryptoCtrl *v1.CryptoController) *gin.Engine {
+func ProvideRouter(cfg *bootstrap.Config, sysCtrl *controllers.SystemController, exCtrl *v1.ExamplesController, cryptoCtrl *v1.CryptoController, metrics *observability.Registry) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
 		Env:          cfg.AppEnv,
 		SystemCtrl:   sysCtrl,
 		ExamplesCtrl: exCtrl,
 		CryptoCtrl:   cryptoCtrl,
+		Metrics:      metrics,
 	})
 }
 
 var CoreSet = wire.NewSet(
 	ProvideDatabase,
+	ProvideMetrics,
 	ProvideAIClient,
 	ProvideHealthChecker,
 	persistence.NewUnitOfWork,

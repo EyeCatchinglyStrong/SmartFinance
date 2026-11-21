@@ -24,8 +24,8 @@ Not applicable — no user-facing screens.
 ## Phase 1: User Story 1 - Metrics (Priority: P1) 🎯 MVP
 
 - [ ] T001 [P] [back] Write `docs/architecture/nfr.md` first draft from architecture §5 QA-1…QA-8: targets for performance, availability, scalability, security/privacy, reliability/fault tolerance, each with measurement method and evidence location (finalized in T020) (rubric #49)
-- [ ] T002 [P] [back] Write tests (route template labels, no raw IDs, `unmatched` fallback, status classes), then implement `presentation/middleware/metrics.go` and `infrastructure/observability/metrics.go` (HTTP, DB pool, Redis, outbox pending/lag, gRPC client) on an internal `:9090` listener with optional pprof (FR-001, SC-005, research R1)
-- [ ] T003 [back] Wire metrics into core-api and core-worker composition roots, add a cardinality test that runs the API test suite and asserts every `route` label value is a template, and document the metric list in `docs/ops/observability.md` (FR-001, rubric #51; consumed by 019 T019)
+- [x] T002 [P] [back] Write tests (route template labels, no raw IDs, `unmatched` fallback, status classes), then implement `presentation/middleware/metrics.go` and `infrastructure/observability/metrics.go` (HTTP, DB pool, Redis, outbox pending/lag, gRPC client) on an internal `:9090` listener with optional pprof (FR-001, SC-005, research R1)
+- [x] T003 [back] Wire metrics into core-api and core-worker composition roots, add a cardinality test that runs the API test suite and asserts every `route` label value is a template, and document the metric list in `docs/ops/observability.md` (FR-001, rubric #51; consumed by 019 T019)
 - [ ] T004 [P] [ai] Fill AI metric gaps on `:9091` (classify latency histogram per level, LLM calls/cost counters in integer cents, consumer lag, PII gate hits) with tests (FR-002)
 - [ ] T005 [P] [devops] Add a Compose observability profile (`deploy/compose/observability/`: Prometheus scraping internal ports, Grafana with the 019 API dashboard JSON) via `make dev-up PROFILE=obs`
 
