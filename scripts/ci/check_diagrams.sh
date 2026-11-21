@@ -57,7 +57,7 @@ if [ "${use_docker}" = true ]; then
     --entrypoint sh \
     -v "${TMP_DIR}:/data" \
     "${MERMAID_IMAGE}" \
-    -c 'set -e; for mmd in /data/*.mmd; do base="$(basename "$mmd" .mmd)"; svg="/data/${base}.svg"; /home/mermaidcli/node_modules/.bin/mmdc -i "$mmd" -o "$svg" -p /data/puppeteer-config.json; test -s "$svg"; echo "OK: ${base}.mmd rendered"; done'
+    -c 'set -e; for bin in /usr/bin/chromium-browser /usr/bin/chromium /usr/bin/google-chrome; do if [ -x "$bin" ]; then export PUPPETEER_EXECUTABLE_PATH="$bin"; break; fi; done; for mmd in /data/*.mmd; do base="$(basename "$mmd" .mmd)"; svg="/data/${base}.svg"; /home/mermaidcli/node_modules/.bin/mmdc -i "$mmd" -o "$svg" -p /data/puppeteer-config.json; test -s "$svg"; echo "OK: ${base}.mmd rendered"; done'
 else
   for mmd in "${TMP_DIR}"/*.mmd; do
     base="$(basename "${mmd}" .mmd)"
