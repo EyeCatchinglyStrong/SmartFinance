@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -315,4 +316,68 @@ func TestCryptoProxy_OpenAPIContractValidation(t *testing.T) {
 	if err := openapi3filter.ValidateResponse(context.Background(), respValPrices); err != nil {
 		t.Fatalf("prices openapi validation error: %v", err)
 	}
+
+	// Validate /v1/crypto/balances
+	balBody := `{"wallets":[{"chain":"evm","network":"ethereum","address":"0x52908400098527886E0F7030069857D2E4169EE7"}]}`
+	reqBal := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", strings.NewReader(balBody))
+	reqBal.Header.Set("Content-Type", "application/json")
+	reqBal.Header.Set("Authorization", "Bearer valid-token")
+	wBal := httptest.NewRecorder()
+	router.ServeHTTP(wBal, reqBal)
+
+	if wBal.Code != http.StatusOK {
+		t.Fatalf("expected 200 for balances, got %d: %s", wBal.Code, wBal.Body.String())
+	}
+
+	routeBal, pathParamsBal, err := openAPIRouter.FindRoute(reqBal)
+	if err != nil {
+		t.Fatalf("balances route not found in openapi: %v", err)
+	}
+	respValBal := &openapi3filter.ResponseValidationInput{
+		RequestValidationInput: &openapi3filter.RequestValidationInput{
+			Request:    reqBal,
+			PathParams: pathParamsBal,
+			Route:      routeBal,
+		},
+		Status: wBal.Code,
+		Header: wBal.Header(),
+		Body:   io.NopCloser(bytes.NewReader(wBal.Body.Bytes())),
+	}
+	if err := openapi3filter.ValidateResponse(context.Background(), respValBal); err != nil {
+		t.Fatalf("balances openapi validation error: %v", err)
+	}
+}
+
+func TestCryptoProxy_RateLimit429_And_InvalidPairing422(t *testing.T) {
+	balProv := &countingBalanceProvider{}
+	limiter := infraCrypto.NewDeviceRateLimiter()
+	router := setupTestProxyRouter(balProv, nil, nil, nil, limiter)
+
+	t.Run("422 on mismatched chain/network pairing", func(t *testing.T) {
+		badBody := `{"wallets":[{"chain":"evm","network":"tron","address":"0x52908400098527886E0F7030069857D2E4169EE7"}]}`
+		req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", strings.NewReader(badBody))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer token-pair")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("expected 422 for mismatched chain/network, got %d: %s", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("429 when device exceeds 30/h balances limit", func(t *testing.T) {
+		body := `{"wallets":[{"chain":"evm","network":"ethereum","address":"0x52908400098527886E0F7030069857D2E4169EE7"}]}`
+		var lastCode int
+		for i := 0; i < 31; i++ {
+			req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer rate-limit-device")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			lastCode = w.Code
+		}
+		if lastCode != http.StatusTooManyRequests {
+			t.Fatalf("expected 429 on 31st request, got %d", lastCode)
+		}
+	})
 }

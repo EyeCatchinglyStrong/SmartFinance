@@ -2,6 +2,7 @@ package v1
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -21,14 +22,14 @@ var symbolsRegex = regexp.MustCompile(`^[A-Z0-9]{2,10}(,[A-Z0-9]{2,10}){0,19}$`)
 
 // CryptoWalletRefRequest represents a wallet reference in the balances request.
 type CryptoWalletRefRequest struct {
-	Chain   string `json:"chain" binding:"required,oneof=evm bitcoin tron"`
-	Network string `json:"network" binding:"required,oneof=ethereum arbitrum polygon bsc bitcoin tron"`
-	Address string `json:"address" binding:"required,min=26,max=90"`
+	Chain   string `json:"chain" validate:"required,oneof=evm bitcoin tron"`
+	Network string `json:"network" validate:"required,oneof=ethereum arbitrum polygon bsc bitcoin tron"`
+	Address string `json:"address" validate:"required,min=26,max=90"`
 }
 
 // CryptoBalancesRequest represents the POST /v1/crypto/balances request body.
 type CryptoBalancesRequest struct {
-	Wallets []CryptoWalletRefRequest `json:"wallets" binding:"required,min=1,max=20,dive"`
+	Wallets []CryptoWalletRefRequest `json:"wallets" validate:"required,min=1,max=20,dive"`
 }
 
 // CryptoBalancesResponse represents the POST /v1/crypto/balances response body.
@@ -85,6 +86,12 @@ func (c *CryptoController) GetBalances(ctx *gin.Context) {
 
 	wallets := make([]ports.WalletRef, len(req.Wallets))
 	for i, w := range req.Wallets {
+		if !isValidChainNetwork(w.Chain, w.Network) {
+			panic(exceptions.NewValidationError("", exceptions.InvalidParam{
+				Name:   fmt.Sprintf("wallets[%d].network", i),
+				Reason: fmt.Sprintf("network %q is not valid for chain %q", w.Network, w.Chain),
+			}))
+		}
 		wallets[i] = ports.WalletRef{
 			Chain:   w.Chain,
 			Network: w.Network,
@@ -173,4 +180,17 @@ func (c *CryptoController) getDeviceID(ctx *gin.Context) string {
 		return auth
 	}
 	return ctx.ClientIP()
+}
+
+func isValidChainNetwork(chain, network string) bool {
+	switch chain {
+	case "evm":
+		return network == "ethereum" || network == "arbitrum" || network == "polygon" || network == "bsc"
+	case "bitcoin":
+		return network == "bitcoin"
+	case "tron":
+		return network == "tron"
+	default:
+		return false
+	}
 }

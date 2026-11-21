@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -12,6 +13,8 @@ import (
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 )
+
+const maxBalanceCacheEntries = 10000
 
 // HashWalletKey computes sha256(network:address) hex string per INV-8 & research R2.
 func HashWalletKey(network, address string) string {
@@ -42,6 +45,18 @@ func NewMemoryCryptoCache() *MemoryCryptoCache {
 	}
 }
 
+func cloneBalanceResult(in *ports.WalletBalanceResult) *ports.WalletBalanceResult {
+	cp := *in
+	cp.Assets = slices.Clone(in.Assets)
+	return &cp
+}
+
+func clonePricesResult(in *ports.PricesResult) *ports.PricesResult {
+	cp := *in
+	cp.Prices = slices.Clone(in.Prices)
+	return &cp
+}
+
 // GetBalance looks up cached balance. Returns (result, isStale, nil). If not found, returns (nil, false, nil).
 func (c *MemoryCryptoCache) GetBalance(ctx context.Context, cacheKey string) (*ports.WalletBalanceResult, bool, error) {
 	c.mu.RLock()
@@ -51,18 +66,18 @@ func (c *MemoryCryptoCache) GetBalance(ctx context.Context, cacheKey string) (*p
 	// Check fresh
 	if entry, ok := c.freshBal[cacheKey]; ok {
 		if now.Before(entry.expiresAt) {
-			res := *entry.value
+			res := cloneBalanceResult(entry.value)
 			res.IsStale = false
-			return &res, false, nil
+			return res, false, nil
 		}
 	}
 
 	// Check stale
 	if entry, ok := c.staleBal[cacheKey]; ok {
 		if now.Before(entry.expiresAt) {
-			res := *entry.value
+			res := cloneBalanceResult(entry.value)
 			res.IsStale = true
-			return &res, true, nil
+			return res, true, nil
 		}
 	}
 
@@ -75,13 +90,39 @@ func (c *MemoryCryptoCache) SetBalance(ctx context.Context, cacheKey string, res
 	defer c.mu.Unlock()
 
 	now := time.Now()
-	valCopy := *result
+	if len(c.freshBal) >= maxBalanceCacheEntries {
+		for k, e := range c.freshBal {
+			if !now.Before(e.expiresAt) {
+				delete(c.freshBal, k)
+			}
+		}
+		if len(c.freshBal) >= maxBalanceCacheEntries {
+			for k := range c.freshBal {
+				delete(c.freshBal, k)
+				break
+			}
+		}
+	}
+	if len(c.staleBal) >= maxBalanceCacheEntries {
+		for k, e := range c.staleBal {
+			if !now.Before(e.expiresAt) {
+				delete(c.staleBal, k)
+			}
+		}
+		if len(c.staleBal) >= maxBalanceCacheEntries {
+			for k := range c.staleBal {
+				delete(c.staleBal, k)
+				break
+			}
+		}
+	}
+
 	c.freshBal[cacheKey] = cacheEntry[*ports.WalletBalanceResult]{
-		value:     &valCopy,
+		value:     cloneBalanceResult(result),
 		expiresAt: now.Add(freshTTL),
 	}
 	c.staleBal[cacheKey] = cacheEntry[*ports.WalletBalanceResult]{
-		value:     &valCopy,
+		value:     cloneBalanceResult(result),
 		expiresAt: now.Add(staleTTL),
 	}
 	return nil
@@ -94,15 +135,15 @@ func (c *MemoryCryptoCache) GetPrices(ctx context.Context) (*ports.PricesResult,
 
 	now := time.Now()
 	if c.freshPrices != nil && now.Before(c.freshPrices.expiresAt) {
-		res := *c.freshPrices.value
+		res := clonePricesResult(c.freshPrices.value)
 		res.IsStale = false
-		return &res, false, nil
+		return res, false, nil
 	}
 
 	if c.stalePrices != nil && now.Before(c.stalePrices.expiresAt) {
-		res := *c.stalePrices.value
+		res := clonePricesResult(c.stalePrices.value)
 		res.IsStale = true
-		return &res, true, nil
+		return res, true, nil
 	}
 
 	return nil, false, nil
@@ -114,13 +155,12 @@ func (c *MemoryCryptoCache) SetPrices(ctx context.Context, result *ports.PricesR
 	defer c.mu.Unlock()
 
 	now := time.Now()
-	valCopy := *result
 	c.freshPrices = &cacheEntry[*ports.PricesResult]{
-		value:     &valCopy,
+		value:     clonePricesResult(result),
 		expiresAt: now.Add(freshTTL),
 	}
 	c.stalePrices = &cacheEntry[*ports.PricesResult]{
-		value:     &valCopy,
+		value:     clonePricesResult(result),
 		expiresAt: now.Add(staleTTL),
 	}
 	return nil

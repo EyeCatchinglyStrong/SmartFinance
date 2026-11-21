@@ -59,12 +59,16 @@ func (uc *PricesUseCase) Execute(ctx context.Context, symbols []string) (*ports.
 		}
 
 		if uc.limiter != nil {
-			_ = uc.limiter.Wait(ctx, "coingecko")
+			if werr := uc.limiter.Wait(ctx, "coingecko"); werr != nil {
+				return nil, werr
+			}
 		}
 		prices, priceErr := uc.priceProvider.GetPrices(ctx, symbols)
 
 		if uc.limiter != nil {
-			_ = uc.limiter.Wait(ctx, "nobitex")
+			if werr := uc.limiter.Wait(ctx, "nobitex"); werr != nil {
+				return nil, werr
+			}
 		}
 		usdtIRR, irrErr := uc.rateProvider.GetUSDTIRRRate(ctx)
 
@@ -74,6 +78,7 @@ func (uc *PricesUseCase) Execute(ctx context.Context, symbols []string) (*ports.
 
 		now := time.Now().UTC()
 		calculatedPrices := make([]ports.CryptoPrice, len(prices))
+		seen := make(map[string]bool, len(prices))
 		for i, p := range prices {
 			irrMinor := calculateIRRMinor(p.USDCents, usdtIRR)
 			calculatedPrices[i] = ports.CryptoPrice{
@@ -81,6 +86,16 @@ func (uc *PricesUseCase) Execute(ctx context.Context, symbols []string) (*ports.
 				USDCents:    p.USDCents,
 				IRRMinor:    irrMinor,
 				Change24hBP: p.Change24hBP,
+			}
+			seen[strings.ToUpper(p.Symbol)] = true
+		}
+
+		// Merge any fresh cached symbols not in this subset request to avoid thrashing.
+		if cVal != nil && !isStale {
+			for _, cp := range cVal.Prices {
+				if !seen[strings.ToUpper(cp.Symbol)] {
+					calculatedPrices = append(calculatedPrices, cp)
+				}
 			}
 		}
 
