@@ -49,14 +49,12 @@ func TestModels_UserMappers(t *testing.T) {
 	uid := uuid.New()
 	now := time.Now()
 	m := &UserModel{
-		ID:         uid,
-		PhoneHMAC:  []byte("hmac"),
-		PhoneEnc:   []byte("enc"),
-		Role:       "admin",
-		DEKWrapped: []byte("dek"),
-		KEKID:      "kek",
-		CreatedAt:  now,
-		UpdatedAt:  now,
+		ID:        uid,
+		PhoneHMAC: []byte("hmac"),
+		PhoneEnc:  []byte("enc"),
+		Role:      "admin",
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 
 	d := toUserDomain(m)
