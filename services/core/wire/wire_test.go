@@ -9,9 +9,10 @@ import (
 
 func TestWire_InitializeAPIAndWorker(t *testing.T) {
 	cfg := &bootstrap.Config{
-		AppEnv:   "local",
-		HTTPAddr: ":8080",
-		LogLevel: "INFO",
+		AppEnv:     "local",
+		HTTPAddr:   ":8080",
+		AIGRPCAddr: "127.0.0.1:50051",
+		LogLevel:   "INFO",
 	}
 
 	appAPI, err := wire.InitializeAPI(cfg)
@@ -21,6 +22,10 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 	if appAPI == nil || appAPI.Engine == nil {
 		t.Fatal("expected initialized API engine")
 	}
+	if appAPI.AIClient == nil {
+		t.Fatal("expected initialized AIClient when AIGRPCAddr is set")
+	}
+	t.Cleanup(func() { _ = appAPI.AIClient.Close() })
 
 	appWorker, err := wire.InitializeWorker(cfg)
 	if err != nil {
@@ -39,7 +44,7 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		t.Errorf("expected nil DB when CoreDatabaseURL is empty, got %v", db)
 	}
 
-	checker := wire.ProvideHealthChecker(nil)
+	checker := wire.ProvideHealthChecker(nil, appAPI.AIClient)
 	if checker == nil {
 		t.Errorf("expected non-nil checker")
 	}
