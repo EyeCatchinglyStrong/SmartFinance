@@ -9,7 +9,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
@@ -61,7 +60,7 @@ func TestMigration_CoreUserKeysAndSoftDeleteShred(t *testing.T) {
 	_, _ = rand.Read(hmac)
 	uid := uuidv7.New()
 	t.Cleanup(func() {
-		_, _ = db.Exec(`DELETE FROM core.users WHERE id = $1`, uuid.UUID(uid))
+		_, _ = db.Exec(`DELETE FROM core.users WHERE id = $1`, uid.ToGoogleUUID())
 	})
 
 	ctx := context.Background()
@@ -90,7 +89,7 @@ func TestMigration_CoreUserKeysAndSoftDeleteShred(t *testing.T) {
 	}
 
 	var keyCount int
-	if err := db.QueryRow(`SELECT count(*) FROM core.user_keys WHERE user_id = $1`, uuid.UUID(uid)).Scan(&keyCount); err != nil {
+	if err := db.QueryRow(`SELECT count(*) FROM core.user_keys WHERE user_id = $1`, uid.ToGoogleUUID()).Scan(&keyCount); err != nil {
 		t.Fatalf("query user_keys failed: %v", err)
 	}
 	if keyCount != 0 {
