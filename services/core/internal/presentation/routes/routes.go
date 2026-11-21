@@ -19,6 +19,7 @@ type RouterConfig struct {
 	ExamplesCtrl *v1.ExamplesController
 	CryptoCtrl   *v1.CryptoController
 	AccountCtrl  *v1.AccountController
+	SyncCtrl     *v1.SyncController
 	Metrics      *observability.Registry
 }
 
@@ -67,6 +68,13 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	if cfg.AccountCtrl != nil {
 		r.DELETE("/v1/me", cfg.AccountCtrl.DeleteMe)
 		r.DELETE("/v1/devices/me", cfg.AccountCtrl.DeleteMyDevice)
+	}
+
+	// Cloud Sync endpoints (016)
+	if cfg.SyncCtrl != nil {
+		r.POST("/v1/sync/push", cfg.SyncCtrl.Push)
+		r.GET("/v1/sync/pull", cfg.SyncCtrl.Pull)
+		r.GET("/v1/sync/status", cfg.SyncCtrl.Status)
 	}
 
 	// Non-production endpoints
