@@ -44,9 +44,9 @@ description: "Task list for 017-privacy-shredding"
 
 ## Phase 3: User Story 4 - Server deletion (Priority: P1) 🎯 MVP
 
-- [ ] T007 [US4] [back] Write integration tests (all handlers run; handler failure rolls back incl. key deletion; second call → 204; outbox `user.deleted` row with contributor HMAC; audit entry; re-signup with same phone creates a new user), then replace 007's placeholder with the full `usecase/account/delete.go` (FR-041)
-- [ ] T008 [US4] [back] Write integration tests, then implement `account_controller.go`: `DELETE /v1/me` and `DELETE /v1/devices/me` (guest revoke; `delete_linked_user=true` requires `did` linked to the user; 5/h/device rate limit) (FR-040, research R3)
-- [ ] T009 [P] [US4] [back] Switch the admin CLI `api user delete --phone` to the same use case with an audit entry (FR-043)
+- [x] T007 [US4] [back] Write integration tests (all handlers run; handler failure rolls back incl. key deletion; second call → 204; outbox `user.deleted` row with contributor HMAC; audit entry; re-signup with same phone creates a new user), then replace 007's placeholder with the full `usecase/account/delete.go` (FR-041)
+- [x] T008 [US4] [back] Write integration tests, then implement `account_controller.go`: `DELETE /v1/me` and `DELETE /v1/devices/me` (guest revoke; `delete_linked_user=true` requires `did` linked to the user; 5/h/device rate limit) (FR-040, research R3)
+- [x] T009 [P] [US4] [back] Switch the admin CLI `api user delete --phone` to the same use case with an audit entry (FR-043)
 - [ ] T010 [US4] [ai] Add an integration test in `services/ai` that a `user.deleted` message published by core's outbox relay removes the contributor's votes within 60 s and is idempotent on redelivery (SC-002; consumer from 007 T038)
 - [ ] T011 [US4] [devops] Write `scripts/db/test_backup_shred.sh` and a CI job: seed a user with envelope fields → `pg_dump --exclude-table=core.user_keys` → delete user → restore dump into a fresh DB → assert 0 decryptable `*_enc` fields for that user (SC-003)
 
@@ -84,7 +84,7 @@ description: "Task list for 017-privacy-shredding"
 ## Phase 8: Polish
 
 - [ ] T021 [front] Patrol E2E `integration_test/privacy_test.dart`: S14 → S15 → scrubber → outbound log → M02 → S01 fresh
-- [ ] T022 [P] [back] API test matrix (204, 401, 403, 429) and update `specs/RUBRIC-COVERAGE.md` (#30 data protection, #10 endpoints)
+- [x] T022 [P] [back] API test matrix (204, 401, 403, 429) and update `specs/RUBRIC-COVERAGE.md` (#30 data protection, #10 endpoints)
 
 ---
 
