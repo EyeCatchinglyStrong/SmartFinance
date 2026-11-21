@@ -207,7 +207,6 @@ func TestMoneyArithmetic(t *testing.T) {
 	})
 }
 
-
 func TestMoneyFormatting(t *testing.T) {
 	vectors := loadFormatVectors(t)
 	for _, v := range vectors {
@@ -229,26 +228,50 @@ func TestMoneyFormatting(t *testing.T) {
 
 func TestMoneyJSONMarshaling(t *testing.T) {
 	m := money.FromRials(1250000)
-	bytes, err := json.Marshal(m)
+	b, err := json.Marshal(m)
 	if err != nil {
 		t.Fatalf("marshal error: %v", err)
 	}
-	if string(bytes) != "1250000" {
-		t.Errorf("expected \"1250000\", got %s", string(bytes))
+	wantIRR := `{"amount_minor":"1250000","currency":"IRR"}`
+	if string(b) != wantIRR {
+		t.Errorf("expected %s, got %s", wantIRR, string(b))
 	}
 
 	var parsed money.Money
-	if err := json.Unmarshal([]byte("1250000"), &parsed); err != nil {
+	if err := json.Unmarshal([]byte(wantIRR), &parsed); err != nil {
 		t.Fatalf("unmarshal error: %v", err)
 	}
 	if parsed.Amount() != 1250000 || parsed.Currency() != money.CurrencyIRR {
 		t.Errorf("unexpected parsed money: %+v", parsed)
 	}
 
-	// Rejection of float
+	// USD round-trip must preserve currency
+	usd, err := money.New(4200, money.CurrencyUSD)
+	if err != nil {
+		t.Fatalf("New USD error: %v", err)
+	}
+	usdBytes, err := json.Marshal(usd)
+	if err != nil {
+		t.Fatalf("marshal USD error: %v", err)
+	}
+	var parsedUSD money.Money
+	if err := json.Unmarshal(usdBytes, &parsedUSD); err != nil {
+		t.Fatalf("unmarshal USD error: %v", err)
+	}
+	if parsedUSD.Amount() != 4200 || parsedUSD.Currency() != money.CurrencyUSD {
+		t.Errorf("unexpected parsed USD money: %+v", parsedUSD)
+	}
+
+	// Rejection of float and invalid currency
 	var floatParsed money.Money
-	if err := json.Unmarshal([]byte("1250000.50"), &floatParsed); err == nil {
+	if err := json.Unmarshal([]byte(`{"amount_minor":"1250000.50","currency":"IRR"}`), &floatParsed); err == nil {
 		t.Errorf("expected error when unmarshaling float, got nil")
+	}
+	if err := json.Unmarshal([]byte(`1250000.50`), &floatParsed); err == nil {
+		t.Errorf("expected error when unmarshaling bare float, got nil")
+	}
+	if err := json.Unmarshal([]byte(`{"amount_minor":"100","currency":"XYZ"}`), &floatParsed); err == nil {
+		t.Errorf("expected error when unmarshaling invalid currency, got nil")
 	}
 }
 
@@ -312,4 +335,3 @@ func TestMoney_AllocateMethod(t *testing.T) {
 		t.Errorf("expected error unmarshaling invalid json, got nil")
 	}
 }
-

@@ -24,6 +24,7 @@ type FakeCryptoProvider struct {
 // NewFakeCryptoProvider creates an initialized fake provider with realistic default fixtures.
 func NewFakeCryptoProvider() *FakeCryptoProvider {
 	usdtContract := "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+	tronUSDTContract := "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 	return &FakeCryptoProvider{
 		balances: map[string][]ports.AssetBalance{
 			"default_evm": {
@@ -35,7 +36,7 @@ func NewFakeCryptoProvider() *FakeCryptoProvider {
 			},
 			"default_tron": {
 				{Symbol: "TRX", ContractAddress: nil, BalanceRaw: "500000000", Decimals: 6},
-				{Symbol: "USDT", ContractAddress: &usdtContract, BalanceRaw: "200000000", Decimals: 6},
+				{Symbol: "USDT", ContractAddress: &tronUSDTContract, BalanceRaw: "200000000", Decimals: 6},
 			},
 		},
 		prices: map[string]ports.CryptoPrice{

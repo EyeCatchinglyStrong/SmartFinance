@@ -49,18 +49,18 @@ func ProvideHealthChecker(db *gorm.DB) *health.Checker {
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.
-func ProvideCryptoController(cfg *bootstrap.Config) *v1.CryptoController {
+func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error) {
 	cache := infraCrypto.NewMemoryCryptoCache()
-	var tokens *infraCrypto.CryptoTokensConfig
-	if cfgFile, err := infraCrypto.FindTokensConfigFile(); err == nil {
-		tokens, _ = infraCrypto.LoadCryptoTokensConfig(cfgFile)
+	tokens, err := infraCrypto.LoadDefaultCryptoTokensConfig()
+	if err != nil {
+		return nil, err
 	}
 
-	evm := infraCrypto.NewEtherscanProvider("", "", tokens, nil)
+	evm := infraCrypto.NewEtherscanProvider("", cfg.EtherscanAPIKey, tokens, nil)
 	btc := infraCrypto.NewEsploraProvider("", nil)
-	tron := infraCrypto.NewTronGridProvider("", "", tokens, nil)
-	cg := infraCrypto.NewCoinGeckoProvider("", "", nil)
-	nob := infraCrypto.NewNobitexProvider("", nil)
+	tron := infraCrypto.NewTronGridProvider("", cfg.TronGridAPIKey, tokens, nil)
+	cg := infraCrypto.NewCoinGeckoProvider("", cfg.CoinGeckoAPIKey, nil)
+	nob := infraCrypto.NewNobitexProvider(cfg.NobitexBaseURL, nil)
 
 	limiter := infraCrypto.NewProviderRateLimiter()
 	valAdapter := address.NewValidatorAdapter()
@@ -68,7 +68,7 @@ func ProvideCryptoController(cfg *bootstrap.Config) *v1.CryptoController {
 	priceUC := cryptoUseCase.NewPricesUseCase(cg, nob, cache, limiter)
 	devLimiter := infraCrypto.NewDeviceRateLimiter()
 
-	return v1.NewCryptoController(balUC, priceUC, devLimiter)
+	return v1.NewCryptoController(balUC, priceUC, devLimiter), nil
 }
 
 // ProvideRouter initializes the Gin engine with all routes.
