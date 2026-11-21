@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
-	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 	"github.com/stretchr/testify/require"
+
+	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 )
 
 func TestMemoryCryptoCache_FreshAndStale(t *testing.T) {
