@@ -29,7 +29,7 @@ description: "Task list for 017-privacy-shredding"
 ## Phase 1: Setup
 
 - [ ] T001 [design] Fix S15 and M02 copy to match architecture §7.7 (server rows deleted and encrypted fields unreadable immediately; encrypted backups age out within 7 days; merged anonymous category votes remain), replace the S15 sample SMS name with a synthetic one, and create `c23_outbound_log` and `c24_shred_progress` (HTML+PNG); catalog rows Pending
-- [ ] T002 [back] Amend ADR-0008 "Consequences" with the key-outside-backup rule (research R2) and write `docs/security/data-protection.md` (device SQLCipher + Keystore, server envelope fields, `user_keys` excluded from dumps, shredding steps, what remains and for how long) (FR-050, rubric #30)
+- [x] T002 [back] Amend ADR-0008 "Consequences" with the key-outside-backup rule (research R2) and write `docs/security/data-protection.md` (device SQLCipher + Keystore, server envelope fields, `user_keys` excluded from dumps, shredding steps, what remains and for how long) (FR-050, rubric #30)
 - [ ] T003 [back] Merge `contracts/openapi-account.yaml` into `openapi.yaml` (add 200/4xx examples), `oasdiff breaking` = 0
 - [ ] T004 [devops] Regenerate the Dart client for the new operations
 
