@@ -2,6 +2,7 @@ package classify
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -99,6 +100,8 @@ func (f txFactory) ProcessedEvents() postgres.ProcessedEventRepository {
 type txUoW struct{ s *txStore }
 
 func (u txUoW) Factory() ports.RepositoryFactory { return txFactory{s: u.s} }
+
+func (u txUoW) WithIsolation(sql.IsolationLevel) ports.UnitOfWork { return u }
 
 func (u txUoW) WithTransaction(fn func(ports.RepositoryFactory) error) error {
 	u.s.txRuns++
