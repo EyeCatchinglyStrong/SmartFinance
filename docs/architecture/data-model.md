@@ -352,7 +352,11 @@ erDiagram
     bytea phone_hmac UK
     bytea phone_enc
     text role
+  }
+  USER_KEYS {
+    uuid user_id PK
     bytea dek_wrapped
+    text kek_id
   }
   DEVICES {
     uuid id PK
@@ -383,7 +387,8 @@ Planned (not migrated in Sprint 1): the sync replica (`accounts`, `transactions`
 
 | Table | Columns (type, constraints) | Notes |
 |---|---|---|
-| `users` | `id uuid PK`; `phone_hmac bytea NOT NULL`; `phone_enc bytea` (envelope-encrypted E.164); `role text NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin'))`; `dek_wrapped bytea NOT NULL`; `kek_id text NOT NULL`; `created_at`, `updated_at timestamptz NOT NULL`; `deleted_at timestamptz` | `UNIQUE (phone_hmac) WHERE deleted_at IS NULL`. Owner: 005 |
+| `users` | `id uuid PK`; `phone_hmac bytea`; `phone_enc bytea` (envelope-encrypted E.164); `role text NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin'))`; `created_at`, `updated_at timestamptz NOT NULL`; `deleted_at timestamptz` | `UNIQUE (phone_hmac) WHERE deleted_at IS NULL`. `phone_hmac`/`phone_enc` nulled on deletion. Owner: 005 |
+| `user_keys` | `user_id uuid PK REFERENCES users(id) ON DELETE CASCADE`; `dek_wrapped bytea NOT NULL`; `kek_id text NOT NULL`; `created_at`, `updated_at timestamptz NOT NULL` | Isolated from `pg_dump` (`--exclude-table=core.user_keys`); row deleted on crypto-shred (017, ADR-0008 R2) |
 | `devices` | `id uuid PK`; `user_id uuid NULL REFERENCES users ON DELETE SET NULL`; `public_key bytea NOT NULL UNIQUE`; `platform text CHECK (platform IN ('android'))`; `app_version text NOT NULL`; `created_at`, `last_seen_at timestamptz`; `revoked_at timestamptz` | Guest devices have `user_id NULL`. Owner: 005 |
 | `audit_log` | `id bigint GENERATED ALWAYS AS IDENTITY PK`; `occurred_at timestamptz NOT NULL DEFAULT now()`; `actor_type text CHECK (actor_type IN ('user','admin','device','system'))`; `actor_id uuid`; `action text NOT NULL`; `target_type text`; `target_id text`; `request_id text`; `meta jsonb NOT NULL DEFAULT '{}'` | `sf_core` app role has INSERT/SELECT only (no UPDATE/DELETE). No financial content (INV-9). 1-year retention |
 | `taxonomy_versions` | `version int PK`; `published_at timestamptz NOT NULL`; `id_mapping jsonb NOT NULL DEFAULT '[]'` | Seeded from `catalog/taxonomy/v1.yaml` |

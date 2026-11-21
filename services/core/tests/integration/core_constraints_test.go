@@ -38,18 +38,18 @@ func TestCoreConstraints(t *testing.T) {
 
 		// 1. Insert user 1
 		_, err := db.Exec(`
-			INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id)
-			VALUES ($1, $2, 'user', $3, 'kek-1')
-		`, id1, hmac, []byte("dek1"))
+			INSERT INTO core.users (id, phone_hmac, role)
+			VALUES ($1, $2, 'user')
+		`, id1, hmac)
 		if err != nil {
 			t.Fatalf("insert user 1 failed: %v", err)
 		}
 
 		// 2. Insert user 2 with same phone_hmac should fail
 		_, err = db.Exec(`
-			INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id)
-			VALUES ($1, $2, 'user', $3, 'kek-1')
-		`, id2, hmac, []byte("dek2"))
+			INSERT INTO core.users (id, phone_hmac, role)
+			VALUES ($1, $2, 'user')
+		`, id2, hmac)
 		if err == nil {
 			t.Error("expected duplicate active phone_hmac insert to fail, got nil")
 		}
@@ -62,9 +62,9 @@ func TestCoreConstraints(t *testing.T) {
 
 		// 4. Insert user 3 with same phone_hmac now succeeds
 		_, err = db.Exec(`
-			INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id)
-			VALUES ($1, $2, 'user', $3, 'kek-1')
-		`, id3, hmac, []byte("dek3"))
+			INSERT INTO core.users (id, phone_hmac, role)
+			VALUES ($1, $2, 'user')
+		`, id3, hmac)
 		if err != nil {
 			t.Errorf("insert user 3 after soft-deleting user 1 failed: %v", err)
 		}
@@ -76,9 +76,9 @@ func TestCoreConstraints(t *testing.T) {
 		id := uuid.New()
 
 		_, err := db.Exec(`
-			INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id)
-			VALUES ($1, $2, 'superuser_invalid', $3, 'kek-1')
-		`, id, hmac, []byte("dek"))
+			INSERT INTO core.users (id, phone_hmac, role)
+			VALUES ($1, $2, 'superuser_invalid')
+		`, id, hmac)
 		if err == nil {
 			t.Error("expected check constraint violation on invalid role, got nil")
 		}
