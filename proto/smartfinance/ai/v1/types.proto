@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// Direction of money relative to the user's account.
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_DEBIT = 1;
+  DIRECTION_CREDIT = 2;
+}
+
+// Transaction type as extracted by the device-side parser template.
+enum TransactionType {
+  TRANSACTION_TYPE_UNSPECIFIED = 0;
+  TRANSACTION_TYPE_PURCHASE = 1;
+  TRANSACTION_TYPE_TRANSFER = 2;
+  TRANSACTION_TYPE_ATM_WITHDRAWAL = 3;
+  TRANSACTION_TYPE_FEE = 4;
+  TRANSACTION_TYPE_SALARY = 5;
+  TRANSACTION_TYPE_BILL_PAYMENT = 6;
+  TRANSACTION_TYPE_OTHER = 7;
+}
+
+// Where the transaction was captured on the device.
+enum Channel {
+  CHANNEL_UNSPECIFIED = 0;
+  CHANNEL_SMS = 1;
+  CHANNEL_NOTIFICATION = 2;
+  CHANNEL_MANUAL = 3;
+}
+
+// Cascade level that produced a prediction (architecture §8.3, ADR-0005).
+// Device-side levels (user rules, type rules, dictionary snapshot) never reach the
+// service, so they are not listed here.
+enum Level {
+  LEVEL_UNSPECIFIED = 0;
+  LEVEL_CACHE = 1;
+  LEVEL_DICTIONARY = 2;
+  LEVEL_RETRIEVAL = 3;
+  LEVEL_LLM = 4;
+  // No level was confident enough; the prediction is a best effort or empty.
+  LEVEL_NONE = 5;
+}
+
+// What the client should do with a prediction. Decided by the service from
+// calibrated confidence, so thresholds are tuned in one place.
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  // Confidence >= t_auto: record without asking the user.
+  DECISION_AUTO_ACCEPT = 1;
+  // t_suggest <= confidence < t_auto: show in the review sheet with this suggestion.
+  DECISION_SUGGEST = 2;
+  // Confidence < t_suggest: show as uncategorized in the review sheet.
+  DECISION_UNCATEGORIZED = 3;
+}

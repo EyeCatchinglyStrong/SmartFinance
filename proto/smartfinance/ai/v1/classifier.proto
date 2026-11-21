@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+import "smartfinance/ai/v1/types.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// Classifies scrubbed transactions into the global category taxonomy.
+//
+// Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
+// The service runs its own PII gate and redacts anything that slips through.
+//
+// Errors:
+//   INVALID_ARGUMENT     more than 50 items, empty item_id, or duplicate item_id
+//   FAILED_PRECONDITION  taxonomy_version unknown to the service
+//   UNAVAILABLE          overloaded or shutting down; retry with backoff
+//
+// Degradation is not an error: when the LLM is down or the budget is spent, the
+// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+service ClassifierService {
+  rpc Classify(ClassifyRequest) returns (ClassifyResponse);
+}
+
+message ClassifyItem {
+  // Opaque id chosen by the caller, echoed back in the prediction. Unique per request.
+  string item_id = 1;
+  // Merchant or counterparty text, already scrubbed on the device.
+  string merchant_text = 2;
+  Direction direction = 3;
+  // floor(log10(amount in minor units)). The exact amount is never sent (ADR-0002).
+  // Absent when the amount is unknown.
+  optional int32 amount_bucket = 4;
+  // Stable bank identifier from the template bundle, e.g. "bank-melli".
+  string bank_id = 5;
+  TransactionType transaction_type = 6;
+  Channel channel = 7;
+  // BCP 47 tag of the merchant text, e.g. "fa-IR". Empty means unknown.
+  string locale = 8;
+}
+
+message ClassifyRequest {
+  // At most 50 items.
+  repeated ClassifyItem items = 1;
+  // Taxonomy version the caller can display. Predictions only use ids from it.
+  int32 taxonomy_version = 2;
+  // Correlation id for logs and traces.
+  string request_id = 3;
+}
+
+message Alternative {
+  string category_id = 1;
+  float confidence = 2;
+}
+
+message Prediction {
+  string item_id = 1;
+  // Global taxonomy id such as "food.groceries". Empty when level is LEVEL_NONE
+  // and nothing could be suggested.
+  string category_id = 2;
+  // Calibrated: 0.9 means right about 90% of the time at this level.
+  float confidence = 3;
+  Decision decision = 4;
+  Level level = 5;
+  // Provenance (INV-6). model_id and prompt_version are empty for non-LLM levels.
+  string model_id = 6;
+  string prompt_version = 7;
+  // Normalized merchant key the service used; lets the device cache the result.
+  string merchant_key = 8;
+  // Next-best categories, highest confidence first. At most 3.
+  repeated Alternative alternatives = 9;
+}
+
+message ClassifyResponse {
+  // One prediction per request item, same order.
+  repeated Prediction predictions = 1;
+  int32 taxonomy_version = 2;
+}
