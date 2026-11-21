@@ -1,0 +1,82 @@
+"""gRPC servicers. Thin: validate, convert, delegate, map errors to status codes."""
+
+import logging
+import time
+
+import grpc
+
+from smartfinance.ai.v1 import (
+    classifier_pb2,
+    classifier_pb2_grpc,
+    knowledge_pb2,
+    knowledge_pb2_grpc,
+)
+from smartfinance_ai.knowledge.dictionary import MerchantDictionary
+from smartfinance_ai.pipeline import Cascade, InvalidBatchError
+from smartfinance_ai.server.convert import delta_to_proto, item_from_proto, prediction_to_proto
+
+logger = logging.getLogger(__name__)
+
+
+def _taxonomy_ok(requested: int, served: int) -> bool:
+    """0 means the caller did not say; anything else must match what we serve."""
+    return requested in (0, served)
+
+
+class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
+    def __init__(self, cascade: Cascade) -> None:
+        self._cascade = cascade
+
+    async def Classify(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: classifier_pb2.ClassifyRequest,
+        context: grpc.aio.ServicerContext[
+            classifier_pb2.ClassifyRequest, classifier_pb2.ClassifyResponse
+        ],
+    ) -> classifier_pb2.ClassifyResponse:
+        served = self._cascade.taxonomy.version
+        if not _taxonomy_ok(request.taxonomy_version, served):
+            await context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                f"taxonomy v{request.taxonomy_version} not served (current v{served})",
+            )
+
+        started = time.monotonic()
+        try:
+            predictions = await self._cascade.classify([item_from_proto(i) for i in request.items])
+        except InvalidBatchError as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+
+        logger.info(
+            "classified batch",
+            extra={
+                "request_id": request.request_id,
+                "items": len(predictions),
+                "levels": sorted({str(p.level) for p in predictions}),
+                "duration_ms": round((time.monotonic() - started) * 1000, 1),
+            },
+        )
+        return classifier_pb2.ClassifyResponse(
+            predictions=[prediction_to_proto(p) for p in predictions],
+            taxonomy_version=served,
+        )
+
+
+class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
+    def __init__(self, dictionary: MerchantDictionary) -> None:
+        self._dictionary = dictionary
+
+    async def GetDictionaryDelta(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.GetDictionaryDeltaRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.GetDictionaryDeltaRequest, knowledge_pb2.GetDictionaryDeltaResponse
+        ],
+    ) -> knowledge_pb2.GetDictionaryDeltaResponse:
+        served = self._dictionary.taxonomy_version
+        if not _taxonomy_ok(request.taxonomy_version, served):
+            await context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                f"taxonomy v{request.taxonomy_version} not served (current v{served})",
+            )
+        return delta_to_proto(self._dictionary.delta(request.since_version))

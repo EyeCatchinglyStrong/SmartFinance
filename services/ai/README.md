@@ -19,7 +19,8 @@ It never receives raw SMS, account numbers, balances, or user identity (INV-1, I
 make sync        # install locked dependencies into .venv
 make check       # lint + typecheck + tests (what CI runs)
 make fmt         # auto-format
-make docker-build
+make docker-build                                             # Docker Hub
+make docker-build PYTHON_IMAGE=docker.arvancloud.ir/python:3.12-slim   # via mirror
 make proto       # regenerate gRPC code after editing ../../proto
 ```
 
@@ -28,7 +29,20 @@ Run the CLI:
 ```bash
 uv run smartfinance-ai version
 uv run smartfinance-ai check-config
+uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
 ```
+
+## gRPC API
+
+Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
+
+| Service | RPC |
+|---------|-----|
+| `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
+| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta` |
+| `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
+
+On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
 
 ## Configuration
 
@@ -72,6 +86,7 @@ src/smartfinance_ai/
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
   pipeline/       cascade orchestrator + levels: cache, dictionary, LLM; calibration
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
+  server/         gRPC servicers, proto<->domain conversion, composition root
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
