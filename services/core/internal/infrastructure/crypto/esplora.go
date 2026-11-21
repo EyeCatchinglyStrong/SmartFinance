@@ -62,7 +62,7 @@ func (p *EsploraProvider) GetBalances(ctx context.Context, chain, network, addre
 		return nil, fmt.Errorf("esplora returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return nil, err
 	}

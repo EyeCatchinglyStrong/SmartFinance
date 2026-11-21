@@ -168,3 +168,60 @@ func TestNobitexProvider(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "672500", rate) // 67250 * 10 = 672500 Rials
 }
+
+func TestProviders_ErrorPathsAndBodyLimits(t *testing.T) {
+	t.Run("Etherscan rejects status != 1 and non-numeric result", func(t *testing.T) {
+		for _, body := range []string{
+			`{"status":"0","message":"NOTOK","result":"Invalid API Key"}`,
+			`{"status":"1","message":"OK","result":"Max rate limit reached"}`,
+		} {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write([]byte(body))
+			}))
+			p := NewEtherscanProvider(ts.URL, "k", &CryptoTokensConfig{}, ts.Client())
+			_, err := p.GetBalances(context.Background(), "evm", "ethereum", "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")
+			ts.Close()
+			require.Error(t, err, "expected error for etherscan body: %s", body)
+		}
+	})
+
+	t.Run("TronGrid rejects success=false", func(t *testing.T) {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"success":false,"data":[]}`))
+		}))
+		defer ts.Close()
+		p := NewTronGridProvider(ts.URL, "k", &CryptoTokensConfig{}, ts.Client())
+		_, err := p.GetBalances(context.Background(), "tron", "tron", "TNPeeaaTK7K93GdchkKyQVs5qnxLpmETPF")
+		require.Error(t, err)
+	})
+
+	t.Run("Nobitex rejects status != ok", func(t *testing.T) {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"status":"failed","lastTradePrice":"67250"}`))
+		}))
+		defer ts.Close()
+		p := NewNobitexProvider(ts.URL, ts.Client())
+		_, err := p.GetUSDTIRRRate(context.Background())
+		require.Error(t, err)
+	})
+
+	t.Run("Oversized >2MiB body is capped and rejected", func(t *testing.T) {
+		oversized := make([]byte, (2<<20)+1024)
+		for i := range oversized {
+			oversized[i] = ' '
+		}
+		oversized[0] = '{'
+		oversized[len(oversized)-1] = '}'
+
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write(oversized)
+		}))
+		defer ts.Close()
+
+		_, err := NewEsploraProvider(ts.URL, ts.Client()).GetBalances(context.Background(), "bitcoin", "bitcoin", "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")
+		require.Error(t, err)
+
+		_, err = NewCoinGeckoProvider(ts.URL, "", ts.Client()).GetPrices(context.Background(), []string{"BTC"})
+		require.Error(t, err)
+	})
+}

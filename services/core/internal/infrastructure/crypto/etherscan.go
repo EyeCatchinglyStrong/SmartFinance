@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strings"
@@ -138,7 +139,7 @@ func (p *EtherscanProvider) fetchBalance(ctx context.Context, chainID, address, 
 		return "", fmt.Errorf("etherscan returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return "", err
 	}
@@ -147,17 +148,26 @@ func (p *EtherscanProvider) fetchBalance(ctx context.Context, chainID, address, 
 	if err := json.Unmarshal(bodyBytes, &ethResp); err != nil {
 		return "", fmt.Errorf("unmarshal etherscan response: %w", err)
 	}
+	if ethResp.Status != "1" {
+		return "", fmt.Errorf("etherscan logical error: status=%q message=%q", ethResp.Status, ethResp.Message)
+	}
 
 	// Result can be a string or number
+	var val string
 	var rawStr string
 	if err := json.Unmarshal(ethResp.Result, &rawStr); err == nil {
-		return strings.TrimSpace(rawStr), nil
+		val = strings.TrimSpace(rawStr)
+	} else {
+		var rawNum json.Number
+		if err := json.Unmarshal(ethResp.Result, &rawNum); err == nil {
+			val = rawNum.String()
+		}
 	}
-
-	var rawNum json.Number
-	if err := json.Unmarshal(ethResp.Result, &rawNum); err == nil {
-		return rawNum.String(), nil
+	if val == "" {
+		return "", fmt.Errorf("etherscan returned empty result")
 	}
-
-	return "0", nil
+	if _, ok := new(big.Int).SetString(val, 10); !ok {
+		return "", fmt.Errorf("etherscan returned non-numeric result: %q", val)
+	}
+	return val, nil
 }
