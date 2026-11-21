@@ -49,6 +49,7 @@ src/smartfinance_ai/
   __main__.py     CLI: one image, one subcommand per role
   config.py       all settings (SF_AI_*)
   log.py          JSON logging for Loki
+  normalization/  Persian text normalization, merchant keys (join key of all knowledge)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
 ```

@@ -18,6 +18,7 @@ smartfinance-ai = "smartfinance_ai.__main__:main"
 dev = [
     "grpc-stubs>=1.53",
     "grpcio-tools>=1.66",
+    "hypothesis>=6.112",
     "mypy>=1.11",
     "mypy-protobuf>=3.6",
     "pytest>=8.3",
@@ -53,6 +54,11 @@ select = [
     "S",        # bandit (security)
     "PT",       # pytest style
     "RUF",      # ruff-specific
+]
+
+ignore = [
+    # Persian/Arabic text is domain data here, not a homoglyph attack.
+    "RUF001", "RUF002", "RUF003",
 ]
 
 [tool.ruff.lint.per-file-ignores]
