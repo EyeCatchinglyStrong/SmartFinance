@@ -50,3 +50,13 @@ class PiecewiseLinearCalibrator:
 # LLMs are over-confident. Until fitted on eval data, a self-reported 1.0 maps to
 # 0.92 (barely above the default t_auto) and 0.8 to 0.70 (a suggestion).
 LLM_PRIOR = PiecewiseLinearCalibrator(((0.0, 0.0), (0.5, 0.35), (0.8, 0.70), (1.0, 0.92)))
+
+# Retrieval scores are ``similarity × neighbour agreement`` from an E5 model, whose
+# cosine similarities sit in a narrow high band: unrelated short merchant texts
+# still score ~0.75-0.80, true variants of one merchant ~0.90 and above. The prior
+# gives nothing below 0.80, suggests from ~0.86, and auto-accepts only near
+# duplicates that their neighbours agree on. Refit on labeled data before relying
+# on it.
+RETRIEVAL_PRIOR = PiecewiseLinearCalibrator(
+    ((0.0, 0.0), (0.80, 0.0), (0.86, 0.55), (0.92, 0.80), (0.97, 0.92), (1.0, 0.95))
+)

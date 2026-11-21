@@ -6,6 +6,7 @@ place to see what the service can be configured with.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -49,6 +50,17 @@ class Settings(BaseSettings):
     cache_namespace: str = "v1"
     cache_ttl_s: int = Field(default=7 * 24 * 3600, ge=60)
     cache_max_entries: int = Field(default=100_000, ge=1)
+
+    # Retrieval level (L4): nearest labeled merchants by a CPU embedding model.
+    # Model files come from `smartfinance-ai download-model`; if they are missing the
+    # cascade runs without this level.
+    retrieval_enabled: bool = True
+    embedding_model_dir: Path = Path(".models/multilingual-e5-small")
+    embedding_hub_url: str = "https://huggingface.co"  # or a mirror, e.g. hf-mirror.com
+    embedding_threads: int = Field(default=1, ge=1, le=16)
+    retrieval_k: int = Field(default=5, ge=1, le=50)
+    # Include taxonomy labels ("کافه" → food.cafe) as anchors next to merchant names.
+    retrieval_label_anchors: bool = True
 
     # LLM gateway (ADR-0010). Any OpenAI-compatible endpoint works: hosted
     # providers, or a self-hosted vLLM / Ollama as fallback. No base URL = LLM off.

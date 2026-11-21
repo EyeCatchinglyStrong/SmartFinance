@@ -5,7 +5,7 @@ PYTHON_IMAGE ?= python:3.12-slim
 PROTO_ROOT := ../../proto
 PROTO_FILES := $(shell find $(PROTO_ROOT) -name '*.proto')
 
-.PHONY: sync fmt lint typecheck test check eval docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test check model eval docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -26,7 +26,10 @@ test:
 
 check: lint typecheck test   ## everything CI runs
 
-eval:          ## offline eval on the golden set, gated (QA-10)
+model:         ## fetch the pinned embedding model for the retrieval level (resumable)
+	uv run smartfinance-ai download-model
+
+eval: model    ## offline eval on the golden set, gated (QA-10)
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json
 
 docker-build:

@@ -37,9 +37,14 @@ RUN groupadd --system --gid 10001 app \
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
+# The embedding model is not baked in (118 MB, pinned by hash in retrieval/model.py).
+# Mount a volume here, filled once by `download-model` (e.g. an init container).
+# Without it the service runs, minus the retrieval level.
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    SF_AI_EMBEDDING_MODEL_DIR=/models/multilingual-e5-small \
+    ORT_DISABLE_TELEMETRY=1
 
 USER 10001:10001
 WORKDIR /app

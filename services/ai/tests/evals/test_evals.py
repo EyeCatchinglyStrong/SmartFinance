@@ -9,6 +9,7 @@ from smartfinance_ai.evals.dataset import DatasetError
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.normalization import MerchantKey
 from smartfinance_ai.pipeline import Decision, Item, Level, Prediction
+from smartfinance_ai.retrieval import MULTILINGUAL_E5_SMALL, missing_files
 from smartfinance_ai.server.app import build_components
 
 TAXONOMY = load_taxonomy(1)
@@ -95,8 +96,11 @@ def test_gates_report_each_failure() -> None:
 
 
 async def test_offline_cascade_meets_regression_gates() -> None:
-    """The same check CI runs with `make eval`."""
-    cascade = build_components(Settings(_env_file=None)).cascade
+    """The same check CI runs with `make eval`. The gates assume the retrieval level."""
+    settings = Settings(_env_file=None)
+    if missing_files(MULTILINGUAL_E5_SMALL, settings.embedding_model_dir):
+        pytest.skip("embedding model not downloaded (make model)")
+    cascade = build_components(settings).cascade
 
     report = await run_eval(cascade, load_dataset(GOLDEN, cascade.taxonomy))
 

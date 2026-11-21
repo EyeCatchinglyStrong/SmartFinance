@@ -143,7 +143,9 @@ class Prediction(_message.Message):
     decision: _types_pb2.Decision.ValueType
     level: _types_pb2.Level.ValueType
     model_id: _builtins.str
-    """Provenance (INV-6). model_id and prompt_version are empty for non-LLM levels."""
+    """Provenance (INV-6). model_id names the LLM or, for LEVEL_RETRIEVAL, the
+    embedding model (with its revision); prompt_version is set only for LEVEL_LLM.
+    """
     prompt_version: _builtins.str
     merchant_key: _builtins.str
     """Normalized merchant key the service used; lets the device cache the result."""

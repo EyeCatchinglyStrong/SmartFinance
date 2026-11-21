@@ -9,3 +9,4 @@ tests
 .env
 Dockerfile
 .dockerignore
+.models
