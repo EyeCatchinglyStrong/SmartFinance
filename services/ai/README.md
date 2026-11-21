@@ -97,6 +97,18 @@ evals/            datasets, gates, and how to run evals (evals/README.md)
 Packages planned in `docs/architecture` §8.3 (`pipeline/`, `normalization/`,
 `privacy/`, `knowledge/`, `llm/`, …) are added by their own feature branches.
 
+## CI
+
+[`.github/workflows/ai-service.yml`](../../.github/workflows/ai-service.yml) runs on
+changes to `services/ai/**` or `proto/**`:
+
+| Job | Gate |
+|-----|------|
+| check | ruff, mypy --strict, pytest, deep property tests (normalizer, PII gate) |
+| contract | `buf lint`, `buf breaking` vs main, generated code up to date |
+| eval | offline eval vs `evals/gates.offline.json`; report uploaded as artifact |
+| image | multi-stage build, runs as non-root (uid 10001) |
+
 ## Branches
 
 `sprint1/Ai/<type>/<feature-name>`, one feature per branch. `<type>` is one of

@@ -1,0 +1,108 @@
+name: ai-service
+
+on:
+  pull_request:
+    paths:
+      - "services/ai/**"
+      - "proto/**"
+      - ".github/workflows/ai-service.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/ai/**"
+      - "proto/**"
+      - ".github/workflows/ai-service.yml"
+
+concurrency:
+  group: ai-service-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: services/ai
+
+jobs:
+  check:
+    name: lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv python install 3.12
+      - run: make sync
+      - run: make check
+      # Thorough property-based run of the normalizer and PII gate (5000 examples).
+      - run: HYPOTHESIS_PROFILE=thorough uv run pytest tests/normalization tests/privacy -q
+
+  contract:
+    name: proto lint, breaking, generated code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-action@v1
+        with:
+          input: proto
+          lint: true
+          format: false
+          # Breaking-change check against main (INV-10). Skipped on main itself.
+          breaking: ${{ github.event_name == 'pull_request' }}
+          breaking_against: "${{ github.event.repository.clone_url }}#branch=main,subdir=proto"
+          push: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv python install 3.12
+      - run: make sync
+      - name: generated code is up to date
+        run: make proto-check
+
+  eval:
+    name: offline eval gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv python install 3.12
+      - run: make sync
+      - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json --report eval-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: services/ai/eval-report.json
+
+  image:
+    name: docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [check]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/ai
+          push: false
+          load: true
+          tags: smartfinance-ai:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: smoke test
+        run: |
+          docker run --rm smartfinance-ai:ci version
+          test "$(docker run --rm --entrypoint id smartfinance-ai:ci -u)" = "10001"
