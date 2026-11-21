@@ -36,6 +36,7 @@ jobs:
       ai: ${{ steps.areas.outputs.ai }}
       mobile: ${{ steps.areas.outputs.mobile }}
       contracts: ${{ steps.filter.outputs.contracts }}
+      docs: ${{ steps.filter.outputs.docs }}
       ci: ${{ steps.filter.outputs.ci }}
       postgres_image: ${{ steps.images.outputs.postgres }}
     steps:
@@ -66,6 +67,9 @@ jobs:
             contracts:
               - 'proto/**'
               - 'services/core/api/**'
+            docs:
+              - 'docs/architecture/**'
+              - 'scripts/ci/check_diagrams.sh'
             ci:
               - '.github/**'
               - 'deploy/**'
@@ -230,3 +234,19 @@ jobs:
             coverage-summary.txt
           if-no-files-found: warn
           retention-days: 14
+
+  docs:
+    name: docs-diagrams
+    needs: changes
+    if: ${{ needs.changes.outputs.docs == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify architecture Mermaid blocks and C4 export freshness
+        run: bash scripts/ci/check_diagrams.sh

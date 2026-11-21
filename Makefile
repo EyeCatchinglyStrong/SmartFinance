@@ -12,6 +12,9 @@ help: ## Show this help message
 docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device.png, data-model-core.png, data-model-ai.png)
 	@./scripts/docs/render-diagrams.sh
 
+check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render and C4 exports are fresh
+	@./scripts/ci/check_diagrams.sh
+
 generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
 	cd proto && buf generate
 
