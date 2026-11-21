@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"sync"
@@ -103,6 +104,8 @@ func (f fakeFactory) Outbox() pgports.OutboxRepository { return f.outbox }
 type fakeUoW struct{ outbox *fakeOutbox }
 
 func (u fakeUoW) Factory() ports.RepositoryFactory { return fakeFactory{outbox: u.outbox} }
+
+func (u fakeUoW) WithIsolation(sql.IsolationLevel) ports.UnitOfWork { return u }
 
 func (u fakeUoW) WithTransaction(fn func(ports.RepositoryFactory) error) error {
 	return fn(fakeFactory{outbox: u.outbox})

@@ -46,7 +46,7 @@ Figma reproduces approved mockups only; designer review for fidelity (T003).
 
 ## Phase 4: User Story 3 - Isolation level (Priority: P1)
 
-- [ ] T009 [back] Write tests, then add `WithIsolation(level)` to the UoW and `tx_retry.go` (retry SQLSTATE `40001`/`40P01` up to 3 times with jitter); document the per-use-case isolation table in `backend-architecture.md` (READ COMMITTED default; REPEATABLE READ for sync push and settlement confirm) (FR-010, rubric #17)
+- [x] T009 [back] Write tests, then add `WithIsolation(level)` to the UoW and `tx_retry.go` (retry SQLSTATE `40001`/`40P01` up to 3 times with jitter); document the per-use-case isolation table in `backend-architecture.md` (READ COMMITTED default; REPEATABLE READ for sync push and settlement confirm) (FR-010, rubric #17)
 - [ ] T010 [back] Write `tests/integration/concurrency_test.go`: 1,000 parallel iterations of competing sync pushes for one record and competing settlement confirmations → 0 lost updates, exactly one state change and audit entry (SC-003)
 
 ---
