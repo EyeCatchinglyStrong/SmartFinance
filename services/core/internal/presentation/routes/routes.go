@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
@@ -14,12 +15,14 @@ import (
 
 // RouterConfig contains dependencies and configuration needed to assemble the HTTP router.
 type RouterConfig struct {
-	Env          string
-	SystemCtrl   *controllers.SystemController
-	ExamplesCtrl *v1.ExamplesController
-	CryptoCtrl   *v1.CryptoController
-	AccountCtrl  *v1.AccountController
-	Metrics      *observability.Registry
+	Env               string
+	SystemCtrl        *controllers.SystemController
+	ExamplesCtrl      *v1.ExamplesController
+	CryptoCtrl        *v1.CryptoController
+	AccountCtrl       *v1.AccountController
+	SpacesCtrl        *v1.SpacesController
+	SpaceMemberLookup middleware.SpaceMemberLookup
+	Metrics           *observability.Registry
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -67,6 +70,27 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	if cfg.AccountCtrl != nil {
 		r.DELETE("/v1/me", cfg.AccountCtrl.DeleteMe)
 		r.DELETE("/v1/devices/me", cfg.AccountCtrl.DeleteMyDevice)
+	}
+
+	// Shared Spaces endpoints (013)
+	if cfg.SpacesCtrl != nil {
+		r.POST("/v1/spaces", cfg.SpacesCtrl.CreateSpace)
+		r.GET("/v1/spaces", cfg.SpacesCtrl.ListSpaces)
+		r.POST("/v1/spaces/join", cfg.SpacesCtrl.JoinSpace)
+
+		sp := r.Group("/v1/spaces/:space_id", middleware.SpaceMembershipMiddleware(cfg.SpaceMemberLookup))
+		sp.GET("", cfg.SpacesCtrl.GetSpace)
+		sp.PATCH("", middleware.RequireSpaceRole(entities.SpaceRoleOwner), cfg.SpacesCtrl.UpdateSpace)
+		sp.DELETE("", middleware.RequireSpaceRole(entities.SpaceRoleOwner), cfg.SpacesCtrl.DeleteSpace)
+		sp.POST("/invite-code:rotate", middleware.RequireSpaceRole(entities.SpaceRoleOwner), cfg.SpacesCtrl.RotateInviteCode)
+		sp.POST("/members", middleware.RequireSpaceRole(entities.SpaceRoleOwner), cfg.SpacesCtrl.AddPlaceholderMember)
+		sp.DELETE("/members/:member_id", cfg.SpacesCtrl.RemoveMember)
+		sp.GET("/expenses", cfg.SpacesCtrl.ListExpenses)
+		sp.POST("/expenses", cfg.SpacesCtrl.AddExpense)
+		sp.DELETE("/expenses/:expense_id", cfg.SpacesCtrl.DeleteExpense)
+		sp.GET("/settlement-plan", cfg.SpacesCtrl.GetSettlementPlan)
+		sp.POST("/settlements", cfg.SpacesCtrl.CreateSettlement)
+		sp.POST("/settlements/:settlement_id", cfg.SpacesCtrl.ConfirmSettlement)
 	}
 
 	// Non-production endpoints
