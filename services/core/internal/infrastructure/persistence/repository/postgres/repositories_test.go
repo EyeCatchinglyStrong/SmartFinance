@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"github.com/google/uuid"
 	gormpg "gorm.io/driver/postgres"
 	"gorm.io/gorm"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 )
 
 func getTestDB(t *testing.T) *gorm.DB {

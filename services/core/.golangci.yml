@@ -193,11 +193,10 @@ linters:
           - gosec
           - errcheck
 
-# gofmt and goimports are configured but not enabled yet. 17 existing files are
-# not gofmt-clean (column alignment only), so enabling them would make lint fail
-# on code that was not touched. `make core-format-check` reports them in CI as a
-# warning. Enable both here after running `golangci-lint fmt` once.
 formatters:
+  enable:
+    - gofmt
+    - goimports
   settings:
     gofmt:
       simplify: true

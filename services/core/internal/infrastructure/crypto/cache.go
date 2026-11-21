@@ -8,8 +8,9 @@ import (
 	"sync"
 	"time"
 
-	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 	"golang.org/x/sync/singleflight"
+
+	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 )
 
 // HashWalletKey computes sha256(network:address) hex string per INV-8 & research R2.

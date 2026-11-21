@@ -157,4 +157,3 @@ func TestUUIDv7_Helpers(t *testing.T) {
 		t.Errorf("expected FromBytes to fail on short byte slice")
 	}
 }
-

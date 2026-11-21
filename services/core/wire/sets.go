@@ -3,6 +3,10 @@ package wire
 import (
 	"context"
 
+	"github.com/gin-gonic/gin"
+	"github.com/google/wire"
+	"gorm.io/gorm"
+
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
@@ -14,9 +18,6 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
 	cryptoUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
-	"github.com/gin-gonic/gin"
-	"github.com/google/wire"
-	"gorm.io/gorm"
 )
 
 // ApplicationAPI holds the assembled API components.

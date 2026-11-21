@@ -169,13 +169,9 @@ jobs:
 
       # The checks below all run even when an earlier one fails, so a single run
       # shows every problem. The job still fails if any of them did.
-      - name: Format check (report only)
+      - name: Format check
         if: ${{ !cancelled() }}
-        run: |
-          # 17 existing files are not gofmt-clean, so this warns instead of failing for now.
-          if ! out=$(make core-format-check 2>&1); then
-            echo "::warning title=gofmt (not enforced yet)::${out//$'\n'/%0A}"
-          fi
+        run: make core-format-check
 
       - name: Lint
         if: ${{ !cancelled() }}

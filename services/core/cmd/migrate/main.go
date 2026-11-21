@@ -7,10 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 )
 
 func findMigrationsDir() string {
