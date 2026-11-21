@@ -1,0 +1,12 @@
+# OWASP ZAP rule overrides for the nightly scans (002 T048, FR-057).
+#
+# Used by both scans with the -c option: zaproxy/action-baseline (target: the edge at /)
+# and zaproxy/action-api-scan (target: /api/docs/openapi.yaml).
+#
+# One rule per line, three TAB-separated columns:
+#   <rule id> <TAB> <IGNORE|INFO|WARN|FAIL|OUTOFSCOPE> <TAB> <reason>
+# Lines starting with # and blank lines are ignored.
+#
+# This file starts empty on purpose. Add a line only for a documented false
+# positive, with the reason in the third column, and explain it in the PR.
+# See docs/security/zap/README.md. Never use IGNORE to hide a real finding.

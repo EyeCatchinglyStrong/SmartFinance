@@ -1,0 +1,78 @@
+# Repository labels (002 T013, FR-051, contracts section 5).
+# Synced by .github/workflows/labels.yml (EndBug/label-sync) with
+# delete-other-labels: false, so labels not listed here are left alone.
+# Colors are hex without the leading "#". Descriptions are capped at 100 characters.
+
+# Domain: exactly one per task. Colors come from the Receipt stamp inks.
+- name: front
+  color: "0E7C86"
+  description: Flutter app and Kotlin capture adapter
+- name: back
+  color: "2A3F9E"
+  description: Go core-api / core-worker
+- name: devops
+  color: "A8480A"
+  description: CI/CD, containers, infra, observability
+- name: ai
+  color: "6A3FA0"
+  description: Python AI service, prompts, evals
+- name: design
+  color: "1F7A4D"
+  description: Receipt design system and mockups
+
+# Spec-kit features
+- name: feature:001-repo-foundations
+  color: "5E5D53"
+  description: Repo Foundations
+- name: feature:002-ci-cd-local-env
+  color: "5E5D53"
+  description: CI/CD, Containers, Local Environment & Repo Governance
+- name: feature:003-data-model
+  color: "5E5D53"
+  description: Unified Data Model & Schema Finalization
+- name: feature:004-receipt-ui-kit
+  color: "5E5D53"
+  description: Receipt UI Kit (Flutter)
+- name: feature:005-onboarding-auth
+  color: "5E5D53"
+  description: Onboarding, Permissions, Phone OTP Auth & App Lock
+- name: feature:006-sms-ingestion
+  color: "5E5D53"
+  description: On-Device SMS & Notification Ingestion
+- name: feature:007-classification-cascade
+  color: "5E5D53"
+  description: Hybrid Classification Cascade, Review Queue & NL Search Backend
+- name: feature:008-ledger
+  color: "5E5D53"
+  description: Ledger, Transaction Detail & Split, Manual Entry
+- name: feature:009-accounts
+  color: "5E5D53"
+  description: Accounts & Cards Manager
+- name: feature:010-crypto-portfolio
+  color: "5E5D53"
+  description: Read-Only Crypto Portfolio
+- name: feature:011-dashboard
+  color: "5E5D53"
+  description: Master Dashboard & In-App Notifications
+
+# Issue type
+- name: type:task
+  color: "1E1E1A"
+  description: Planned work from a spec-kit tasks.md
+- name: type:bug
+  color: "B3261E"
+  description: Something does not behave as specified
+- name: type:spike
+  color: "F3F1EA"
+  description: Time-boxed investigation that produces a decision
+
+# Priority, taken from the user story priority
+- name: priority:P1
+  color: "B3261E"
+  description: User story priority P1 (must have)
+- name: priority:P2
+  color: "A8480A"
+  description: User story priority P2
+- name: priority:P3
+  color: "5E5D53"
+  description: User story priority P3

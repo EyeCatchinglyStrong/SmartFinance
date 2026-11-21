@@ -1,0 +1,308 @@
+{
+  "version": "1.0.0",
+  "synthetic": true,
+  "persona": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a01",
+    "display_name": "آرش محمدی",
+    "currency": "IRR",
+    "plan": "free"
+  },
+  "accounts": [
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "title": "کارت حقوق (بانک ملت •••• ۴۵۶۷)",
+      "bank_code": "mellat",
+      "masked_pan": "•••• ۴۵۶۷",
+      "balance_minor": 428500000,
+      "currency": "IRR"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "title": "بلوبانک •••• ۸۸۱۲",
+      "bank_code": "blubank",
+      "masked_pan": "•••• ۸۸۱۲",
+      "balance_minor": 124000000,
+      "currency": "IRR"
+    }
+  ],
+  "crypto_wallets": [
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4c01",
+      "label": "کیف پول عمومی اتریوم (فقط‌خواندنی)",
+      "chain": "evm",
+      "network": "ethereum",
+      "address": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "read_only": true
+    }
+  ],
+  "transactions": [
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d01",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "اسنپ‌فود",
+      "category_id": "food_delivery",
+      "direction": "debit",
+      "amount_minor": 2840000,
+      "currency": "IRR",
+      "jalali_label": "امروز",
+      "days_ago": 0,
+      "level": "dictionary",
+      "confidence": 0.98,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d02",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "کافه لمیز",
+      "category_id": "cafe",
+      "direction": "debit",
+      "amount_minor": 2100000,
+      "currency": "IRR",
+      "jalali_label": "امروز",
+      "days_ago": 0,
+      "level": "dictionary",
+      "confidence": 0.96,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d03",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "فروشگاه شهروند",
+      "category_id": "groceries",
+      "direction": "debit",
+      "amount_minor": 14500000,
+      "currency": "IRR",
+      "jalali_label": "دیروز",
+      "days_ago": 1,
+      "level": "dictionary",
+      "confidence": 0.99,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d04",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "اشتراک فیلیمو",
+      "category_id": "entertainment",
+      "direction": "debit",
+      "amount_minor": 1500000,
+      "currency": "IRR",
+      "jalali_label": "دیروز",
+      "days_ago": 1,
+      "level": "user_rule",
+      "confidence": 1.0,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d05",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "شارژ اینترنت ایرانسل",
+      "category_id": "telecom",
+      "direction": "debit",
+      "amount_minor": 1950000,
+      "currency": "IRR",
+      "jalali_label": "۲ روز پیش",
+      "days_ago": 2,
+      "level": "deterministic",
+      "confidence": 0.99,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d06",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "واریز حقوق ماهانه",
+      "category_id": "salary",
+      "direction": "credit",
+      "amount_minor": 550000000,
+      "currency": "IRR",
+      "jalali_label": "۳ روز پیش",
+      "days_ago": 3,
+      "level": "deterministic",
+      "confidence": 0.99,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d07",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "اسنپ",
+      "category_id": "transport",
+      "direction": "debit",
+      "amount_minor": 1150000,
+      "currency": "IRR",
+      "jalali_label": "۳ روز پیش",
+      "days_ago": 3,
+      "level": "dictionary",
+      "confidence": 0.97,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d08",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "دیجی‌کالا",
+      "category_id": "shopping",
+      "direction": "debit",
+      "amount_minor": 18500000,
+      "currency": "IRR",
+      "jalali_label": "۴ روز پیش",
+      "days_ago": 4,
+      "level": "dictionary",
+      "confidence": 0.98,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d09",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "داروخانه مرکزی",
+      "category_id": "health",
+      "direction": "debit",
+      "amount_minor": 4200000,
+      "currency": "IRR",
+      "jalali_label": "۴ روز پیش",
+      "days_ago": 4,
+      "level": "retrieval",
+      "confidence": 0.92,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d10",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "قبض برق",
+      "category_id": "utilities",
+      "direction": "debit",
+      "amount_minor": 3100000,
+      "currency": "IRR",
+      "jalali_label": "۵ روز پیش",
+      "days_ago": 5,
+      "level": "deterministic",
+      "confidence": 0.99,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d11",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "نانوایی سنگکی بهشت",
+      "category_id": "groceries",
+      "direction": "debit",
+      "amount_minor": 450000,
+      "currency": "IRR",
+      "jalali_label": "۵ روز پیش",
+      "days_ago": 5,
+      "level": "retrieval",
+      "confidence": 0.91,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d12",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "مترو تهران",
+      "category_id": "transport",
+      "direction": "debit",
+      "amount_minor": 350000,
+      "currency": "IRR",
+      "jalali_label": "۶ روز پیش",
+      "days_ago": 6,
+      "level": "dictionary",
+      "confidence": 0.97,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d13",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "کتابفروشی شهر کتاب",
+      "category_id": "education",
+      "direction": "debit",
+      "amount_minor": 6800000,
+      "currency": "IRR",
+      "jalali_label": "۶ روز پیش",
+      "days_ago": 6,
+      "level": "llm",
+      "confidence": 0.93,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d14",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "جایگاه سوخت نیایش",
+      "category_id": "transport",
+      "direction": "debit",
+      "amount_minor": 1800000,
+      "currency": "IRR",
+      "jalali_label": "۷ روز پیش",
+      "days_ago": 7,
+      "level": "dictionary",
+      "confidence": 0.95,
+      "status": "auto"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d15",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "پلتفرم طاقچه",
+      "category_id": "entertainment",
+      "direction": "debit",
+      "amount_minor": 950000,
+      "currency": "IRR",
+      "jalali_label": "۷ روز پیش",
+      "days_ago": 7,
+      "level": "dictionary",
+      "confidence": 0.94,
+      "status": "auto"
+    }
+  ],
+  "review_queue": [
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4e01",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "پرداخت الکترونیک پارس",
+      "suggested_category_id": "shopping",
+      "direction": "debit",
+      "amount_minor": 7200000,
+      "currency": "IRR",
+      "jalali_label": "امروز",
+      "days_ago": 0,
+      "level": "llm",
+      "confidence": 0.64,
+      "status": "needs_review"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4e02",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b02",
+      "merchant": "فروشگاه بهار",
+      "suggested_category_id": "groceries",
+      "direction": "debit",
+      "amount_minor": 4300000,
+      "currency": "IRR",
+      "jalali_label": "دیروز",
+      "days_ago": 1,
+      "level": "retrieval",
+      "confidence": 0.71,
+      "status": "needs_review"
+    },
+    {
+      "id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4e03",
+      "account_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b01",
+      "merchant": "انتقال پایا",
+      "suggested_category_id": "transfer",
+      "direction": "debit",
+      "amount_minor": 12000000,
+      "currency": "IRR",
+      "jalali_label": "۲ روز پیش",
+      "days_ago": 2,
+      "level": "retrieval",
+      "confidence": 0.59,
+      "status": "needs_review"
+    }
+  ],
+  "demo_sms_triggers": [
+    {
+      "id": "sms-mellat-snappfood",
+      "sender": "BankMellat",
+      "description": "High-confidence Mellat POS Snappfood purchase",
+      "body": "بانک ملت\nبرداشت از حساب ****4567\nمبلغ: 2,840,000 ریال\nخرید پایانه فروش: اسنپ فود\nمانده: 425,660,000 ریال"
+    },
+    {
+      "id": "sms-blubank-ambiguous",
+      "sender": "BluBank",
+      "description": "Ambiguous BluBank POS purchase triggering Review Queue (S03)",
+      "body": "بلوبانک\nبرداشت از کارت ****8812\nمبلغ: 4,300,000 ریال\nپذیرنده: فروشگاه بهار\nموجودی: 119,700,000 ریال"
+    }
+  ]
+}

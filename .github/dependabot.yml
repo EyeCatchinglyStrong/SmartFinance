@@ -1,0 +1,80 @@
+# Dependabot version updates (002 T014, FR-054, research R12).
+#
+# Weekly on Saturday 06:00 Asia/Tehran, one grouped PR per ecosystem, at most
+# 3 open PRs per ecosystem. Dependabot cannot produce sprint branch names, so
+# the governance job accepts its dependabot/** branches (FR-054). Commit
+# headers still have to pass the Conventional Commits check, so each
+# ecosystem sets a prefix with one of the approved scopes
+# (core|ai|app|proto|spec|docs|ci). "deps" is not an approved scope.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /services/core
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Asia/Tehran
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(core)
+    groups:
+      gomod:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /services/ai
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Asia/Tehran
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(ai)
+    groups:
+      uv:
+        patterns: ["*"]
+
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Asia/Tehran
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(app)
+    groups:
+      pub:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Asia/Tehran
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /deploy/docker
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Asia/Tehran
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      docker:
+        patterns: ["*"]

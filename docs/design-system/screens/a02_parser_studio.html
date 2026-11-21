@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - استودیو الگوهای پیامک بانکی</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-4 sm:p-6 antialiased flex flex-col justify-start items-center">
+
+  <!-- Desktop Web Container -->
+  <div class="w-full max-w-6xl bg-paper border-4 border-ink shadow-2xl flex flex-col">
+
+    <!-- Top Admin Header -->
+    <header class="p-4 border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-ink text-paper font-bold flex items-center justify-center text-sm">
+          SM
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-ink">استودیو توسعه و اعتبارسنجی الگوهای بانکی</h1>
+          <span class="text-xs text-faded-ink">نسخه مخزن الگوها: ۱.۴.۲ • امضای دیجیتال Ed25519</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a class="border border-ink px-3 py-1.5 bg-paper hover:bg-black/5 text-xs font-bold" href="a03_metrics_dashboard.html">
+          داشبورد کیفیت و متریک‌ها
+        </a>
+        <button class="bg-stamp-green text-paper px-3 py-1.5 text-xs font-bold border border-stamp-green hover:bg-green-800 flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>انتشار بسته جدید الگوها</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace (2-Column Layout) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 min-h-[640px]">
+
+      <!-- Sidebar: Active Bank Templates (4 Cols) -->
+      <aside class="md:col-span-4 border-b-2 md:border-b-0 md:border-l-2 border-solid border-ink p-4 space-y-3 bg-black/[0.01]">
+        <div class="flex justify-between items-center mb-1">
+          <h2 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ الگوهای فعال بانک‌ها ]</h2>
+          <span class="text-[11px] text-stamp-green font-bold">۱۸ الگوی فعال</span>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <!-- Item 1 (Selected) -->
+          <div class="border-2 border-ink bg-ink text-paper p-2.5 cursor-pointer">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold">بانک سامان (Saman Bank)</span>
+              <span class="text-[10px] bg-paper text-ink px-1 font-bold">نسخه ۲.۱</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-paper/80">
+              <span>تطبیق موفق: ۹۹.۸٪</span>
+              <span>۴۸ تست سبز</span>
+            </div>
+          </div>
+
+          <!-- Item 2 -->
+          <div class="border border-ink bg-paper p-2.5 hover:bg-black/5 cursor-pointer">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-ink">بانک ملت (Mellat Bank)</span>
+              <span class="text-[10px] border border-ink/40 px-1">نسخه ۱.۹</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-faded-ink">
+              <span>تطبیق موفق: ۹۹.۴٪</span>
+              <span>۳۶ تست سبز</span>
+            </div>
+          </div>
+
+          <!-- Item 3 -->
+          <div class="border border-ink bg-paper p-2.5 hover:bg-black/5 cursor-pointer">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-ink">بلو‌بانک (BluBank)</span>
+              <span class="text-[10px] border border-ink/40 px-1">نسخه ۱.۴</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-faded-ink">
+              <span>تطبیق موفق: ۱۰۰٪</span>
+              <span>۲۴ تست سبز</span>
+            </div>
+          </div>
+
+          <!-- Item 4 (Needs Review) -->
+          <div class="border-2 border-stamp-amber bg-marker-soft-yellow/40 p-2.5 cursor-pointer">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-ink">بانک صادرات (Saderat)</span>
+              <span class="text-[10px] text-stamp-amber border border-stamp-amber px-1 font-bold bg-paper">نیازمند بازبینی</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-faded-ink">
+              <span class="text-stamp-amber font-bold">تطبیق: ۸۸.۲٪</span>
+              <span>۳ اسکلت ناشناخته</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="w-full py-2 border border-dashed border-ink bg-paper hover:bg-black/5 text-xs font-bold text-ink flex items-center justify-center gap-1.5 cursor-pointer mt-3">
+          <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+          <span>افزودن الگوی بانک جدید</span>
+        </button>
+      </aside>
+
+      <!-- Main Editor: Diff Inspector & Test Runner (8 Cols) -->
+      <main class="md:col-span-8 p-5 space-y-4 flex flex-col justify-between">
+
+        <div class="space-y-4">
+          <!-- Template Title Strip -->
+          <div class="flex justify-between items-start border-b border-dashed border-ink/40 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-ink">الگوی بانک سامان: برداشت و خرید</h2>
+                <span class="border border-stamp-teal px-1.5 py-0.5 text-xs text-stamp-teal font-bold bg-[#DDEFF0]">
+                  شناسه: saman_debit_v2
+                </span>
+              </div>
+              <span class="text-xs text-faded-ink block mt-0.5">فرمت پیامک: برداشت از کارت با ذکر مانده و نام پذیرنده</span>
+            </div>
+
+            <div class="flex gap-2">
+              <button class="border border-ink bg-paper px-2.5 py-1 text-xs font-bold hover:bg-black/5">اجرای تست‌های محلی</button>
+            </div>
+          </div>
+
+          <!-- Regex Diff Inspector -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ تفاوت عبارت باقاعده (Regex Diff) ]</span>
+              <span class="text-[11px] text-stamp-green font-bold">پیشنهاد هوش‌مصنوعی با استناد به تست‌ها</span>
+            </div>
+
+            <div class="border-2 border-ink bg-paper p-3 font-mono text-xs space-y-2 dir-ltr text-left">
+              <!-- Old Regex -->
+              <div class="bg-[#FCE8E6] p-2 border-l-4 border-stamp-red text-ink">
+                <span class="text-stamp-red font-bold select-none">- </span>
+                <span>^بانک سامان:\s*برداشت\s+(?P&lt;amount&gt;[\d,]+)\s*ریال\s*از\s*کارت\s*(?P&lt;card&gt;\d+).*</span>
+              </div>
+
+              <!-- New Proposed Regex -->
+              <div class="bg-[#E3EFDF] p-2 border-l-4 border-stamp-green text-ink">
+                <span class="text-stamp-green font-bold select-none">+ </span>
+                <span>^بانک سامان:\s*برداشت\s+(?P&lt;amount&gt;[\d,]+)\s*(?:ریال|تومان)?\s*از\s*کارت\s*(?P&lt;card&gt;[^\s]+)\s*(?:در\s*(?P&lt;merchant&gt;[^.]+))?.*</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scrubbed Skeletons Cluster View -->
+          <div class="space-y-1.5">
+            <span class="text-xs font-bold text-faded-ink uppercase tracking-wider block">[ نمونه اسکلت‌های پالایش‌شده ارسالی کاربران (INV-1 & INV-2) ]</span>
+
+            <div class="border border-ink bg-black/[0.02] p-2.5 text-xs font-mono space-y-1.5">
+              <div class="flex justify-between items-center border-b border-dotted border-ink/20 pb-1">
+                <span class="text-ink">بانک سامان: برداشت [مبلغ] ریال از کارت [کارت] در اسنپ‌فود مانده: [مانده]</span>
+                <span class="text-[10px] text-stamp-green font-bold">✓ منطبق</span>
+              </div>
+              <div class="flex justify-between items-center border-b border-dotted border-ink/20 pb-1">
+                <span class="text-ink">بانک سامان: برداشت [مبلغ] از کارت [کارت] در هایپراستار مانده: [مانده]</span>
+                <span class="text-[10px] text-stamp-green font-bold">✓ منطبق</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-ink">بانک سامان: برداشت اینترنتی [مبلغ] ریال از کارت [کارت]</span>
+                <span class="text-[10px] text-stamp-green font-bold">✓ منطبق</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verification Results & Signing Bar -->
+        <div class="pt-3 border-t-2 border-solid border-ink flex justify-between items-center text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 bg-stamp-green inline-block"></span>
+            <span class="font-bold text-ink">نتایج آزمون پیوسته: ۴۸ از ۴۸ تست رگرسیون با موفقیت پاس شد.</span>
+          </div>
+          <span class="text-faded-ink font-mono text-[11px]">SHA256: 8f2c...410b</span>
+        </div>
+
+      </main>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

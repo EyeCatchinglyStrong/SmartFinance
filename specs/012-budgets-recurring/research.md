@@ -1,0 +1,9 @@
+# Research: Budgets & Recurring (012)
+
+- **R1 Period math**: `JalaliPeriod.month(year, month)` (004 formatter package) returns `[startUtc, endUtc)` computed in Asia/Tehran via the tz database. Days left = today (Tehran) to month end, inclusive.
+- **R2 Spending aggregate**: one drift custom select. Category subtree via `taxonomy_categories.parent_id` (two levels per ADR-0009, so `category_id = :c OR parent_id = :c`; no recursive CTE). Transactions without splits contribute `amount_minor`; with splits, their split rows instead (`LEFT JOIN transaction_splits` + `COALESCE`). Filters: `direction = 'expense'`, `deleted_at IS NULL`, `transfer_group_id IS NULL`, `status IN ('auto','needs_review','confirmed')`. Verify index use with `EXPLAIN QUERY PLAN` in a test.
+- **R3 Basis points**: `bp = spent * 10000 ~/ limit`, shown as `bp/100` with one decimal in Persian digits. Status: `≥ 10000` over, `≥ 8000` warning, else stable. Values above 9.2e14 use a `BigInt` branch (tested).
+- **R4 Alert idempotency**: `budget_alert_log UNIQUE(budget_id, period_ym, threshold)`; the evaluator does `INSERT OR IGNORE` and notifies only when a row was inserted, in the same drift transaction as the `notifications` row.
+- **R5 Local notifications**: `flutter_local_notifications`, channel `budget_alerts`. `POST_NOTIFICATIONS` (Android 13+) requested from the foreground when alerts are first needed, never from a background isolate.
+- **R6 Recurring detection**: group by `merchant_key` over 400 days; intervals; pick the cadence whose window holds ≥ 80% of intervals; amount median ±10%; next = last + cadence median. Runs in an isolate (`compute`) when n > 1,000.
+- **R7 Effective-from budgets**: the active limit for a period is the row with greatest `effective_from_ym ≤ period` and `removed_from_ym` null or greater. Replaces the per-month rows in `features-and-scope.md` §5.3 (data-model amendment).

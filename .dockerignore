@@ -1,0 +1,27 @@
+# Root build context ignore list (002 T002, FR-024).
+# Dockerfiles live under deploy/docker/ and build from the repo root, so this
+# single file keeps secrets, VCS data, and local build output out of every image.
+
+# Version control and agent state
+.git
+.agents/
+
+# Local environment files (may hold secrets)
+**/.env
+
+# Dependency and virtualenv directories
+**/node_modules
+**/.venv
+**/__pycache__
+
+# Flutter / Dart tooling and build output
+**/.dart_tool
+**/build
+
+# Local toolchain downloads and release output
+.tools/
+dist/
+
+# Coverage reports
+**/coverage*
+**/htmlcov

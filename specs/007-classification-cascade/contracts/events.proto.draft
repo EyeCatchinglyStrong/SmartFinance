@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+// RabbitMQ event payloads (CloudEvents 1.0 envelope, data = protojson of these messages).
+// Exchange sf.events (topic). architecture.md §10.3.
+// DRAFT: moves to proto/smartfinance/events/v1/events.proto once the AI service protos
+// (ClassifierService + types.proto, PRs #3+) are on main. Then switch the import to
+// classifier.proto/types.proto from that stack and reconcile with services/ai workers/events.py.
+package smartfinance.events.v1;
+
+import "smartfinance/ai/v1/classifier.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/events/v1;eventsv1";
+
+// routing key: classify.job.requested (core -> ai)
+message ClassifyJobRequested {
+  string job_id = 1;
+  repeated smartfinance.ai.v1.ClassifyItem items = 2;   // 1..500
+  int32 taxonomy_version = 3;
+  bool allow_llm = 4;
+}
+
+// routing key: classify.job.completed (ai -> core)
+message ClassifyJobCompleted {
+  string job_id = 1;
+  repeated smartfinance.ai.v1.Prediction predictions = 2;
+}
+
+// routing key: feedback.submitted (core -> ai)
+message FeedbackSubmitted {
+  bytes contributor_hmac = 1;      // HMAC(user_or_device_id); never the raw id
+  string merchant_key = 2;
+  string merchant_text = 3;        // scrubbed
+  string from_category_id = 4;
+  string to_category_id = 5;
+  string from_level = 6;
+  string model_ref = 7;
+  int32 taxonomy_version = 8;
+}
+
+// routing key: dictionary.updated (ai -> core)
+message DictionaryUpdated {
+  int32 dictionary_version = 1;
+}
+
+// routing key: user.deleted (core -> ai)
+message UserDeleted {
+  bytes contributor_hmac = 1;
+}

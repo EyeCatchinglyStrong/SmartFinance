@@ -1,0 +1,518 @@
+# Fragment merged into services/core/api/openapi.yaml (tags: admin, catalog). Kept here as the plan-stage record.
+paths:
+  /admin/v1/auth/login:
+    post:
+      tags: [admin]
+      operationId: adminLogin
+      summary: Email + password + TOTP sign-in. Sets the refresh cookie; returns a 10-minute admin access token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminLoginRequest'}
+            examples:
+              ok: {value: {email: 'operator@example.com', password: 'correct horse battery staple', totp: '492039'}}
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie: {schema: {type: string}, description: 'sf_admin_refresh; HttpOnly; Secure; SameSite=Strict; Path=/admin/v1/auth'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSession'}
+              examples:
+                ok: {value: {access_token: 'eyJhbGciOiJFZERTQSJ9.e30.sig', expires_in: 600, must_change_password: false}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '423': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /admin/v1/auth/refresh:
+    post:
+      tags: [admin]
+      operationId: adminRefresh
+      summary: Rotate the refresh cookie and issue a new access token
+      security: []
+      responses:
+        '200':
+          description: Refreshed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /admin/v1/auth/logout:
+    post:
+      tags: [admin]
+      operationId: adminLogout
+      summary: Revoke the refresh family and clear the cookie
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Signed out}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /admin/v1/auth/password:
+    post:
+      tags: [admin]
+      operationId: adminChangePassword
+      summary: Change the admin password (required after a one-time password)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminPasswordChange'}
+      responses:
+        '204': {description: Changed}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /admin/v1/templates:
+    get:
+      tags: [admin]
+      operationId: adminListTemplates
+      summary: Templates of the active bundle with aggregate health (k >= 5 devices for match rates)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminTemplateList'}
+              examples:
+                ok: {value: {bundle_version: 42, bundle_sha256: '8f2c…410b', key_id: 'catalog-2026a', templates: [{template_id: saman_debit_v2, bank_id: bank-saman, version: '2.1', match_rate_bp: 9980, fixtures_passing: 48, open_proposals: 0, needs_review: false}, {template_id: saderat_debit_v1, bank_id: bank-saderat, version: '1.0', match_rate_bp: 8820, fixtures_passing: 12, open_proposals: 1, needs_review: true}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/template-drafts:
+    get:
+      tags: [admin]
+      operationId: adminListDrafts
+      summary: Open template drafts
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Drafts
+          content:
+            application/json:
+              schema: {type: object, required: [drafts], properties: {drafts: {type: array, items: {$ref: '#/components/schemas/TemplateDraft'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [admin]
+      operationId: adminCreateDraft
+      summary: Create a draft from an active template, a proposal, or empty (new bank format)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateDraftRequest'}
+            examples:
+              fromProposal: {value: {source: proposal, proposal_id: '0193d000-0000-7000-8000-000000000301'}}
+      responses:
+        '201':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /admin/v1/template-drafts/{draft_id}:
+    parameters:
+      - {name: draft_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [admin]
+      operationId: adminGetDraft
+      summary: Draft detail
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [admin]
+      operationId: adminUpdateDraft
+      summary: Save the draft YAML (optimistic concurrency via version)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateDraftRequest'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDraft'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+    delete:
+      tags: [admin]
+      operationId: adminDeleteDraft
+      summary: Discard the draft
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/template-drafts/{draft_id}:test:
+    parameters:
+      - {name: draft_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [admin]
+      operationId: adminTestDraft
+      summary: Run the Go validator (RE2 compile, size limit, fixtures, taxonomy ids) and cluster samples against the draft
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DraftTestResult'}
+              examples:
+                green: {value: {passed: true, re2_safe: true, fixtures: [{fixture_id: saman_debit_v2_f01, passed: true, diff: null}], samples_matched: 3, samples_total: 3}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/proposals:
+    get:
+      tags: [admin]
+      operationId: adminListProposals
+      summary: Open AI template proposals (clusters with >= 3 devices)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Proposals
+          content:
+            application/json:
+              schema: {type: object, required: [proposals], properties: {proposals: {type: array, items: {$ref: '#/components/schemas/TemplateProposal'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/proposals/{proposal_id}/samples:
+    parameters:
+      - {name: proposal_id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [admin]
+      operationId: adminProposalSamples
+      summary: Representative skeletons for the proposal's cluster (placeholders only)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Samples
+          content:
+            application/json:
+              schema: {type: object, required: [samples], properties: {samples: {type: array, maxItems: 10, items: {type: object, required: [skeleton_text, device_count], properties: {skeleton_text: {type: string}, device_count: {type: integer}}}}}}
+              examples:
+                ok: {value: {samples: [{skeleton_text: 'بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]', device_count: 7}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/proposals/{proposal_id}:reject:
+    parameters:
+      - {name: proposal_id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [admin]
+      operationId: adminRejectProposal
+      summary: Reject with a reason; mutes the cluster for 30 days
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 3, maxLength: 256}}}
+      responses:
+        '204': {description: Rejected}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/bundles:
+    get:
+      tags: [admin]
+      operationId: adminListBundles
+      summary: Published bundle history (version, hash, key id, publisher, time)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Bundles
+          content:
+            application/json:
+              schema: {type: object, required: [bundles], properties: {bundles: {type: array, items: {$ref: '#/components/schemas/BundleInfo'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /admin/v1/bundles:publish:
+    post:
+      tags: [admin]
+      operationId: adminPublishBundle
+      summary: Validate, sign (Ed25519) and publish bundle N+1 from the active bundle plus drafts. Requires catalog_publisher and a fresh TOTP.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PublishBundleRequest'}
+            examples:
+              ok: {value: {draft_ids: ['0193d000-0000-7000-8000-000000000401'], totp: '118204', expected_active_version: 42}}
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BundleInfo'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /admin/v1/quality:
+    get:
+      tags: [admin]
+      operationId: adminQuality
+      summary: Aggregate classification quality, latency and cost (INV-9)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: window, in: query, required: false, schema: {type: string, enum: ['24h', '7d', '30d'], default: '24h'}}
+      responses:
+        '200':
+          description: Quality
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QualityStats'}
+              examples:
+                day: {value: {healthy: true, calibrated_accuracy_bp: 9420, p95_latency_ms: 24, offline_resolved_bp: 8650, llm_cost_usd_cents: '142', llm_share_bp: 1350, levels: [{level: rules, share_bp: 4400}, {level: user_cache, share_bp: 2800}, {level: retrieval, share_bp: 1450}, {level: llm, share_bp: 1350}], buckets: [{min_bp: 9500, max_bp: 10000, share_bp: 6800}, {min_bp: 8000, max_bp: 9500, share_bp: 2200}, {min_bp: 0, max_bp: 8000, share_bp: 1000}], predictions_total: 18250, generated_at: '2026-11-15T15:00:00Z'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/catalog/skeletons:
+    post:
+      tags: [catalog]
+      operationId: submitSkeletons
+      summary: Structure-only samples of unmatched messages (consenting devices; placeholders only; max 20 per day)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SkeletonBatch'}
+            examples:
+              one: {value: {bundle_version: 42, skeletons: [{bank_id: bank-saderat, sender_id: '9890002', skeleton_text: 'بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]', skeleton_hash: '3b1f…9a0c'}]}}
+      responses:
+        '202':
+          description: Accepted for processing
+          content:
+            application/json:
+              schema: {type: object, required: [accepted, rejected_pii, duplicates], properties: {accepted: {type: integer}, rejected_pii: {type: integer}, duplicates: {type: integer}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /v1/catalog/parse-stats:
+    post:
+      tags: [catalog]
+      operationId: submitParseStats
+      summary: Daily per-template matched/fallback counts (consenting devices; counts only)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ParseStatsBatch'}
+            examples:
+              day: {value: {day: '2026-11-14', bundle_version: 42, counts: [{template_id: saman_debit_v2, matched: 6, fallback: 0}, {template_id: '_generic', matched: 0, fallback: 1}]}}
+      responses:
+        '204': {description: Stored}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+schemas:
+  AdminLoginRequest:
+    type: object
+    required: [email, password, totp]
+    properties:
+      email: {type: string, format: email, maxLength: 254}
+      password: {type: string, minLength: 1, maxLength: 256}
+      totp: {type: string, pattern: '^[0-9]{6}$'}
+
+  AdminSession:
+    type: object
+    required: [access_token, expires_in, must_change_password]
+    properties:
+      access_token: {type: string}
+      expires_in: {type: integer}
+      must_change_password: {type: boolean}
+
+  AdminPasswordChange:
+    type: object
+    required: [current_password, new_password]
+    properties:
+      current_password: {type: string, maxLength: 256}
+      new_password: {type: string, minLength: 12, maxLength: 256}
+
+  AdminTemplate:
+    type: object
+    required: [template_id, bank_id, version, fixtures_passing, open_proposals, needs_review]
+    properties:
+      template_id: {type: string}
+      bank_id: {type: string}
+      version: {type: string}
+      match_rate_bp: {type: [integer, 'null'], description: 'null when fewer than 5 devices contributed in 7 days'}
+      fixtures_passing: {type: integer}
+      open_proposals: {type: integer}
+      needs_review: {type: boolean}
+
+  AdminTemplateList:
+    type: object
+    required: [bundle_version, bundle_sha256, key_id, templates]
+    properties:
+      bundle_version: {type: integer}
+      bundle_sha256: {type: string}
+      key_id: {type: string}
+      templates: {type: array, items: {$ref: '#/components/schemas/AdminTemplate'}}
+
+  TemplateDraft:
+    type: object
+    required: [id, bank_id, yaml, version, updated_at]
+    properties:
+      id: {type: string, format: uuid}
+      bank_id: {type: string}
+      base_template_id: {type: [string, 'null']}
+      proposal_id: {type: [string, 'null'], format: uuid}
+      yaml: {type: string, maxLength: 65536, description: 'Template YAML (catalog/templates format) incl. synthetic fixtures'}
+      version: {type: integer}
+      last_test: {oneOf: [{$ref: '#/components/schemas/DraftTestResult'}, {type: 'null'}]}
+      updated_at: {type: string, format: date-time}
+
+  CreateDraftRequest:
+    type: object
+    required: [source]
+    properties:
+      source: {type: string, enum: [template, proposal, empty]}
+      template_id: {type: string}
+      proposal_id: {type: string, format: uuid}
+      bank_id: {type: string}
+
+  UpdateDraftRequest:
+    type: object
+    required: [yaml, version]
+    properties:
+      yaml: {type: string, maxLength: 65536}
+      version: {type: integer}
+
+  FixtureResult:
+    type: object
+    required: [fixture_id, passed]
+    properties:
+      fixture_id: {type: string}
+      passed: {type: boolean}
+      diff: {type: [string, 'null'], description: 'Expected vs actual field diff (synthetic fixture values only)'}
+
+  DraftTestResult:
+    type: object
+    required: [passed, re2_safe, fixtures, samples_matched, samples_total]
+    properties:
+      passed: {type: boolean}
+      re2_safe: {type: boolean}
+      errors: {type: array, items: {type: string}}
+      fixtures: {type: array, items: {$ref: '#/components/schemas/FixtureResult'}}
+      samples_matched: {type: integer}
+      samples_total: {type: integer}
+
+  TemplateProposal:
+    type: object
+    required: [id, bank_id, proposed_pattern, cluster_devices, status, created_at, provenance]
+    properties:
+      id: {type: string, format: uuid}
+      bank_id: {type: string}
+      base_template_id: {type: [string, 'null']}
+      current_pattern: {type: [string, 'null']}
+      proposed_pattern: {type: string}
+      cluster_devices: {type: integer, minimum: 3}
+      status: {type: string, enum: [open, drafted, rejected]}
+      provenance: {type: object, required: [model_id, prompt_version, calibrated_confidence_bp], properties: {model_id: {type: string}, prompt_version: {type: string}, calibrated_confidence_bp: {type: integer}}}
+      created_at: {type: string, format: date-time}
+
+  BundleInfo:
+    type: object
+    required: [version, sha256, key_id, published_at, template_count]
+    properties:
+      version: {type: integer}
+      sha256: {type: string}
+      key_id: {type: string}
+      published_at: {type: string, format: date-time}
+      published_by: {type: [string, 'null'], description: 'Admin email (operators only; never a user identity)'}
+      template_count: {type: integer}
+
+  PublishBundleRequest:
+    type: object
+    required: [draft_ids, totp, expected_active_version]
+    properties:
+      draft_ids: {type: array, minItems: 1, maxItems: 50, items: {type: string, format: uuid}}
+      totp: {type: string, pattern: '^[0-9]{6}$'}
+      expected_active_version: {type: integer}
+
+  QualityStats:
+    type: object
+    required: [healthy, calibrated_accuracy_bp, p95_latency_ms, offline_resolved_bp, llm_cost_usd_cents, llm_share_bp, levels, buckets, predictions_total, generated_at]
+    properties:
+      healthy: {type: boolean}
+      calibrated_accuracy_bp: {type: integer}
+      p95_latency_ms: {type: integer}
+      offline_resolved_bp: {type: integer}
+      llm_cost_usd_cents: {$ref: '#/components/schemas/MinorUnits'}
+      llm_share_bp: {type: integer}
+      levels: {type: array, items: {type: object, required: [level, share_bp], properties: {level: {type: string}, share_bp: {type: integer}}}}
+      buckets: {type: array, items: {type: object, required: [min_bp, max_bp, share_bp], properties: {min_bp: {type: integer}, max_bp: {type: integer}, share_bp: {type: integer}}}}
+      predictions_total: {type: integer}
+      generated_at: {type: string, format: date-time}
+
+  SkeletonItem:
+    type: object
+    required: [bank_id, sender_id, skeleton_text, skeleton_hash]
+    properties:
+      bank_id: {type: string}
+      sender_id: {type: string, maxLength: 32}
+      skeleton_text: {type: string, maxLength: 1024, description: 'Placeholders only: [مبلغ] [کارت] [مانده] [تاریخ] [ساعت] [کد] [نام] [متن]'}
+      skeleton_hash: {type: string, maxLength: 64}
+
+  SkeletonBatch:
+    type: object
+    required: [bundle_version, skeletons]
+    properties:
+      bundle_version: {type: integer}
+      skeletons: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/SkeletonItem'}}
+
+  ParseStatsBatch:
+    type: object
+    required: [day, bundle_version, counts]
+    properties:
+      day: {type: string, format: date}
+      bundle_version: {type: integer}
+      counts: {type: array, maxItems: 200, items: {type: object, required: [template_id, matched, fallback], properties: {template_id: {type: string}, matched: {type: integer, minimum: 0}, fallback: {type: integer, minimum: 0}}}}

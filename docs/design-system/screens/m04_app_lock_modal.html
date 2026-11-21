@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - قفل امن برنامه و پین‌کد</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #1E1E1A;
+      display: inline-block;
+      transition: all 0.1s ease;
+    }
+    .pin-dot.filled {
+      background-color: #1E1E1A;
+    }
+  </style>
+</head>
+<body class="bg-desk/95 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-center antialiased">
+
+  <!-- Modal Frame -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-4 border-ink p-margin flex flex-col items-center">
+
+    <!-- Top Cancel Bar -->
+    <div class="w-full flex justify-between items-center pb-space-sm border-b-2 border-solid border-ink">
+      <div class="flex items-center gap-1.5">
+        <svg class="w-5 h-5 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="0"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span class="text-xs font-bold text-ink">قفل امن محلی هوش‌مالی</span>
+      </div>
+      <a href="s02_dashboard.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="انصراف">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </a>
+    </div>
+
+    <!-- Security Title & Prompt -->
+    <div class="py-space-md text-center">
+      <h2 class="text-lg font-bold text-ink">رمز عبور امن را وارد کنید</h2>
+      <p class="text-xs text-faded-ink mt-1">پایگاه داده آفلاین در حالت حفاظت رمزنگاری‌شده است</p>
+    </div>
+
+    <!-- 4 PIN Dots -->
+    <div class="flex items-center justify-center gap-3 my-space-sm" id="pin-dots">
+      <span class="pin-dot filled" id="dot-1"></span>
+      <span class="pin-dot filled" id="dot-2"></span>
+      <span class="pin-dot" id="dot-3"></span>
+      <span class="pin-dot" id="dot-4"></span>
+    </div>
+
+    <!-- Status feedback -->
+    <p id="pin-status" class="text-[11px] font-bold text-stamp-blue bg-[#DEE5F7] px-2 py-0.5 border border-stamp-blue mb-space-md">
+      ۲ رقم وارد شد (پین‌کد آزمایشی: ۱۲۳۴)
+    </p>
+
+    <!-- 3x4 Numeric Keypad -->
+    <div class="grid grid-cols-3 gap-2 w-full max-w-[280px] mb-space-md">
+      <!-- 1 -->
+      <button onclick="pressDigit(1)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۱</button>
+      <!-- 2 -->
+      <button onclick="pressDigit(2)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۲</button>
+      <!-- 3 -->
+      <button onclick="pressDigit(3)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۳</button>
+      <!-- 4 -->
+      <button onclick="pressDigit(4)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۴</button>
+      <!-- 5 -->
+      <button onclick="pressDigit(5)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۵</button>
+      <!-- 6 -->
+      <button onclick="pressDigit(6)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۶</button>
+      <!-- 7 -->
+      <button onclick="pressDigit(7)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۷</button>
+      <!-- 8 -->
+      <button onclick="pressDigit(8)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۸</button>
+      <!-- 9 -->
+      <button onclick="pressDigit(9)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۹</button>
+      <!-- Biometric Shortcut -->
+      <a href="s02_dashboard.html" class="h-12 border border-ink/40 bg-marker-soft-yellow hover:bg-marker-yellow text-ink font-bold text-xs flex flex-col items-center justify-center cursor-pointer transition-none" title="ورود بیومتریک">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75"><path d="M12 11c0 3.5-2 6-5 6a5 5 0 0 1-5-5c0-4 3.5-7 8-7 4 0 7 2.5 7 6 0 2-1 4-3 4-1.5 0-2.5-1-2.5-2.5V8"/><path d="M12 15a3 3 0 0 0 3-3"/></svg>
+      </a>
+      <!-- 0 -->
+      <button onclick="pressDigit(0)" class="h-12 border-2 border-ink bg-paper hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-bold text-lg flex items-center justify-center cursor-pointer transition-none">۰</button>
+      <!-- Delete / Backspace -->
+      <button onclick="deleteDigit()" class="h-12 border border-ink/40 bg-paper hover:bg-black/5 text-ink font-bold text-sm flex items-center justify-center cursor-pointer transition-none">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>
+      </button>
+    </div>
+
+    <!-- Direct Unlock Shortcut -->
+    <a href="s02_dashboard.html" class="w-full py-2 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer mb-2">
+      <span>تأیید و بازگشایی داشبورد</span>
+      <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+
+    <!-- Footer Note -->
+    <span class="text-[10px] text-faded-ink text-center">
+      کلید رمزنگاری در Keystore سخت‌افزاری اندروید محافظت می‌شود
+    </span>
+
+  </main>
+
+  <script>
+    let currentDigits = [1, 2];
+    function updateDots() {
+      for (let i = 1; i <= 4; i++) {
+        const dot = document.getElementById('dot-' + i);
+        if (i <= currentDigits.length) {
+          dot.classList.add('filled');
+        } else {
+          dot.classList.remove('filled');
+        }
+      }
+      const status = document.getElementById('pin-status');
+      if (currentDigits.length === 4) {
+        status.textContent = 'رمز صحیح است! در حال بازگشایی...';
+        status.className = 'text-[11px] font-bold text-stamp-green bg-[#E3EFDF] px-2 py-0.5 border border-stamp-green mb-space-md';
+        setTimeout(() => {
+          window.location.href = 's02_dashboard.html';
+        }, 400);
+      } else {
+        status.textContent = currentDigits.length + ' رقم وارد شد (پین‌کد آزمایشی: ۱۲۳۴)';
+        status.className = 'text-[11px] font-bold text-stamp-blue bg-[#DEE5F7] px-2 py-0.5 border border-stamp-blue mb-space-md';
+      }
+    }
+    function pressDigit(d) {
+      if (currentDigits.length < 4) {
+        currentDigits.push(d);
+        updateDots();
+      }
+    }
+    function deleteDigit() {
+      if (currentDigits.length > 0) {
+        currentDigits.pop();
+        updateDots();
+      }
+    }
+  </script>
+</body>
+</html>
