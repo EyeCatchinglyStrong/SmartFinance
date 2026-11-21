@@ -13,4 +13,5 @@ type RepositoryFactory interface {
 	TemplateBundles() postgres.TemplateBundleRepository
 	Outbox() postgres.OutboxRepository
 	ProcessedEvents() postgres.ProcessedEventRepository
+	Spaces() postgres.SpaceRepository
 }

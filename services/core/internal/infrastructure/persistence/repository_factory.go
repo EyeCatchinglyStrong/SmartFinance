@@ -44,3 +44,7 @@ func (r *repositoryFactory) Outbox() postgres.OutboxRepository {
 func (r *repositoryFactory) ProcessedEvents() postgres.ProcessedEventRepository {
 	return repo.NewProcessedEventRepository(r.db)
 }
+
+func (r *repositoryFactory) Spaces() postgres.SpaceRepository {
+	return repo.NewSpaceRepository(r.db)
+}

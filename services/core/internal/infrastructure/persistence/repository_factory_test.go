@@ -34,4 +34,7 @@ func TestRepositoryFactory_Methods(t *testing.T) {
 	if factory.ProcessedEvents() == nil {
 		t.Error("expected non-nil ProcessedEvents()")
 	}
+	if factory.Spaces() == nil {
+		t.Error("expected non-nil Spaces()")
+	}
 }
