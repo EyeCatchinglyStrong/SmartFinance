@@ -31,6 +31,12 @@ For users who opt into sync (ADR-0001), `core` stores a replica. FS requires ful
 - QA-8 is achievable and demonstrable.
 - A breach of DB plus backups without the KEK reveals amounts and categories but no merchants, notes, or aliases.
 
+**Key-outside-backup rule (amended 2026-11-21, 017 R2)**
+- Wrapped DEKs MUST reside in `core.user_keys` (never on `core.users`).
+- Automated `pg_dump` backups MUST exclude `core.user_keys` (`--exclude-table=core.user_keys`).
+- `core.user_keys` is backed up separately to the secret store with a **1-day retention** window.
+- Deleting the `core.user_keys` row is the crypto-shred: a restored backup plus the KEK cannot decrypt a deleted user's fields, and after 1 day no copy of the wrapped DEK exists anywhere.
+
 **Negative / accepted trade-offs**
 - Encrypted columns can't be searched server-side. Search runs on device anyway.
 - KEK rotation procedure required (re-wrap DEKs, no data re-encryption).
