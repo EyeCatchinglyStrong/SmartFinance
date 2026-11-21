@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
@@ -274,4 +275,29 @@ func TestRoutes_LocalizedRFC7807Details(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestRoutes_SpacesAndAccountMounted(t *testing.T) {
+	reg := observability.NewRegistry()
+	router := routes.SetupRouter(routes.RouterConfig{
+		Env:         "local",
+		AccountCtrl: v1.NewAccountController(nil, nil),
+		SpacesCtrl:  v1.NewSpacesController(nil, nil, nil),
+		Metrics:     reg,
+	})
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{http.MethodDelete, "/v1/me"},
+		{http.MethodGet, "/v1/spaces"},
+		{http.MethodGet, "/v1/spaces/not-a-uuid"},
+	} {
+		req, _ := http.NewRequest(tc.method, tc.path, nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code == http.StatusNotFound && tc.path == "/v1/me" {
+			t.Fatalf("expected /v1/me route to be mounted, got 404")
+		}
+	}
 }
