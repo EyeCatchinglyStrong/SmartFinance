@@ -25,12 +25,12 @@ type cacheEntry[T any] struct {
 
 // MemoryCryptoCache is an in-memory implementation of ports.CryptoCache with fresh/stale tiers and singleflight coalescing.
 type MemoryCryptoCache struct {
-	mu           sync.RWMutex
-	freshBal     map[string]cacheEntry[*ports.WalletBalanceResult]
-	staleBal     map[string]cacheEntry[*ports.WalletBalanceResult]
-	freshPrices  *cacheEntry[*ports.PricesResult]
-	stalePrices  *cacheEntry[*ports.PricesResult]
-	sfGroup      singleflight.Group
+	mu          sync.RWMutex
+	freshBal    map[string]cacheEntry[*ports.WalletBalanceResult]
+	staleBal    map[string]cacheEntry[*ports.WalletBalanceResult]
+	freshPrices *cacheEntry[*ports.PricesResult]
+	stalePrices *cacheEntry[*ports.PricesResult]
+	sfGroup     singleflight.Group
 }
 
 // NewMemoryCryptoCache creates a new in-memory crypto cache.

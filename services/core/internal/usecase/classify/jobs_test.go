@@ -410,3 +410,106 @@ func TestHandleCompleted_MalformedPayloadFails(t *testing.T) {
 		t.Errorf("a failed event must not be recorded as processed")
 	}
 }
+
+func TestHandleCompleted_EmptyEventIDFails(t *testing.T) {
+	r := newJobRig()
+
+	for _, id := range []string{"", "   "} {
+		if err := r.uc.HandleCompleted(context.Background(), id, completedEvent("0193a1b2-c3d4-7e5f-8a9b-ffffffffffff")); err == nil {
+			t.Fatalf("HandleCompleted(%q): expected error for empty eventID, got nil", id)
+		}
+	}
+}
+
+func TestIdempotencyKeys_NamespacedPerEndpoint(t *testing.T) {
+	sharedIdem := newIdem()
+	cRig := newRig()
+	cRig.idem = sharedIdem
+	cRig.uc = New(cRig.ai, fakeScrub{}, cRig.quota, sharedIdem, fakeTax(1), nil)
+
+	fbRig := newFBRig()
+	fbRig.idem = sharedIdem
+	fbRig.uc = NewFeedback(txUoW{s: fbRig.tx}, fakeHasher{}, fakeScrub{}, fbRig.quota, sharedIdem, fakeTax(1), fakeCategories{"food.groceries": true, "food.cafe": true}, nil)
+
+	jRig := newJobRig()
+	jRig.idem = sharedIdem
+	jRig.uc = NewJobs(txUoW{s: jRig.tx}, jRig.store, fakeScrub{}, sharedIdem, fakeTax(1), nil)
+
+	const sharedKey = "same-idem-key-across-endpoints"
+	if _, err := cRig.uc.Execute(context.Background(), device, request(sharedKey, "a1")); err != nil {
+		t.Fatalf("classify failed: %v", err)
+	}
+	if err := fbRig.uc.Submit(context.Background(), device, fbRequest(sharedKey)); err != nil {
+		t.Fatalf("feedback with same key failed (collision!): %v", err)
+	}
+	if _, err := jRig.uc.Create(context.Background(), device, request(sharedKey, "a1")); err != nil {
+		t.Fatalf("jobs.Create with same key failed (collision!): %v", err)
+	}
+}
+
+type cancelOnClassifyAI struct {
+	cancel context.CancelFunc
+}
+
+func (a cancelOnClassifyAI) Classify(ctx context.Context, _ int, _ []ports.ClassifyItem) ([]ports.ClassifyPrediction, error) {
+	a.cancel()
+	return nil, context.Canceled
+}
+
+type ctxCheckQuota struct {
+	*fakeQuota
+	releasedWithActiveCtx bool
+}
+
+func (q *ctxCheckQuota) Release(ctx context.Context, subject, day string, n int) error {
+	if ctx.Err() == nil {
+		q.releasedWithActiveCtx = true
+	}
+	return q.fakeQuota.Release(ctx, subject, day, n)
+}
+
+type ctxCheckJobStore struct {
+	*jobStore
+	deletedWithActiveCtx bool
+}
+
+func (s *ctxCheckJobStore) Delete(ctx context.Context, id string) error {
+	if ctx.Err() == nil {
+		s.deletedWithActiveCtx = true
+	}
+	return s.jobStore.Delete(ctx, id)
+}
+
+func TestCompensations_UseWithoutCancelOnCanceledRequest(t *testing.T) {
+	t.Run("Classify quota.Release uses non-canceled context", func(t *testing.T) {
+		r := newRig()
+		q := &ctxCheckQuota{fakeQuota: newQuota()}
+		ctx, cancel := context.WithCancel(context.Background())
+		r.uc = New(cancelOnClassifyAI{cancel: cancel}, fakeScrub{}, q, r.idem, fakeTax(1), nil)
+
+		_, err := r.uc.Execute(ctx, device, request("k-cancel-1", "a1"))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if !q.releasedWithActiveCtx {
+			t.Errorf("quota.Release received canceled context; want context.WithoutCancel")
+		}
+	})
+
+	t.Run("Jobs store.Delete uses non-canceled context", func(t *testing.T) {
+		r := newJobRig()
+		s := &ctxCheckJobStore{jobStore: newJobStore()}
+		r.tx.failOutbox = errors.New("db down")
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		r.uc = NewJobs(txUoW{s: r.tx}, s, fakeScrub{}, r.idem, fakeTax(1), nil)
+		_, err := r.uc.Create(ctx, device, request("k-cancel-2", "a1"))
+		if err == nil {
+			t.Fatal("expected error from failed outbox")
+		}
+		if !s.deletedWithActiveCtx {
+			t.Errorf("store.Delete received canceled context; want context.WithoutCancel")
+		}
+	})
+}

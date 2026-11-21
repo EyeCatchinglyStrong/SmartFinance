@@ -145,3 +145,81 @@ func TestRoutes_NonProductionEnv_ServesDocsAndExamples(t *testing.T) {
 		})
 	}
 }
+
+func TestRoutes_LocalizedRFC7807Details(t *testing.T) {
+	router := newTestRouter("local")
+
+	t.Run("404 uses localized not-found-detail in fa and en", func(t *testing.T) {
+		for _, tc := range []struct {
+			lang       string
+			wantDetail string
+		}{
+			{"fa", "منبع درخواستی در سرور پیدا نشد."},
+			{"en", "The requested resource was not found on the server."},
+		} {
+			req, _ := http.NewRequest(http.MethodGet, "/missing", nil)
+			req.Header.Set("Accept-Language", tc.lang)
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			var doc controllers.ProblemDocument
+			if err := json.Unmarshal(w.Body.Bytes(), &doc); err != nil {
+				t.Fatalf("unmarshal 404: %v", err)
+			}
+			if doc.Detail != tc.wantDetail {
+				t.Errorf("[%s] 404 detail = %q, want %q", tc.lang, doc.Detail, tc.wantDetail)
+			}
+		}
+	})
+
+	t.Run("405 uses localized method-not-allowed-detail in fa and en", func(t *testing.T) {
+		for _, tc := range []struct {
+			lang       string
+			wantDetail string
+		}{
+			{"fa", "متد HTTP استفاده شده برای این مسیر پشتیبانی نمی‌شود."},
+			{"en", "The HTTP method is not supported for this route."},
+		} {
+			req, _ := http.NewRequest(http.MethodPost, "/healthz", nil)
+			req.Header.Set("Accept-Language", tc.lang)
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			var doc controllers.ProblemDocument
+			if err := json.Unmarshal(w.Body.Bytes(), &doc); err != nil {
+				t.Fatalf("unmarshal 405: %v", err)
+			}
+			if doc.Detail != tc.wantDetail {
+				t.Errorf("[%s] 405 detail = %q, want %q", tc.lang, doc.Detail, tc.wantDetail)
+			}
+		}
+	})
+
+	t.Run("422 uses localized validation-failed-detail, oneof, and slice min in fa", func(t *testing.T) {
+		body := `{"total":{"amount_minor":"1000","currency":"EUR"},"ratios":[]}`
+		req, _ := http.NewRequest(http.MethodPost, "/v1/_examples/money:allocate", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept-Language", "fa")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("expected 422, got %d", w.Code)
+		}
+		var doc controllers.ProblemDocument
+		if err := json.Unmarshal(w.Body.Bytes(), &doc); err != nil {
+			t.Fatalf("unmarshal 422: %v", err)
+		}
+		if doc.Detail != "یک یا چند فیلد ارسالی معتبر نیست." {
+			t.Errorf("422 detail = %q, want Persian validation-failed-detail", doc.Detail)
+		}
+		for _, p := range doc.InvalidParams {
+			if strings.Contains(p.Reason, "failed validation for oneof") {
+				t.Errorf("untranslated oneof in invalid_params: %+v", p)
+			}
+			if p.Name == "ratios" && strings.Contains(p.Reason, "کاراکتر") {
+				t.Errorf("slice min used character wording instead of item wording: %+v", p)
+			}
+		}
+	})
+}

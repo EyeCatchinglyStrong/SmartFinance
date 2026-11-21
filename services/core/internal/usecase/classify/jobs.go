@@ -91,7 +91,8 @@ func (j *Jobs) Create(ctx context.Context, caller Caller, req Request) (*JobStat
 		return nil, err
 	}
 
-	rec, err := j.idem.Get(ctx, caller.DeviceID, req.IdempotencyKey)
+	idemKey := "jobs|" + req.IdempotencyKey
+	rec, err := j.idem.Get(ctx, caller.DeviceID, idemKey)
 	if err != nil {
 		return nil, fmt.Errorf("read idempotency record: %w", err)
 	}
@@ -136,7 +137,10 @@ func (j *Jobs) Create(ctx context.Context, caller Caller, req Request) (*JobStat
 		})
 	})
 	if err != nil {
-		if derr := j.store.Delete(ctx, jobID); derr != nil {
+		delCtx, delCancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		derr := j.store.Delete(delCtx, jobID)
+		delCancel()
+		if derr != nil {
 			j.log.Error("could not remove job record after a failed announce", "job_id", jobID, "error", derr)
 		}
 		return nil, fmt.Errorf("announce job: %w", err)
@@ -147,7 +151,7 @@ func (j *Jobs) Create(ctx context.Context, caller Caller, req Request) (*JobStat
 	if err != nil {
 		return nil, fmt.Errorf("encode response: %w", err)
 	}
-	if err := j.idem.Put(ctx, caller.DeviceID, req.IdempotencyKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
+	if err := j.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
 		// The job is already queued; only replay protection is lost.
 		j.log.Error("could not store idempotent response", "error", err)
 	}
@@ -197,6 +201,9 @@ type completedPrediction struct {
 // that has expired is acknowledged, not retried. A payload that cannot be
 // parsed returns an error so the message goes to retry and then the DLQ.
 func (j *Jobs) HandleCompleted(ctx context.Context, eventID string, data []byte) error {
+	if strings.TrimSpace(eventID) == "" {
+		return fmt.Errorf("decode %s: missing eventID", JobCompletedRoutingKey)
+	}
 	var ev completedPayload
 	if err := json.Unmarshal(data, &ev); err != nil {
 		return fmt.Errorf("decode %s: %w", JobCompletedRoutingKey, err)

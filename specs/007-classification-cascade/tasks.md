@@ -134,7 +134,7 @@ description: "Task list for 007-classification-cascade"
 
 ## Phase 9: Sprint 1 Review Remediation (`docs/reviews/sprint1-comprehensive-review.md`)
 
-- [ ] T052 [P] [US1] [back] Fix `services/core/internal/usecase/classify/` safety bugs: namespace `IdempotencyStore` keys per endpoint (`"classify|"`, `"feedback|"`, `"jobs|"`), use `context.WithoutCancel(ctx)` with a 2 s timeout for `quota.Release` and `store.Delete` compensations so client disconnects do not leak quota, and reject empty `eventID` in `Jobs.HandleCompleted`, with table-driven unit tests (Review H-7)
+- [x] T052 [P] [US1] [back] Fix `services/core/internal/usecase/classify/` safety bugs: namespace `IdempotencyStore` keys per endpoint (`"classify|"`, `"feedback|"`, `"jobs|"`), use `context.WithoutCancel(ctx)` with a 2 s timeout for `quota.Release` and `store.Delete` compensations so client disconnects do not leak quota, and reject empty `eventID` in `Jobs.HandleCompleted`, with table-driven unit tests (Review H-7)
 - [x] T053 [P] [US1] [back] Harden `services/core/internal/infrastructure/rabbitmq/consumer.go` and broker integration tests: add `recover()` panic handling in `Consumer.handle` (log + retry/DLQ instead of crashing `core-worker`), register `NotifyReturn` on `pubCh` in `Consumer.session`, and make `tests/integration/rabbitmq_broker_test.go` honor `RABBITMQ_URL` or read `RABBITMQ_IMAGE` from `deploy/compose/versions.env` (Review H-9, M-5)
 
 ---

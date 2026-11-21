@@ -1,17 +1,27 @@
 package config
 
 import (
+	"bytes"
+	"crypto/sha256"
+	_ "embed"
 	"fmt"
+	"math/big"
 	"os"
 	"regexp"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
 
+//go:embed crypto_tokens.yaml
+var defaultCryptoTokensYAML []byte
+
 var (
 	evmAddressRegex  = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
-	tronAddressRegex = regexp.MustCompile(`^T[1-9A-HJ-NP-za-km-z]{33}$`)
+	tronAddressRegex = regexp.MustCompile(`^T[1-9A-HJ-NP-Za-km-z]{33}$`)
 )
+
+const base58Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 type TokenConfig struct {
 	Symbol          string `yaml:"symbol"`
@@ -25,6 +35,11 @@ type NetworkTokensConfig struct {
 
 type CryptoTokensConfig struct {
 	Networks map[string]NetworkTokensConfig `yaml:"networks"`
+}
+
+// LoadDefaultCryptoTokensConfig loads and validates the embedded crypto_tokens.yaml.
+func LoadDefaultCryptoTokensConfig() (*CryptoTokensConfig, error) {
+	return ParseCryptoTokensConfig(defaultCryptoTokensYAML)
 }
 
 // LoadCryptoTokensConfig loads and validates the YAML token configuration file.
@@ -66,7 +81,7 @@ func (c *CryptoTokensConfig) Validate() error {
 				return fmt.Errorf("network %q token %q decimals must be between 1 and 18, got %d", net, tok.Symbol, tok.Decimals)
 			}
 			if net == "tron" {
-				if !tronAddressRegex.MatchString(tok.ContractAddress) {
+				if !isValidTronAddress(tok.ContractAddress) {
 					return fmt.Errorf("network %q token %q has invalid Tron contract address: %q", net, tok.Symbol, tok.ContractAddress)
 				}
 			} else {
@@ -78,4 +93,46 @@ func (c *CryptoTokensConfig) Validate() error {
 		}
 	}
 	return nil
+}
+
+func isValidTronAddress(addr string) bool {
+	if !tronAddressRegex.MatchString(addr) {
+		return false
+	}
+	decoded, err := decodeBase58Check(addr)
+	if err != nil || len(decoded) != 21 || decoded[0] != 0x41 {
+		return false
+	}
+	return true
+}
+
+func decodeBase58Check(s string) ([]byte, error) {
+	num := big.NewInt(0)
+	radix := big.NewInt(58)
+	for i := 0; i < len(s); i++ {
+		idx := strings.IndexByte(base58Alphabet, s[i])
+		if idx < 0 {
+			return nil, fmt.Errorf("invalid base58 character %q", s[i])
+		}
+		num.Mul(num, radix)
+		num.Add(num, big.NewInt(int64(idx)))
+	}
+	raw := num.Bytes()
+	leadingZeros := 0
+	for i := 0; i < len(s) && s[i] == '1'; i++ {
+		leadingZeros++
+	}
+	buf := make([]byte, leadingZeros+len(raw))
+	copy(buf[leadingZeros:], raw)
+	if len(buf) < 5 {
+		return nil, fmt.Errorf("decoded base58 too short")
+	}
+	payload := buf[:len(buf)-4]
+	checksum := buf[len(buf)-4:]
+	h1 := sha256.Sum256(payload)
+	h2 := sha256.Sum256(h1[:])
+	if !bytes.Equal(checksum, h2[:4]) {
+		return nil, fmt.Errorf("base58check checksum mismatch")
+	}
+	return payload, nil
 }
