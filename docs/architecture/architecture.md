@@ -7,6 +7,7 @@
 | **Status** | Proposed |
 | **Inputs** | Feasibility Study `FS-final-v2-fa` (2026-10-12), MVP screen set (receipt-style design system) |
 | **Decision records** | [`adr/`](adr/README.md) |
+| **C4 model** | [`c4/workspace.dsl`](c4/workspace.dsl) |
 
 > The feasibility study (FS) says *what* we build and *why*. This document says *how the system is structured*, *which decisions shape it*, and *what we traded away for each one*. If the two disagree, the ADRs record the change and the reasoning behind it.
 
