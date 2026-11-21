@@ -50,6 +50,7 @@ src/smartfinance_ai/
   config.py       all settings (SF_AI_*)
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
+  knowledge/      global category taxonomy (data/taxonomy_v*.json), ADR-0009
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/
