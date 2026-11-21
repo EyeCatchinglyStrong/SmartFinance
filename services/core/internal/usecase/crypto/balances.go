@@ -61,10 +61,23 @@ func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRe
 
 	for i, w := range wallets {
 		results[i].Index = i
+		addr := w.Address
 
 		// 1. Validate public address per network
 		if uc.validator != nil {
-			valid, refusedSecret, err := uc.validator.Validate(w.Network, w.Address)
+			var valid, refusedSecret bool
+			var err error
+			if norm, ok := uc.validator.(interface {
+				ValidateAndNormalize(network, address string) (string, bool, bool, error)
+			}); ok {
+				var normalized string
+				normalized, valid, refusedSecret, err = norm.ValidateAndNormalize(w.Network, w.Address)
+				if normalized != "" {
+					addr = normalized
+				}
+			} else {
+				valid, refusedSecret, err = uc.validator.Validate(w.Network, w.Address)
+			}
 			if err != nil || !valid || refusedSecret {
 				results[i].Status = "invalid_address"
 				results[i].IsStale = false
@@ -75,7 +88,7 @@ func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRe
 		}
 
 		// 2. Compute privacy hash key
-		cacheKey := ports.HashWalletKey(w.Network, w.Address)
+		cacheKey := ports.HashWalletKey(w.Network, addr)
 
 		// 3. Check cache
 		cached, isStale, _ := uc.cache.GetBalance(ctx, cacheKey)
@@ -100,7 +113,7 @@ func (uc *BalancesUseCase) Execute(ctx context.Context, wallets []ports.WalletRe
 				_ = uc.limiter.Wait(ctx, providerName)
 			}
 
-			assets, fetchErr := uc.fetchFromProvider(ctx, w.Chain, w.Network, w.Address)
+			assets, fetchErr := uc.fetchFromProvider(ctx, w.Chain, w.Network, addr)
 			if fetchErr != nil {
 				return nil, fetchErr
 			}

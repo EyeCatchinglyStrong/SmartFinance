@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
@@ -50,7 +51,7 @@ func (p *TronGridProvider) GetBalances(ctx context.Context, chain, network, addr
 		return nil, fmt.Errorf("unsupported chain/network for trongrid: %s/%s", chain, network)
 	}
 
-	reqURL := fmt.Sprintf("%s/v1/accounts/%s", p.baseURL, address)
+	reqURL := fmt.Sprintf("%s/v1/accounts/%s", p.baseURL, url.PathEscape(address))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, err

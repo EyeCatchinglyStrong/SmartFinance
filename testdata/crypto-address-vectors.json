@@ -45,11 +45,11 @@
     {
       "id": "evm-eip55-valid-5",
       "network": "base",
-      "input": "0x281078630653551853A1505dE7614234509F0171",
+      "input": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
       "valid": true,
       "refused_secret": false,
       "format": "eip55",
-      "normalized": "0x281078630653551853A1505dE7614234509F0171",
+      "normalized": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
       "description": "Standard EIP-55 address on Base network (valid)"
     },
     {
@@ -135,11 +135,11 @@
     {
       "id": "btc-bech32-p2wsh-valid",
       "network": "bitcoin",
-      "input": "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54",
+      "input": "bc1qqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0szrtjt7",
       "valid": true,
       "refused_secret": false,
       "format": "bech32",
-      "normalized": "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qqqqq54",
+      "normalized": "bc1qqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0szrtjt7",
       "description": "BIP-173 Bitcoin Native SegWit P2WSH 32-byte address (valid)"
     },
     {
@@ -185,11 +185,11 @@
     {
       "id": "btc-bech32m-taproot-valid-2",
       "network": "bitcoin",
-      "input": "bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf",
+      "input": "bc1pqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7rusqwk0jyn",
       "valid": true,
       "refused_secret": false,
       "format": "bech32m",
-      "normalized": "bc1p5d7rx65gtkesgjd79nvnv5uv569ql3sqnxdua8750lwn54ljph9s40qqvf",
+      "normalized": "bc1pqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7rusqwk0jyn",
       "description": "BIP-350 Taproot address 2 (valid)"
     },
     {
@@ -215,11 +215,11 @@
     {
       "id": "btc-base58-p2pkh-valid-2",
       "network": "bitcoin",
-      "input": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "input": "112D2adLM3UKy4Z4giRbReR6gjWuvHUqB",
       "valid": true,
       "refused_secret": false,
       "format": "base58check-p2pkh",
-      "normalized": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "normalized": "112D2adLM3UKy4Z4giRbReR6gjWuvHUqB",
       "description": "Bitcoin Legacy P2PKH address 2 (valid)"
     },
     {
@@ -235,11 +235,11 @@
     {
       "id": "btc-base58-p2sh-valid-2",
       "network": "bitcoin",
-      "input": "342ftSRCvFHmmxDxNKHierarchy5zT388",
+      "input": "31h38a54tFMrR8kzBnP2241MFD2EUHtGha",
       "valid": true,
       "refused_secret": false,
       "format": "base58check-p2sh",
-      "normalized": "342ftSRCvFHmmxDxNKHierarchy5zT388",
+      "normalized": "31h38a54tFMrR8kzBnP2241MFD2EUHtGha",
       "description": "Bitcoin P2SH multisig address (valid)"
     },
     {
@@ -295,11 +295,11 @@
     {
       "id": "tron-valid-account-2",
       "network": "tron",
-      "input": "TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR",
+      "input": "TA4Y62o6YC2Zsck9rZVGTvqW1AQ7X9zTnj",
       "valid": true,
       "refused_secret": false,
       "format": "tron-base58check",
-      "normalized": "TNDzfERDpxLSTKoG1n4ZVEww2kPPj78qcR",
+      "normalized": "TA4Y62o6YC2Zsck9rZVGTvqW1AQ7X9zTnj",
       "description": "Tron account address 2 (valid)"
     },
     {
@@ -325,13 +325,13 @@
     {
       "id": "uri-bip21-bitcoin-with-params",
       "network": "bitcoin",
-      "input": "bitcoin:175tW2go8vzEsRYSemHGNeXCm5V52rtLoq?amount=50&label=Luke-Jr",
+      "input": "bitcoin:112D2adLM3UKy4Z4giRbReR6gjWuvHUqB?amount=50&label=Luke-Jr",
       "valid": true,
       "refused_secret": false,
       "format": "bip21-uri",
-      "normalized": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+      "normalized": "112D2adLM3UKy4Z4giRbReR6gjWuvHUqB",
       "uri_params": {
-        "address": "175tW2go8vzEsRYSemHGNeXCm5V52rtLoq",
+        "address": "112D2adLM3UKy4Z4giRbReR6gjWuvHUqB",
         "amount": "50",
         "label": "Luke-Jr"
       },
@@ -521,11 +521,11 @@
     {
       "id": "btc-bech32-40byte-program-valid",
       "network": "bitcoin",
-      "input": "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx",
+      "input": "bc1pqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0jqgfzyvjz2f38wjxkpz",
       "valid": true,
       "refused_secret": false,
-      "format": "bech32",
-      "normalized": "bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx",
+      "format": "bech32m",
+      "normalized": "bc1pqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0jqgfzyvjz2f38wjxkpz",
       "description": "BIP-173 Bech32 witness program with maximum allowed 40 bytes (valid)"
     },
     {
@@ -541,11 +541,11 @@
     {
       "id": "btc-bech32m-taproot-valid-3",
       "network": "bitcoin",
-      "input": "bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm",
+      "input": "bc1pqgpsgpgxquyqjzstpsxsurcszyfpx9q4zct3sxg6rvwp68slyqssyejxjj",
       "valid": true,
       "refused_secret": false,
       "format": "bech32m",
-      "normalized": "bc1p2h508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k3gah9cm",
+      "normalized": "bc1pqgpsgpgxquyqjzstpsxsurcszyfpx9q4zct3sxg6rvwp68slyqssyejxjj",
       "description": "BIP-350 Taproot address 3 (valid)"
     }
   ]
