@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>گزارش چاپی PDF (014)</title>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <style>
+* { box-sizing: border-box; font-family: "IBM Plex Sans Arabic", sans-serif; font-feature-settings: "tnum" 1; border-radius: 0 !important; margin: 0; padding: 0; }
+body { background: #2A2926; color: #1E1E1A; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px; }
+.slip { width: 100%; max-width: 400px; background: #F3F1EA; border: 2px solid #1E1E1A; padding: 18px 16px 22px; }
+.slip-wide { width: 100%; max-width: 1120px; background: #F3F1EA; border: 2px solid #1E1E1A; padding: 24px 28px; }
+.slip-a4 { width: 100%; max-width: 760px; background: #F3F1EA; border: 2px solid #1E1E1A; padding: 28px 30px; }
+.hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1E1E1A; padding-bottom: 10px; margin-bottom: 14px; }
+.hdr h1 { font-size: 18px; font-weight: 700; line-height: 26px; }
+.sub { font-size: 11px; color: #5E5D53; margin-top: 2px; }
+.stamp { border: 2px solid #1E1E1A; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+.stamp-purple { border-color: #6A3FA0; color: #6A3FA0; background: #ECE4F4; }
+.stamp-green { border-color: #1F7A4D; color: #1F7A4D; background: #E3F2EA; }
+.stamp-red { border-color: #B3261E; color: #B3261E; background: #FBE9E8; }
+.stamp-amber { border-color: #A8480A; color: #A8480A; background: #FDF0E4; }
+.stamp-blue { border-color: #2A3F9E; color: #2A3F9E; background: #E8ECF8; }
+.box { border: 1.5px solid #1E1E1A; padding: 10px 12px; margin-bottom: 10px; background: #F7F6F0; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(30,30,26,0.25); font-size: 12px; }
+.row:last-child { border-bottom: none; }
+.lbl { font-size: 11px; color: #5E5D53; font-weight: 600; margin-bottom: 4px; display: block; }
+.val { font-weight: 700; }
+.tabs { display: flex; border: 1.5px solid #1E1E1A; margin-bottom: 12px; }
+.tab { flex: 1; text-align: center; padding: 7px 4px; font-size: 12px; font-weight: 600; border-left: 1.5px solid #1E1E1A; }
+.tab:last-child { border-left: none; }
+.tab.active { background: #1E1E1A; color: #F3F1EA; }
+.btn { width: 100%; padding: 10px 12px; font-size: 13px; font-weight: 700; text-align: center; border: 2px solid #1E1E1A; cursor: pointer; display: block; }
+.btn-primary { background: #1E1E1A; color: #F3F1EA; }
+.btn-danger { background: #B3261E; color: #F3F1EA; border-color: #B3261E; }
+.btn-ghost { background: #F3F1EA; color: #1E1E1A; margin-top: 8px; }
+.alert-err { border: 1.5px solid #B3261E; background: #FBE9E8; color: #B3261E; padding: 8px 10px; font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+.alert-warn { border: 1.5px solid #A8480A; background: #FDF0E4; color: #A8480A; padding: 8px 10px; font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+th, td { border: 1px solid #1E1E1A; padding: 6px 8px; text-align: right; }
+th { background: #EAE6DA; font-weight: 700; }
+.barcode { height: 22px; width: 180px; margin: 14px auto 0; background: repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px); }
+</style>
+</head>
+<body>
+  <main class="slip-a4">
+    
+      <div class="hdr"><div><h1>گزارش مالی ماهانه هوشمند مالی (A4)</h1><p class="sub">دوره: ۱ تا ۳۰ آبان ۱۴۰۵ · شخص: آرش محمدی (نمونه آزمایشی)</p></div><span class="stamp stamp-green">A4 PDF</span></div>
+      <div class="box" style="display:flex; justify-content:space-between;">
+        <div><span class="lbl">جمع درآمد</span><span class="val">۵۵,۰۰۰,۰۰۰ تومان</span></div>
+        <div><span class="lbl">جمع هزینه</span><span class="val">۱۲,۴۵۰,۰۰۰ تومان</span></div>
+        <div><span class="lbl">خالص پس‌انداز</span><span class="val">۴۲,۵۵۰,۰۰۰ تومان</span></div>
+      </div>
+      <table>
+        <thead><tr><th>دسته‌بندی</th><th>تعداد تراکنش</th><th>مبلغ (تومان)</th><th>سهم</th></tr></thead>
+        <tbody>
+          <tr><td>خوراک و رستوران</td><td>۱۸</td><td>۴,۸۵۰,۰۰۰</td><td>۳۹٪</td></tr>
+          <tr><td>خرید فروشگاه</td><td>۶</td><td>۳,۴۰۰,۰۰۰</td><td>۲۷٪</td></tr>
+          <tr><td>حمل‌ونقل</td><td>۱۲</td><td>۲,۲۰۰,۰۰۰</td><td>۱۸٪</td></tr>
+          <tr><td>قبوض و اشتراک</td><td>۵</td><td>۲,۰۰۰,۰۰۰</td><td>۱۶٪</td></tr>
+        </tbody>
+      </table>
+      <div class="box"><span class="lbl">روند هفتگی هزینه</span><p class="sub">هفته اول: ۳.۱م · هفته دوم: ۲.۸م · هفته سوم: ۳.۶م · هفته چهارم: ۲.۹۵م تومان</p></div>
+    
+    <div class="barcode"></div>
+  </main>
+</body>
+</html>
