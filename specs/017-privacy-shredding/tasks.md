@@ -48,7 +48,7 @@ description: "Task list for 017-privacy-shredding"
 - [ ] T008 [US4] [back] Write integration tests, then implement `account_controller.go`: `DELETE /v1/me` and `DELETE /v1/devices/me` (guest revoke; `delete_linked_user=true` requires `did` linked to the user; 5/h/device rate limit) (FR-040, research R3)
 - [ ] T009 [P] [US4] [back] Switch the admin CLI `api user delete --phone` to the same use case with an audit entry (FR-043)
 - [ ] T010 [US4] [ai] Add an integration test in `services/ai` that a `user.deleted` message published by core's outbox relay removes the contributor's votes within 60 s and is idempotent on redelivery (SC-002; consumer from 007 T038)
-- [ ] T011 [US4] [devops] Write `scripts/db/test_backup_shred.sh` and a CI job: seed a user with envelope fields → `pg_dump --exclude-table=core.user_keys` → delete user → restore dump into a fresh DB → assert 0 decryptable `*_enc` fields for that user (SC-003)
+- [x] T011 [US4] [devops] Write `scripts/db/test_backup_shred.sh` and a CI job: seed a user with envelope fields → `pg_dump --exclude-table=core.user_keys` → delete user → restore dump into a fresh DB → assert 0 decryptable `*_enc` fields for that user (SC-003)
 
 ---
 
