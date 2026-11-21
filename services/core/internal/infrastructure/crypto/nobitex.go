@@ -53,7 +53,7 @@ func (p *NobitexProvider) GetUSDTIRRRate(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("nobitex returned status %d", resp.StatusCode)
 	}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return "", err
 	}
@@ -63,6 +63,9 @@ func (p *NobitexProvider) GetUSDTIRRRate(ctx context.Context) (string, error) {
 	decoder.UseNumber()
 	if err := decoder.Decode(&nbResp); err != nil {
 		return "", fmt.Errorf("unmarshal nobitex response: %w", err)
+	}
+	if !strings.EqualFold(nbResp.Status, "ok") {
+		return "", fmt.Errorf("nobitex returned status=%q", nbResp.Status)
 	}
 
 	lastPriceTomanStr := nbResp.LastTradePrice.String()

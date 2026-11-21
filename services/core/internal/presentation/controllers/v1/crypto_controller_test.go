@@ -15,10 +15,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
-	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
+	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	cryptoUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/crypto"
 )
 

@@ -92,10 +92,30 @@ func ScrubEvent(event *sentrygo.Event, _ *sentrygo.EventHint) *sentrygo.Event {
 }
 
 func redactValue(v any) any {
-	if s, ok := v.(string); ok {
-		return crypto.RedactCryptoAddresses(s)
+	switch val := v.(type) {
+	case string:
+		return crypto.RedactCryptoAddresses(val)
+	case map[string]any:
+		out := make(map[string]any, len(val))
+		for k, item := range val {
+			out[k] = redactValue(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(val))
+		for i, item := range val {
+			out[i] = redactValue(item)
+		}
+		return out
+	case []string:
+		out := make([]string, len(val))
+		for i, item := range val {
+			out[i] = crypto.RedactCryptoAddresses(item)
+		}
+		return out
+	default:
+		return v
 	}
-	return v
 }
 
 // ReportPanic reports a recovered 5xx panic. requestID and route (the URL
