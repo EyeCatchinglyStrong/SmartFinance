@@ -26,6 +26,23 @@ func TestCryptoTokensConfigValidation(t *testing.T) {
 			t.Errorf("missing network or tokens for %s", net)
 		}
 	}
+
+	var foundTronUSDT bool
+	for _, tok := range cfg.Networks["tron"].Tokens {
+		if tok.Symbol == "USDT" {
+			foundTronUSDT = true
+			if tok.ContractAddress != "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" {
+				t.Errorf("tron USDT contract = %q, want TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", tok.ContractAddress)
+			}
+		}
+	}
+	if !foundTronUSDT {
+		t.Error("tron USDT not found in crypto_tokens.yaml")
+	}
+
+	if _, err := config.LoadDefaultCryptoTokensConfig(); err != nil {
+		t.Fatalf("LoadDefaultCryptoTokensConfig failed: %v", err)
+	}
 }
 
 func TestCryptoTokensConfigInvalidCases(t *testing.T) {
