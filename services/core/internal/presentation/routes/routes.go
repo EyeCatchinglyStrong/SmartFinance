@@ -22,6 +22,7 @@ type RouterConfig struct {
 	AccountCtrl       *v1.AccountController
 	SpacesCtrl        *v1.SpacesController
 	SpaceMemberLookup middleware.SpaceMemberLookup
+	SyncCtrl          *v1.SyncController
 	Metrics           *observability.Registry
 }
 
@@ -91,6 +92,13 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		sp.GET("/settlement-plan", cfg.SpacesCtrl.GetSettlementPlan)
 		sp.POST("/settlements", cfg.SpacesCtrl.CreateSettlement)
 		sp.POST("/settlements/:settlement_id", cfg.SpacesCtrl.ConfirmSettlement)
+	}
+
+	// Cloud Sync endpoints (016)
+	if cfg.SyncCtrl != nil {
+		r.POST("/v1/sync/push", cfg.SyncCtrl.Push)
+		r.GET("/v1/sync/pull", cfg.SyncCtrl.Pull)
+		r.GET("/v1/sync/status", cfg.SyncCtrl.Status)
 	}
 
 	// Non-production endpoints
