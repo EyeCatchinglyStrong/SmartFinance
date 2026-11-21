@@ -196,7 +196,7 @@ jobs:
       - name: Backup crypto-shredding verification
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         env:
-          CORE_MIGRATE_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/smartfinance?sslmode=disable
+          CORE_MIGRATE_DATABASE_URL: postgres://postgres:ci-only-throwaway@127.0.0.1:5432/smartfinance?sslmode=disable
         run: |
           if ! command -v pg_dump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
