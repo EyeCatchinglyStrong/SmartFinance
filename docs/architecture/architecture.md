@@ -272,7 +272,7 @@ So the boundary falls exactly where those differences are. See [ADR-0003](adr/00
 
 Classification levels follow the single source of truth defined in [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source): `user_rule` (L0), `deterministic` (L1), `dictionary` (L2), `cache`, `retrieval` (L4), `llm`, `manual`, and `none`.
 
-### 7.1 SMS capture → transaction (happy path, fully on device)
+### 7.1 SMS capture → transaction (happy path & parse fallback, fully on device)
 
 ```mermaid
 sequenceDiagram
@@ -286,14 +286,23 @@ sequenceDiagram
 
   OS->>CAP: SMS_RECEIVED (sender, body)
   CAP->>CAP: sender in bank allowlist?
-  CAP->>INB: append {id=hash(sender, body, ts), sender, body, ts}
-  CAP->>WM: enqueue unique work "process-inbox"
-  WM->>ENG: start headless engine, drain inbox
-  ENG->>ENG: match template bundle v42, extract fields
-  ENG->>ENG: dedupe against notifications within 3 min
-  ENG->>ENG: local cascade (user_rule, deterministic, dictionary; see data-model.md §6)
-  ENG->>DB: insert transaction (category, confidence, level, status=auto)
-  ENG->>INB: mark processed (idempotent)
+  alt not allowlisted
+    CAP-->>OS: drop (ignore non-bank SMS)
+  else allowlisted
+    CAP->>INB: append {id=hash(sender, body, ts), sender, body, ts}
+    CAP-)WM: enqueue unique work "process-inbox"
+    WM-)ENG: start headless engine, drain inbox
+    ENG->>ENG: match template bundle v42, extract fields
+    alt template matched
+      ENG->>ENG: dedupe against notifications within 3 min
+      ENG->>ENG: local cascade (user_rule, deterministic, dictionary; see data-model.md §6)
+      ENG->>DB: insert transaction (category, confidence, level, status=auto)
+    else parse failure
+      ENG->>ENG: generic fallback (extract amount & direction only)
+      ENG->>DB: insert transaction (status=needs_review, level=none)
+    end
+    ENG->>INB: mark processed (idempotent)
+  end
 ```
 
 Notes:
@@ -315,22 +324,26 @@ sequenceDiagram
   ENG->>ENG: build scrubbed item (merchant text, direction, amount bucket, bank, channel)
   ENG->>API: POST /v1/classify (batch up to 50, Idempotency-Key)
   API->>RL: rate limit + daily quota check (device id)
-  API->>AI: Classify(items) over gRPC, deadline 3s
-  AI->>AI: PII gate, normalize merchant
-  AI->>RL: cache lookup (normalized merchant, taxonomy v, prompt v)
-  alt cache hit
-    AI-->>API: predictions (level=CACHE)
-  else miss
-    AI->>AI: retrieval (kNN over labeled merchants; see data-model.md §6)
-    opt retrieval confidence below threshold and budget available
-      AI->>LLM: constrained JSON, enum of category ids, few-shot from neighbors
-      LLM-->>AI: category id
-      AI->>AI: validate, calibrate, cache
+  alt rate-limited or quota exceeded
+    API-->>ENG: 429 Too Many Requests (keep needs_review)
+  else allowed
+    API->>AI: Classify(items) over gRPC, deadline 3s
+    AI->>AI: PII gate, normalize merchant
+    AI->>RL: cache lookup (normalized merchant, taxonomy v, prompt v)
+    alt cache hit
+      AI-->>API: predictions (level=CACHE)
+    else miss
+      AI->>AI: retrieval (kNN over labeled merchants; see data-model.md §6)
+      opt retrieval confidence below threshold and budget available
+        AI->>LLM: constrained JSON, enum of category ids, few-shot from neighbors
+        LLM-->>AI: category id
+        AI->>AI: validate, calibrate, cache
+      end
+      AI-->>API: predictions with provenance
     end
-    AI-->>API: predictions with provenance
+    API-->>ENG: predictions
+    ENG->>ENG: confidence at least t_auto then status auto, else needs_review
   end
-  API-->>ENG: predictions
-  ENG->>ENG: confidence at least t_auto then status auto, else needs_review
 ```
 
 If `ai-api` times out or the circuit is open, `core-api` returns `UNAVAILABLE` for those items. The device keeps them `needs_review` with the best local guess and retries with backoff. The user sees "suggested" rather than an error (QA-6).
@@ -346,19 +359,28 @@ sequenceDiagram
   participant API as core-api
   participant PG as Postgres core
   participant MQ as RabbitMQ
+  participant DLQ as Dead-Letter Queue
   participant AIW as ai-worker
 
   ENG->>ENG: dedupe merchants locally (360 txns to about 80 merchants)
   ENG->>API: POST /v1/classify/jobs (80 items)
   API->>PG: insert job + outbox event in one transaction
   API-->>ENG: 202 Accepted {job_id}
-  PG-->>MQ: outbox relay publishes classify.job.requested
-  MQ->>AIW: consume
-  AIW->>AIW: cascade per item, singleflight across users
-  AIW->>MQ: classify.job.completed
-  MQ->>API: core-worker consumes, stores results (TTL 72h)
-  ENG->>API: GET /v1/classify/jobs/{id} (poll with backoff)
-  API-->>ENG: results
+  PG-)MQ: outbox relay publishes classify.job.requested
+  MQ-)AIW: consume
+  alt cascade succeeds
+    AIW->>AIW: cascade per item, singleflight across users
+    AIW-)MQ: classify.job.completed
+    MQ-)API: core-worker consumes, stores results (TTL 72h)
+    ENG->>API: GET /v1/classify/jobs/{id} (poll with backoff)
+    API-->>ENG: results
+  else job failure (transient / poison message)
+    AIW-)MQ: nack -> retry with backoff (up to 3 attempts)
+    opt retries exhausted
+      MQ-)DLQ: route to classify.dlq for operator inspection
+      API-->>ENG: GET /v1/classify/jobs/{id} -> status=failed (device keeps local guess)
+    end
+  end
 ```
 
 ### 7.4 Correction → personal rule → global knowledge
@@ -375,13 +397,15 @@ sequenceDiagram
 
   U->>ENG: change category of "SNAPP*TRIP" to Transport
   ENG->>ENG: upsert user rule (merchant key to Transport), re-label matching history
-  opt user consented to improve the model
+  alt user consented to improve the model
     ENG->>API: POST /v1/feedback {merchant_text, from, to, level, model_id, prompt_version}
-    API->>MQ: feedback.submitted {contributor = HMAC(user_id)}
-    MQ->>AIW: consume
+    API-)MQ: feedback.submitted {contributor = HMAC(user_id)}
+    MQ-)AIW: consume
     AIW->>KB: append vote (merchant key, category, contributor)
     AIW->>AIW: promote if votes from at least 5 distinct contributors and 80 percent agreement
     AIW->>KB: dictionary entry v+1, bump dictionary version
+  else no consent
+    ENG-->>U: personal rule saved locally only (zero network calls)
   end
 ```
 
@@ -403,17 +427,25 @@ sequenceDiagram
 
   ENG->>ENG: no template matched, generic fallback extracts amount and direction, status needs_review
   ENG->>ENG: build masked skeleton (digits to typed placeholders, names masked)
-  ENG->>ENG: show preview, user consents for this sample
+  ENG->>ENG: show preview, request user consent for this sample
+  break user declines consent
+    ENG-->>ENG: keep local transaction only, do not send sample
+  end
   ENG->>API: POST /v1/unparsed-samples {sender_id, skeleton, template_bundle_version}
-  API->>MQ: sample.received
-  MQ->>AIW: consume, cluster by skeleton similarity
-  AIW->>AIW: cluster large enough, LLM proposes regex + field map, validate on cluster, RE2-safe lint
-  AIW->>MQ: template.proposed
-  MQ->>API: core-worker stores proposal
-  A->>ADM: review proposal with fixtures
-  ADM->>API: approve, publish bundle v43 (signed)
-  ENG->>API: GET /v1/catalog/templates?since=42
-  API-->>ENG: delta + signature
+  API->>API: core PII gate check
+  alt PII gate rejection
+    API-->>ENG: 422 Unprocessable Entity (pii-detected, sample discarded)
+  else clean skeleton
+    API-)MQ: sample.received
+    MQ-)AIW: consume, cluster by skeleton similarity
+    AIW->>AIW: cluster large enough, LLM proposes regex + field map, validate on cluster, RE2-safe lint
+    AIW-)MQ: template.proposed
+    MQ-)API: core-worker stores proposal
+    A->>ADM: review proposal with fixtures
+    ADM->>API: approve, publish bundle v43 (signed)
+    ENG->>API: GET /v1/catalog/templates?since=42
+    API-->>ENG: delta + signature
+  end
 ```
 
 The device extracts the user's own transaction locally with a generic fallback parser. The cloud only learns the **structure** of the format, never the values (INV-1).
