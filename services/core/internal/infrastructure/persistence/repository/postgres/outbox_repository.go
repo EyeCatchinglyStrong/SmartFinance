@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -35,7 +35,7 @@ func (r *outboxRepository) Create(ctx context.Context, event *entities.OutboxEve
 		PublishedAt: event.PublishedAt,
 	}
 	if m.ID == uuid.Nil {
-		m.ID = uuid.New()
+		m.ID = uuidv7.New().ToGoogleUUID()
 	}
 	if m.Status == "" {
 		m.Status = string(enums.OutboxStatusPending)

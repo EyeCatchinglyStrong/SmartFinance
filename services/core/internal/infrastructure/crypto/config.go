@@ -5,54 +5,26 @@ import (
 	"os"
 	"path/filepath"
 
-	"gopkg.in/yaml.v3"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/config"
 )
 
 // TokenConfig represents a configured ERC-20 / TRC-20 / BEP-20 token.
-type TokenConfig struct {
-	Symbol          string `yaml:"symbol"`
-	ContractAddress string `yaml:"contract_address"`
-	Decimals        int    `yaml:"decimals"`
-}
+type TokenConfig = config.TokenConfig
 
 // NetworkConfig represents network tokens configuration.
-type NetworkConfig struct {
-	Tokens []TokenConfig `yaml:"tokens"`
-}
+type NetworkConfig = config.NetworkTokensConfig
 
 // CryptoTokensConfig holds all network token configurations.
-type CryptoTokensConfig struct {
-	Networks map[string]NetworkConfig `yaml:"networks"`
+type CryptoTokensConfig = config.CryptoTokensConfig
+
+// LoadDefaultCryptoTokensConfig loads and validates the embedded crypto_tokens.yaml.
+func LoadDefaultCryptoTokensConfig() (*CryptoTokensConfig, error) {
+	return config.LoadDefaultCryptoTokensConfig()
 }
 
-// LoadCryptoTokensConfig loads the crypto token configurations from a YAML file.
+// LoadCryptoTokensConfig loads and validates the crypto token configurations from a YAML file.
 func LoadCryptoTokensConfig(path string) (*CryptoTokensConfig, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("read crypto tokens config: %w", err)
-	}
-
-	var cfg CryptoTokensConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("unmarshal crypto tokens config: %w", err)
-	}
-
-	// Validate config
-	for net, netCfg := range cfg.Networks {
-		for _, tok := range netCfg.Tokens {
-			if tok.Symbol == "" {
-				return nil, fmt.Errorf("network %s: token missing symbol", net)
-			}
-			if tok.ContractAddress == "" {
-				return nil, fmt.Errorf("network %s: token %s missing contract_address", net, tok.Symbol)
-			}
-			if tok.Decimals <= 0 {
-				return nil, fmt.Errorf("network %s: token %s invalid decimals %d", net, tok.Symbol, tok.Decimals)
-			}
-		}
-	}
-
-	return &cfg, nil
+	return config.LoadCryptoTokensConfig(path)
 }
 
 // FindTokensConfigFile resolves the config file path relative to repo or cwd.

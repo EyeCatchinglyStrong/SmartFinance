@@ -33,11 +33,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 	// NoRoute and NoMethod RFC 7807 problem handlers
 	r.NoRoute(func(c *gin.Context) {
-		controllers.RenderProblem(c, http.StatusNotFound, "not-found", "Route not found", nil)
+		controllers.RenderProblem(c, http.StatusNotFound, "not-found", "", nil)
 	})
 
 	r.NoMethod(func(c *gin.Context) {
-		controllers.RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", "Method not allowed", nil)
+		controllers.RenderProblem(c, http.StatusMethodNotAllowed, "method-not-allowed", "", nil)
 	})
 
 	// System health & readiness endpoints

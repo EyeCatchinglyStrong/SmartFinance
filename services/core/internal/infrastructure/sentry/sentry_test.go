@@ -194,3 +194,43 @@ func TestReportPanic_NoopWhenDisabled(t *testing.T) {
 	reportPanic(nil, "boom", "r", "/x")
 	ReportPanic("boom", "r", "/x") // default hub, no client: must not panic
 }
+
+func TestScrubEvent_NestedMapsAndSlices(t *testing.T) {
+	ev := &sentrygo.Event{
+		Contexts: map[string]sentrygo.Context{
+			"extra": {
+				"raw": "addr " + evmAddr,
+				"nested": map[string]any{
+					"items": []any{"ok", "wallet " + evmAddr},
+				},
+				"str_slice": []string{evmAddr},
+			},
+		},
+		Breadcrumbs: []*sentrygo.Breadcrumb{
+			{
+				Message: "crumb " + evmAddr,
+				Data: map[string]any{
+					"nested": map[string]any{"addr": evmAddr},
+				},
+			},
+		},
+	}
+
+	got := ScrubEvent(ev, nil)
+	ctx := got.Contexts["extra"]
+	if strings.Contains(ctx["raw"].(string), evmAddr) {
+		t.Errorf("Contexts[extra][raw] not redacted: %v", ctx["raw"])
+	}
+	nested := ctx["nested"].(map[string]any)
+	items := nested["items"].([]any)
+	if strings.Contains(items[1].(string), evmAddr) {
+		t.Errorf("nested slice item not redacted: %v", items[1])
+	}
+	strSlice := ctx["str_slice"].([]string)
+	if strings.Contains(strSlice[0], evmAddr) {
+		t.Errorf("Contexts[extra][str_slice] not redacted: %v", strSlice[0])
+	}
+	if strings.Contains(got.Breadcrumbs[0].Data["nested"].(map[string]any)["addr"].(string), evmAddr) {
+		t.Errorf("breadcrumb nested map not redacted")
+	}
+}
