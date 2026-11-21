@@ -272,6 +272,46 @@ So the boundary falls exactly where those differences are. See [ADR-0003](adr/00
 
 Classification levels follow the single source of truth defined in [`docs/architecture/data-model.md` §6](data-model.md#6-enumerations-single-source): `user_rule` (L0), `deterministic` (L1), `dictionary` (L2), `cache`, `retrieval` (L4), `llm`, `manual`, and `none`.
 
+### 7.0 Phone OTP login & token refresh
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant APP as Mobile App
+  participant API as core-api
+  participant RL as Redis
+  participant SMS as SMS Gateway
+
+  U->>APP: enter phone number & solve CAPTCHA
+  APP->>API: POST /v1/auth/otp/request {phone, captcha_token}
+  alt CAPTCHA missing or invalid
+    API-->>APP: 422 Unprocessable Entity (captcha-required / captcha-invalid)
+  else rate-limited (GCRA)
+    API-->>APP: 429 Too Many Requests (Retry-After)
+  else allowed
+    API->>RL: store OTP hash (TTL 2 min, max attempts=5)
+    API-)SMS: send 6-digit OTP
+    API-->>APP: 202 Accepted
+    U->>APP: enter 6-digit OTP
+    APP->>API: POST /v1/auth/otp/verify {phone, code, device_key}
+    alt wrong code
+      API-->>APP: 401 Unauthorized {remaining_attempts}
+    else valid code
+      API-->>APP: 200 OK {access_token (EdDSA), refresh_token}
+    end
+  end
+  opt access_token expired
+    APP->>API: POST /v1/auth/refresh {refresh_token}
+    alt refresh token reuse detected
+      API->>RL: revoke entire refresh token family
+      API-->>APP: 401 Unauthorized (re-auth required)
+    else valid rotation
+      API-->>APP: 200 OK {new_access_token, new_refresh_token}
+    end
+  end
+```
+
 ### 7.1 SMS capture → transaction (happy path & parse fallback, fully on device)
 
 ```mermaid
@@ -455,6 +495,30 @@ The device extracts the user's own transaction locally with a generic fallback p
 - Records have device-generated UUIDv7 IDs and a per-record `version` plus `updated_at`. The device pushes change batches (`POST /v1/sync/push`, idempotent) and pulls by cursor (`GET /v1/sync/pull?cursor=`).
 - MVP conflict policy is **last-writer-wins per record**. That is acceptable because the MVP has a single writer: one phone, with web read-only. Multi-writer sync is deferred ([ADR-0013](adr/0013-web-scope-mvp.md)).
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant APP as Mobile App
+  participant API as core-api
+  participant PG as Postgres core
+
+  APP->>API: POST /v1/sync/push {records (envelope-encrypted), Idempotency-Key}
+  alt rate-limited
+    API-->>APP: 429 Too Many Requests (Retry-After backoff)
+  else clock skew exceeds bound
+    API-->>APP: 422 Unprocessable Entity (clock-skew)
+  else valid batch
+    API->>PG: RunInTx (REPEATABLE READ): LWW upsert + monthly_rollups
+    opt stale record in batch (older updated_at/version)
+      PG-->>API: keep newer server row (no overwrite)
+    end
+    API-->>APP: 200 OK {applied, skipped_stale, cursor}
+  end
+  APP->>API: GET /v1/sync/pull?cursor={c}
+  API->>PG: query changes > cursor (scoped to user_id)
+  API-->>APP: 200 OK {records, next_cursor, has_more}
+```
+
 ### 7.7 Account deletion
 
 1. The device destroys its SQLCipher key in the Keystore. Local data is unreadable at once.
@@ -463,6 +527,31 @@ The device extracts the user's own transaction locally with a generic fallback p
 4. `core-api` deletes the user's rows and emits `user.deleted`.
 5. `ai-worker` deletes votes where `contributor = HMAC(user_id)`. Already-promoted global entries stay, because they are k-anonymous aggregates. The transparency page says so.
 6. Backups age out within the retention window (7 days).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant APP as Mobile App
+  participant API as core-api
+  participant PG as Postgres (core + user_keys)
+  participant MQ as RabbitMQ
+  participant AIW as ai-worker
+
+  U->>APP: confirm full deletion
+  APP->>APP: set shred_in_progress, close Drift, delete SQLCipher DB & Keystore key
+  alt device online
+    APP->>API: DELETE /v1/me
+    API->>PG: UoW: DeletionRegistry.RunAll + delete core.user_keys + outbox user.deleted
+    PG-)MQ: outbox relay publishes user.deleted {contributor_hmac}
+    MQ-)AIW: delete contributor votes (idempotent)
+    API-->>APP: 204 No Content
+    APP->>APP: clear shred_in_progress
+  else device offline
+    APP->>APP: set pending_deletion=true, wipe local data immediately
+    Note over APP,API: On next reconnect, retry DELETE /v1/me or DELETE /v1/devices/me?delete_linked_user=true
+  end
+```
 
 See [ADR-0008](adr/0008-envelope-encryption-and-crypto-shredding.md).
 
@@ -473,6 +562,40 @@ See [ADR-0008](adr/0008-envelope-encryption-and-crypto-shredding.md).
 3. Prices are refreshed every 60 s by a `core-worker` scheduled job and served from cache.
 4. For device-only users, no address-to-user mapping is persisted.
 5. Net worth is computed **on the device**.
+
+### 7.9 Template induction → admin publish
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant AIW as ai-worker
+  actor A as Admin
+  participant ADM as admin-web
+  participant API as core-api
+  participant AI as ai-api
+  participant PG as Postgres core
+
+  AIW->>AIW: cluster masked unparsed skeletons
+  alt cluster size k < 3
+    AIW-->>AIW: hold in induction queue (await more distinct contributors)
+  else k >= 3
+    AIW->>AIW: LLM proposes regex + field map, validate fixtures, RE2-safe lint
+    AIW-)API: propose template via template.proposed
+  end
+  A->>ADM: open template studio & review proposal
+  ADM->>API: GET /admin/v1/proposals/{id}/samples
+  alt ai-api unavailable
+    API-->>ADM: 503 Service Unavailable
+  else ai-api healthy
+    API->>AI: GetProposalSamples(id)
+    AI-->>API: masked sample skeletons
+    API-->>ADM: 200 OK {samples}
+    A->>ADM: approve & publish with TOTP
+    ADM->>API: POST /admin/v1/templates/publish {draft_id, totp}
+    API->>PG: insert immutable template_bundle v+1 (signed) + audit_log
+    API-->>ADM: 200 OK {bundle_version}
+  end
+```
 
 ---
 
