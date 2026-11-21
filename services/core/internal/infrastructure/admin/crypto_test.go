@@ -73,4 +73,11 @@ func TestHS256TokenCodec(t *testing.T) {
 	now = now.Add(20 * time.Minute)
 	_, err = codec.Verify(tok)
 	require.ErrorIs(t, err, ErrTokenExpired)
+	_, err = codec.Verify("not-a-jwt")
+	require.ErrorIs(t, err, ErrInvalidToken)
+
+	uri := GenerateProvisioningURI("SmartFinance", "op@sf.local", []byte("12345678901234567890"))
+	require.Contains(t, uri, "otpauth://totp/")
+	_, err = DecryptTOTPSeed([]byte("short"), []byte("bad"))
+	require.ErrorIs(t, err, ErrInvalidSeedBytes)
 }
