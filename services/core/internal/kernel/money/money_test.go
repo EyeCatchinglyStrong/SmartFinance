@@ -8,8 +8,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/money"
 	"pgregory.net/rapid"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/money"
 )
 
 type vectorCase struct {

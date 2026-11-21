@@ -3,8 +3,9 @@ package postgres
 import (
 	"context"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"gorm.io/gorm"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 )
 
 type processedEventRepository struct {

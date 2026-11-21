@@ -3,8 +3,9 @@ package money_test
 import (
 	"testing"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/money"
 	"pgregory.net/rapid"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/money"
 )
 
 func TestRoundingAndTruncation(t *testing.T) {
