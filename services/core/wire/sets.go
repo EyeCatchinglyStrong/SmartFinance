@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	cryptoPorts "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
@@ -90,10 +91,26 @@ func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error
 	cg := infraCrypto.NewCoinGeckoProvider("", cfg.CoinGeckoAPIKey, nil)
 	nob := infraCrypto.NewNobitexProvider(cfg.NobitexBaseURL, nil)
 
+	var (
+		evmProv  cryptoPorts.BalanceProvider = evm
+		btcProv  cryptoPorts.BalanceProvider = btc
+		tronProv cryptoPorts.BalanceProvider = tron
+		cgProv   cryptoPorts.PriceProvider   = cg
+		nobProv  cryptoPorts.IRRRateProvider = nob
+	)
+	if cfg.DemoCryptoFallback {
+		fake := infraCrypto.NewFakeCryptoProvider()
+		evmProv = infraCrypto.NewFallbackBalanceProvider(evm, fake)
+		btcProv = infraCrypto.NewFallbackBalanceProvider(btc, fake)
+		tronProv = infraCrypto.NewFallbackBalanceProvider(tron, fake)
+		cgProv = infraCrypto.NewFallbackPriceProvider(cg, fake)
+		nobProv = infraCrypto.NewFallbackIRRRateProvider(nob, fake)
+	}
+
 	limiter := infraCrypto.NewProviderRateLimiter()
 	valAdapter := address.NewValidatorAdapter()
-	balUC := cryptoUseCase.NewBalancesUseCase(evm, btc, tron, valAdapter, cache, limiter)
-	priceUC := cryptoUseCase.NewPricesUseCase(cg, nob, cache, limiter)
+	balUC := cryptoUseCase.NewBalancesUseCase(evmProv, btcProv, tronProv, valAdapter, cache, limiter)
+	priceUC := cryptoUseCase.NewPricesUseCase(cgProv, nobProv, cache, limiter)
 	devLimiter := infraCrypto.NewDeviceRateLimiter()
 
 	return v1.NewCryptoController(balUC, priceUC, devLimiter), nil

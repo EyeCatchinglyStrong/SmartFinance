@@ -16,14 +16,15 @@ type Config struct {
 	SentryDSN              string
 	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
 	// the outbox relay and the consumers in core-worker.
-	RabbitMQURL     string
-	LogLevel        string
-	NobitexBaseURL  string
-	EtherscanAPIKey string
-	TronGridAPIKey  string
-	CoinGeckoAPIKey string
-	MetricsAddr     string
-	PprofEnabled    bool
+	RabbitMQURL        string
+	LogLevel           string
+	NobitexBaseURL     string
+	EtherscanAPIKey    string
+	TronGridAPIKey     string
+	CoinGeckoAPIKey    string
+	MetricsAddr        string
+	PprofEnabled       bool
+	DemoCryptoFallback bool
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -60,6 +61,7 @@ func LoadConfig() (*Config, error) {
 		CoinGeckoAPIKey:        strings.TrimSpace(os.Getenv("COINGECKO_API_KEY")),
 		MetricsAddr:            getEnvOrDefault("METRICS_ADDR", ":9090"),
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
+		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
 	}
 
 	return cfg, nil
