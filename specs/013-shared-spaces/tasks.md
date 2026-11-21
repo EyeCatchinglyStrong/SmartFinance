@@ -33,16 +33,16 @@ description: "Task list for 013-shared-spaces"
 
 - [ ] T001 [design] Create mockups `c12_space_create_join`, `c13_space_add_expense` (payer picker, `AmountField`, description, split mode tabs equal/exact/percent, per-member rows with live remainder, S05 «اشتراک در فضا» action and space picker), `c14_space_settings` (rename, invite code with share/rotate, members with placeholder add/remove, transfer ownership, leave/delete with zero-balance rule), `c16_spaces_empty` (guest sign-in prompt + no-spaces state) in `docs/design-system/screens/` as HTML+PNG; Receipt tokens only, offline fonts, RTL, synthetic names; catalog rows Pending
 - [ ] T002 [P] [design] Create `c15_app_menu.{html,png}`: sheet from the S02 top bar listing «فضاهای اشتراکی», «گزارش‌ها و خروجی», «تنظیمات و امنیت», «ممیزی حریم خصوصی»; catalog row Pending (shared by 013, 014, 015, 017)
-- [ ] T003 [P] [back] Write `testdata/split-allocation-vectors.json` (≥ 60 cases: equal/percent/exact, 1 Rial over 3, 20 members, zero weights, max int64-safe totals) with expected shares (FR-011, SC-002)
+- [x] T003 [P] [back] Write `testdata/split-allocation-vectors.json` (≥ 60 cases: equal/percent/exact, 1 Rial over 3, 20 members, zero weights, max int64-safe totals) with expected shares (FR-011, SC-002)
 - [ ] T004 [back] Merge `contracts/openapi-spaces.yaml` into `services/core/api/openapi.yaml` (if not already merged by the planning PR), run `oasdiff breaking` against `main` (0 breaking), and lint with Redocly/Spectral in CI
 - [ ] T005 [devops] Regenerate the Dart client (`apps/mobile/packages/smartfinance_api`) for the `spaces` tag via `make generate`; extend `check-generated`
-- [ ] T006 [back] Write migration test, then add `services/core/migrations/0000NN_core_spaces.{up,down}.sql` per data-model (tables, partial unique owner index, deferred Σ-shares constraint trigger, cursor index, grants for `sf_core_app`); update `docs/architecture/data-model.md` §3 + core ERD
+- [x] T006 [back] Write migration test, then add `services/core/migrations/0000NN_core_spaces.{up,down}.sql` per data-model (tables, partial unique owner index, deferred Σ-shares constraint trigger, cursor index, grants for `sf_core_app`); update `docs/architecture/data-model.md` §3 + core ERD
 
 ---
 
 ## Phase 2: Foundational (backend)
 
-- [ ] T007 [P] [back] Write tests from the shared vectors, then confirm/extend `kernel/money.Allocate` for weights and deterministic tie order (research R1)
+- [x] T007 [P] [back] Write tests from the shared vectors, then confirm/extend `kernel/money.Allocate` for weights and deterministic tie order (research R1)
 - [x] T008 [P] [back] Write tests (round-trip, AAD mismatch fails, DEK destroy makes ciphertext unreadable), then implement `infrastructure/envelope/space_keys.go` (`SpaceKeyring`) on 005's KEK provider (FR-003, research R4)
 - [ ] T009 [back] Write tests, then implement domain entities (`Space`, `SpaceMember`, `SpaceExpense`, `Share`, `Settlement`, invariants: shares sum, ≤ 20 members, IRR only), ports, and the GORM `space_repository.go` with integration tests on Postgres
 - [ ] T010 [P] [back] Write tests (balances sum to 0, greedy ≤ n−1 transfers and zeroes all balances over 1,000 random vectors), then implement `usecase/spaces/balances.go` (single SQL aggregate) and `settlement_plan.go` (FR-020, SC-003, research R2–R3)
