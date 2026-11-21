@@ -1,11 +1,9 @@
 -- 000011_core_admin.up.sql
 -- Admin credentials (with role='admin' trigger), template drafts, template proposals, and parse stats (018 T006).
 
-CREATE EXTENSION IF NOT EXISTS citext;
-
 CREATE TABLE IF NOT EXISTS core.admin_credentials (
     user_id uuid PRIMARY KEY REFERENCES core.users(id) ON DELETE CASCADE,
-    email citext UNIQUE NOT NULL,
+    email text NOT NULL,
     password_hash text NOT NULL,
     must_change_password boolean NOT NULL DEFAULT false,
     totp_seed_enc bytea NOT NULL,
@@ -16,6 +14,9 @@ CREATE TABLE IF NOT EXISTS core.admin_credentials (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS admin_credentials_email_lower_idx
+    ON core.admin_credentials (LOWER(email));
 
 CREATE OR REPLACE FUNCTION core.check_admin_user_role()
 RETURNS trigger AS $$
