@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 )
 
 type testCache struct {
+	mu          sync.RWMutex
 	freshBal    map[string]*ports.WalletBalanceResult
 	staleBal    map[string]*ports.WalletBalanceResult
 	freshPrices *ports.PricesResult
@@ -26,6 +28,8 @@ func newTestCache() *testCache {
 }
 
 func (c *testCache) GetBalance(ctx context.Context, key string) (*ports.WalletBalanceResult, bool, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	if res, ok := c.freshBal[key]; ok {
 		return res, false, nil
 	}
@@ -36,12 +40,16 @@ func (c *testCache) GetBalance(ctx context.Context, key string) (*ports.WalletBa
 }
 
 func (c *testCache) SetBalance(ctx context.Context, key string, result *ports.WalletBalanceResult, freshTTL, staleTTL time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.freshBal[key] = result
 	c.staleBal[key] = result
 	return nil
 }
 
 func (c *testCache) GetPrices(ctx context.Context) (*ports.PricesResult, bool, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	if c.freshPrices != nil {
 		return c.freshPrices, false, nil
 	}
@@ -52,6 +60,8 @@ func (c *testCache) GetPrices(ctx context.Context) (*ports.PricesResult, bool, e
 }
 
 func (c *testCache) SetPrices(ctx context.Context, result *ports.PricesResult, freshTTL, staleTTL time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.freshPrices = result
 	c.stalePrices = result
 	return nil
@@ -297,10 +307,15 @@ func TestPricesUseCase_Scenarios(t *testing.T) {
 		prov := &testBalanceProvider{
 			balances: []ports.AssetBalance{{Symbol: "TEST", BalanceRaw: "100", Decimals: 6}},
 		}
-		var waitedProviders []string
+		var (
+			waitedMu        sync.Mutex
+			waitedProviders []string
+		)
 		mockLimiter := &testMockLimiter{
 			waitFn: func(ctx context.Context, provider string) error {
+				waitedMu.Lock()
 				waitedProviders = append(waitedProviders, provider)
+				waitedMu.Unlock()
 				return nil
 			},
 		}
@@ -316,8 +331,11 @@ func TestPricesUseCase_Scenarios(t *testing.T) {
 		if len(res) != 3 {
 			t.Fatalf("expected 3 results, got %d", len(res))
 		}
-		if len(waitedProviders) != 3 {
-			t.Errorf("expected 3 rate limiter waits, got %d", len(waitedProviders))
+		waitedMu.Lock()
+		gotWaits := len(waitedProviders)
+		waitedMu.Unlock()
+		if gotWaits != 3 {
+			t.Errorf("expected 3 rate limiter waits, got %d", gotWaits)
 		}
 	})
 }
