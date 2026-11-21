@@ -273,12 +273,12 @@ func (r *AdminRepository) ListTemplateSummaries(ctx context.Context, kMinDevices
 		kMinDevices = 5
 	}
 	type bundleRow struct {
-		Version   int    `gorm:"column:version"`
-		Canonical []byte `gorm:"column:canonical"`
+		Version int    `gorm:"column:version"`
+		Bundle  []byte `gorm:"column:bundle"`
 	}
 	var b bundleRow
 	err := r.db.WithContext(ctx).Raw(`
-		SELECT version, canonical
+		SELECT version, bundle
 		FROM core.template_bundles
 		ORDER BY version DESC
 		LIMIT 1
@@ -298,8 +298,8 @@ func (r *AdminRepository) ListTemplateSummaries(ctx context.Context, kMinDevices
 		} `json:"templates"`
 	}
 	var doc bundleDoc
-	if len(b.Canonical) > 0 {
-		_ = json.Unmarshal(b.Canonical, &doc)
+	if len(b.Bundle) > 0 {
+		_ = json.Unmarshal(b.Bundle, &doc)
 	}
 
 	// Single aggregated query for 7-day parse stats and open proposals (zero N+1).
