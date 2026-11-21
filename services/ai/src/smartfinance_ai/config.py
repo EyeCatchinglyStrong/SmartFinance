@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     llm_daily_token_budget: int = Field(default=2_000_000, ge=0)
     llm_breaker_failures: int = Field(default=5, ge=1)
     llm_breaker_open_s: float = Field(default=30.0, gt=0.0)
+    # Distinct merchants per LLM call; the taxonomy in the prompt is paid once per batch.
+    llm_batch_size: int = Field(default=10, ge=1, le=50)
 
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
