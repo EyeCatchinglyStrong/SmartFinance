@@ -16,8 +16,12 @@ type Config struct {
 	SentryDSN              string
 	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
 	// the outbox relay and the consumers in core-worker.
-	RabbitMQURL string
-	LogLevel    string
+	RabbitMQURL     string
+	LogLevel        string
+	NobitexBaseURL  string
+	EtherscanAPIKey string
+	TronGridAPIKey  string
+	CoinGeckoAPIKey string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -48,6 +52,10 @@ func LoadConfig() (*Config, error) {
 		SentryDSN:              os.Getenv("SENTRY_DSN"),
 		RabbitMQURL:            strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
 		LogLevel:               logLevel,
+		NobitexBaseURL:         strings.TrimSpace(os.Getenv("NOBITEX_BASE_URL")),
+		EtherscanAPIKey:        strings.TrimSpace(os.Getenv("ETHERSCAN_API_KEY")),
+		TronGridAPIKey:         strings.TrimSpace(os.Getenv("TRONGRID_API_KEY")),
+		CoinGeckoAPIKey:        strings.TrimSpace(os.Getenv("COINGECKO_API_KEY")),
 	}
 
 	return cfg, nil

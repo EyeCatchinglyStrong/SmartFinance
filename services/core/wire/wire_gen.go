@@ -29,7 +29,10 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	systemController := controllers.NewSystemController(checker)
 	allocateUseCase := examples.NewAllocateUseCase()
 	examplesController := v1.NewExamplesController(allocateUseCase)
-	cryptoController := ProvideCryptoController(cfg)
+	cryptoController, err := ProvideCryptoController(cfg)
+	if err != nil {
+		return nil, err
+	}
 	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController)
 	applicationAPI := &ApplicationAPI{
 		Engine:   engine,
