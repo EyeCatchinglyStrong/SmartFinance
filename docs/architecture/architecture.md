@@ -335,7 +335,7 @@ sequenceDiagram
     ENG->>ENG: match template bundle v42, extract fields
     alt template matched
       ENG->>ENG: dedupe against notifications within 3 min
-      ENG->>ENG: local cascade (user_rule, deterministic, dictionary; see data-model.md §6)
+      ENG->>ENG: local cascade (user_rule, deterministic, dictionary, see data-model.md §6)
       ENG->>DB: insert transaction (category, confidence, level, status=auto)
     else parse failure
       ENG->>ENG: generic fallback (extract amount & direction only)
@@ -373,7 +373,7 @@ sequenceDiagram
     alt cache hit
       AI-->>API: predictions (level=CACHE)
     else miss
-      AI->>AI: retrieval (kNN over labeled merchants; see data-model.md §6)
+      AI->>AI: retrieval (kNN over labeled merchants, see data-model.md §6)
       opt retrieval confidence below threshold and budget available
         AI->>LLM: constrained JSON, enum of category ids, few-shot from neighbors
         LLM-->>AI: category id
