@@ -595,7 +595,58 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusServiceUnavailable, w.Code)
 
+	// Get, Update (200 and 409), Delete draft
+	req = httptest.NewRequest(http.MethodGet, "/admin/v1/template-drafts/"+createdDraft.ID.String(), nil)
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	updBody, _ := json.Marshal(map[string]any{"version": 2, "yaml": draftYAML})
+	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID.String(), bytes.NewReader(updBody))
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	badUpdBody, _ := json.Marshal(map[string]any{"version": 1, "yaml": draftYAML})
+	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID.String(), bytes.NewReader(badUpdBody))
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusConflict, w.Code)
+
+	// Proposal samples + reject
 	aiClient.down = false
+	req = httptest.NewRequest(http.MethodGet, "/admin/v1/proposals/"+propID.String()+"/samples", nil)
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	req = httptest.NewRequest(http.MethodPost, "/admin/v1/proposals/"+propID.String()+"/reject", strings.NewReader(`{"reason":"dup"}`))
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusNoContent, w.Code)
+
+	// Delete draft
+	req = httptest.NewRequest(http.MethodDelete, "/admin/v1/template-drafts/"+createdDraft.ID.String(), nil)
+	req.Header.Set("Authorization", "Bearer "+accessTok)
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusNoContent, w.Code)
+
+	// Logout
+	req = httptest.NewRequest(http.MethodPost, "/admin/v1/auth/logout", strings.NewReader(`{"refresh_token":"any"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusNoContent, w.Code)
+
 	req = httptest.NewRequest(http.MethodPost, "/v1/catalog/skeletons", strings.NewReader(skBody))
 	req.Header.Set("X-Device-Id", "dev-1")
 	req.Header.Set("Content-Type", "application/json")
