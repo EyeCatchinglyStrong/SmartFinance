@@ -5,8 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 	"github.com/stretchr/testify/require"
+
+	ports "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
 )
 
 func TestFakeCryptoProvider(t *testing.T) {
