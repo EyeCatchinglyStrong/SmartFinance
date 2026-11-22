@@ -13,6 +13,7 @@ from smartfinance_ai.learning.feedback import Listener
 from smartfinance_ai.learning.indexer import RetrievalIndexer
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.metrics import start_metrics_server
+from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.retrieval import Embedder
 from smartfinance_ai.server.app import Components, build_components
 from smartfinance_ai.storage import PostgresProcessedEvents
@@ -83,6 +84,7 @@ def build_handlers(
 async def run_worker(settings: Settings) -> None:
     if settings.rabbitmq_url is None:
         raise SystemExit("SF_AI_RABBITMQ_URL is not set")
+    flush_traces = setup_tracing(settings, "ai-worker")
     handlers, components = build_handlers(settings)
     start_metrics_server(settings.metrics_port)
 
@@ -102,3 +104,4 @@ async def run_worker(settings: Settings) -> None:
     finally:
         if components.storage is not None:
             components.storage.close()
+        await asyncio.to_thread(flush_traces)

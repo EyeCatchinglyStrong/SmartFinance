@@ -29,8 +29,11 @@ from aio_pika.abc import (
     AbstractQueue,
     AbstractRobustConnection,
 )
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
 
 from smartfinance_ai.observability.metrics import WORKER_EVENTS
+from smartfinance_ai.observability.tracing import extract_context, mark_failed, span
 from smartfinance_ai.workers.events import (
     CONSUMED,
     CONTENT_TYPE,
@@ -101,8 +104,39 @@ class Consumer:
 
     async def on_message(self, message: AbstractIncomingMessage) -> None:
         attempts = _attempts(message)
+        event: CloudEvent | InvalidEventError
         try:
             event = parse_event(message.body)
+        except InvalidEventError as exc:
+            event = exc
+        attributes: dict[str, str | int] = {
+            "messaging.system": "rabbitmq",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": QUEUE,
+            "worker.attempts": attempts,
+        }
+        if isinstance(event, CloudEvent):
+            attributes |= {"cloudevents.event_type": event.type, "cloudevents.event_id": event.id}
+        with span(
+            "worker.event",
+            kind=SpanKind.CONSUMER,
+            attributes=attributes,
+            context=extract_context(_trace_carrier(message, event)),
+        ) as current:
+            current.set_attribute("worker.outcome", await self._handle(message, attempts, event))
+            await message.ack()
+
+    async def _handle(
+        self,
+        message: AbstractIncomingMessage,
+        attempts: int,
+        parsed: CloudEvent | InvalidEventError,
+    ) -> str:
+        """Everything but the ack. Returns the outcome."""
+        try:
+            if isinstance(parsed, InvalidEventError):
+                raise parsed
+            event = parsed
             if attempts > 0 or message.redelivered:
                 # See Handlers._feedback: a redelivery re-announces a dictionary change.
                 event = _with_redelivery_flag(event)
@@ -111,30 +145,33 @@ class Consumer:
                 await self._publish(output)
             await self._handlers.mark_done(event)
             WORKER_EVENTS.labels(event.type, "processed").inc()
+            return "processed"
         except InvalidEventError as exc:
+            mark_failed(trace.get_current_span(), type(exc).__name__)
             # The type label comes from the routing key: a bound, known value.
             WORKER_EVENTS.labels(message.routing_key or "", "dead_lettered").inc()
             logger.warning("event dead-lettered", extra={"reason": str(exc)})
             await self._send_to(DEAD_LETTER_QUEUE, message, attempts)
+            return "dead_lettered"
         except asyncio.CancelledError:
             await message.nack(requeue=True)
             raise
         except Exception as exc:
-            await self._retry(message, attempts, exc)
-        await message.ack()
+            mark_failed(trace.get_current_span(), type(exc).__name__)
+            return await self._retry(message, attempts, exc)
 
-    async def _retry(self, message: AbstractIncomingMessage, attempts: int, exc: Exception) -> None:
+    async def _retry(self, message: AbstractIncomingMessage, attempts: int, exc: Exception) -> str:
         failed = attempts + 1
         target = retry_queue(failed)
-        WORKER_EVENTS.labels(
-            message.routing_key or "", "retried" if target else "dead_lettered"
-        ).inc()
+        outcome = "retried" if target else "dead_lettered"
+        WORKER_EVENTS.labels(message.routing_key or "", outcome).inc()
         logger.warning(
             "event processing failed",
             extra={"attempt": failed, "error": type(exc).__name__, "next": target or "dlq"},
             exc_info=exc,
         )
         await self._send_to(target or DEAD_LETTER_QUEUE, message, failed)
+        return outcome
 
     async def _send_to(self, queue: str, message: AbstractIncomingMessage, attempts: int) -> None:
         copy = aio_pika.Message(
@@ -147,21 +184,40 @@ class Consumer:
 
     async def _publish(self, event: CloudEvent) -> None:
         headers: dict[str, Any] = {"traceparent": event.traceparent} if event.traceparent else {}
-        await self._topology.exchange.publish(
-            aio_pika.Message(
-                event.to_json(),
-                content_type=CONTENT_TYPE,
-                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-                message_id=event.id,
-                headers=headers,
-            ),
-            routing_key=event.type,
-        )
+        attributes = {
+            "messaging.system": "rabbitmq",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": EXCHANGE,
+            "cloudevents.event_type": event.type,
+            "cloudevents.event_id": event.id,
+        }
+        with span("worker.publish", kind=SpanKind.PRODUCER, attributes=attributes):
+            await self._topology.exchange.publish(
+                aio_pika.Message(
+                    event.to_json(),
+                    content_type=CONTENT_TYPE,
+                    delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                    message_id=event.id,
+                    headers=headers,
+                ),
+                routing_key=event.type,
+            )
 
 
 def _attempts(message: AbstractIncomingMessage) -> int:
     value = (message.headers or {}).get(ATTEMPTS_HEADER, 0)
     return value if isinstance(value, int) else 0
+
+
+def _trace_carrier(
+    message: AbstractIncomingMessage, event: CloudEvent | InvalidEventError
+) -> dict[str, str]:
+    """The envelope's trace context (§10.3), or the AMQP header's (§13) if it has none."""
+    envelope = event.traceparent if isinstance(event, CloudEvent) else None
+    for traceparent in (envelope, (message.headers or {}).get("traceparent")):
+        if traceparent and isinstance(traceparent, str):
+            return {"traceparent": traceparent}
+    return {}
 
 
 def _with_redelivery_flag(event: CloudEvent) -> CloudEvent:

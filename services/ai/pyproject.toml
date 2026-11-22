@@ -12,6 +12,10 @@ dependencies = [
     "numpy>=2.0",
     # Embedding inference on CPU without torch (retrieval level).
     "onnxruntime>=1.19",
+    "opentelemetry-api>=1.27",
+    # OTLP over gRPC to the collector (§13); grpcio is here already.
+    "opentelemetry-exporter-otlp-proto-grpc>=1.27",
+    "opentelemetry-sdk>=1.27",
     "prometheus-client>=0.20",
     "protobuf>=5.28",
     "psycopg[binary,pool]>=3.2",

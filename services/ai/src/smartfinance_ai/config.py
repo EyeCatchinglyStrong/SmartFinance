@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     grpc_port: int = Field(default=50051, ge=1, le=65535)
     # Prometheus /metrics. 0 turns it off.
     metrics_port: int = Field(default=9100, ge=0, le=65535)
+    # OTLP/gRPC collector, e.g. http://otel-collector:4317. Unset exports no traces.
+    otlp_endpoint: str | None = None
+    # Share of new traces kept. A trace started upstream keeps the upstream decision.
+    trace_sample_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
 
     # Classification cascade (ADR-0005). Confidences are calibrated, so a threshold
     # means the same precision at every level.

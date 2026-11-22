@@ -136,6 +136,30 @@ event ids derive from the input, so consumers can drop a repeated output too. Th
 gives the outbox's guarantee without an outbox table: nothing is acked until its
 outputs are confirmed by the broker, so a crash means redelivery, never loss.
 
+## Tracing
+
+OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
+the SDK; other commands do not.
+
+| Span | Kind | Where | Holds |
+|------|------|-------|-------|
+| `smartfinance.ai.v1.<Service>/<Rpc>` | server | every unary RPC but health | `rpc.grpc.status_code`, `smartfinance.request_id` |
+| `worker.event` | consumer | every delivery | event type and id, `worker.attempts`, `worker.outcome` |
+| `worker.publish` | producer | every output event | event type and id |
+| `cascade.classify` | internal | one batch | items, answers per level |
+| `cascade.level` | internal | one level, one batch | level, items, answers; failed on a timeout or error |
+| `llm.complete` | internal | one gateway call | `llm.coalesced`, provider, model, tokens |
+| `llm.provider.call` | client | one attempt on one provider | provider, model, attempt, `llm.retryable` |
+
+`traceparent` comes in through gRPC metadata and through the CloudEvents envelope, or the
+AMQP header if the envelope has none. Output events carry a `traceparent` pointing at the
+`worker.event` span, in both places. A retried event starts a new `worker.event` span in the
+same trace, since its body keeps the original context.
+
+Spans never hold merchant text, prompts, answers, or exception messages. A failure is
+`error.type` plus an error status; the log line beside it has the same `trace_id`, which
+JSON logs carry whenever a span is active, with or without an endpoint.
+
 ## Configuration
 
 Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (git-ignored).
@@ -148,6 +172,8 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_GRPC_HOST` | `0.0.0.0` | |
 | `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
 | `SF_AI_METRICS_PORT` | `9100` | Prometheus `/metrics`; 0 turns it off |
+| `SF_AI_OTLP_ENDPOINT` | unset | OTLP/gRPC collector, e.g. `http://otel-collector:4317`; unset exports no traces |
+| `SF_AI_TRACE_SAMPLE_RATIO` | `1.0` | share of new traces kept; a trace started upstream keeps the upstream decision |
 | `SF_AI_T_AUTO` | `0.90` | calibrated confidence to auto-accept |
 | `SF_AI_T_SUGGEST` | `0.55` | calibrated confidence to suggest; below is uncategorized |
 | `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
@@ -196,7 +222,8 @@ src/smartfinance_ai/
   llm/            LLM gateway: OpenAI-compatible adapter, routing, retries,
                   circuit breaker, daily token budget, request coalescing (ADR-0010)
   log.py          JSON logging for Loki
-  observability/  Prometheus metrics: predictions per level, PII hits, tokens, cost, worker events
+  observability/  Prometheus metrics (predictions per level, PII hits, tokens, cost, worker events),
+                  OpenTelemetry spans
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
   induction/      template proposals for unknown SMS formats: clustering, RE2-safe lint, validation (§7.5)

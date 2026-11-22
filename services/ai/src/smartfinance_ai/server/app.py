@@ -23,6 +23,7 @@ from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, 
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.llm import LlmGateway, build_gateway
 from smartfinance_ai.observability.metrics import DICTIONARY_VERSION, start_metrics_server
+from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
 from smartfinance_ai.pipeline.cache_level import (
     CacheLevel,
@@ -50,6 +51,7 @@ from smartfinance_ai.retrieval import (
     missing_files,
 )
 from smartfinance_ai.search import SemanticSearch
+from smartfinance_ai.server.interceptors import TracingInterceptor
 from smartfinance_ai.server.services import ClassifierService, KnowledgeService
 from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
 
@@ -207,7 +209,10 @@ def build_components(
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
-    server = grpc.aio.server(options=[("grpc.max_receive_message_length", MAX_REQUEST_BYTES)])
+    server = grpc.aio.server(
+        interceptors=[TracingInterceptor()],
+        options=[("grpc.max_receive_message_length", MAX_REQUEST_BYTES)],
+    )
     classifier_pb2_grpc.add_ClassifierServiceServicer_to_server(
         ClassifierService(components.cascade), server
     )
@@ -244,6 +249,7 @@ async def follow_dictionary(storage: Storage, replica: MerchantDictionary, every
 
 async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
     """Run until SIGTERM/SIGINT, then drain: report NOT_SERVING, finish in-flight calls."""
+    flush_traces = setup_tracing(settings, "ai-api")
     components = build_components(settings)
     server, health_servicer = build_server(components)
     address = f"{settings.grpc_host}:{settings.grpc_port}"
@@ -277,3 +283,4 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
         follower.cancel()
     if components.storage is not None:
         components.storage.close()
+    await asyncio.to_thread(flush_traces)
