@@ -49,7 +49,7 @@ ENV PATH=/app/.venv/bin:$PATH \
 USER 10001:10001
 WORKDIR /app
 
-EXPOSE 50051
+EXPOSE 50051 9100
 ENTRYPOINT ["python", "-m", "smartfinance_ai"]
 # Default role is the gRPC API. K8s probes use the standard gRPC health service.
 CMD ["serve"]

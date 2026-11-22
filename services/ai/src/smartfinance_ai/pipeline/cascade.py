@@ -22,6 +22,12 @@ from dataclasses import dataclass, replace
 
 from smartfinance_ai.knowledge import CategoryKind, Taxonomy
 from smartfinance_ai.normalization import merchant_key
+from smartfinance_ai.observability.metrics import (
+    CLASSIFY_PREDICTIONS,
+    LEVEL_FAILURES,
+    PII_GATE_HITS,
+    PREDICTION_CONFIDENCE,
+)
 from smartfinance_ai.pipeline.levels import ClassificationLevel, LearningLevel
 from smartfinance_ai.pipeline.types import (
     Alternative,
@@ -119,7 +125,11 @@ class Cascade:
             pending = still_pending
 
         await self._teach(prepared, best)
-        return [self._predict(p, best.get(p.item_id), found_by[p.item_id]) for p in prepared]
+        predictions = [self._predict(p, best.get(p.item_id), found_by[p.item_id]) for p in prepared]
+        for prediction in predictions:
+            CLASSIFY_PREDICTIONS.labels(prediction.level, prediction.decision).inc()
+            PREDICTION_CONFIDENCE.labels(prediction.level).observe(prediction.confidence)
+        return predictions
 
     # ------------------------------------------------------------------ steps
 
@@ -136,6 +146,8 @@ class Cascade:
         """PII gate and normalization: what every level receives."""
         redaction = redact(item.merchant_text[:MAX_MERCHANT_CHARS])
         if not redaction.clean:
+            for kind, count in redaction.counts().items():
+                PII_GATE_HITS.labels(kind).inc(count)
             # Counts only; the value is never logged (INV-2).
             logger.warning(
                 "pii gate redacted input",
@@ -150,8 +162,10 @@ class Cascade:
         try:
             return await asyncio.wait_for(level.classify(items), self._level_timeout_s)
         except TimeoutError:
+            LEVEL_FAILURES.labels(level.level, "timeout").inc()
             logger.warning("cascade level timed out", extra={"level": level.level})
         except Exception:
+            LEVEL_FAILURES.labels(level.level, "error").inc()
             logger.exception("cascade level failed", extra={"level": level.level})
         return {}
 

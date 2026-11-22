@@ -30,6 +30,7 @@ from aio_pika.abc import (
     AbstractRobustConnection,
 )
 
+from smartfinance_ai.observability.metrics import WORKER_EVENTS
 from smartfinance_ai.workers.events import (
     CONSUMED,
     CONTENT_TYPE,
@@ -109,7 +110,10 @@ class Consumer:
             for output in outputs:
                 await self._publish(output)
             await self._handlers.mark_done(event)
+            WORKER_EVENTS.labels(event.type, "processed").inc()
         except InvalidEventError as exc:
+            # The type label comes from the routing key: a bound, known value.
+            WORKER_EVENTS.labels(message.routing_key or "", "dead_lettered").inc()
             logger.warning("event dead-lettered", extra={"reason": str(exc)})
             await self._send_to(DEAD_LETTER_QUEUE, message, attempts)
         except asyncio.CancelledError:
@@ -122,6 +126,9 @@ class Consumer:
     async def _retry(self, message: AbstractIncomingMessage, attempts: int, exc: Exception) -> None:
         failed = attempts + 1
         target = retry_queue(failed)
+        WORKER_EVENTS.labels(
+            message.routing_key or "", "retried" if target else "dead_lettered"
+        ).inc()
         logger.warning(
             "event processing failed",
             extra={"attempt": failed, "error": type(exc).__name__, "next": target or "dlq"},

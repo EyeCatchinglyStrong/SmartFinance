@@ -33,6 +33,7 @@ from typing import Protocol
 from smartfinance_ai.knowledge.dictionary import DictionaryEntry, DictionaryStore, EntrySource
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.normalization import MerchantKey, merchant_key
+from smartfinance_ai.observability.metrics import FEEDBACK_OUTCOMES, PII_GATE_HITS
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
 from smartfinance_ai.privacy import redact, strip_placeholders
 from smartfinance_ai.retrieval.embedding import embedding_text
@@ -199,6 +200,11 @@ class FeedbackAggregator:
         self._listeners = list(listeners)
 
     def submit(self, feedback: Feedback) -> SubmitResult:
+        result = self._submit(feedback)
+        FEEDBACK_OUTCOMES.labels(result.outcome).inc()
+        return result
+
+    def _submit(self, feedback: Feedback) -> SubmitResult:
         taxonomy = self._dictionary.taxonomy
         category = taxonomy.resolve(feedback.to_category)
         if category is None:
@@ -210,6 +216,8 @@ class FeedbackAggregator:
 
         redacted = redact(feedback.merchant_text[:MAX_MERCHANT_CHARS])
         if not redacted.clean:
+            for kind, count in redacted.counts().items():
+                PII_GATE_HITS.labels(kind).inc(count)
             # Counts only; the value is never logged (INV-2).
             logger.warning(
                 "pii gate redacted feedback", extra={"pii_kinds": sorted(redacted.counts())}

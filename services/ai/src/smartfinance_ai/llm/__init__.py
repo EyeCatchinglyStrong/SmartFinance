@@ -1,7 +1,7 @@
 """Provider-agnostic LLM access: adapters, routing, budget, circuit breaking."""
 
 from smartfinance_ai.config import Settings
-from smartfinance_ai.llm.gateway import GatewayStats, LlmGateway
+from smartfinance_ai.llm.gateway import GatewayStats, LlmGateway, Price
 from smartfinance_ai.llm.providers import LlmProvider, OpenAICompatibleProvider, ScriptedProvider
 from smartfinance_ai.llm.resilience import CircuitBreaker, TokenBudget
 from smartfinance_ai.llm.types import (
@@ -42,6 +42,7 @@ def build_gateway(settings: Settings) -> LlmGateway:
         breaker_failures=settings.llm_breaker_failures,
         breaker_open_s=settings.llm_breaker_open_s,
         max_retries=settings.llm_max_retries,
+        prices={"primary": Price(settings.llm_input_usd_per_1k, settings.llm_output_usd_per_1k)},
     )
 
 
@@ -55,6 +56,7 @@ __all__ = [
     "LlmUnavailableError",
     "Message",
     "OpenAICompatibleProvider",
+    "Price",
     "ProviderError",
     "ScriptedProvider",
     "TokenBudget",

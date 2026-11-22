@@ -22,6 +22,7 @@ from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, seed_pairs
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.llm import LlmGateway, build_gateway
+from smartfinance_ai.observability.metrics import DICTIONARY_VERSION, start_metrics_server
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
 from smartfinance_ai.pipeline.cache_level import (
     CacheLevel,
@@ -223,6 +224,7 @@ async def follow_dictionary(storage: Storage, replica: MerchantDictionary, every
             replica.apply(
                 await asyncio.to_thread(storage.dictionary.changes_since, replica.version)
             )
+            DICTIONARY_VERSION.set(replica.version)
         except Exception:
             logger.exception("dictionary refresh failed")
 
@@ -236,6 +238,8 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
 
     await server.start()
     set_serving(health_servicer, True)
+    start_metrics_server(settings.metrics_port)
+    DICTIONARY_VERSION.set(components.dictionary.version)
     logger.info("grpc server started", extra={"address": address})
 
     stop = asyncio.Event()

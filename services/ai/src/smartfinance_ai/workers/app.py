@@ -12,6 +12,7 @@ from smartfinance_ai.learning import FeedbackAggregator, InMemoryLearningStore, 
 from smartfinance_ai.learning.feedback import Listener
 from smartfinance_ai.learning.indexer import RetrievalIndexer
 from smartfinance_ai.llm import LlmGateway
+from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.retrieval import Embedder
 from smartfinance_ai.server.app import Components, build_components
 from smartfinance_ai.storage import PostgresProcessedEvents
@@ -83,6 +84,7 @@ async def run_worker(settings: Settings) -> None:
     if settings.rabbitmq_url is None:
         raise SystemExit("SF_AI_RABBITMQ_URL is not set")
     handlers, components = build_handlers(settings)
+    start_metrics_server(settings.metrics_port)
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
