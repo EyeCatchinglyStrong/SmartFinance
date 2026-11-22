@@ -92,11 +92,54 @@ jobs:
           key: embedding-model-${{ hashFiles('services/ai/src/smartfinance_ai/retrieval/model.py') }}
       - run: make model
       - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json --report eval-report.json
+      - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
+      - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-rag --min-hit-at-3 0.8
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: eval-report
           path: services/ai/eval-report.json
+
+  integration:
+    name: real Postgres, Redis, RabbitMQ
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: sf_ai
+          POSTGRES_PASSWORD: sf_ai_test
+          POSTGRES_DB: sf_ai_test
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sf_ai -d sf_ai_test"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        ports: ["55672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 3s --health-timeout 5s --health-retries 40
+    env:
+      SF_AI_TEST_POSTGRES_DSN: postgresql://sf_ai:sf_ai_test@127.0.0.1:55432/sf_ai_test
+      SF_AI_TEST_REDIS_URL: redis://127.0.0.1:56379/0
+      SF_AI_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:55672/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv python install 3.12
+      - run: make sync
+      - run: uv run pytest tests/integration
 
   image:
     name: docker image

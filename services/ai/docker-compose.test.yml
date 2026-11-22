@@ -30,3 +30,55 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+
+  # `make e2e`: the real image next to the services above.
+  ai-migrate:
+    profiles: [e2e]
+    build: &image
+      context: .
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+    command: ["migrate"]
+    environment: &ai-env
+      SF_AI_ENVIRONMENT: ci
+      SF_AI_POSTGRES_DSN: postgresql://sf_ai:sf_ai_test@postgres:5432/sf_ai_test
+      SF_AI_REDIS_URL: redis://redis:6379/0
+      SF_AI_RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      SF_AI_DICTIONARY_REFRESH_S: "1"
+      # Optional real LLM, e.g. a local Ollama: http://host.docker.internal:11434/v1
+      SF_AI_LLM_BASE_URL: ${E2E_LLM_BASE_URL:-}
+      SF_AI_LLM_MODEL: ${E2E_LLM_MODEL:-}
+      SF_AI_LLM_TIMEOUT_S: ${E2E_LLM_TIMEOUT_S:-2}
+      SF_AI_LEVEL_TIMEOUT_S: ${E2E_LEVEL_TIMEOUT_S:-2.5}
+      SF_AI_INDUCTION_MIN_CLUSTER: "5"
+    depends_on:
+      postgres: { condition: service_healthy }
+    extra_hosts: &host ["host.docker.internal:host-gateway"]
+
+  ai-api:
+    profiles: [e2e]
+    build: *image
+    command: ["serve"]
+    environment: *ai-env
+    ports:
+      - "127.0.0.1:50061:50051"
+      - "127.0.0.1:59100:9100"
+    volumes: &model [".models/multilingual-e5-small:/models/multilingual-e5-small:ro"]
+    depends_on:
+      ai-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    extra_hosts: *host
+
+  ai-worker:
+    profiles: [e2e]
+    build: *image
+    command: ["worker"]
+    environment: *ai-env
+    ports:
+      - "127.0.0.1:59101:9100"
+    volumes: *model
+    depends_on:
+      ai-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    extra_hosts: *host

@@ -24,6 +24,7 @@ make eval-search # semantic vs keyword search on labeled queries, gated
 make eval-rag    # help assistant retrieval on labeled questions, gated
 make fmt         # auto-format
 make test-integration  # tests against real Postgres, Redis, RabbitMQ (Docker)
+make e2e               # the real image, real services, checked from outside (Docker)
 make docker-build                                             # Docker Hub
 make docker-build PYTHON_IMAGE=docker.arvancloud.ir/python:3.12-slim   # via mirror
 make proto       # regenerate gRPC code after editing ../../proto
@@ -214,9 +215,6 @@ tests/
 evals/            datasets, gates, and how to run evals (evals/README.md)
 ```
 
-Packages planned in `docs/architecture` §8.3 (`pipeline/`, `normalization/`,
-`privacy/`, `knowledge/`, `llm/`, …) are added by their own feature branches.
-
 ## CI
 
 [`.github/workflows/ai-service.yml`](../../.github/workflows/ai-service.yml) runs on
@@ -226,7 +224,8 @@ changes to `services/ai/**` or `proto/**`:
 |-----|------|
 | check | ruff, mypy --strict, pytest, deep property tests (normalizer, PII gate) |
 | contract | `buf lint`, `buf breaking` vs main, generated code up to date |
-| eval | offline eval vs `evals/gates.offline.json`; report uploaded as artifact |
+| eval | classification vs `evals/gates.offline.json`, semantic search, help assistant retrieval |
+| integration | `tests/integration` against real Postgres + pgvector, Redis, RabbitMQ |
 
 `check` and `eval` restore the embedding model from the Actions cache (keyed on
 `retrieval/model.py`) and run `make model`, so tests and gates use the real model.
