@@ -71,6 +71,14 @@ class RetrievalLevel:
     def model_id(self) -> str:
         return self._embedder.model_id
 
+    @property
+    def embedder(self) -> Embedder:
+        return self._embedder
+
+    @property
+    def index(self) -> VectorIndex:
+        return self._index
+
     async def classify(self, items: Sequence[PreparedItem]) -> Mapping[str, Candidate]:
         todo = [item for item in items if item.merchant_key]
         found = await self._search(todo)

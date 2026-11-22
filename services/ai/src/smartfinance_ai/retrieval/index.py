@@ -38,6 +38,10 @@ class VectorIndex(Protocol):
         """Insert or replace by merchant key; ``vectors`` row ``i`` belongs to entry ``i``."""
         ...
 
+    def remove(self, keys: Sequence[MerchantKey]) -> None:
+        """Drop entries by merchant key; unknown keys are ignored."""
+        ...
+
     def search(self, queries: Vectors, k: int) -> list[list[Neighbour]]:
         """The ``k`` most similar entries per query row, most similar first."""
         ...
@@ -75,6 +79,16 @@ class InMemoryVectorIndex:
             if new_rows:
                 matrix = np.vstack([matrix, *new_rows]).astype(np.float32)
             self._matrix = matrix
+
+    def remove(self, keys: Sequence[MerchantKey]) -> None:
+        with self._lock:
+            drop = {self._rows[key] for key in keys if key in self._rows}
+            if not drop:
+                return
+            keep = [i for i in range(len(self._entries)) if i not in drop]
+            self._matrix = self._matrix[keep]
+            self._entries = [self._entries[i] for i in keep]
+            self._rows = {entry.merchant_key: i for i, entry in enumerate(self._entries)}
 
     def search(self, queries: Vectors, k: int) -> list[list[Neighbour]]:
         with self._lock:

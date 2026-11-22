@@ -100,6 +100,11 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
 | `SF_AI_LEVEL_TIMEOUT_S` | `2.5` | per cascade level; a slow level is skipped |
 | `SF_AI_DICTIONARY_CONFIDENCE` | `0.97` | confidence of a dictionary hit |
+| `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
+| `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
+| `SF_AI_VOTE_RETENTION_DAYS` | `180` | votes older than this are deleted |
+| `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
+| `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
 | `SF_AI_CACHE_TTL_S` | `604800` | cached prediction lifetime |
 | `SF_AI_CACHE_MAX_ENTRIES` | `100000` | per-process LRU bound |
@@ -130,6 +135,7 @@ src/smartfinance_ai/
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
+  learning/       user feedback: votes, k-anonymous promotion, demotion, revert (§7.4)
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
