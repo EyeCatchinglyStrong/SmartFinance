@@ -96,6 +96,28 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_eval_search(args: argparse.Namespace) -> int:
+    from smartfinance_ai.evals.search import evaluate_search, load_search_cases
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.search is None:
+        print("semantic search needs the embedding model: run download-model", file=sys.stderr)
+        return 1
+    taxonomy = components.cascade.taxonomy
+    cases = [c for c in load_search_cases(args.dataset, taxonomy) if c.split == args.split]
+    report = evaluate_search(components.search, cases, taxonomy)
+    print(report.to_markdown())
+    if report.misses:
+        print(f"\nmisses: {', '.join(report.misses)}")
+    if report.semantic_hit_at_3 < args.min_hit_at_3:
+        print(f"GATE FAILED: hit@3 {report.semantic_hit_at_3:.3f}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_calibrate(args: argparse.Namespace) -> int:
     from smartfinance_ai.evals import fit_levels, load_dataset
     from smartfinance_ai.pipeline.calibration import CalibrationError, save_calibration
@@ -153,6 +175,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--gates", type=Path, default=None, help="JSON thresholds; exit 1 if missed")
     ev.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
     ev.set_defaults(func=_cmd_eval)
+
+    es = sub.add_parser("eval-search", help="semantic search vs keyword search on labeled queries")
+    es.add_argument("--dataset", type=Path, default=Path("evals/datasets/search_v1.jsonl"))
+    es.add_argument("--split", choices=("tune", "holdout"), default="holdout")
+    es.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
+    es.set_defaults(func=_cmd_eval_search)
 
     cal = sub.add_parser("calibrate", help="fit per-level confidence calibrators")
     cal.add_argument("--dataset", type=Path, required=True, help="split the gates do not read")

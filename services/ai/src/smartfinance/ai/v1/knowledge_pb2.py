@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"smartfinance/ai/v1/knowledge.proto\x12\x12smartfinance.ai.v1\"L\n\x19GetDictionaryDeltaRequest\x12\x15\n\rsince_version\x18\x01 \x01(\x03\x12\x18\n\x10taxonomy_version\x18\x02 \x01(\x05\"^\n\x0f\x44ictionaryEntry\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x03\x12\x0f\n\x07\x64\x65leted\x18\x04 \x01(\x08\"\x82\x01\n\x1aGetDictionaryDeltaResponse\x12\x34\n\x07\x65ntries\x18\x01 \x03(\x0b\x32#.smartfinance.ai.v1.DictionaryEntry\x12\x17\n\x0f\x63urrent_version\x18\x02 \x01(\x03\x12\x15\n\rfull_snapshot\x18\x03 \x01(\x08\x32\x87\x01\n\x10KnowledgeService\x12s\n\x12GetDictionaryDelta\x12-.smartfinance.ai.v1.GetDictionaryDeltaRequest\x1a..smartfinance.ai.v1.GetDictionaryDeltaResponseBLZJgithub.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"smartfinance/ai/v1/knowledge.proto\x12\x12smartfinance.ai.v1\"L\n\x19GetDictionaryDeltaRequest\x12\x15\n\rsince_version\x18\x01 \x01(\x03\x12\x18\n\x10taxonomy_version\x18\x02 \x01(\x05\"^\n\x0f\x44ictionaryEntry\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x03\x12\x0f\n\x07\x64\x65leted\x18\x04 \x01(\x08\"\x82\x01\n\x1aGetDictionaryDeltaResponse\x12\x34\n\x07\x65ntries\x18\x01 \x03(\x0b\x32#.smartfinance.ai.v1.DictionaryEntry\x12\x17\n\x0f\x63urrent_version\x18\x02 \x01(\x03\x12\x15\n\rfull_snapshot\x18\x03 \x01(\x08\"c\n\x15SemanticSearchRequest\x12\r\n\x05query\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x18\n\x10taxonomy_version\x18\x03 \x01(\x05\x12\x12\n\nrequest_id\x18\x04 \x01(\t\"3\n\rCategoryMatch\x12\x13\n\x0b\x63\x61tegory_id\x18\x01 \x01(\t\x12\r\n\x05score\x18\x02 \x01(\x02\"W\n\rMerchantMatch\x12\x14\n\x0cmerchant_key\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\x13\n\x0b\x63\x61tegory_id\x18\x03 \x01(\t\x12\r\n\x05score\x18\x04 \x01(\x02\"\x97\x01\n\x16SemanticSearchResponse\x12\x35\n\ncategories\x18\x01 \x03(\x0b\x32!.smartfinance.ai.v1.CategoryMatch\x12\x34\n\tmerchants\x18\x02 \x03(\x0b\x32!.smartfinance.ai.v1.MerchantMatch\x12\x10\n\x08model_id\x18\x03 \x01(\t2\xf0\x01\n\x10KnowledgeService\x12s\n\x12GetDictionaryDelta\x12-.smartfinance.ai.v1.GetDictionaryDeltaRequest\x1a..smartfinance.ai.v1.GetDictionaryDeltaResponse\x12g\n\x0eSemanticSearch\x12).smartfinance.ai.v1.SemanticSearchRequest\x1a*.smartfinance.ai.v1.SemanticSearchResponseBLZJgithub.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,6 +38,14 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_DICTIONARYENTRY']._serialized_end=230
   _globals['_GETDICTIONARYDELTARESPONSE']._serialized_start=233
   _globals['_GETDICTIONARYDELTARESPONSE']._serialized_end=363
-  _globals['_KNOWLEDGESERVICE']._serialized_start=366
-  _globals['_KNOWLEDGESERVICE']._serialized_end=501
+  _globals['_SEMANTICSEARCHREQUEST']._serialized_start=365
+  _globals['_SEMANTICSEARCHREQUEST']._serialized_end=464
+  _globals['_CATEGORYMATCH']._serialized_start=466
+  _globals['_CATEGORYMATCH']._serialized_end=517
+  _globals['_MERCHANTMATCH']._serialized_start=519
+  _globals['_MERCHANTMATCH']._serialized_end=606
+  _globals['_SEMANTICSEARCHRESPONSE']._serialized_start=609
+  _globals['_SEMANTICSEARCHRESPONSE']._serialized_end=760
+  _globals['_KNOWLEDGESERVICE']._serialized_start=763
+  _globals['_KNOWLEDGESERVICE']._serialized_end=1003
 # @@protoc_insertion_point(module_scope)

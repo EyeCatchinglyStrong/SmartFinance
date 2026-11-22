@@ -1,0 +1,72 @@
+{"id": "s01", "query": "کتاب هایی که خریدم", "expected": "education.books_courses", "tag": "direct", "split": "tune"}
+{"id": "s02", "query": "کرایه آپارتمان", "expected": "housing.rent", "tag": "paraphrase", "split": "holdout"}
+{"id": "s03", "query": "دیجی کالا", "expected": "shopping.online", "tag": "direct", "split": "tune"}
+{"id": "s04", "query": "لپ تاپ نو", "expected": "shopping.electronics", "tag": "direct", "split": "holdout"}
+{"id": "s05", "query": "نسخه ای که پیچیدم", "expected": "health.pharmacy", "tag": "paraphrase", "split": "tune"}
+{"id": "s06", "query": "قبض برق و گاز خونه", "expected": "bills.utilities", "tag": "direct", "split": "holdout"}
+{"id": "s07", "query": "کجا قهوه خوردم", "expected": "food.cafe", "tag": "direct", "split": "tune"}
+{"id": "s08", "query": "بلیت هواپیمای مسافرت", "expected": "travel.tickets", "tag": "direct", "split": "holdout"}
+{"id": "s09", "query": "داروهایی که گرفتم", "expected": "health.pharmacy", "tag": "direct", "split": "tune"}
+{"id": "s10", "query": "latte and cappuccino", "expected": "food.cafe", "tag": "paraphrase", "split": "holdout"}
+{"id": "s11", "query": "پول شهریه دانشگاهم", "expected": "education.tuition", "tag": "direct", "split": "tune"}
+{"id": "s12", "query": "تعمیر ماشینم", "expected": "transport.vehicle", "tag": "direct", "split": "holdout"}
+{"id": "s13", "query": "پول آب و برق", "expected": "bills.utilities", "tag": "paraphrase", "split": "tune"}
+{"id": "s14", "query": "رفتم فیلم دیدم پردیس سینمایی", "expected": "entertainment.events", "tag": "paraphrase", "split": "holdout"}
+{"id": "s15", "query": "طلا خریدم", "expected": "financial.investment", "tag": "direct", "split": "tune"}
+{"id": "s16", "query": "شلوار و پیراهن نو", "expected": "shopping.clothing", "tag": "paraphrase", "split": "holdout"}
+{"id": "s17", "query": "پولی که از عابر بانک گرفتم", "expected": "cash.atm", "tag": "direct", "split": "tune"}
+{"id": "s18", "query": "my electricity bill", "expected": "bills.utilities", "tag": "direct", "split": "holdout"}
+{"id": "s19", "query": "کادوی تولد برای مامانم", "expected": "personal.gifts_donations", "tag": "direct", "split": "tune"}
+{"id": "s20", "query": "شارژ سیم کارتم", "expected": "bills.mobile", "tag": "direct", "split": "holdout"}
+{"id": "s21", "query": "کوتاه کردن مو", "expected": "personal.care", "tag": "direct", "split": "tune"}
+{"id": "s22", "query": "سوخت خودرو", "expected": "transport.fuel", "tag": "paraphrase", "split": "holdout"}
+{"id": "s23", "query": "اسنپ", "expected": "transport.ride_hailing", "tag": "direct", "split": "tune"}
+{"id": "s24", "query": "doctor and hospital costs", "expected": "health.medical", "tag": "direct", "split": "holdout"}
+{"id": "s25", "query": "car mechanic bill", "expected": "transport.vehicle", "tag": "paraphrase", "split": "tune"}
+{"id": "s26", "query": "rent for my apartment", "expected": "housing.rent", "tag": "paraphrase", "split": "holdout"}
+{"id": "s27", "query": "بلیت مترو و اتوبوس", "expected": "transport.public", "tag": "direct", "split": "tune"}
+{"id": "s28", "query": "پرداخت وام بانک", "expected": "financial.loan_payment", "tag": "paraphrase", "split": "holdout"}
+{"id": "s29", "query": "سینما رفتیم", "expected": "entertainment.events", "tag": "direct", "split": "tune"}
+{"id": "s30", "query": "نوشیدنی گرم بیرون از خونه", "expected": "food.cafe", "tag": "paraphrase", "split": "holdout"}
+{"id": "s31", "query": "پول قهوه این ماه", "expected": "food.cafe", "tag": "direct", "split": "tune"}
+{"id": "s32", "query": "ماشینو بردم مکانیک", "expected": "transport.vehicle", "tag": "paraphrase", "split": "holdout"}
+{"id": "s33", "query": "مسافرخونه تعطیلات", "expected": "travel.lodging", "tag": "paraphrase", "split": "tune"}
+{"id": "s34", "query": "ویزیت دکتر و بیمارستان", "expected": "health.medical", "tag": "direct", "split": "holdout"}
+{"id": "s35", "query": "پیتزا و ساندویچ", "expected": "food.restaurant", "tag": "paraphrase", "split": "tune"}
+{"id": "s36", "query": "where did I buy coffee", "expected": "food.cafe", "tag": "direct", "split": "holdout"}
+{"id": "s37", "query": "how much did I spend on gas for the car", "expected": "transport.fuel", "tag": "direct", "split": "tune"}
+{"id": "s38", "query": "چقدر برای بنزین ماشین دادم", "expected": "transport.fuel", "tag": "direct", "split": "holdout"}
+{"id": "s39", "query": "هزینه شام و ناهار بیرون از خونه", "expected": "food.restaurant", "tag": "direct", "split": "tune"}
+{"id": "s40", "query": "اجاره خونه این ماه", "expected": "housing.rent", "tag": "direct", "split": "holdout"}
+{"id": "s41", "query": "سفارش غذا از اپلیکیشن", "expected": "food.delivery", "tag": "direct", "split": "tune"}
+{"id": "s42", "query": "آیفون جدید", "expected": "shopping.electronics", "tag": "paraphrase", "split": "holdout"}
+{"id": "s43", "query": "خرج سوپر سر کوچه", "expected": "food.groceries", "tag": "paraphrase", "split": "tune"}
+{"id": "s44", "query": "قسط وامم", "expected": "financial.loan_payment", "tag": "direct", "split": "holdout"}
+{"id": "s45", "query": "هزینه رفت و آمد با تاکسی", "expected": "transport.ride_hailing", "tag": "direct", "split": "tune"}
+{"id": "s46", "query": "پول فرستادم برای رفیقم", "expected": "transfer.to_person", "tag": "direct", "split": "holdout"}
+{"id": "s47", "query": "خرید میوه و خوراکی برای خونه", "expected": "food.groceries", "tag": "direct", "split": "tune"}
+{"id": "s48", "query": "رستوران رفتن هفته پیش", "expected": "food.restaurant", "tag": "direct", "split": "holdout"}
+{"id": "s49", "query": "هزینه ویزیت متخصص", "expected": "health.medical", "tag": "paraphrase", "split": "tune"}
+{"id": "s50", "query": "حقوقی که این ماه واریز شد", "expected": "income.salary", "tag": "direct", "split": "holdout"}
+{"id": "s51", "query": "لباس و کفشی که خریدم", "expected": "shopping.clothing", "tag": "direct", "split": "tune"}
+{"id": "s52", "query": "هتل سفر شمال", "expected": "travel.lodging", "tag": "direct", "split": "holdout"}
+{"id": "n01", "query": "ترجمه این جمله به انگلیسی", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n02", "query": "جدول ضرب هفت", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n03", "query": "آب و هوای فردا تهران", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n04", "query": "چطور اپلیکیشن رو حذف کنم", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n05", "query": "فردا چه روزیه", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n06", "query": "اخبار امروز", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n07", "query": "دمای هوا", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n08", "query": "بهترین فیلم سال", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n09", "query": "who won the world cup", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n10", "query": "تاریخ انقلاب فرانسه", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n11", "query": "what is the capital of France", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n12", "query": "بازی فوتبال دیشب", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n13", "query": "معنی کلمه عشق", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n14", "query": "سلام خوبی", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n15", "query": "دوستم چند سالشه", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n16", "query": "how do I reset my password", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n17", "query": "asdfgh qwerty", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n18", "query": "پایتخت فرانسه کجاست", "expected": null, "tag": "out_of_scope", "split": "holdout"}
+{"id": "n19", "query": "رمز عبورم یادم رفته", "expected": null, "tag": "out_of_scope", "split": "tune"}
+{"id": "n20", "query": "شعر حافظ", "expected": null, "tag": "out_of_scope", "split": "holdout"}

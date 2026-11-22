@@ -1,5 +1,6 @@
 """gRPC servicers. Thin: validate, convert, delegate, map errors to status codes."""
 
+import asyncio
 import logging
 import time
 
@@ -14,7 +15,13 @@ from smartfinance.ai.v1 import (
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
 from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
-from smartfinance_ai.server.convert import delta_to_proto, item_from_proto, prediction_to_proto
+from smartfinance_ai.search import SemanticSearch
+from smartfinance_ai.server.convert import (
+    delta_to_proto,
+    item_from_proto,
+    prediction_to_proto,
+    search_to_proto,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,8 +72,11 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
 
 
 class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
-    def __init__(self, dictionary: MerchantDictionary) -> None:
+    def __init__(
+        self, dictionary: MerchantDictionary, search: SemanticSearch | None = None
+    ) -> None:
         self._dictionary = dictionary
+        self._search = search
 
     async def GetDictionaryDelta(  # noqa: N802 - name fixed by the generated base class
         self,
@@ -82,3 +92,34 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
                 f"taxonomy v{request.taxonomy_version} not served (current v{served})",
             )
         return delta_to_proto(self._dictionary.delta(request.since_version))
+
+    async def SemanticSearch(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.SemanticSearchRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.SemanticSearchRequest, knowledge_pb2.SemanticSearchResponse
+        ],
+    ) -> knowledge_pb2.SemanticSearchResponse:
+        served = self._dictionary.taxonomy_version
+        if not _taxonomy_ok(request.taxonomy_version, served):
+            await context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                f"taxonomy v{request.taxonomy_version} not served (current v{served})",
+            )
+        if not request.query.strip():
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "query must not be empty")
+        if self._search is None:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "embedding model not loaded")
+            raise AssertionError("abort raises")  # for the type checker: search is set below
+
+        result = await asyncio.to_thread(self._search.search, request.query, request.limit or 5)
+        # Counts only: the query is user text and is never logged.
+        logger.info(
+            "semantic search",
+            extra={
+                "request_id": request.request_id,
+                "categories": len(result.categories),
+                "merchants": len(result.merchants),
+            },
+        )
+        return search_to_proto(result)
