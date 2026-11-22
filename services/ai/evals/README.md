@@ -26,8 +26,11 @@ someone's phone here (FS §12). Tags group cases for per-tag accuracy: `seed`
 
 `gates.offline.json` is a **regression gate**, not the product target. It pins
 what the deterministic levels achieve today so a change that breaks normalization
-or the dictionary fails CI. Raise it when a change improves the numbers. The
-product targets (≥ 90% accuracy, ≥ 97% auto-accept precision, < 10% LLM share)
+or the dictionary fails CI. Raise it when a change improves the numbers. It sits
+a few points under the local numbers on purpose: the int8 embedding model scores
+two borderline `unseen` cases differently on the Linux CI runner than on a Mac
+(87.5% accuracy and 10.7% uncategorized in CI on 2026-11-22, against 91.1% and
+7.1% locally), and one case is 1.8 points. The product targets (≥ 90% accuracy, ≥ 97% auto-accept precision, < 10% LLM share)
 are checked with the LLM level enabled too.
 
 ## Results (offline, no LLM)
