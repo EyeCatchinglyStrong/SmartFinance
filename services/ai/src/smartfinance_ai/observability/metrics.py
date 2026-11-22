@@ -70,6 +70,11 @@ RUNTIME_CONFIG_RELOADS = Counter(
     "Changes of the runtime config file, by whether they were applied. Alert on rejected.",
     ["outcome"],
 )
+CALL_LOG_ENTRIES = Counter(
+    "classification_log_entries_total",
+    "Rows for the classification call log, by whether they were written or dropped.",
+    ["outcome"],
+)
 WORKER_EVENTS = Counter(
     "worker_events_total",
     "Events handled by ai-worker.",

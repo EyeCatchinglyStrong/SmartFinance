@@ -43,6 +43,7 @@ from smartfinance_ai.pipeline.calibration import (
     Calibrator,
     load_calibration,
 )
+from smartfinance_ai.pipeline.call_log import CallLog, run_call_log_flusher
 from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
@@ -95,6 +96,8 @@ class Components:
     search: SemanticSearch | None = None
     assistant: HelpAssistant | None = None
     runtime: RuntimeConfig | None = None
+    # Flushed only by `serve` and `worker`, so offline runs such as evals write nothing.
+    call_log: CallLog | None = None
 
 
 def build_retrieval_level(
@@ -225,12 +228,17 @@ def build_components(
     if not gateway.enabled:
         logger.warning("no LLM provider configured; cascade runs without the LLM level")
 
+    call_log = None
+    if storage is not None and settings.call_log_enabled:
+        call_log = CallLog(storage.call_log, max_buffered=settings.call_log_max_buffered)
+
     cascade = Cascade(
         levels,
         taxonomy,
         Thresholds(auto=effective.t_auto, suggest=effective.t_suggest),
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
+        call_log=call_log,
     )
     search = assistant = None
     if retrieval is not None:
@@ -262,6 +270,7 @@ def build_components(
         search=search,
         assistant=assistant,
         runtime=runtime,
+        call_log=call_log,
     )
 
 
@@ -364,6 +373,11 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
             )
         )
 
+    flusher = None
+    if components.call_log is not None:
+        flusher = asyncio.create_task(
+            run_call_log_flusher(components.call_log, settings.call_log_flush_s)
+        )
     reloader = None
     if components.runtime is not None:
         reloader = asyncio.create_task(
@@ -378,6 +392,10 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
         follower.cancel()
     if reloader is not None:
         reloader.cancel()
+    if flusher is not None:
+        flusher.cancel()
+    if components.call_log is not None:
+        await asyncio.to_thread(components.call_log.flush)
     if components.storage is not None:
         components.storage.close()
     await asyncio.to_thread(flush_traces)

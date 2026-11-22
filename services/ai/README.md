@@ -159,6 +159,23 @@ event ids derive from the input, so consumers can drop a repeated output too. Th
 gives the outbox's guarantee without an outbox table: nothing is acked until its
 outputs are confirmed by the broker, so a crash means redelivery, never loss.
 
+## Classification call log
+
+`ai.classification_log` has one row per item classified by either role, kept for 30 days (§9.1):
+the input after the PII gate (`merchant_text`, `merchant_key`, direction, amount bucket, bank,
+type, channel, locale), and the answer with its provenance (`decision`, `level`, `category_id`,
+`confidence`, `model_id`, `prompt_version`). The retention purge in `ai-worker` deletes old rows.
+
+A row has no item, request, job, or trace id, and `logged_at` is cut to the hour, so rows
+cannot be joined back into one person's spending. That also leaves nothing for `user.deleted`
+to erase. To look at a call by its trace, use the logs and the trace instead.
+
+Logging is best effort and never touches a request: each process buffers rows in memory and
+writes them every `SF_AI_CALL_LOG_FLUSH_S`, and once more on shutdown. A crash loses up to one
+interval. Rows that do not fit in the buffer, or whose write fails, are dropped and counted
+in `classification_log_entries_total{outcome="dropped"}`. Evals and other offline commands write
+nothing.
+
 ## Tracing
 
 OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
@@ -205,7 +222,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
 | `SF_AI_VOTE_RETENTION_DAYS` | `180` | votes older than this are deleted |
-| `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index; unset keeps them in memory |
+| `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index, call log; unset keeps them in memory, with no call log |
 | `SF_AI_REDIS_URL` | unset | prediction cache shared across replicas |
 | `SF_AI_DICTIONARY_REFRESH_S` | `5` | how often `ai-api` picks up dictionary changes |
 | `SF_AI_RABBITMQ_URL` | unset | required by `worker` |
@@ -236,6 +253,10 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
 | `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_total` |
 | `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
+| `SF_AI_CALL_LOG_ENABLED` | `true` | log classification calls; needs Postgres |
+| `SF_AI_CALL_LOG_RETENTION_DAYS` | `30` | rows older than this are deleted, even with the log turned off |
+| `SF_AI_CALL_LOG_FLUSH_S` | `5` | how often each process writes what it buffered |
+| `SF_AI_CALL_LOG_MAX_BUFFERED` | `10000` | rows waiting per process; beyond this they are dropped and counted |
 | `SF_AI_RUNTIME_CONFIG_FILE` | unset | TOML overriding thresholds and routing without a restart |
 | `SF_AI_RUNTIME_CONFIG_REFRESH_S` | `5` | how often that file is checked |
 
@@ -299,7 +320,7 @@ src/smartfinance_ai/
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
   workers/        ai-worker: RabbitMQ topology, CloudEvents, retries, DLQ, idempotent handlers
-  storage/        Postgres (schema `ai`, pgvector HNSW) and Redis; SQL migrations
+  storage/        Postgres (schema `ai`, pgvector HNSW, call log) and Redis; SQL migrations
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
 src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
 tests/

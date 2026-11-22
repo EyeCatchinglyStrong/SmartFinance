@@ -29,6 +29,7 @@ from smartfinance_ai.pipeline import (
     Prediction,
     TransactionType,
 )
+from smartfinance_ai.pipeline.call_log import CallLogStore
 from smartfinance_ai.workers.events import (
     CLASSIFY_JOB_COMPLETED,
     CLASSIFY_JOB_REQUESTED,
@@ -120,6 +121,8 @@ class Handlers:
         vote_retention_days: int = 180,
         skeleton_retention_days: int = 90,
         processed_retention_days: int = 30,
+        call_log: CallLogStore | None = None,
+        call_log_retention_days: int = 30,
     ) -> None:
         self._cascade = cascade
         self._aggregator = aggregator
@@ -129,6 +132,8 @@ class Handlers:
         self._vote_retention = timedelta(days=vote_retention_days)
         self._skeleton_retention = timedelta(days=skeleton_retention_days)
         self._processed_retention = timedelta(days=processed_retention_days)
+        self._call_log = call_log
+        self._call_log_retention = timedelta(days=call_log_retention_days)
 
     async def outputs_of(self, event: CloudEvent) -> list[CloudEvent]:
         """The events to publish for ``event``; [] when it was handled before."""
@@ -152,11 +157,16 @@ class Handlers:
     def purge_expired(self, now: datetime | None = None) -> dict[str, int]:
         """Retention (§9.1). Blocking; run it off the event loop."""
         now = now or datetime.now(UTC)
-        return {
+        purged = {
             "votes": self._aggregator.purge_before(now - self._vote_retention),
             "skeletons": self._inducer.purge_before(now - self._skeleton_retention),
             "processed_events": self._processed.purge_before(now - self._processed_retention),
         }
+        if self._call_log is not None:
+            purged["classification_log"] = self._call_log.purge_before(
+                now - self._call_log_retention
+            )
+        return purged
 
     # ------------------------------------------------------------------ events
 

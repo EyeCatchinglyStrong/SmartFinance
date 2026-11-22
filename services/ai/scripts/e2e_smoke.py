@@ -9,6 +9,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import time
 import urllib.request
 import uuid
 from collections.abc import Awaitable, Callable
@@ -350,6 +351,32 @@ async def admin_checks(merchant: str) -> None:
         step("ListConflicts holds only counts, and ResolveConflict reached both roles")
 
 
+def call_log_checks() -> None:
+    def count(where: str) -> int:
+        query = "SELECT count(*) FROM ai.classification_log t WHERE " + where  # noqa: S608 - fixed
+        psql = ("psql", "-U", "sf_ai", "-d", "sf_ai_test", "-At", "-c", query)
+        return int(
+            subprocess.run(  # noqa: S603
+                [*COMPOSE, "exec", "-T", "postgres", *psql],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+
+    deadline = time.monotonic() + 30
+    while count("merchant_text = 'SNAPP'") < 120:
+        check(time.monotonic() < deadline, "the 120 backfill items reached the call log")
+        time.sleep(1)
+    digits = CARD.replace(" ", "")
+    check(count(f"replace(t::text, ' ', '') LIKE '%{digits}%'") == 0, "no card in the call log")
+    check(count("merchant_text = 'SNAPP <CARD>'") > 0, "the item with a card is there, redacted")
+    check(count("date_trunc('hour', logged_at) <> logged_at") == 0, "times are cut to the hour")
+    check(_metric(API_METRICS, "classification_log_entries_total") > 0, "api writes it")
+    check(_metric(WORKER_METRICS, "classification_log_entries_total") > 0, "worker writes it")
+    step("both roles write the call log, scrubbed and with no precise time")
+
+
 def metric_checks() -> None:
     check(_metric(API_METRICS, "classify_predictions_total") > 0, "api metrics")
     check(_metric(API_METRICS, "pii_gate_hits_total") > 0, "pii hits counted")
@@ -364,6 +391,7 @@ async def main() -> int:
     merchant = await worker_checks(llm)
     await promotion_reaches_the_api(merchant)
     metric_checks()
+    call_log_checks()
     await restart_keeps_what_was_learned(merchant)
     await admin_checks(merchant)
     print("\nall end-to-end checks passed")
