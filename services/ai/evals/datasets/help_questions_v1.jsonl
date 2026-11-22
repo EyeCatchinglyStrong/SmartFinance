@@ -1,0 +1,30 @@
+{"id": "h01", "question": "پیامکهای بانکی من به سرور فرستاده میشه؟", "expected": "privacy-sms", "split": "tune"}
+{"id": "h02", "question": "چطور همه اطلاعاتم رو پاک کنم", "expected": "delete-data", "split": "holdout"}
+{"id": "h03", "question": "حتما باید ثبت نام کنم؟", "expected": "guest-sync", "split": "tune"}
+{"id": "h04", "question": "چطور برای برنامه رمز بذارم", "expected": "app-lock", "split": "holdout"}
+{"id": "h05", "question": "وقتی بودجه ام تموم بشه خبردار میشم؟", "expected": "budgets", "split": "tune"}
+{"id": "h06", "question": "رنگ قرمز روی نوار بودجه یعنی چی", "expected": "budgets", "split": "holdout"}
+{"id": "h07", "question": "کلید خصوصی کیف پولم رو باید وارد کنم؟", "expected": "crypto", "split": "tune"}
+{"id": "h08", "question": "کدوم شبکه های رمزارز پشتیبانی میشه", "expected": "crypto", "split": "holdout"}
+{"id": "h09", "question": "پول جابجا کردن بین دو تا کارت خودم جزو خرج حساب میشه؟", "expected": "internal-transfer", "split": "tune"}
+{"id": "h10", "question": "چرا یه تراکنش دو بار ثبت نشد با اینکه هم پیامک هم نوتیفیکیشن داشتم", "expected": "duplicates", "split": "holdout"}
+{"id": "h11", "question": "چطور یه خرید رو به چند دسته تقسیم کنم", "expected": "split-transaction", "split": "tune"}
+{"id": "h12", "question": "میخوام با هم اتاقی هام هزینه ها رو تقسیم کنم", "expected": "shared-spaces", "split": "holdout"}
+{"id": "h13", "question": "بانک ملت رو ساپورت میکنید؟", "expected": "supported-banks", "split": "tune"}
+{"id": "h14", "question": "پیامک بانکم شناخته نمیشه چیکار کنم", "expected": "supported-banks", "split": "holdout"}
+{"id": "h15", "question": "اسم کارتم رو چطور عوض کنم", "expected": "accounts", "split": "tune"}
+{"id": "h16", "question": "مبلغا رو به ریال نشون بده", "expected": "amount-display", "split": "holdout"}
+{"id": "h17", "question": "صف بررسی چیه", "expected": "review-queue", "split": "tune"}
+{"id": "h18", "question": "چرا بعضی تراکنشا برای تایید میان پیشم", "expected": "review-queue", "split": "holdout"}
+{"id": "h19", "question": "اگه دسته یه خرید رو عوض کنم دفعه بعد هم همون میشه؟", "expected": "change-category", "split": "tune"}
+{"id": "h20", "question": "دسته بندی خودکار چطور انجام میشه", "expected": "how-classification", "split": "holdout"}
+{"id": "h21", "question": "does the app read my bank messages and send them to you", "expected": "privacy-sms", "split": "tune"}
+{"id": "h22", "question": "how do I delete all my data", "expected": "delete-data", "split": "holdout"}
+{"id": "n01", "question": "پایتخت فرانسه کجاست", "expected": null, "split": "tune"}
+{"id": "n02", "question": "قیمت دلار امروز چنده", "expected": null, "split": "holdout"}
+{"id": "n03", "question": "چطور وام بگیرم", "expected": null, "split": "tune"}
+{"id": "n04", "question": "یه شعر برام بگو", "expected": null, "split": "holdout"}
+{"id": "n05", "question": "امروز هوا چطوره", "expected": null, "split": "tune"}
+{"id": "n06", "question": "کدوم سهام رو بخرم", "expected": null, "split": "holdout"}
+{"id": "n07", "question": "what is the capital of France", "expected": null, "split": "tune"}
+{"id": "n08", "question": "write me a python script", "expected": null, "split": "holdout"}

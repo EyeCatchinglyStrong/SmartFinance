@@ -18,6 +18,15 @@ service KnowledgeService {
   //   FAILED_PRECONDITION  taxonomy_version unknown to the service
   //   UNAVAILABLE          the embedding model is not loaded on this replica
   rpc SemanticSearch(SemanticSearchRequest) returns (SemanticSearchResponse);
+
+  // Answers a question about the app from its help articles, with citations. Refuses
+  // rather than guesses: answered is false when the articles do not cover the question.
+  // No user data is involved, and the question goes through the PII gate.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  empty question
+  //   UNAVAILABLE       the embedding model is not loaded on this replica
+  rpc Answer(AnswerRequest) returns (AnswerResponse);
 }
 
 message GetDictionaryDeltaRequest {
@@ -74,4 +83,31 @@ message SemanticSearchResponse {
   repeated MerchantMatch merchants = 2;
   // Embedding model with its revision (INV-6).
   string model_id = 3;
+}
+
+message AnswerRequest {
+  // Free text in Persian or English. At most 300 characters are used.
+  string question = 1;
+  // Correlation id for logs and traces.
+  string request_id = 2;
+}
+
+message Citation {
+  string doc_id = 1;
+  string title = 2;
+  // Retrieval score, for ranking only. Not a calibrated confidence.
+  float score = 3;
+}
+
+message AnswerResponse {
+  // Empty when answered is false.
+  string answer = 1;
+  bool answered = 2;
+  // The articles the answer came from. Never empty when answered is true.
+  repeated Citation citations = 3;
+  // Provenance (INV-6). Both empty when extractive is true.
+  string model_id = 4;
+  string prompt_version = 5;
+  // The LLM was unavailable, so answer is the top article itself.
+  bool extractive = 6;
 }

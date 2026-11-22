@@ -39,6 +39,7 @@ from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
 from smartfinance_ai.prompts import load_prompt
+from smartfinance_ai.rag import HelpAssistant, load_articles
 from smartfinance_ai.retrieval import (
     MULTILINGUAL_E5_SMALL,
     Embedder,
@@ -70,6 +71,7 @@ class Components:
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
     search: SemanticSearch | None = None
+    assistant: HelpAssistant | None = None
 
 
 def build_retrieval_level(
@@ -192,10 +194,16 @@ def build_components(
         max_batch_items=settings.max_batch_items,
         level_timeout_s=settings.level_timeout_s,
     )
-    search = None
+    search = assistant = None
     if retrieval is not None:
         search = SemanticSearch(retrieval.embedder, taxonomy, retrieval.index)
-    return Components(cascade, dictionary, gateway, retrieval, storage, search)
+        assistant = HelpAssistant(
+            retrieval.embedder,
+            gateway,
+            load_articles(),
+            min_score=settings.assistant_min_score,
+        )
+    return Components(cascade, dictionary, gateway, retrieval, storage, search, assistant)
 
 
 def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
@@ -204,7 +212,7 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
         ClassifierService(components.cascade), server
     )
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
-        KnowledgeService(components.dictionary, components.search), server
+        KnowledgeService(components.dictionary, components.search, components.assistant), server
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)

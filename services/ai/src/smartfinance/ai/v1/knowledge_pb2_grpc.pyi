@@ -46,6 +46,15 @@ class KnowledgeServiceStub:
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
     """
+    Answer: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.AnswerRequest, _knowledge_pb2.AnswerResponse]
+    """Answers a question about the app from its help articles, with citations. Refuses
+    rather than guesses: answered is false when the articles do not cover the question.
+    No user data is involved, and the question goes through the PII gate.
+
+    Errors:
+      INVALID_ARGUMENT  empty question
+      UNAVAILABLE       the embedding model is not loaded on this replica
+    """
 
 @_typing.type_check_only
 class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
@@ -64,6 +73,15 @@ class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
       INVALID_ARGUMENT     empty query
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
+    """
+    Answer: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.AnswerRequest, _knowledge_pb2.AnswerResponse]  # type: ignore[assignment]
+    """Answers a question about the app from its help articles, with citations. Refuses
+    rather than guesses: answered is false when the articles do not cover the question.
+    No user data is involved, and the question goes through the PII gate.
+
+    Errors:
+      INVALID_ARGUMENT  empty question
+      UNAVAILABLE       the embedding model is not loaded on this replica
     """
 
 class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
@@ -92,6 +110,21 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
           INVALID_ARGUMENT     empty query
           FAILED_PRECONDITION  taxonomy_version unknown to the service
           UNAVAILABLE          the embedding model is not loaded on this replica
+        """
+
+    @_abc_1.abstractmethod
+    def Answer(
+        self,
+        request: _knowledge_pb2.AnswerRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.AnswerResponse, _abc.Awaitable[_knowledge_pb2.AnswerResponse]]:
+        """Answers a question about the app from its help articles, with citations. Refuses
+        rather than guesses: answered is false when the articles do not cover the question.
+        No user data is involved, and the question goes through the PII gate.
+
+        Errors:
+          INVALID_ARGUMENT  empty question
+          UNAVAILABLE       the embedding model is not loaded on this replica
         """
 
 def add_KnowledgeServiceServicer_to_server(servicer: KnowledgeServiceServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

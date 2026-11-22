@@ -46,6 +46,11 @@ class KnowledgeServiceStub:
                 request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.SerializeToString,
                 response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.FromString,
                 _registered_method=True)
+        self.Answer = channel.unary_unary(
+                '/smartfinance.ai.v1.KnowledgeService/Answer',
+                request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerRequest.SerializeToString,
+                response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerResponse.FromString,
+                _registered_method=True)
 
 
 class KnowledgeServiceServicer:
@@ -73,6 +78,19 @@ class KnowledgeServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Answer(self, request, context):
+        """Answers a question about the app from its help articles, with citations. Refuses
+        rather than guesses: answered is false when the articles do not cover the question.
+        No user data is involved, and the question goes through the PII gate.
+
+        Errors:
+        INVALID_ARGUMENT  empty question
+        UNAVAILABLE       the embedding model is not loaded on this replica
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_KnowledgeServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -85,6 +103,11 @@ def add_KnowledgeServiceServicer_to_server(servicer, server):
                     servicer.SemanticSearch,
                     request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.FromString,
                     response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.SerializeToString,
+            ),
+            'Answer': grpc.unary_unary_rpc_method_handler(
+                    servicer.Answer,
+                    request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerRequest.FromString,
+                    response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -143,6 +166,33 @@ class KnowledgeService:
             '/smartfinance.ai.v1.KnowledgeService/SemanticSearch',
             smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.SerializeToString,
             smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Answer(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/smartfinance.ai.v1.KnowledgeService/Answer',
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerRequest.SerializeToString,
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerResponse.FromString,
             options,
             channel_credentials,
             insecure,
