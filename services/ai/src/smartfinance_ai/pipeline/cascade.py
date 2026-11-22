@@ -18,7 +18,7 @@ failing (QA-6).
 import asyncio
 import logging
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from smartfinance_ai.knowledge import CategoryKind, Taxonomy
 from smartfinance_ai.normalization import merchant_key
@@ -92,9 +92,13 @@ class Cascade:
     def taxonomy(self) -> Taxonomy:
         return self._taxonomy
 
+    @property
+    def levels(self) -> Sequence[ClassificationLevel]:
+        return tuple(self._levels)
+
     async def classify(self, items: Sequence[Item]) -> list[Prediction]:
         self._validate(items)
-        prepared = [self._prepare(item) for item in items]
+        prepared = [self.prepare(item) for item in items]
         best: dict[str, Candidate] = {}
         found_by: dict[str, list[Candidate]] = {p.item_id: [] for p in prepared}
 
@@ -128,7 +132,8 @@ class Cascade:
         if len(set(ids)) != len(ids):
             raise InvalidBatchError("item_id must be unique within a request")
 
-    def _prepare(self, item: Item) -> PreparedItem:
+    def prepare(self, item: Item) -> PreparedItem:
+        """PII gate and normalization: what every level receives."""
         redaction = redact(item.merchant_text[:MAX_MERCHANT_CHARS])
         if not redaction.clean:
             # Counts only; the value is never logged (INV-2).
@@ -227,14 +232,7 @@ _ZERO = Candidate(category_id="", confidence=0.0, level=Level.NONE)
 
 
 def _replace_category(candidate: Candidate, category_id: str) -> Candidate:
-    return Candidate(
-        category_id=category_id,
-        confidence=candidate.confidence,
-        level=candidate.level,
-        model_id=candidate.model_id,
-        prompt_version=candidate.prompt_version,
-        alternatives=candidate.alternatives,
-    )
+    return replace(candidate, category_id=category_id)
 
 
 def _alternatives(best: Candidate, found: Sequence[Candidate]) -> tuple[Alternative, ...]:

@@ -1,5 +1,6 @@
 """Run the production cascade over a dataset."""
 
+import time
 from collections.abc import Sequence
 
 from smartfinance_ai.evals.dataset import EvalCase
@@ -16,7 +17,10 @@ async def run_eval(
     batches exactly as it would from earlier requests in production.
     """
     predictions: list[Prediction] = []
+    batch_ms: list[float] = []
     for start in range(0, len(cases), batch_size):
         batch = cases[start : start + batch_size]
+        started = time.perf_counter()
         predictions.extend(await cascade.classify([c.item for c in batch]))
-    return compute_report(cases, predictions)
+        batch_ms.append((time.perf_counter() - started) * 1000)
+    return compute_report(cases, predictions, batch_ms)

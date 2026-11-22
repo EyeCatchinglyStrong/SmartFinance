@@ -94,6 +94,8 @@ class Candidate:
     model_id: str = ""
     prompt_version: str = ""
     alternatives: tuple[Alternative, ...] = ()
+    # What the level's calibrator was fed; lets `calibrate` refit it on labeled data.
+    raw_score: float | None = None
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.confidence <= 1.0:

@@ -142,4 +142,5 @@ class RetrievalLevel:
             level=Level.RETRIEVAL,
             model_id=self._embedder.model_id,
             alternatives=tuple(Alternative(c, scores[c]) for c in ranked[1 : MAX_ALTERNATIVES + 1]),
+            raw_score=best_sim[winner],
         )

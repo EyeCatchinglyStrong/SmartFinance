@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     max_batch_items: int = Field(default=50, ge=1, le=500)
     level_timeout_s: float = Field(default=2.5, gt=0.0)
 
+    # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
+    calibration_file: Path | None = None
+
     # Dictionary level: curated or k-anonymously promoted entries.
     dictionary_confidence: float = Field(default=0.97, gt=0.0, le=1.0)
 

@@ -204,6 +204,7 @@ class LlmLevel:
                     level=Level.LLM,
                     model_id=result.model_id,
                     prompt_version=self._prompt.ref,
+                    raw_score=raw,
                 )
         missing = sum(c is None for c in out)
         if missing:
