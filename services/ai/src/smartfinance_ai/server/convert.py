@@ -4,8 +4,11 @@ The only module that knows both. Unknown enum values from newer clients map to
 UNSPECIFIED instead of failing, which keeps additive proto changes compatible.
 """
 
+from google.protobuf.timestamp_pb2 import Timestamp
+
 from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2
 from smartfinance_ai.knowledge.dictionary import DictionaryDelta
+from smartfinance_ai.learning import ConflictQueue, DictionaryChange, Resolution
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
 from smartfinance_ai.rag import Answer
@@ -105,6 +108,45 @@ def search_to_proto(result: SearchResult) -> knowledge_pb2.SemanticSearchRespons
             for m in result.merchants
         ],
         model_id=result.model_id,
+    )
+
+
+def conflicts_to_proto(queue: ConflictQueue) -> knowledge_pb2.ListConflictsResponse:
+    conflicts = []
+    for conflict in queue.conflicts:
+        queued_at = Timestamp()
+        queued_at.FromDatetime(conflict.at)
+        conflicts.append(
+            knowledge_pb2.MerchantConflict(
+                merchant_key=conflict.merchant_key,
+                votes=[
+                    knowledge_pb2.CategoryVotes(category_id=category, votes=count)
+                    for category, count in sorted(
+                        conflict.tally.items(), key=lambda kv: (-kv[1], kv[0])
+                    )
+                ],
+                current_category_id=conflict.current_category or "",
+                queued_at=queued_at,
+            )
+        )
+    return knowledge_pb2.ListConflictsResponse(conflicts=conflicts, has_more=queue.has_more)
+
+
+def resolution_to_proto(resolution: Resolution) -> knowledge_pb2.ResolveConflictResponse:
+    change = resolution.change
+    return knowledge_pb2.ResolveConflictResponse(
+        resolved=resolution.resolved,
+        dictionary_version=change.entry.version if change else 0,
+    )
+
+
+def revert_to_proto(change: DictionaryChange | None) -> knowledge_pb2.RevertPromotionResponse:
+    if change is None:
+        return knowledge_pb2.RevertPromotionResponse(reverted=False)
+    return knowledge_pb2.RevertPromotionResponse(
+        reverted=True,
+        category_id="" if change.entry.deleted else change.entry.category_id,
+        dictionary_version=change.entry.version,
     )
 
 

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package smartfinance.ai.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
 
 // Serves the global merchant dictionary that devices use as cascade level L2.
@@ -27,6 +29,33 @@ service KnowledgeService {
   //   INVALID_ARGUMENT  empty question
   //   UNAVAILABLE       the embedding model is not loaded on this replica
   rpc Answer(AnswerRequest) returns (AnswerResponse);
+}
+
+// Review of what the service learned from user feedback (architecture §7.4). A service of
+// its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+// core-api exposes it only to the admin audience and keeps the audit log of each call.
+//
+// Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+// counts, and only for merchants that at least k contributors currently vote on. They hold
+// no contributor, device, request, or transaction data.
+service KnowledgeAdminService {
+  // The queue of merchants waiting for a decision, oldest first.
+  rpc ListConflicts(ListConflictsRequest) returns (ListConflictsResponse);
+
+  // Decides a queued merchant and closes it. Its votes are discarded, so it can only come
+  // back through k new contributors. Repeating the call changes nothing.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+  //                     category_id the taxonomy does not have or that is the fallback
+  rpc ResolveConflict(ResolveConflictRequest) returns (ResolveConflictResponse);
+
+  // Undoes a merchant's last promotion and discards its votes. Repeating the call changes
+  // nothing. Curated entries are not reverted.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  no merchant_key
+  rpc RevertPromotion(RevertPromotionRequest) returns (RevertPromotionResponse);
 }
 
 message GetDictionaryDeltaRequest {
@@ -110,4 +139,66 @@ message AnswerResponse {
   string prompt_version = 5;
   // The LLM was unavailable, so answer is the top article itself.
   bool extractive = 6;
+}
+
+message ListConflictsRequest {
+  // 1-200. 0 means 50.
+  int32 limit = 1;
+  // Correlation id for logs and traces.
+  string request_id = 2;
+}
+
+message CategoryVotes {
+  string category_id = 1;
+  // Current contributors choosing this category.
+  int32 votes = 2;
+}
+
+message MerchantConflict {
+  string merchant_key = 1;
+  // Most votes first.
+  repeated CategoryVotes votes = 2;
+  // The dictionary's current answer for this merchant. Empty when it has none.
+  string current_category_id = 3;
+  google.protobuf.Timestamp queued_at = 4;
+}
+
+message ListConflictsResponse {
+  repeated MerchantConflict conflicts = 1;
+  // More are waiting beyond limit.
+  bool has_more = 2;
+}
+
+message ResolveConflictRequest {
+  string merchant_key = 1;
+  // The category to serve from now on, as a curated entry that votes never overwrite.
+  string category_id = 2;
+  // Close it without changing the dictionary.
+  bool dismiss = 3;
+  // Correlation id for logs and traces.
+  string request_id = 4;
+}
+
+message ResolveConflictResponse {
+  // False when this merchant was not in the queue.
+  bool resolved = 1;
+  // The version holding the change, for invalidating caches of the dictionary. This call
+  // publishes no dictionary.updated event. 0 when the dictionary did not change.
+  int64 dictionary_version = 2;
+}
+
+message RevertPromotionRequest {
+  string merchant_key = 1;
+  // Correlation id for logs and traces.
+  string request_id = 2;
+}
+
+message RevertPromotionResponse {
+  // False when there was no promotion to undo.
+  bool reverted = 1;
+  // What the merchant is now. Empty when the promotion was its first entry.
+  string category_id = 2;
+  // The version holding the change, for invalidating caches of the dictionary. This call
+  // publishes no dictionary.updated event. 0 when the dictionary did not change.
+  int64 dictionary_version = 3;
 }

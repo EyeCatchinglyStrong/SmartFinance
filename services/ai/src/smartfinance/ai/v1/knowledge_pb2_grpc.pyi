@@ -128,3 +128,112 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
         """
 
 def add_KnowledgeServiceServicer_to_server(servicer: KnowledgeServiceServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...
+
+class KnowledgeAdminServiceStub:
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    @_typing.overload
+    def __new__(cls, channel: _grpc.Channel) -> _Self: ...
+    @_typing.overload
+    def __new__(cls, channel: _aio.Channel) -> KnowledgeAdminServiceAsyncStub: ...
+    ListConflicts: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.ListConflictsRequest, _knowledge_pb2.ListConflictsResponse]
+    """The queue of merchants waiting for a decision, oldest first."""
+    ResolveConflict: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.ResolveConflictRequest, _knowledge_pb2.ResolveConflictResponse]
+    """Decides a queued merchant and closes it. Its votes are discarded, so it can only come
+    back through k new contributors. Repeating the call changes nothing.
+
+    Errors:
+      INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+                        category_id the taxonomy does not have or that is the fallback
+    """
+    RevertPromotion: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.RevertPromotionRequest, _knowledge_pb2.RevertPromotionResponse]
+    """Undoes a merchant's last promotion and discards its votes. Repeating the call changes
+    nothing. Curated entries are not reverted.
+
+    Errors:
+      INVALID_ARGUMENT  no merchant_key
+    """
+
+@_typing.type_check_only
+class KnowledgeAdminServiceAsyncStub(KnowledgeAdminServiceStub):
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    def __init__(self, channel: _aio.Channel) -> None: ...
+    ListConflicts: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.ListConflictsRequest, _knowledge_pb2.ListConflictsResponse]  # type: ignore[assignment]
+    """The queue of merchants waiting for a decision, oldest first."""
+    ResolveConflict: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.ResolveConflictRequest, _knowledge_pb2.ResolveConflictResponse]  # type: ignore[assignment]
+    """Decides a queued merchant and closes it. Its votes are discarded, so it can only come
+    back through k new contributors. Repeating the call changes nothing.
+
+    Errors:
+      INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+                        category_id the taxonomy does not have or that is the fallback
+    """
+    RevertPromotion: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.RevertPromotionRequest, _knowledge_pb2.RevertPromotionResponse]  # type: ignore[assignment]
+    """Undoes a merchant's last promotion and discards its votes. Repeating the call changes
+    nothing. Curated entries are not reverted.
+
+    Errors:
+      INVALID_ARGUMENT  no merchant_key
+    """
+
+class KnowledgeAdminServiceServicer(metaclass=_abc_1.ABCMeta):
+    """Review of what the service learned from user feedback (architecture §7.4). A service of
+    its own so that the mesh and core-api can authorize it apart from the device-facing RPCs:
+    core-api exposes it only to the admin audience and keeps the audit log of each call.
+
+    Admin APIs cannot return per-user content (INV-9). Responses hold merchant keys and vote
+    counts, and only for merchants that at least k contributors currently vote on. They hold
+    no contributor, device, request, or transaction data.
+    """
+
+    @_abc_1.abstractmethod
+    def ListConflicts(
+        self,
+        request: _knowledge_pb2.ListConflictsRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.ListConflictsResponse, _abc.Awaitable[_knowledge_pb2.ListConflictsResponse]]:
+        """The queue of merchants waiting for a decision, oldest first."""
+
+    @_abc_1.abstractmethod
+    def ResolveConflict(
+        self,
+        request: _knowledge_pb2.ResolveConflictRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.ResolveConflictResponse, _abc.Awaitable[_knowledge_pb2.ResolveConflictResponse]]:
+        """Decides a queued merchant and closes it. Its votes are discarded, so it can only come
+        back through k new contributors. Repeating the call changes nothing.
+
+        Errors:
+          INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+                            category_id the taxonomy does not have or that is the fallback
+        """
+
+    @_abc_1.abstractmethod
+    def RevertPromotion(
+        self,
+        request: _knowledge_pb2.RevertPromotionRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.RevertPromotionResponse, _abc.Awaitable[_knowledge_pb2.RevertPromotionResponse]]:
+        """Undoes a merchant's last promotion and discards its votes. Repeating the call changes
+        nothing. Curated entries are not reverted.
+
+        Errors:
+          INVALID_ARGUMENT  no merchant_key
+        """
+
+def add_KnowledgeAdminServiceServicer_to_server(servicer: KnowledgeAdminServiceServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

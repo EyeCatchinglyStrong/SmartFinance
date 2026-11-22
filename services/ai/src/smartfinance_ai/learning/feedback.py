@@ -17,6 +17,12 @@ Rules:
   when fewer than half of the current voters still support it.
 - Every change is logged and reversible with ``revert``. Reverting also discards the
   merchant's votes, so promoting it again takes ``k`` new contributors.
+- An admin decides a queued merchant with ``resolve_conflict``: a category becomes a curated
+  entry, or the merchant is dismissed. Its votes are discarded here too, or the same votes
+  would queue it again at once.
+- The queue shows only merchants that at least ``k`` contributors vote on right now, with
+  their current counts. Erasing users or ageing out votes can take a merchant below that;
+  then an admin no longer sees it, and the retention purge removes it (INV-9).
 - Deleting a user erases their votes. Entries they helped promote stay: a promoted
   entry is an aggregate of at least ``k`` people and identifies none of them.
 """
@@ -25,13 +31,13 @@ import logging
 import re
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
 
 from smartfinance_ai.knowledge.dictionary import DictionaryEntry, DictionaryStore, EntrySource
-from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
+from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID, TaxonomyError
 from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.observability.metrics import FEEDBACK_OUTCOMES, PII_GATE_HITS
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
@@ -44,6 +50,7 @@ logger = logging.getLogger(__name__)
 # bug cannot put an identifier into this schema.
 _CONTRIBUTOR = re.compile(r"^[0-9a-fA-F]{32,128}$")
 _NO_KEY = MerchantKey("")
+_REVERTED = "reverted"
 
 
 def _now() -> datetime:
@@ -88,6 +95,18 @@ class Conflict:
     tally: Mapping[str, int]
     current_category: str | None
     at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictQueue:
+    conflicts: tuple[Conflict, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Resolution:
+    resolved: bool
+    change: DictionaryChange | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,13 +249,23 @@ class FeedbackAggregator:
         return self._evaluate(key, embedding_text(redacted.text), feedback.at)
 
     def revert(self, key: MerchantKey, *, at: datetime | None = None) -> DictionaryChange | None:
-        """Undo the merchant's last promotion and discard its votes."""
+        """Undo the merchant's last promotion and discard its votes.
+
+        Does nothing when there is no promotion to undo. A revert does not undo itself, so
+        a repeated call, which an admin double-click or a client retry can produce, is safe.
+        """
         at = at or _now()
-        self._store.clear_votes(key)
         record = self._store.last_promotion(key)
         current = self._dictionary.entry(key)
-        if record is None or current is None or current.source is not EntrySource.PROMOTED:
+        if (
+            record is None
+            or record.reason == _REVERTED
+            or current is None
+            or current.source is not EntrySource.PROMOTED
+        ):
             return None
+        self._store.clear_votes(key)
+        self._store.resolve_conflict(key)
         if record.previous_category is None:
             entry = self._dictionary.remove(key)
         else:
@@ -245,16 +274,58 @@ class FeedbackAggregator:
             )
         if entry is None:
             return None
-        self._log(key, current.category_id, record.previous_category, entry.version, at, "reverted")
+        self._log(key, current.category_id, record.previous_category, entry.version, at, _REVERTED)
         return self._notify(DictionaryChange(entry))
+
+    def conflict_queue(self, limit: int) -> ConflictQueue:
+        """What an admin may see, oldest first, with the votes as they are now."""
+        shown: list[Conflict] = []
+        for conflict in self._store.open_conflicts():
+            tally = self._store.tally(conflict.merchant_key)
+            if sum(tally.values()) < self._k:
+                continue
+            if len(shown) == limit:
+                return ConflictQueue(tuple(shown), has_more=True)
+            shown.append(replace(conflict, tally=tally))
+        return ConflictQueue(tuple(shown), has_more=False)
+
+    def resolve_conflict(
+        self, key: MerchantKey, category_id: str | None, *, at: datetime | None = None
+    ) -> Resolution:
+        """An admin's decision: ``category_id`` becomes a curated entry, or None dismisses."""
+        category = None
+        if category_id is not None:
+            category = self._dictionary.taxonomy.resolve(category_id)
+            if category is None or category == FALLBACK_ID:
+                raise TaxonomyError(f"cannot resolve to category {category_id!r}")
+        if all(c.merchant_key != key for c in self._store.open_conflicts()):
+            return Resolution(resolved=False)
+
+        change = None
+        if category is not None:
+            current = self._dictionary.entry(key)
+            entry = self._dictionary.upsert(key, category, source=EntrySource.CURATED)
+            if entry is not None:
+                previous = current.category_id if current else None
+                self._log(key, previous, category, entry.version, at or _now(), "resolved")
+                change = self._notify(DictionaryChange(entry))
+        self._store.clear_votes(key)
+        # Last: if anything above fails, the merchant is still queued and can be retried.
+        self._store.resolve_conflict(key)
+        return Resolution(resolved=True, change=change)
 
     def forget_contributor(self, contributor: str) -> int:
         """``user.deleted``: remove every vote of this contributor."""
         return self._store.erase_contributor(contributor)
 
     def purge_before(self, cutoff: datetime) -> int:
-        """Retention: votes older than ``cutoff`` are deleted (§9.1, 180 days)."""
-        return self._store.purge_votes_before(cutoff)
+        """Retention: votes older than ``cutoff`` are deleted (§9.1, 180 days). Queued merchants
+        too few contributors still vote on leave the queue with them."""
+        purged = self._store.purge_votes_before(cutoff)
+        for conflict in self._store.open_conflicts():
+            if sum(self._store.tally(conflict.merchant_key).values()) < self._k:
+                self._store.resolve_conflict(conflict.merchant_key)
+        return purged
 
     # ------------------------------------------------------------------ rule
 

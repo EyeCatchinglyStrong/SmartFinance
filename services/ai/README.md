@@ -108,9 +108,32 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 |---------|-----|
 | `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
 | `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `Answer` |
+| `smartfinance.ai.v1.KnowledgeAdminService` | `ListConflicts`, `ResolveConflict`, `RevertPromotion` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
 On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
+
+## Administration
+
+`KnowledgeAdminService` is how core-api's admin surface reviews what was learned from feedback
+(§7.4). Authorizing the admin audience and auditing each call are core's job.
+
+| RPC | Effect |
+|-----|--------|
+| `ListConflicts` | Merchants waiting for a decision, oldest first, with current vote counts |
+| `ResolveConflict` | `category_id` makes a curated entry; `dismiss` closes it with no dictionary change. Either way its votes are discarded |
+| `RevertPromotion` | Undoes the last promotion and discards its votes. Curated entries are left alone |
+
+Responses hold only merchant keys and vote counts (INV-9), and `ListConflicts` shows only
+merchants at least `SF_AI_PROMOTION_K` contributors vote on right now. Erasing users or ageing
+out votes can take one below that; it is then hidden, and the next retention purge removes it.
+
+Changes reach this process at once and other processes within `SF_AI_DICTIONARY_REFRESH_S`.
+`ai-api` has no broker connection, so these calls publish no `dictionary.updated`: core gets
+`dictionary_version` in the response and invalidates its dictionary cache from that. A change
+with no merchant text behind it (these two) drops the merchant from the retrieval index, since
+it cannot be re-embedded. Its exact key still answers from the dictionary level, and spelling
+variants fall through to the later levels.
 
 ## Events (`ai-worker`)
 
