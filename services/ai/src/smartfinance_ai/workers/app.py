@@ -15,6 +15,7 @@ from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.retrieval import Embedder
+from smartfinance_ai.runtime_config import follow_runtime_config
 from smartfinance_ai.server.app import Components, build_components
 from smartfinance_ai.storage import PostgresProcessedEvents
 from smartfinance_ai.workers.consumer import run_consumer
@@ -94,6 +95,12 @@ async def run_worker(settings: Settings) -> None:
         with contextlib.suppress(NotImplementedError):  # e.g. Windows
             loop.add_signal_handler(sig, stop.set)
 
+    reloader = None
+    if components.runtime is not None:
+        reloader = asyncio.create_task(
+            follow_runtime_config(components.runtime, settings.runtime_config_refresh_s)
+        )
+
     try:
         await run_consumer(
             settings.rabbitmq_url.get_secret_value(),
@@ -102,6 +109,8 @@ async def run_worker(settings: Settings) -> None:
             prefetch=settings.worker_prefetch,
         )
     finally:
+        if reloader is not None:
+            reloader.cancel()
         if components.storage is not None:
             components.storage.close()
         await asyncio.to_thread(flush_traces)

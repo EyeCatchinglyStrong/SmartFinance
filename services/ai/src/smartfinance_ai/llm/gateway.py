@@ -79,9 +79,9 @@ class LlmGateway:
         prices: Mapping[str, Price] | None = None,
     ) -> None:
         self._providers = list(providers)
-        self._breakers = {
-            p.name: CircuitBreaker(breaker_failures, breaker_open_s) for p in self._providers
-        }
+        self._breaker_failures = breaker_failures
+        self._breaker_open_s = breaker_open_s
+        self._breakers = {p.name: self._new_breaker() for p in self._providers}
         self._budget = budget
         self._max_retries = max_retries
         self._backoff_s = backoff_s
@@ -97,8 +97,38 @@ class LlmGateway:
     def model_ids(self) -> tuple[str, ...]:
         return tuple(p.model_id for p in self._providers)
 
+    @property
+    def providers(self) -> tuple[LlmProvider, ...]:
+        return tuple(self._providers)
+
     def breaker(self, provider_name: str) -> CircuitBreaker:
         return self._breakers[provider_name]
+
+    def reroute(
+        self,
+        providers: Sequence[LlmProvider],
+        *,
+        max_retries: int,
+        prices: Mapping[str, Price],
+    ) -> None:
+        """Replace the route. A call in flight finishes on the route it started with.
+
+        A provider object that stays keeps its breaker, since its failures still say
+        something. A new object starts closed: it may be another host or model.
+        """
+        current = {p.name: p for p in self._providers}
+        self._breakers = {
+            p.name: self._breakers[p.name] if current.get(p.name) is p else self._new_breaker()
+            for p in providers
+        }
+        self._providers = list(providers)
+        self._max_retries = max_retries
+        self._prices = dict(prices)
+        for provider in providers:
+            self.stats.providers.setdefault(provider.name, ProviderStats())
+
+    def _new_breaker(self) -> CircuitBreaker:
+        return CircuitBreaker(self._breaker_failures, self._breaker_open_s)
 
     async def complete(self, request: CompletionRequest) -> CompletionResult:
         with span(
@@ -184,12 +214,13 @@ class LlmGateway:
             )
 
     async def _route(self, request: CompletionRequest) -> CompletionResult:
-        for provider in self._providers:
-            breaker = self._breakers[provider.name]
+        providers, breakers, max_retries = self._providers, self._breakers, self._max_retries
+        for provider in providers:
+            breaker = breakers[provider.name]
             if not breaker.allow():
                 continue
             stats = self.stats.providers[provider.name]
-            for attempt in range(self._max_retries + 1):
+            for attempt in range(max_retries + 1):
                 stats.calls += 1
                 try:
                     result = await self._call(provider, request, attempt)
@@ -201,7 +232,7 @@ class LlmGateway:
                         "llm provider call failed",
                         extra={"provider": provider.name, "attempt": attempt, "error": str(exc)},
                     )
-                    if not exc.retryable or attempt == self._max_retries or not breaker.allow():
+                    if not exc.retryable or attempt == max_retries or not breaker.allow():
                         break
                     await asyncio.sleep(self._backoff_s * (2**attempt) * random.uniform(0.5, 1.5))  # noqa: S311
                     continue

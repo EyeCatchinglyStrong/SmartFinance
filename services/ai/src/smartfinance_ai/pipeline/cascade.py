@@ -24,6 +24,7 @@ from dataclasses import dataclass, replace
 from smartfinance_ai.knowledge import CategoryKind, Taxonomy
 from smartfinance_ai.normalization import merchant_key
 from smartfinance_ai.observability.metrics import (
+    CASCADE_THRESHOLD,
     CLASSIFY_PREDICTIONS,
     LEVEL_FAILURES,
     PII_GATE_HITS,
@@ -92,7 +93,7 @@ class Cascade:
     ) -> None:
         self._levels = list(levels)
         self._taxonomy = taxonomy
-        self._thresholds = thresholds
+        self.set_thresholds(thresholds)
         self._max_batch_items = max_batch_items
         self._level_timeout_s = level_timeout_s
 
@@ -104,6 +105,16 @@ class Cascade:
     def levels(self) -> Sequence[ClassificationLevel]:
         return tuple(self._levels)
 
+    @property
+    def thresholds(self) -> Thresholds:
+        return self._thresholds
+
+    def set_thresholds(self, thresholds: Thresholds) -> None:
+        """Takes effect from the next batch."""
+        self._thresholds = thresholds
+        CASCADE_THRESHOLD.labels("auto").set(thresholds.auto)
+        CASCADE_THRESHOLD.labels("suggest").set(thresholds.suggest)
+
     async def classify(self, items: Sequence[Item]) -> list[Prediction]:
         with span("cascade.classify", attributes={"cascade.items": len(items)}) as current:
             predictions = await self._classify(items)
@@ -112,6 +123,8 @@ class Cascade:
             return predictions
 
     async def _classify(self, items: Sequence[Item]) -> list[Prediction]:
+        # One batch decides by one pair of thresholds, even if a reload lands halfway.
+        thresholds = self._thresholds
         self._validate(items)
         prepared = [self.prepare(item) for item in items]
         best: dict[str, Candidate] = {}
@@ -129,12 +142,14 @@ class Cascade:
                     found_by[item.item_id].append(candidate)
                     if candidate.confidence > best.get(item.item_id, _ZERO).confidence:
                         best[item.item_id] = candidate
-                if best.get(item.item_id, _ZERO).confidence < self._thresholds.auto:
+                if best.get(item.item_id, _ZERO).confidence < thresholds.auto:
                     still_pending.append(item)
             pending = still_pending
 
-        await self._teach(prepared, best)
-        predictions = [self._predict(p, best.get(p.item_id), found_by[p.item_id]) for p in prepared]
+        await self._teach(prepared, best, thresholds)
+        predictions = [
+            self._predict(p, best.get(p.item_id), found_by[p.item_id], thresholds) for p in prepared
+        ]
         for prediction in predictions:
             CLASSIFY_PREDICTIONS.labels(prediction.level, prediction.decision).inc()
             PREDICTION_CONFIDENCE.labels(prediction.level).observe(prediction.confidence)
@@ -209,7 +224,12 @@ class Cascade:
             candidate = _replace_category(candidate, resolved)
         return candidate
 
-    async def _teach(self, prepared: Sequence[PreparedItem], best: Mapping[str, Candidate]) -> None:
+    async def _teach(
+        self,
+        prepared: Sequence[PreparedItem],
+        best: Mapping[str, Candidate],
+        thresholds: Thresholds,
+    ) -> None:
         for position, level in enumerate(self._levels):
             if not isinstance(level, LearningLevel):
                 continue
@@ -220,7 +240,7 @@ class Cascade:
                 for p in prepared
                 if p.item_id in best
                 and best[p.item_id].level in later
-                and best[p.item_id].confidence >= self._thresholds.auto
+                and best[p.item_id].confidence >= thresholds.auto
             ]
             if not lessons:
                 continue
@@ -230,12 +250,16 @@ class Cascade:
                 logger.exception("cascade level failed to learn", extra={"level": level.level})
 
     def _predict(
-        self, item: PreparedItem, best: Candidate | None, found: Sequence[Candidate]
+        self,
+        item: PreparedItem,
+        best: Candidate | None,
+        found: Sequence[Candidate],
+        thresholds: Thresholds,
     ) -> Prediction:
         if best is None:
             return Prediction(item.item_id, item.merchant_key, Decision.UNCATEGORIZED, Level.NONE)
 
-        decision = self._thresholds.decide(best.confidence)
+        decision = thresholds.decide(best.confidence)
         alternatives = _alternatives(best, found)
         if decision is Decision.UNCATEGORIZED:
             # Too weak to suggest; still expose the guess as an alternative.

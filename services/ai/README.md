@@ -206,12 +206,52 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_API_KEY` | unset | secret |
 | `SF_AI_LLM_MODEL` | | model name at that endpoint |
 | `SF_AI_LLM_FALLBACK_BASE_URL` / `_API_KEY` / `_MODEL` | unset | e.g. self-hosted Ollama/vLLM |
+| `SF_AI_LLM_ORDER` | `["primary","fallback"]` | the order providers are tried in; a provider left out gets no traffic |
 | `SF_AI_LLM_TIMEOUT_S` | `2.0` | per provider call |
 | `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
 | `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
 | `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_total` |
 | `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
+| `SF_AI_RUNTIME_CONFIG_FILE` | unset | TOML overriding thresholds and routing without a restart |
+| `SF_AI_RUNTIME_CONFIG_REFRESH_S` | `5` | how often that file is checked |
+
+## Changing thresholds and routing without a restart
+
+Point `SF_AI_RUNTIME_CONFIG_FILE` at a TOML file, in production a mounted ConfigMap. Both roles
+poll it. Keys are environment variable names without `SF_AI_`, lowercase:
+
+```toml
+t_auto = 0.92
+t_suggest = 0.6
+
+llm_order = ["fallback", "primary"]   # [] turns the LLM off
+llm_timeout_s = 1.5
+llm_max_retries = 1
+llm_base_url = "https://llm.example/v1"
+llm_model = "model-b"
+llm_fallback_base_url = "http://ollama:11434/v1"
+llm_fallback_model = "llama3.1:8b"
+llm_input_usd_per_1k = 0.1
+llm_output_usd_per_1k = 0.4
+```
+
+Those are the only keys allowed. Any other key rejects the whole file, and so does a value
+that fails validation. Validate one first with `SF_AI_RUNTIME_CONFIG_FILE=<file> smartfinance-ai
+check-config`, which prints the effective configuration.
+
+| When | What happens |
+|------|--------------|
+| A change is valid | Applies to batches and LLM calls that start after it. Calls in flight finish on the old route. |
+| The file is invalid or missing, while running | The last good configuration stays. Logged once, counted in `runtime_config_reloads_total{outcome="rejected"}`. Alert on it. |
+| The file is invalid or missing, at startup | The process exits, so a bad ConfigMap halts a rollout instead of running on defaults. |
+| A key is removed | That setting goes back to its environment value. |
+| A provider's URL or model changes | It gets a new connection and a closed circuit breaker. A change of model also invalidates the prediction cache. |
+| Only the order changes, or a provider is drained | Connections, breakers, and the prediction cache stay. |
+
+API keys stay in the environment. A key belongs to its provider name, so pointing
+`llm_base_url` at another host sends `SF_AI_LLM_API_KEY` there. `cascade_threshold{kind}` shows
+what each replica is deciding by. The two price keys apply to the primary provider only.
 
 ## Layout
 
@@ -219,6 +259,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 src/smartfinance_ai/
   __main__.py     CLI: one image, one subcommand per role
   config.py       all settings (SF_AI_*)
+  runtime_config.py  thresholds and LLM routing reloaded from a file, without a restart
   llm/            LLM gateway: OpenAI-compatible adapter, routing, retries,
                   circuit breaker, daily token budget, request coalescing (ADR-0010)
   log.py          JSON logging for Loki

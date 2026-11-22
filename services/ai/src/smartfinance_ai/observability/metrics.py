@@ -60,6 +60,16 @@ FEEDBACK_OUTCOMES = Counter(
     "What happened to submitted feedback.",
     ["outcome"],
 )
+CASCADE_THRESHOLD = Gauge(
+    "cascade_threshold",
+    "Thresholds this process decides by. Changes on a runtime config reload.",
+    ["kind"],
+)
+RUNTIME_CONFIG_RELOADS = Counter(
+    "runtime_config_reloads_total",
+    "Changes of the runtime config file, by whether they were applied. Alert on rejected.",
+    ["outcome"],
+)
 WORKER_EVENTS = Counter(
     "worker_events_total",
     "Events handled by ai-worker.",
