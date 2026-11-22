@@ -49,6 +49,15 @@ class Settings(BaseSettings):
     # How often ai-api picks up dictionary changes made by the worker.
     dictionary_refresh_s: float = Field(default=5.0, gt=0.0)
 
+    # ai-worker (architecture §10.3). Unset URL: the worker refuses to start.
+    rabbitmq_url: SecretStr | None = None
+    worker_prefetch: int = Field(default=8, ge=1, le=256)
+    # A backfill has no client waiting, so a level may take far longer than on a request.
+    worker_timeout_s: float = Field(default=60.0, gt=0.0)
+    skeleton_retention_days: int = Field(default=90, ge=1)
+    # Masked skeletons of one format needed before the LLM is asked for a template.
+    induction_min_cluster: int = Field(default=5, ge=2)
+
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None
 

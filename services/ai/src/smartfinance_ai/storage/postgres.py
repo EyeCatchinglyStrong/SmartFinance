@@ -288,6 +288,32 @@ class PostgresSkeletonStore:
             ).rowcount
 
 
+class PostgresProcessedEvents:
+    def __init__(self, database: Database) -> None:
+        self._db = database
+
+    def seen(self, event_id: str) -> bool:
+        with self._db.connection() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM ai.processed_events WHERE event_id = %s", (event_id,)
+            ).fetchone()
+        return row is not None
+
+    def mark(self, event_id: str) -> None:
+        with self._db.connection() as conn:
+            conn.execute(
+                "INSERT INTO ai.processed_events (event_id) VALUES (%s) "
+                "ON CONFLICT (event_id) DO NOTHING",
+                (event_id,),
+            )
+
+    def purge_before(self, cutoff: datetime) -> int:
+        with self._db.connection() as conn:
+            return conn.execute(
+                "DELETE FROM ai.processed_events WHERE processed_at < %s", (cutoff,)
+            ).rowcount
+
+
 def _vector(row: Sequence[float]) -> str:
     return "[" + ",".join(f"{float(x):.7f}" for x in row) + "]"
 
