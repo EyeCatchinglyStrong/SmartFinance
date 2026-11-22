@@ -135,6 +135,7 @@ src/smartfinance_ai/
   log.py          JSON logging for Loki
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
+  induction/      template proposals for unknown SMS formats: clustering, RE2-safe lint, validation (§7.5)
   learning/       user feedback: votes, k-anonymous promotion, demotion, revert (§7.4)
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
