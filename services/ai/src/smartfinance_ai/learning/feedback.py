@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
 
-from smartfinance_ai.knowledge.dictionary import DictionaryEntry, EntrySource, MerchantDictionary
+from smartfinance_ai.knowledge.dictionary import DictionaryEntry, DictionaryStore, EntrySource
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID
 from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
@@ -128,7 +128,7 @@ class LearningStore(Protocol):
 
 
 class InMemoryLearningStore:
-    """For tests and local runs. Postgres implements the same protocol in production."""
+    """For tests and local runs. ``storage.PostgresLearningStore`` is the production one."""
 
     def __init__(self) -> None:
         self._votes: dict[MerchantKey, dict[str, tuple[str, datetime]]] = {}
@@ -182,7 +182,7 @@ class FeedbackAggregator:
     def __init__(
         self,
         store: LearningStore,
-        dictionary: MerchantDictionary,
+        dictionary: DictionaryStore,
         *,
         k: int = 5,
         min_agreement: float = 0.8,

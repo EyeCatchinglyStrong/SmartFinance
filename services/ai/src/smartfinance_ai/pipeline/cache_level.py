@@ -14,10 +14,13 @@ fingerprint of the prompt and models with a value operators bump to invalidate
 everything. Provenance of the original answer (model id, prompt
 version) is kept on the cached candidate (INV-6).
 
-``InMemoryPredictionCache`` is per process. A Redis implementation of
-``PredictionCache`` shares it across replicas.
+``InMemoryPredictionCache`` is per process; ``storage.RedisPredictionCache`` shares
+it across replicas. Lookups run in a worker thread so a slow cache cannot stall the
+event loop.
 """
 
+import asyncio
+import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Mapping, Sequence
@@ -28,9 +31,9 @@ from smartfinance_ai.pipeline.types import Candidate, Level, PreparedItem
 
 
 class PredictionCache(Protocol):
-    def get(self, key: str) -> Candidate | None: ...
+    def get_many(self, keys: Sequence[str]) -> Mapping[str, Candidate]: ...
 
-    def put(self, key: str, candidate: Candidate) -> None: ...
+    def put_many(self, entries: Mapping[str, Candidate]) -> None: ...
 
 
 class InMemoryPredictionCache:
@@ -46,26 +49,37 @@ class InMemoryPredictionCache:
         self._ttl_s = ttl_s
         self._clock = clock
         self._data: OrderedDict[str, tuple[float, Candidate]] = OrderedDict()
+        self._lock = threading.Lock()
 
     def __len__(self) -> int:
         return len(self._data)
 
     def get(self, key: str) -> Candidate | None:
-        found = self._data.get(key)
-        if found is None:
-            return None
-        expires_at, candidate = found
-        if self._clock() >= expires_at:
-            del self._data[key]
-            return None
-        self._data.move_to_end(key)
-        return candidate
+        with self._lock:
+            found = self._data.get(key)
+            if found is None:
+                return None
+            expires_at, candidate = found
+            if self._clock() >= expires_at:
+                del self._data[key]
+                return None
+            self._data.move_to_end(key)
+            return candidate
 
     def put(self, key: str, candidate: Candidate) -> None:
-        self._data[key] = (self._clock() + self._ttl_s, candidate)
-        self._data.move_to_end(key)
-        while len(self._data) > self._max_entries:
-            self._data.popitem(last=False)
+        with self._lock:
+            self._data[key] = (self._clock() + self._ttl_s, candidate)
+            self._data.move_to_end(key)
+            while len(self._data) > self._max_entries:
+                self._data.popitem(last=False)
+
+    def get_many(self, keys: Sequence[str]) -> Mapping[str, Candidate]:
+        found = {key: self.get(key) for key in keys}
+        return {key: candidate for key, candidate in found.items() if candidate is not None}
+
+    def put_many(self, entries: Mapping[str, Candidate]) -> None:
+        for key, candidate in entries.items():
+            self.put(key, candidate)
 
 
 class CacheLevel:
@@ -81,16 +95,17 @@ class CacheLevel:
         return f"{self._prefix}:{item.item.direction}:{item.merchant_key}"
 
     async def classify(self, items: Sequence[PreparedItem]) -> Mapping[str, Candidate]:
-        answers: dict[str, Candidate] = {}
-        for item in items:
-            if not item.merchant_key:
-                continue
-            cached = self._cache.get(self.key_for(item))
-            if cached is not None:
-                answers[item.item_id] = replace(cached, level=Level.CACHE)
-        return answers
+        keyed = {item.item_id: self.key_for(item) for item in items if item.merchant_key}
+        if not keyed:
+            return {}
+        cached = await asyncio.to_thread(self._cache.get_many, list(set(keyed.values())))
+        return {
+            item_id: replace(cached[key], level=Level.CACHE)
+            for item_id, key in keyed.items()
+            if key in cached
+        }
 
     async def learn(self, resolved: Sequence[tuple[PreparedItem, Candidate]]) -> None:
-        for item, candidate in resolved:
-            if item.merchant_key:
-                self._cache.put(self.key_for(item), candidate)
+        entries = {self.key_for(item): c for item, c in resolved if item.merchant_key}
+        if entries:
+            await asyncio.to_thread(self._cache.put_many, entries)

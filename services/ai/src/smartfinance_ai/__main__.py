@@ -42,6 +42,24 @@ def _cmd_serve(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_migrate(_: argparse.Namespace) -> int:
+    from smartfinance_ai.storage import Database, migrate
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+    database = Database(settings.postgres_dsn.get_secret_value())
+    database.open()
+    try:
+        applied = migrate(database)
+    finally:
+        database.close()
+    print(f"applied: {', '.join(applied) or 'nothing, already up to date'}")
+    return 0
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     from smartfinance_ai.evals import Gates, load_dataset, run_eval
     from smartfinance_ai.server.app import build_components
@@ -113,6 +131,10 @@ def build_parser() -> argparse.ArgumentParser:
         func=_cmd_check_config
     )
     sub.add_parser("serve", help="run the gRPC API (ai-api)").set_defaults(func=_cmd_serve)
+
+    sub.add_parser("migrate", help="apply pending schema migrations").set_defaults(
+        func=_cmd_migrate
+    )
 
     ev = sub.add_parser("eval", help="score the cascade on a labeled dataset")
     ev.add_argument("--dataset", type=Path, default=Path("evals/datasets/golden_v1.jsonl"))

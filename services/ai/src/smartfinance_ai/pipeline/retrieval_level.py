@@ -112,12 +112,17 @@ class RetrievalLevel:
 
     async def _search(self, items: Sequence[PreparedItem]) -> dict[str, list[Neighbour]]:
         """Neighbours per distinct embedding text."""
-        if not items or len(self._index) == 0:
+        if not items:
             return {}
         texts = list(dict.fromkeys(embedding_text(item.merchant_text) for item in items))
-        vectors = await asyncio.to_thread(self._embedder.embed, texts)
-        # Extra neighbours so k remain after the direction filter.
-        return dict(zip(texts, self._index.search(vectors, self._k * 2), strict=True))
+
+        def embed_and_search() -> list[list[Neighbour]]:
+            if len(self._index) == 0:
+                return [[] for _ in texts]
+            # Extra neighbours so k remain after the direction filter.
+            return self._index.search(self._embedder.embed(texts), self._k * 2)
+
+        return dict(zip(texts, await asyncio.to_thread(embed_and_search), strict=True))
 
     def _fitting(
         self, item: PreparedItem, neighbours: Sequence[Neighbour]

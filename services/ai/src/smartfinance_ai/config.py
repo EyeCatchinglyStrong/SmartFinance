@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     max_batch_items: int = Field(default=50, ge=1, le=500)
     level_timeout_s: float = Field(default=2.5, gt=0.0)
 
+    # Durable stores. Unset means in-memory: fine locally, but nothing survives a
+    # restart and replicas do not share what they learn.
+    postgres_dsn: SecretStr | None = None
+    redis_url: SecretStr | None = None
+    # How often ai-api picks up dictionary changes made by the worker.
+    dictionary_refresh_s: float = Field(default=5.0, gt=0.0)
+
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None
 

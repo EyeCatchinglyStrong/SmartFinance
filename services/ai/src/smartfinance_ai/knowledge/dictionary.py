@@ -18,6 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from importlib import resources
+from typing import Protocol
 
 from smartfinance_ai.knowledge.taxonomy import Taxonomy, TaxonomyError
 from smartfinance_ai.normalization import MerchantKey, merchant_key
@@ -42,6 +43,21 @@ class DictionaryDelta:
     entries: tuple[DictionaryEntry, ...]
     current_version: int
     full_snapshot: bool
+
+
+class DictionaryStore(Protocol):
+    """What the feedback aggregator writes to: this class, or the Postgres dictionary."""
+
+    @property
+    def taxonomy(self) -> Taxonomy: ...
+
+    def entry(self, key: MerchantKey) -> DictionaryEntry | None: ...
+
+    def upsert(
+        self, key: MerchantKey, category_id: str, source: EntrySource = EntrySource.CURATED
+    ) -> DictionaryEntry | None: ...
+
+    def remove(self, key: MerchantKey) -> DictionaryEntry | None: ...
 
 
 class MerchantDictionary:
@@ -119,6 +135,13 @@ class MerchantDictionary:
             return DictionaryDelta(live, current, full_snapshot=True)
         changed = tuple(sorted((e for e in entries if e.version > since_version), key=_by_version))
         return DictionaryDelta(changed, current, full_snapshot=False)
+
+    def apply(self, delta: DictionaryDelta) -> None:
+        """Follow an authoritative store, keeping its versions and tombstones."""
+        with self._lock:
+            for entry in delta.entries:
+                self._entries[entry.merchant_key] = entry
+            self._version = max(self._version, delta.current_version)
 
     def load(self, pairs: Iterable[tuple[str, str]]) -> int:
         """Bulk insert ``(merchant name, category_id)``. Returns entries changed."""
