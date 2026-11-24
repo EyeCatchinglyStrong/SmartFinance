@@ -20,10 +20,10 @@ description: "Task list for 018-admin-portal"
 | A01 Admin Login | `docs/design-system/screens/a01_admin_login.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
 | A02 Parser Template Studio | `a02_parser_studio.{html,png}` | APPROVED (2026-10-31) |
 | A03 Quality Dashboard | `a03_metrics_dashboard.{html,png}` | APPROVED (2026-10-31) |
-| c25 Template editor & tests | `c25_template_editor.{html,png}` (T001) | **PENDING** → T027 blocked |
-| c26 Publish confirmation | `c26_publish_confirm.{html,png}` (T001) | **PENDING** → T028 blocked |
-| c27 Format-sample consent (mobile) | `c27_skeleton_consent.{html,png}` (T001) | **PENDING** → T032 blocked |
-| A01 error states | `c28_admin_login_states.{html,png}` (T001) | **PENDING** → error part of T025 blocked |
+| c25 Template editor & tests | `c25_template_editor.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c26 Publish confirmation | `c26_publish_confirm.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c27 Format-sample consent (mobile) | `c27_skeleton_consent.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| A01 error states | `c28_admin_login_states.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -31,50 +31,50 @@ description: "Task list for 018-admin-portal"
 
 ## Phase 1: Setup — design, contracts, data
 
-- [ ] T001 [design] Create `c25_template_editor`, `c26_publish_confirm`, `c28_admin_login_states` (desktop, Receipt styling consistent with A01–A03) and `c27_skeleton_consent` (mobile row under c07, explanation of placeholders, default off) as HTML+PNG; synthetic data; catalog rows Pending
-- [ ] T002 [back] Merge `contracts/openapi-admin.yaml` into `openapi.yaml`; `oasdiff breaking` = 0; add an `admin` client generation target producing `apps/admin_web/packages/smartfinance_admin_api`
+- [x] T001 [design] Create `c25_template_editor`, `c26_publish_confirm`, `c28_admin_login_states` (desktop, Receipt styling consistent with A01–A03) and `c27_skeleton_consent` (mobile row under c07, explanation of placeholders, default off) as HTML+PNG; synthetic data; catalog rows Pending
+- [x] T002 [back] Merge `contracts/openapi-admin.yaml` into `openapi.yaml`; `oasdiff breaking` = 0; add an `admin` client generation target producing `apps/admin_web/packages/smartfinance_admin_api`
 - [ ] T003 [devops] Wire `make generate` for the admin Dart client and the new proto; extend `check-generated`
-- [ ] T004 [P] [back] Write `testdata/skeleton-vectors.json` (≥ 80 cases: synthetic messages → expected skeleton or `drop`; red-team cases with leftover digits, IBAN shapes, names) shared by Dart, Go, and Python tests (SC-003)
+- [x] T004 [P] [back] Write `testdata/skeleton-vectors.json` (≥ 80 cases: synthetic messages → expected skeleton or `drop`; red-team cases with leftover digits, IBAN shapes, names) shared by Dart, Go, and Python tests (SC-003)
 - [ ] T005 [ai] **Do first: core T016/T021/T022/T024 and ai T018–T023 build on this contract.** Review and move `contracts/admin.proto.draft` to `proto/smartfinance/ai/v1/admin.proto` (AI owner sign-off), add `TemplateProposed` to the events proto, `buf lint` + `buf breaking` green, generate Python and Go stubs
-- [ ] T006 [back] Write migration test, then add `0000NN_core_admin` (admin_credentials with role trigger, template_drafts, template_proposals, template_parse_stats + retention index); update `docs/architecture/data-model.md` §3
+- [x] T006 [back] Write migration test, then add `0000NN_core_admin` (admin_credentials with role trigger, template_drafts, template_proposals, template_parse_stats + retention index); update `docs/architecture/data-model.md` §3
 - [ ] T007 [P] [ai] Add AI migration for `template_skeletons`, `skeleton_clusters`, `template_proposals_ai` (owner role `sf_ai`, retention job registration); update data-model §4
 
 ---
 
 ## Phase 2: User Story 1 - Admin sign-in (Priority: P1) 🎯 MVP
 
-- [ ] T008 [US1] [back] Write tests (Argon2id params, TOTP ±1 step and replay rejection, breached-password list), then implement credential primitives in `usecase/admin/auth.go` (research R1)
-- [ ] T009 [US1] [back] Write integration tests (login success → cookie + token; generic 401 on any wrong factor; 6th failure → 423 locked 15 min; 21st/h/IP → 429; refresh rotation + reuse detection; logout revokes; must-change-password blocks all routes except `/auth/password`), then implement `auth_controller.go` routes (FR-001, research R2)
-- [ ] T010 [P] [US1] [back] Extend `api admin grant` with `--email` (one-time password + TOTP URI printed once, audited) and `api admin revoke` removing credentials (FR-003)
-- [ ] T011 [US1] [back] Generated route-table test: every `/admin/v1/*` route except login/refresh → 401 without token, 403 with `role=user` or `aud=app`, 200/2xx with admin (SC-001, FR-002, rubric #2)
+- [x] T008 [US1] [back] Write tests (Argon2id params, TOTP ±1 step and replay rejection, breached-password list), then implement credential primitives in `usecase/admin/auth.go` (research R1)
+- [x] T009 [US1] [back] Write integration tests (login success → cookie + token; generic 401 on any wrong factor; 6th failure → 423 locked 15 min; 21st/h/IP → 429; refresh rotation + reuse detection; logout revokes; must-change-password blocks all routes except `/auth/password`), then implement `auth_controller.go` routes (FR-001, research R2)
+- [x] T010 [P] [US1] [back] Extend `api admin grant` with `--email` (one-time password + TOTP URI printed once, audited) and `api admin revoke` removing credentials (FR-003)
+- [x] T011 [US1] [back] Generated route-table test: every `/admin/v1/*` route except login/refresh → 401 without token, 403 with `role=user` or `aud=app`, 200/2xx with admin (SC-001, FR-002, rubric #2)
 
 ---
 
 ## Phase 3: User Story 2 - Templates, drafts, publish (Priority: P1)
 
-- [ ] T012 [US2] [back] Write tests, then implement `templates.go` + `GET /admin/v1/templates` (active bundle, fixture counts, 7-day match rate with k ≥ 5 devices else null, open proposals, review flag < 95%) and `GET /admin/v1/bundles` (FR-010)
-- [ ] T013 [US2] [back] Write integration tests (create from template/proposal/empty; concurrent PUT → 409; delete), then implement `drafts.go` + draft routes (FR-011)
-- [ ] T014 [US2] [back] Write tests (RE2-unsafe → error; 2 KB size limit; failing fixture diff; unknown taxonomy id; cluster samples matched count), then implement `test_draft.go` on 006's validator package + `:test` route (research R3)
-- [ ] T015 [US2] [back] Write integration tests (needs `catalog_publisher`; stale TOTP or replay → 401; failing draft → 422 with ids; `expected_active_version` mismatch → 409; signer missing → 503; audit row; parity: same input published via CLI and portal into two DBs gives identical canonical bytes and both verify with the pinned key), then implement `publish.go` + `bundles:publish` (FR-012, SC-004, research R4)
+- [x] T012 [US2] [back] Write tests, then implement `templates.go` + `GET /admin/v1/templates` (active bundle, fixture counts, 7-day match rate with k ≥ 5 devices else null, open proposals, review flag < 95%) and `GET /admin/v1/bundles` (FR-010)
+- [x] T013 [US2] [back] Write integration tests (create from template/proposal/empty; concurrent PUT → 409; delete), then implement `drafts.go` + draft routes (FR-011)
+- [x] T014 [US2] [back] Write tests (RE2-unsafe → error; 2 KB size limit; failing fixture diff; unknown taxonomy id; cluster samples matched count), then implement `test_draft.go` on 006's validator package + `:test` route (research R3)
+- [x] T015 [US2] [back] Write integration tests (needs `catalog_publisher`; stale TOTP or replay → 401; failing draft → 422 with ids; `expected_active_version` mismatch → 409; signer missing → 503; audit row; parity: same input published via CLI and portal into two DBs gives identical canonical bytes and both verify with the pinned key), then implement `publish.go` + `bundles:publish` (FR-012, SC-004, research R4)
 
 ---
 
 ## Phase 4: User Story 3 - Skeletons and AI proposals (Priority: P2)
 
-- [ ] T016 [US3] [back] Write integration tests (device token required; > 20 items → 422; 21st item/day/device → 429; core PII gate drops by vectors; AI down → 503 and nothing stored in core), then implement `catalog/skeletons.go` + `POST /v1/catalog/skeletons` forwarding via `ai_admin_client.go` with contributor HMAC (FR-020, research R6)
-- [ ] T017 [P] [US3] [back] Write tests (day ≤ today, duplicate day per device → 409, counts only), then implement `catalog/parse_stats.go` + `POST /v1/catalog/parse-stats`
+- [x] T016 [US3] [back] Write integration tests (device token required; > 20 items → 422; 21st item/day/device → 429; core PII gate drops by vectors; AI down → 503 and nothing stored in core), then implement `catalog/skeletons.go` + `POST /v1/catalog/skeletons` forwarding via `ai_admin_client.go` with contributor HMAC (FR-020, research R6)
+- [x] T017 [P] [US3] [back] Write tests (day ≤ today, duplicate day per device → 409, counts only), then implement `catalog/parse_stats.go` + `POST /v1/catalog/parse-stats`
 - [ ] T018 [US3] [ai] Write tests (vectors + hypothesis red-team: only allowed placeholders, no digit runs, lexicon names rejected; metric `pii_gate_hits_total{stage="skeleton"}`), then implement `induction/pii_gate_skeleton.py` reusing 007's `pii_gate.py` (FR-021, SC-003)
 - [ ] T019 [US3] [ai] Write tests (dedupe by hash, shape key normalization, distinct-device count, muted clusters ignored), then implement `induction/cluster.py` and `SubmitSkeletons` / `ListClusterSamples` / `RejectProposal` in `induction/servicer.py` (research R7)
 - [ ] T020 [US3] [ai] Write tests with the deterministic fake LLM (valid YAML parsed; non-RE2 or failing proposals discarded; provenance `{level, model_id, prompt_version, calibrated_confidence}` recorded), then implement `induction/propose.py` + versioned prompt `prompts/template_induction_v1.md`, triggered at k = 3, writing `template_proposals_ai` + `ai.outbox_events` in one transaction (INV-6)
-- [ ] T021 [US3] [back] Write tests (idempotent on redelivery via `processed_events`; malformed message → DLQ), then implement `cmd/worker/template_proposed_consumer.go` storing `template_proposals` (FR-022)
-- [ ] T022 [US3] [back] Implement `proposals.go` + `GET /admin/v1/proposals`, `GET …/samples` (AI proxy), `POST …:reject` (AI `RejectProposal` + status update) with integration tests
+- [x] T021 [US3] [back] Write tests (idempotent on redelivery via `processed_events`; malformed message → DLQ), then implement `cmd/worker/template_proposed_consumer.go` storing `template_proposals` (FR-022)
+- [x] T022 [US3] [back] Implement `proposals.go` + `GET /admin/v1/proposals`, `GET …/samples` (AI proxy), `POST …:reject` (AI `RejectProposal` + status update) with integration tests
 
 ---
 
 ## Phase 5: User Story 4 - Quality (Priority: P2)
 
 - [ ] T023 [US4] [ai] Write tests over seeded prediction/feedback/LLM-call rows (level shares sum to 10000 bp, buckets, calibrated accuracy definition, integer cents, windows), then implement `quality/aggregates.py` + `QualityService.GetQualityStats` (research R8)
-- [ ] T024 [US4] [back] Write tests (AI down → 503; INV-9 contract scan of every admin response for synthetic user markers, phones, card shapes, amounts outside cost fields), then implement `quality.go` + `GET /admin/v1/quality` and the shared INV-9 test helper used by T011–T022 (FR-030, FR-051)
+- [x] T024 [US4] [back] Write tests (AI down → 503; INV-9 contract scan of every admin response for synthetic user markers, phones, card shapes, amounts outside cost fields), then implement `quality.go` + `GET /admin/v1/quality` and the shared INV-9 test helper used by T011–T022 (FR-030, FR-051)
 
 ---
 
@@ -101,8 +101,8 @@ description: "Task list for 018-admin-portal"
 
 - [ ] T034 [devops] Add `deploy/docker/admin-web.Dockerfile` (Flutter web build stage → files copied into the Nginx image layer or a static volume), Nginx `location /admin/` with `try_files … /admin/index.html`, CSP/`X-Frame-Options`/`Referrer-Policy`, `/api/admin/v1/` proxy, replacing the Compose placeholder web root (FR-050, rubric #19, #22)
 - [ ] T035 [P] [devops] CI: admin web job (analyze, test, build web), image publish tag aligned with release-please, and the Playwright smoke on the Compose stack (nightly)
-- [ ] T036 [P] [back] Add 200 + 4xx examples for every new operation and API tests for 200/400/401/403/404/409/422/423/429/503 as applicable (rubric #4, #10)
-- [ ] T037 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#2 RBAC admin portal, #19 frontend in Compose, #59/#61 AI induction) and architecture §7.5 with the implemented flow
+- [x] T036 [P] [back] Add 200 + 4xx examples for every new operation and API tests for 200/400/401/403/404/409/422/423/429/503 as applicable (rubric #4, #10)
+- [x] T037 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#2 RBAC admin portal, #19 frontend in Compose, #59/#61 AI induction) and architecture §7.5 with the implemented flow
 
 ---
 

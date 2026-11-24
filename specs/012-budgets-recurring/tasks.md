@@ -19,9 +19,9 @@ description: "Task list for 012-budgets-recurring"
 |---|---|---|
 | S10 Budget & Limits | `docs/design-system/screens/s10_budget_limits.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
 | M05 budget alert card | `m05_notifications_modal.{html,png}` | APPROVED (2026-11-06) |
-| c09 Budget limit editor | `c09_budget_editor.{html,png}` (T001) | **PENDING** → T009 blocked |
-| c10 Recurring slip | `c10_recurring_slip.{html,png}` (T001) | **PENDING** → T014 blocked |
-| c11 S10 empty state | `c11_budget_empty.{html,png}` (T001) | **PENDING** → empty-state part of T007 blocked |
+| c09 Budget limit editor | `c09_budget_editor.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c10 Recurring slip | `c10_recurring_slip.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c11 S10 empty state | `c11_budget_empty.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -29,7 +29,7 @@ description: "Task list for 012-budgets-recurring"
 
 ## Phase 1: Setup
 
-- [ ] T001 [design] Create `docs/design-system/screens/c09_budget_editor.{html,png}` (sheet: category rows with `AmountField`, add via M01, remove, save/cancel, subtree-conflict error), `c10_recurring_slip.{html,png}` (S10 section: merchant, cadence, typical amount, next date, confirm/dismiss, «انجام نشده» state), and `c11_budget_empty.{html,png}`; offline fonts, inline SVG, `lang="fa"` RTL, 0 px corners, Receipt tokens only, synthetic data; add catalog rows as Pending
+- [x] T001 [design] Create `docs/design-system/screens/c09_budget_editor.{html,png}` (sheet: category rows with `AmountField`, add via M01, remove, save/cancel, subtree-conflict error), `c10_recurring_slip.{html,png}` (S10 section: merchant, cadence, typical amount, next date, confirm/dismiss, «انجام نشده» state), and `c11_budget_empty.{html,png}`; offline fonts, inline SVG, `lang="fa"` RTL, 0 px corners, Receipt tokens only, synthetic data; add catalog rows as Pending
 - [ ] T002 [front] Write the drift migration test, then add tables `budgets`, `budget_alert_log`, `recurring_series` (schema step + snapshot `drift_schemas/drift_schema_v<next>.json`) and `BudgetRepository`/`RecurringRepository`; update `docs/architecture/data-model.md` §2 and the device ERD (FR-040)
 
 ---

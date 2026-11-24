@@ -17,11 +17,11 @@ description: "Task list for 016-cloud-sync"
 
 | Screen | Assets | Status |
 |---|---|---|
-| S14 sync block | `s14_settings_security.{html,png}` | **PENDING RE-APPROVAL** (015 T001) |
-| M05 backup card | `m05_notifications_modal.{html,png}` | **PENDING RE-APPROVAL** (015 T001) → T020 blocked |
-| c20 Sync consent | `c20_sync_consent.{html,png}` (T001) | **PENDING** → T018 blocked |
-| c21 Restore prompt | `c21_sync_restore.{html,png}` (T001) | **PENDING** → T019 blocked |
-| c22 Turn off sync | `c22_sync_turn_off.{html,png}` (T001) | **PENDING** → T021 blocked |
+| S14 sync block | `s14_settings_security.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
+| M05 backup card | `m05_notifications_modal.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c20 Sync consent | `c20_sync_consent.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c21 Restore prompt | `c21_sync_restore.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c22 Turn off sync | `c22_sync_turn_off.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -29,29 +29,29 @@ description: "Task list for 016-cloud-sync"
 
 ## Phase 1: Setup — design, contracts, data
 
-- [ ] T001 [design] Create `c20_sync_consent`, `c21_sync_restore`, `c22_sync_turn_off` (HTML+PNG) in `docs/design-system/screens/`; c20 copy must state exactly what the server can read (amounts, dates, categories) vs. what is encrypted vs. never sent, consistent with ADR-0008; catalog rows Pending
-- [ ] T002 [back] Merge `contracts/openapi-sync.yaml` into `services/core/api/openapi.yaml` if not merged by the planning PR; `oasdiff breaking` against `main` = 0
-- [ ] T003 [P] [back] Write `testdata/sync-lww-vectors.json` (≥ 40 cases: newer/older timestamp, same timestamp higher version, device tiebreak, tombstone newer/older, identical replay) (research R1)
+- [x] T001 [design] Create `c20_sync_consent`, `c21_sync_restore`, `c22_sync_turn_off` (HTML+PNG) in `docs/design-system/screens/`; c20 copy must state exactly what the server can read (amounts, dates, categories) vs. what is encrypted vs. never sent, consistent with ADR-0008; catalog rows Pending
+- [x] T002 [back] Merge `contracts/openapi-sync.yaml` into `services/core/api/openapi.yaml` if not merged by the planning PR; `oasdiff breaking` against `main` = 0
+- [x] T003 [P] [back] Write `testdata/sync-lww-vectors.json` (≥ 40 cases: newer/older timestamp, same timestamp higher version, device tiebreak, tombstone newer/older, identical replay) (research R1)
 - [ ] T004 [devops] Regenerate the Dart client for tag `sync`; extend `check-generated`
-- [ ] T005 [back] Write migration test, then add `0000NN_core_replica.{up,down}.sql` (six replica tables, `sync_devices`, `monthly_rollups`, `replica_seq`, `(user_id, server_seq)` indexes, `replica_changes` UNION ALL view, grants); update `docs/architecture/data-model.md` §3 + ERD
+- [x] T005 [back] Write migration test, then add `0000NN_core_replica.{up,down}.sql` (six replica tables, `sync_devices`, `monthly_rollups`, `replica_seq`, `(user_id, server_seq)` indexes, `replica_changes` UNION ALL view, grants); update `docs/architecture/data-model.md` §3 + ERD
 
 ---
 
 ## Phase 2: Foundational (backend)
 
-- [ ] T006 [P] [back] Write tests (each table: allowed fields accepted, unknown → `invalid_fields`, MinorUnits parsing, clock skew > 5 min → `clock_skew`), then implement `usecase/sync/allowlist.go` + validation (FR-002, FR-005)
-- [ ] T007 [P] [back] Write tests (round-trip, AAD binding to table/id/field, wrong user DEK fails), then implement `infrastructure/envelope/user_fields.go` on 005's DEK provider (research R4)
-- [ ] T008 [back] Write integration tests from the LWW vectors, then implement `replica_repository.go` single-statement LWW upsert with `RETURNING server_seq` (research R2–R3)
-- [ ] T009 [back] Write integration tests (insert, update changing category/amount/month, tombstone, split replaces parent amount, nightly recompute equals incremental), then implement `rollups.go` delta maintenance and the core-worker consistency job (research R5)
+- [x] T006 [P] [back] Write tests (each table: allowed fields accepted, unknown → `invalid_fields`, MinorUnits parsing, clock skew > 5 min → `clock_skew`), then implement `usecase/sync/allowlist.go` + validation (FR-002, FR-005)
+- [x] T007 [P] [back] Write tests (round-trip, AAD binding to table/id/field, wrong user DEK fails), then implement `infrastructure/envelope/user_fields.go` on 005's DEK provider (research R4)
+- [x] T008 [back] Write integration tests from the LWW vectors, then implement `replica_repository.go` single-statement LWW upsert with `RETURNING server_seq` (research R2–R3)
+- [x] T009 [back] Write integration tests (insert, update changing category/amount/month, tombstone, split replaces parent amount, nightly recompute equals incremental), then implement `rollups.go` delta maintenance and the core-worker consistency job (research R5)
 
 ---
 
 ## Phase 3: User Story 1 & 2 - Push and pull (Priority: P1) 🎯 MVP
 
-- [ ] T010 [US1] [back] Write integration tests (500-record batch in one transaction; failure on record 400 rolls back the batch; same `Idempotency-Key` replay → same response; different body → 409; > 1 MB → 413; 61st push/h → 429; guest token → 403), then implement `push.go` and `POST /v1/sync/push` (FR-001–FR-003, rubric #17)
-- [ ] T011 [US2] [back] Write integration tests (cursor paging across tables, `has_more`, decrypted fields, other user's rows never returned), then implement `pull.go` and `GET /v1/sync/pull` (FR-004)
-- [ ] T012 [P] [US3] [back] Write tests, then implement `status.go` and `GET /v1/sync/status` (record count, last push, devices in 30 d)
-- [ ] T013 [back] Encryption scan test: after the suite, dump replica tables and captured logs, grep for synthetic merchant/note/alias/last-4 markers → 0 (SC-002)
+- [x] T010 [US1] [back] Write integration tests (500-record batch in one transaction; failure on record 400 rolls back the batch; same `Idempotency-Key` replay → same response; different body → 409; > 1 MB → 413; 61st push/h → 429; guest token → 403), then implement `push.go` and `POST /v1/sync/push` (FR-001–FR-003, rubric #17)
+- [x] T011 [US2] [back] Write integration tests (cursor paging across tables, `has_more`, decrypted fields, other user's rows never returned), then implement `pull.go` and `GET /v1/sync/pull` (FR-004)
+- [x] T012 [P] [US3] [back] Write tests, then implement `status.go` and `GET /v1/sync/status` (record count, last push, devices in 30 d)
+- [x] T013 [back] Encryption scan test: after the suite, dump replica tables and captured logs, grep for synthetic merchant/note/alias/last-4 markers → 0 (SC-002)
 
 ---
 
@@ -75,18 +75,18 @@ description: "Task list for 016-cloud-sync"
 
 ## Phase 6: User Story 4 & integrations (Priority: P2)
 
-- [ ] T022 [US4] [back] Write integration tests, then implement `delete_replica.go` + `DELETE /v1/sync/replica` (one transaction, audit entry) (FR-031)
-- [ ] T023 [back] Register a `UserDeletionHandler` with 017's registry deleting replica rows, rollups, and `sync_devices`; integration test (FR-032)
-- [ ] T024 [P] [back] Write tests, then implement `summary.go` + `GET /v1/dashboard/summary` reading only `monthly_rollups`; add aggregate `synced_users`, `replica_rows` to `/admin/v1/stats` (counts only, INV-9) (FR-040, FR-041)
+- [x] T022 [US4] [back] Write integration tests, then implement `delete_replica.go` + `DELETE /v1/sync/replica` (one transaction, audit entry) (FR-031)
+- [x] T023 [back] Register a `UserDeletionHandler` with 017's registry deleting replica rows, rollups, and `sync_devices`; integration test (FR-032)
+- [x] T024 [P] [back] Write tests, then implement `summary.go` + `GET /v1/dashboard/summary` reading only `monthly_rollups`; add aggregate `synced_users`, `replica_rows` to `/admin/v1/stats` (counts only, INV-9) (FR-040, FR-041)
 
 ---
 
 ## Phase 7: Polish
 
-- [ ] T025 [back] API test matrix for every `sync` operation (200/204, 400, 401, 403, 404, 409, 413, 422, 429) and 200 + 4xx `examples` in `openapi.yaml` (rubric #4, #10)
+- [x] T025 [back] API test matrix for every `sync` operation (200/204, 400, 401, 403, 404, 409, 413, 422, 429) and 200 + 4xx `examples` in `openapi.yaml` (rubric #4, #10)
 - [ ] T026 [front] Two-emulator Patrol E2E `integration_test/sync_test.dart`: enable on A → restore on B → edit on A → pull on B; record SC-001
 - [ ] T027 [P] [devops] Add push (500 records) and summary scenarios + seed script `scripts/perf/seed_replica.sql` to the 020 k6 suite (synthetic users)
-- [ ] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#17 push transaction, #44 rollups) and architecture §7.6 with the implemented protocol
+- [x] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#17 push transaction, #44 rollups) and architecture §7.6 with the implemented protocol
 
 ---
 

@@ -17,10 +17,10 @@ description: "Task list for 015-settings-security"
 
 | Screen | Assets | Status |
 |---|---|---|
-| S14 Settings & Security | `docs/design-system/screens/s14_settings_security.{html,png}` | APPROVED 2026-10-31 → **PENDING RE-APPROVAL** after T001 copy fix; T004–T007 blocked |
-| M05 backup card copy | `m05_notifications_modal.{html,png}` | **PENDING RE-APPROVAL** after T001 (016 uses it) |
+| S14 Settings & Security | `docs/design-system/screens/s14_settings_security.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
+| M05 backup card copy | `m05_notifications_modal.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
 | c19 Lock timeout picker | `c19_lock_timeout.{html,png}` (T001) | **PENDING** → T005 blocked |
-| c15 App menu | 013 T002 | **PENDING** |
+| c15 App menu | 013 T002 | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -28,7 +28,7 @@ description: "Task list for 015-settings-security"
 
 ## Phase 1: Setup
 
-- [ ] T001 [design] Replace «رمزگذاری سرتاسری» on S14 and the M05 backup card with copy accurate under ADR-0008 (research R3), re-render both PNGs, and create `c19_lock_timeout.{html,png}` (four options, current selected); set S14 and M05 catalog rows to Pending re-approval with a note
+- [x] T001 [design] Replace «رمزگذاری سرتاسری» on S14 and the M05 backup card with copy accurate under ADR-0008 (research R3), re-render both PNGs, and create `c19_lock_timeout.{html,png}` (four options, current selected); set S14 and M05 catalog rows to Pending re-approval with a note
 
 ---
 

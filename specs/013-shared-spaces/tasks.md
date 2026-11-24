@@ -19,11 +19,11 @@ description: "Task list for 013-shared-spaces"
 |---|---|---|
 | S11 Shared Spaces | `docs/design-system/screens/s11_shared_spaces.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
 | S12 Space Detail & Splitter | `s12_space_detail_splitter.{html,png}` | APPROVED (2026-10-31) |
-| c12 Create / join sheet | `c12_space_create_join.{html,png}` (T001) | **PENDING** → T017 blocked |
-| c13 Add expense sheet + S05 «اشتراک در فضا» | `c13_space_add_expense.{html,png}` (T001) | **PENDING** → T018, T019 blocked |
-| c14 Space settings sheet | `c14_space_settings.{html,png}` (T001) | **PENDING** → T020 blocked |
-| c15 App menu sheet (S02 → S11/S13/S14) | `c15_app_menu.{html,png}` (T002) | **PENDING** → T016 entry point blocked |
-| S11 empty / guest state | `c16_spaces_empty.{html,png}` (T001) | **PENDING** |
+| c12 Create / join sheet | `c12_space_create_join.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c13 Add expense sheet + S05 «اشتراک در فضا» | `c13_space_add_expense.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c14 Space settings sheet | `c14_space_settings.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c15 App menu sheet (S02 → S11/S13/S14) | `c15_app_menu.{html,png}` (T002) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| S11 empty / guest state | `c16_spaces_empty.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -31,10 +31,10 @@ description: "Task list for 013-shared-spaces"
 
 ## Phase 1: Setup — design, data, contracts
 
-- [ ] T001 [design] Create mockups `c12_space_create_join`, `c13_space_add_expense` (payer picker, `AmountField`, description, split mode tabs equal/exact/percent, per-member rows with live remainder, S05 «اشتراک در فضا» action and space picker), `c14_space_settings` (rename, invite code with share/rotate, members with placeholder add/remove, transfer ownership, leave/delete with zero-balance rule), `c16_spaces_empty` (guest sign-in prompt + no-spaces state) in `docs/design-system/screens/` as HTML+PNG; Receipt tokens only, offline fonts, RTL, synthetic names; catalog rows Pending
-- [ ] T002 [P] [design] Create `c15_app_menu.{html,png}`: sheet from the S02 top bar listing «فضاهای اشتراکی», «گزارش‌ها و خروجی», «تنظیمات و امنیت», «ممیزی حریم خصوصی»; catalog row Pending (shared by 013, 014, 015, 017)
+- [x] T001 [design] Create mockups `c12_space_create_join`, `c13_space_add_expense` (payer picker, `AmountField`, description, split mode tabs equal/exact/percent, per-member rows with live remainder, S05 «اشتراک در فضا» action and space picker), `c14_space_settings` (rename, invite code with share/rotate, members with placeholder add/remove, transfer ownership, leave/delete with zero-balance rule), `c16_spaces_empty` (guest sign-in prompt + no-spaces state) in `docs/design-system/screens/` as HTML+PNG; Receipt tokens only, offline fonts, RTL, synthetic names; catalog rows Pending
+- [x] T002 [P] [design] Create `c15_app_menu.{html,png}`: sheet from the S02 top bar listing «فضاهای اشتراکی», «گزارش‌ها و خروجی», «تنظیمات و امنیت», «ممیزی حریم خصوصی»; catalog row Pending (shared by 013, 014, 015, 017)
 - [x] T003 [P] [back] Write `testdata/split-allocation-vectors.json` (≥ 60 cases: equal/percent/exact, 1 Rial over 3, 20 members, zero weights, max int64-safe totals) with expected shares (FR-011, SC-002)
-- [ ] T004 [back] Merge `contracts/openapi-spaces.yaml` into `services/core/api/openapi.yaml` (if not already merged by the planning PR), run `oasdiff breaking` against `main` (0 breaking), and lint with Redocly/Spectral in CI
+- [x] T004 [back] Merge `contracts/openapi-spaces.yaml` into `services/core/api/openapi.yaml` (if not already merged by the planning PR), run `oasdiff breaking` against `main` (0 breaking), and lint with Redocly/Spectral in CI
 - [ ] T005 [devops] Regenerate the Dart client (`apps/mobile/packages/smartfinance_api`) for the `spaces` tag via `make generate`; extend `check-generated`
 - [x] T006 [back] Write migration test, then add `services/core/migrations/0000NN_core_spaces.{up,down}.sql` per data-model (tables, partial unique owner index, deferred Σ-shares constraint trigger, cursor index, grants for `sf_core_app`); update `docs/architecture/data-model.md` §3 + core ERD
 
@@ -44,28 +44,28 @@ description: "Task list for 013-shared-spaces"
 
 - [x] T007 [P] [back] Write tests from the shared vectors, then confirm/extend `kernel/money.Allocate` for weights and deterministic tie order (research R1)
 - [x] T008 [P] [back] Write tests (round-trip, AAD mismatch fails, DEK destroy makes ciphertext unreadable), then implement `infrastructure/envelope/space_keys.go` (`SpaceKeyring`) on 005's KEK provider (FR-003, research R4)
-- [ ] T009 [back] Write tests, then implement domain entities (`Space`, `SpaceMember`, `SpaceExpense`, `Share`, `Settlement`, invariants: shares sum, ≤ 20 members, IRR only), ports, and the GORM `space_repository.go` with integration tests on Postgres
-- [ ] T010 [P] [back] Write tests (balances sum to 0, greedy ≤ n−1 transfers and zeroes all balances over 1,000 random vectors), then implement `usecase/spaces/balances.go` (single SQL aggregate) and `settlement_plan.go` (FR-020, SC-003, research R2–R3)
-- [ ] T011 [P] [back] Write tests, then implement `SpaceMembershipMiddleware` (non-member → 404) and `RequireSpaceRole(owner)` (→ 403) (FR-002, research R7)
+- [x] T009 [back] Write tests, then implement domain entities (`Space`, `SpaceMember`, `SpaceExpense`, `Share`, `Settlement`, invariants: shares sum, ≤ 20 members, IRR only), ports, and the GORM `space_repository.go` with integration tests on Postgres
+- [x] T010 [P] [back] Write tests (balances sum to 0, greedy ≤ n−1 transfers and zeroes all balances over 1,000 random vectors), then implement `usecase/spaces/balances.go` (single SQL aggregate) and `settlement_plan.go` (FR-020, SC-003, research R2–R3)
+- [x] T011 [P] [back] Write tests, then implement `SpaceMembershipMiddleware` (non-member → 404) and `RequireSpaceRole(owner)` (→ 403) (FR-002, research R7)
 
 ---
 
 ## Phase 3: User Story 1 - Create and invite (Priority: P1) 🎯 MVP
 
-- [ ] T012 [US1] [back] Write integration tests (create → owner + code; join valid/expired/rotated/wrong; claim placeholder; 11th failure → 429 with `Retry-After`; idempotent create), then implement `create.go`, `join.go`, invite HMAC + rotation, Redis join-failure counter, and controller routes `POST /v1/spaces`, `GET /v1/spaces`, `POST /v1/spaces/join`, `POST …/invite-code:rotate` (FR-030, research R5)
+- [x] T012 [US1] [back] Write integration tests (create → owner + code; join valid/expired/rotated/wrong; claim placeholder; 11th failure → 429 with `Retry-After`; idempotent create), then implement `create.go`, `join.go`, invite HMAC + rotation, Redis join-failure counter, and controller routes `POST /v1/spaces`, `GET /v1/spaces`, `POST /v1/spaces/join`, `POST …/invite-code:rotate` (FR-030, research R5)
 
 ---
 
 ## Phase 4: User Story 2 - Shared expenses (Priority: P1)
 
-- [ ] T013 [US2] [back] Write integration tests (equal/exact/percent, exact mismatch → 422 with `invalid_params`, retry with same `Idempotency-Key` → same expense, different body → 409, non-member payer → 422, rollback on share insert failure leaves no expense), then implement `expenses.go` in one UoW and routes `GET/POST /v1/spaces/{id}/expenses`, `DELETE …/expenses/{eid}` with cursor paging (FR-010, rubric #17)
+- [x] T013 [US2] [back] Write integration tests (equal/exact/percent, exact mismatch → 422 with `invalid_params`, retry with same `Idempotency-Key` → same expense, different body → 409, non-member payer → 422, rollback on share insert failure leaves no expense), then implement `expenses.go` in one UoW and routes `GET/POST /v1/spaces/{id}/expenses`, `DELETE …/expenses/{eid}` with cursor paging (FR-010, rubric #17)
 
 ---
 
 ## Phase 5: User Story 3 - Balances and settlements (Priority: P1)
 
-- [ ] T014 [US3] [back] Write integration tests (pending → confirmed by receiver only, double confirm idempotent, sender confirm → 403, cancelled excluded), then implement `settlements.go`, `GET /v1/spaces/{id}`, `GET …/settlement-plan`, `POST …/settlements`, `POST …/settlements/{sid}:confirm` (FR-021)
-- [ ] T015 [US3] [back] Audit entries for every FR-050 action (IDs only) and an encryption-leak scan test: after the suite, grep Postgres dumps, captured logs, and a fake Sentry transport for the synthetic nicknames/descriptions → 0 hits (FR-003, FR-050, SC-004)
+- [x] T014 [US3] [back] Write integration tests (pending → confirmed by receiver only, double confirm idempotent, sender confirm → 403, cancelled excluded), then implement `settlements.go`, `GET /v1/spaces/{id}`, `GET …/settlement-plan`, `POST …/settlements`, `POST …/settlements/{sid}:confirm` (FR-021)
+- [x] T015 [US3] [back] Audit entries for every FR-050 action (IDs only) and an encryption-leak scan test: after the suite, grep Postgres dumps, captured logs, and a fake Sentry transport for the synthetic nicknames/descriptions → 0 hits (FR-003, FR-050, SC-004)
 
 ---
 
@@ -83,17 +83,17 @@ description: "Task list for 013-shared-spaces"
 
 ## Phase 7: User Story 4 - Manage (Priority: P2)
 
-- [ ] T023 [US4] [back] Write integration tests, then implement `members.go` and routes `PATCH/DELETE /v1/spaces/{id}`, `POST …/members`, `DELETE …/members/{mid}` (rename, transfer ownership, placeholder add/remove, leave; zero-balance → 409 otherwise)
-- [ ] T024 [US4] [back] Register a `UserDeletionHandler` with the 017 registry: tombstone memberships (`kind = deleted`, nickname ciphertext replaced), keep balances; integration test (FR-051)
+- [x] T023 [US4] [back] Write integration tests, then implement `members.go` and routes `PATCH/DELETE /v1/spaces/{id}`, `POST …/members`, `DELETE …/members/{mid}` (rename, transfer ownership, placeholder add/remove, leave; zero-balance → 409 otherwise)
+- [x] T024 [US4] [back] Register a `UserDeletionHandler` with the 017 registry: tombstone memberships (`kind = deleted`, nickname ciphertext replaced), keep balances; integration test (FR-051)
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T025 [back] API test matrix for every `spaces` operation covering 200/201/204, 400/422, 401, 403, 404, 409, 429; add 200 + 4xx `examples` to each operation in `openapi.yaml` (rubric #4, #10)
+- [x] T025 [back] API test matrix for every `spaces` operation covering 200/201/204, 400/422, 401, 403, 404, 409, 429; add 200 + 4xx `examples` to each operation in `openapi.yaml` (rubric #4, #10)
 - [ ] T026 [front] Two-device Patrol E2E `integration_test/spaces_test.dart` against `make dev-up`: create → join → 4 expenses → settle; record SC-001
 - [ ] T027 [P] [devops] Add the spaces scenario (`GET /v1/spaces/{id}` with 2,000 expenses) to the 020 k6 suite seed script `scripts/perf/seed_spaces.sql` (synthetic data)
-- [ ] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#2 RBAC adds space roles, #11 E2E, #17 atomic expense write) and `docs/architecture/backend-architecture.md` with the spaces module
+- [x] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#2 RBAC adds space roles, #11 E2E, #17 atomic expense write) and `docs/architecture/backend-architecture.md` with the spaces module
 
 ---
 
