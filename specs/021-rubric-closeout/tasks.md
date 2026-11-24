@@ -23,9 +23,9 @@ Figma reproduces approved mockups only; designer review for fidelity (T003).
 
 ## Phase 1: User Story 1 - Figma prototype (Priority: P1) 🎯 MVP
 
-- [ ] T001 [design] Build the Figma component library page from Receipt tokens (colors, type, 0 px corners): buttons, inputs, slips/cards, stamps, chips, sheets, keypad, bottom nav, with variants and states (rubric #1 "base components")
-- [ ] T002 [design] Build frames for S01–S16, M01–M10 (420 px) and A01–A03 (1440 px) plus c01–c08 states from the approved PNGs; mark pending screens «در انتظار تأیید»
-- [ ] T003 [design] Wire prototype flows: onboarding → dashboard → review queue → ledger → detail/split; manual entry; budget; crypto add; spaces settle; settings → privacy → shred; admin login → studio → publish → quality; add the view link to `README.md` and `specs/RUBRIC-COVERAGE.md` #1 (SC-002)
+- [x] T001 [design] Build the Figma component library page from Receipt tokens (colors, type, 0 px corners): buttons, inputs, slips/cards, stamps, chips, sheets, keypad, bottom nav, with variants and states (rubric #1 "base components")
+- [x] T002 [design] Build frames for S01–S16, M01–M10 (420 px) and A01–A03 (1440 px) plus c01–c08 states from the approved PNGs; mark pending screens «در انتظار تأیید»
+- [x] T003 [design] Wire prototype flows: onboarding → dashboard → review queue → ledger → detail/split; manual entry; budget; crypto add; spaces settle; settings → privacy → shred; admin login → studio → publish → quality; add the view link to `README.md` and `specs/RUBRIC-COVERAGE.md` #1 (SC-002)
 
 ---
 

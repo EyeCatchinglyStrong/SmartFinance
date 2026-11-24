@@ -95,7 +95,7 @@ make run-core-api
 
 | # | Metric | Pts | Where to Show / Command | Current Readiness |
 |---:|---|---:|---|---|
-| 1 | Figma prototype | 10 | Figma URL in `README.md` + `docs/design-system/screens/*.html` | Pending Figma (`021/T001–T003`) |
+| 1 | Figma prototype | 10 | [Figma Prototype](https://www.figma.com/design/EwM78Z9EVxDQzN3sixy4NE/SmartFinance?node-id=0-1&p=f&t=sGuxWWCTgcT9HvaS-0) + `docs/design-system/screens/*.html` | Ready |
 | 2 | RBAC (User/Admin, 403) | 8 | `admin_portal_test.go`, `spaces_controller_test.go` | Ready (core); `005` user OTP pending |
 | 3 | Software architecture | 7 | `docs/architecture/architecture.md` | Ready |
 | 4 | Live API docs (Swagger) | 7 | `http://localhost:8080/docs`, `services/core/api/openapi.yaml` | Ready locally; staging `019` pending |

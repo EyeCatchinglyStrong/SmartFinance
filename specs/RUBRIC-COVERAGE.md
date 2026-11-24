@@ -8,7 +8,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 
 | # | Metric | Pts | Feature(s) | Status | Notes / Evidence / Gaps |
 |---|---|:-:|---|---|---|
-| 1 | Figma prototype, all major screens | 10 | 021 (T001–T003) | Partial | All 55 HTML/PNG mockups approved in [`docs/design-system/SCREEN_CATALOG.md`](../docs/design-system/SCREEN_CATALOG.md) & [`docs/design-system/FIGMA_MAKE_PROMPT.md`](../docs/design-system/FIGMA_MAKE_PROMPT.md); Gap: Figma file & clickable link in `README.md` (`021/T001–T003`, Mohammad Yavari) |
+| 1 | Figma prototype, all major screens | 10 | 021 (T001–T003) | Done | [Figma Prototype](https://www.figma.com/design/EwM78Z9EVxDQzN3sixy4NE/SmartFinance?node-id=0-1&p=f&t=sGuxWWCTgcT9HvaS-0) (`01 · Receipt UI Kit` component sets & tokens, `02 · Mobile Screens` S01–S16, `03 · Interactive Modals` M01–M10, `04 · Component States` c01–c27, `05 · Admin Web Portal` A01–A03/c25–c28, clickable `Mobile E2E` & `Admin Portal` prototype flows) |
 | 2 | RBAC (User/Admin, 403) | 8 | 005, 013, 018 | Partial | 013 space roles (`SpaceMembershipMiddleware`, `RequireSpaceRole`, 404/403 in `spaces_controller_test.go`) & 018 admin RBAC (`AdminAuthMiddleware`, `RequireAdminPermission`, route-table test in `admin_portal_test.go`); Gap: `005` user OTP/JWT RBAC (`Amirhossein`) |
 | 3 | Software architecture | 7 | docs | Done | [`docs/architecture/architecture.md`](../docs/architecture/architecture.md) |
 | 4 | Live API docs (Swagger, try-it-out, 200 + 400 examples) | 7 | 001 + 010/013/016/017/018 + 021 T011 | Partial | `services/core/api/openapi.yaml` (`oasdiff`: 0 breaking), 200/4xx examples, local Swagger UI at `/docs` (`internal/presentation/docs/`); Gap: live staging verification (`021/T011`, `Mahziar`) |
@@ -89,5 +89,5 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 ## Summary
 
 - **Audit Date**: 2026-11-24 (`021/T012`)
-- **Done**: 27 metrics · **Partial**: 23 metrics · **Planned**: 12 metrics (62 total committed metrics; Track 4 uncommitted).
+- **Done**: 28 metrics · **Partial**: 22 metrics · **Planned**: 12 metrics (62 total committed metrics; Track 4 uncommitted).
 - **Live Demo Script**: [`docs/demo/rubric-walkthrough.md`](../docs/demo/rubric-walkthrough.md)
