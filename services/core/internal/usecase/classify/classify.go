@@ -113,8 +113,18 @@ type TaxonomyVersions interface {
 	LatestVersion(ctx context.Context) (int, error)
 }
 
+// Metrics receives the FR-026 classification metrics. The observability
+// registry satisfies it; a nil Metrics records nothing.
+type Metrics interface {
+	// IncClassifyPredictions adds n predictions at a cascade level.
+	IncClassifyPredictions(level string, n int)
+	// ObserveClassifyLatency records the duration of one classification call.
+	ObserveClassifyLatency(seconds float64)
+}
+
 // UseCase implements POST /v1/classify (FR-020).
 type UseCase struct {
+	metrics  Metrics
 	ai       ports.AIClassifier
 	scrub    ports.Scrubber
 	quota    ports.QuotaStore
@@ -133,6 +143,28 @@ func New(ai ports.AIClassifier, scrub ports.Scrubber, quota ports.QuotaStore, id
 	return &UseCase{ai: ai, scrub: scrub, quota: quota, idem: idem, taxonomy: taxonomy, log: log, now: time.Now, deadline: AIDeadline}
 }
 
+// WithMetrics sets where the use case reports metrics and returns u. Only
+// fresh classifications are reported: replays and rejected requests are not.
+func (u *UseCase) WithMetrics(m Metrics) *UseCase {
+	u.metrics = m
+	return u
+}
+
+// record reports one finished classification (answered or degraded).
+func (u *UseCase) record(start time.Time, resp Response) {
+	if u.metrics == nil {
+		return
+	}
+	counts := map[string]int{}
+	for _, p := range resp.Predictions {
+		counts[p.Level]++
+	}
+	for level, n := range counts {
+		u.metrics.IncClassifyPredictions(level, n)
+	}
+	u.metrics.ObserveClassifyLatency(time.Since(start).Seconds())
+}
+
 // Execute classifies the items.
 //
 // Order: validate; replay a stored response for the same key (a different
@@ -142,6 +174,7 @@ func New(ai ports.AIClassifier, scrub ports.Scrubber, quota ports.QuotaStore, id
 // level "none", the quota is given back, and the response is not stored, so a
 // retry with the same key can still succeed.
 func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Result, error) {
+	start := time.Now()
 	if err := validate(req); err != nil {
 		return nil, err
 	}
@@ -222,6 +255,7 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 		if err != nil {
 			return nil, fmt.Errorf("encode response: %w", err)
 		}
+		u.record(start, resp)
 		return &Result{Response: resp, Body: body, Remaining: remaining, Degraded: true}, nil
 	}
 
@@ -234,6 +268,7 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 		// The caller still gets its answer; only replay protection is lost.
 		u.log.Error("could not store idempotent response", "error", err)
 	}
+	u.record(start, resp)
 	return &Result{Response: resp, Body: body, Remaining: remaining}, nil
 }
 

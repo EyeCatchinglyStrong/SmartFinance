@@ -63,6 +63,12 @@ type Registry struct {
 	outboxPending float64
 	outboxLagSec  float64
 	dbStatsFn     func() sql.DBStats
+
+	// Classification (007 FR-026).
+	classifyPredictions map[string]uint64
+	classifyLatency     *histValue
+	aiCircuitState      float64
+	dlqDepth            map[string]float64
 }
 
 // NewRegistry creates an empty metrics Registry.
@@ -73,7 +79,60 @@ func NewRegistry() *Registry {
 		grpcTotal:    make(map[grpcKey]uint64),
 		grpcDuration: make(map[grpcKey]*histValue),
 		redisTotal:   make(map[redisKey]uint64),
+
+		classifyPredictions: make(map[string]uint64),
+		classifyLatency:     newHistValue(len(DefaultBuckets)),
+		dlqDepth:            make(map[string]float64),
 	}
+}
+
+// classifyLevels are the only values of the classify_predictions_total level
+// label. Anything else is counted as "none", so a bug upstream cannot grow the
+// number of series.
+var classifyLevels = []string{"cache", "dictionary", "retrieval", "llm", "none"}
+
+// IncClassifyPredictions adds n predictions at the given cascade level to
+// classify_predictions_total.
+func (r *Registry) IncClassifyPredictions(level string, n int) {
+	if n <= 0 {
+		return
+	}
+	known := false
+	for _, l := range classifyLevels {
+		if l == level {
+			known = true
+			break
+		}
+	}
+	if !known {
+		level = "none"
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.classifyPredictions[level] += uint64(n)
+}
+
+// ObserveClassifyLatency records the duration of one POST /v1/classify in
+// classify_latency_seconds.
+func (r *Registry) ObserveClassifyLatency(seconds float64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.classifyLatency.observe(seconds, DefaultBuckets)
+}
+
+// SetAICircuitState sets the ai_circuit_state gauge: 0 closed, 1 half-open,
+// 2 open (the values of grpc.State).
+func (r *Registry) SetAICircuitState(state int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.aiCircuitState = float64(state)
+}
+
+// SetDLQDepth sets the dlq_depth gauge for one dead-letter queue.
+func (r *Registry) SetDLQDepth(queue string, depth int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.dlqDepth[queue] = float64(depth)
 }
 
 // ObserveHTTP records a single HTTP request count and duration in seconds.
@@ -117,6 +176,14 @@ func (r *Registry) SetOutboxStats(pending int, lagSeconds float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.outboxPending = float64(pending)
+	r.outboxLagSec = lagSeconds
+}
+
+// SetOutboxLag updates only outbox_lag_seconds. The relay knows the age of the
+// oldest pending event but not how many are pending.
+func (r *Registry) SetOutboxLag(lagSeconds float64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.outboxLagSec = lagSeconds
 }
 
@@ -271,6 +338,36 @@ func (r *Registry) render() string {
 			k.code, k.method, strconv.FormatFloat(h.sum, 'g', -1, 64))
 		fmt.Fprintf(&b, "grpc_client_duration_seconds_count{code=%q,method=%q} %d\n",
 			k.code, k.method, h.count)
+	}
+
+	// 7. Classification (007 FR-026). outbox_lag_seconds is above.
+	b.WriteString("# HELP classify_predictions_total Predictions returned by POST /v1/classify, by cascade level.\n")
+	b.WriteString("# TYPE classify_predictions_total counter\n")
+	for _, level := range classifyLevels {
+		if n, ok := r.classifyPredictions[level]; ok {
+			fmt.Fprintf(&b, "classify_predictions_total{level=%q} %d\n", level, n)
+		}
+	}
+	b.WriteString("# HELP classify_latency_seconds POST /v1/classify latency in seconds.\n")
+	b.WriteString("# TYPE classify_latency_seconds histogram\n")
+	for i, bound := range DefaultBuckets {
+		fmt.Fprintf(&b, "classify_latency_seconds_bucket{le=%q} %d\n", strconv.FormatFloat(bound, 'g', -1, 64), r.classifyLatency.buckets[i])
+	}
+	fmt.Fprintf(&b, "classify_latency_seconds_bucket{le=\"+Inf\"} %d\n", r.classifyLatency.count)
+	fmt.Fprintf(&b, "classify_latency_seconds_sum %s\n", strconv.FormatFloat(r.classifyLatency.sum, 'g', -1, 64))
+	fmt.Fprintf(&b, "classify_latency_seconds_count %d\n", r.classifyLatency.count)
+	b.WriteString("# HELP ai_circuit_state Circuit breaker state for the AI service: 0 closed, 1 half-open, 2 open.\n")
+	b.WriteString("# TYPE ai_circuit_state gauge\n")
+	fmt.Fprintf(&b, "ai_circuit_state %s\n", strconv.FormatFloat(r.aiCircuitState, 'g', -1, 64))
+	b.WriteString("# HELP dlq_depth Messages waiting in a dead-letter queue.\n")
+	b.WriteString("# TYPE dlq_depth gauge\n")
+	queues := make([]string, 0, len(r.dlqDepth))
+	for q := range r.dlqDepth {
+		queues = append(queues, q)
+	}
+	sort.Strings(queues)
+	for _, q := range queues {
+		fmt.Fprintf(&b, "dlq_depth{queue=%q} %s\n", q, strconv.FormatFloat(r.dlqDepth[q], 'g', -1, 64))
 	}
 
 	return b.String()
