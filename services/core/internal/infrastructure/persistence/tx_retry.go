@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"math/rand/v2"
+	// Retry jitter only spreads retries out so they do not collide again. It
+	// protects nothing, so math/rand is right and crypto/rand would be waste.
+	"math/rand/v2" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
