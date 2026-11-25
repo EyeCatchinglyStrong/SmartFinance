@@ -119,7 +119,7 @@ Every design, pull request, and test suite must uphold the core system invariant
 - Automated CI gates are maintained under `[devops]` ownership.
 - All branches must pass linting and static analysis (`golangci-lint`, `ruff`, `flutter analyze`).
 - Protobuf schema compatibility must be validated via `buf breaking`.
-- Bank SMS parser templates must be verified against committed real-world notification test fixtures.
+- Bank SMS parser templates must be verified against committed test fixtures that reproduce real bank message formats with synthetic values only (no real customer data).
 
 ---
 
@@ -148,4 +148,4 @@ Design mockups, comments, exports, and agent prompts must use synthetic or scrub
 1. This Constitution supersedes all informal agreements and guidelines.
 2. Amendments to this Constitution require consensus among project leads and must be committed directly to `.specify/memory/constitution.md` with an incremented version number.
 
-**Version**: 2.1.0 | **Ratified**: 2026-10-31 | **Status**: Active
+**Version**: 2.1.1 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-11-25 | **Status**: Active

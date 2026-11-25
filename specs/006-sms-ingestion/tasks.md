@@ -125,7 +125,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
 - [ ] T044 [P] [back] Update `docs/architecture/architecture.md` §9.4 (template bundle format → link to `bundle.schema.json`) and the ADR-0006 "Consequences" with the dual-engine parity rule
 - [ ] T045 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)
-- [ ] T046 [back] Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
+- [x] T046 [back] Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
 
 ---
 
