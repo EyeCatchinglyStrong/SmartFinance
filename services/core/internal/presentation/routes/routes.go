@@ -29,6 +29,7 @@ type RouterConfig struct {
 	AdminProposalsCtrl   *v1.AdminProposalsController
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
 	Metrics              *observability.Registry
+	DictionaryCtrl       *v1.CatalogDictionaryController
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -110,6 +111,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	if cfg.CatalogTelemetryCtrl != nil {
 		r.POST("/v1/catalog/skeletons", cfg.CatalogTelemetryCtrl.SubmitSkeletons)
 		r.POST("/v1/catalog/parse-stats", cfg.CatalogTelemetryCtrl.SubmitParseStats)
+	}
+
+	// Merchant dictionary delta (007)
+	if cfg.DictionaryCtrl != nil {
+		r.GET("/v1/catalog/merchant-dictionary", cfg.DictionaryCtrl.Get)
 	}
 
 	// Admin Portal endpoints (018)
