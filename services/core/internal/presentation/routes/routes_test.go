@@ -302,6 +302,26 @@ func TestRoutes_SpacesAndAccountMounted(t *testing.T) {
 	}
 }
 
+func TestRoutes_Classify_RegisteredOnlyWithController(t *testing.T) {
+	post := func(h http.Handler) int {
+		req, _ := http.NewRequest(http.MethodPost, "/v1/classify", strings.NewReader("{}"))
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	without := routes.SetupRouter(routes.RouterConfig{Env: "local"})
+	if got := post(without); got != http.StatusNotFound {
+		t.Errorf("without a controller: status = %d, want 404", got)
+	}
+
+	with := routes.SetupRouter(routes.RouterConfig{Env: "local", ClassifyCtrl: v1.NewClassifyController(nil)})
+	// No device token, so the controller answers 401 before it reaches the use case.
+	if got := post(with); got != http.StatusUnauthorized {
+		t.Errorf("with a controller: status = %d, want 401", got)
+	}
+}
+
 func TestRoutes_Catalog_RegisteredOnlyWithController(t *testing.T) {
 	get := func(h http.Handler, path string) int {
 		req, _ := http.NewRequest(http.MethodGet, path, nil)

@@ -65,6 +65,10 @@ type Config struct {
 	Traceparent func(ctx context.Context) string
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// OnLag is called after each poll with the age of the oldest pending event
+	// it found, or 0 when there was none. It feeds outbox_lag_seconds (007
+	// FR-026). It must not block.
+	OnLag func(lag time.Duration)
 }
 
 func (c Config) withDefaults() Config {
@@ -128,6 +132,7 @@ func (r *Relay) RelayOnce(ctx context.Context) (int, error) {
 		if err != nil {
 			return err
 		}
+		r.reportLag(events)
 		for _, ev := range events {
 			msg, err := r.message(ctx, ev)
 			if err == nil {
@@ -184,6 +189,20 @@ func (r *Relay) message(ctx context.Context, ev *entities.OutboxEvent) (Message,
 		msg.Headers = map[string]string{"traceparent": traceparent}
 	}
 	return msg, nil
+}
+
+// reportLag tells Config.OnLag how old the oldest pending event is. Rows come
+// oldest first, so it is the first one. Rows other relays have locked are
+// skipped by SKIP LOCKED, which is fine: those are being published.
+func (r *Relay) reportLag(events []*entities.OutboxEvent) {
+	if r.cfg.OnLag == nil {
+		return
+	}
+	var lag time.Duration
+	if len(events) > 0 {
+		lag = max(r.cfg.Now().Sub(events[0].CreatedAt), 0)
+	}
+	r.cfg.OnLag(lag)
 }
 
 // Prune deletes published events older than the retention period.

@@ -423,3 +423,60 @@ func TestExecute_StoreFailures(t *testing.T) {
 		}
 	})
 }
+
+type fakeMetrics struct {
+	levels  map[string]int
+	latency []float64
+}
+
+func (m *fakeMetrics) IncClassifyPredictions(level string, n int) {
+	if m.levels == nil {
+		m.levels = map[string]int{}
+	}
+	m.levels[level] += n
+}
+func (m *fakeMetrics) ObserveClassifyLatency(s float64) { m.latency = append(m.latency, s) }
+
+func TestMetricsCountPredictionsPerLevelAndLatency(t *testing.T) {
+	r := newRig()
+	m := &fakeMetrics{}
+	r.uc.WithMetrics(m)
+	cat := "food.groceries"
+	r.ai.answer = []ports.ClassifyPrediction{
+		{ItemID: "a", CategoryID: &cat, ConfidencePermille: 900, Level: "llm"},
+		{ItemID: "b", Level: "none"},
+	}
+	if _, err := r.uc.Execute(context.Background(), device, request("k1", "a", "b")); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if m.levels["llm"] != 1 || m.levels["none"] != 1 || len(m.latency) != 1 {
+		t.Errorf("levels = %v, latency = %v", m.levels, m.latency)
+	}
+}
+
+func TestMetricsCountDegradedAnswersAsNone(t *testing.T) {
+	r := newRig()
+	m := &fakeMetrics{}
+	r.uc.WithMetrics(m)
+	r.ai.err = errCircuitOpen
+	if _, err := r.uc.Execute(context.Background(), device, request("k1", "a", "b", "c")); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if m.levels["none"] != 3 || len(m.latency) != 1 {
+		t.Errorf("levels = %v, latency = %v", m.levels, m.latency)
+	}
+}
+
+func TestMetricsIgnoreReplaysAndRejectedRequests(t *testing.T) {
+	r := newRig()
+	m := &fakeMetrics{}
+	r.uc.WithMetrics(m)
+	r.ai.answer = []ports.ClassifyPrediction{{ItemID: "a", Level: "none"}}
+	rq := request("k1", "a")
+	_, _ = r.uc.Execute(context.Background(), device, rq)
+	_, _ = r.uc.Execute(context.Background(), device, rq)                  // replay
+	_, _ = r.uc.Execute(context.Background(), device, Request{Items: nil}) // invalid
+	if m.levels["none"] != 1 || len(m.latency) != 1 {
+		t.Errorf("levels = %v, latency = %v: replays and rejected requests are not classifications", m.levels, m.latency)
+	}
+}

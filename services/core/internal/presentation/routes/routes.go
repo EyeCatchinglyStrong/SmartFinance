@@ -28,6 +28,7 @@ type RouterConfig struct {
 	AdminStudioCtrl      *v1.AdminStudioController
 	AdminProposalsCtrl   *v1.AdminProposalsController
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
+	ClassifyCtrl         *v1.ClassifyController
 	Metrics              *observability.Registry
 	CatalogCtrl          *v1.CatalogController
 }
@@ -105,6 +106,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.POST("/v1/sync/push", cfg.SyncCtrl.Push)
 		r.GET("/v1/sync/pull", cfg.SyncCtrl.Pull)
 		r.GET("/v1/sync/status", cfg.SyncCtrl.Status)
+	}
+
+	// Classification endpoints (007)
+	if cfg.ClassifyCtrl != nil {
+		r.POST("/v1/classify", cfg.ClassifyCtrl.Classify)
 	}
 
 	// Taxonomy and signed template bundle (006)

@@ -1,8 +1,10 @@
 //go:build integration
 
-// Package catalog_test runs the catalog read endpoints against a real
-// Postgres (feature 006 T008). It skips when CORE_DATABASE_URL is not set.
-package catalog_test
+// These tests run the catalog read endpoints against a real Postgres (feature
+// 006 T008). They live in the shared integration package on purpose: the
+// migration round-trip tests drop and recreate the schema, and Go runs
+// separate packages in parallel, so a package of their own would race with them.
+package integration
 
 import (
 	"context"
@@ -28,12 +30,12 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/catalog"
 )
 
-type rig struct {
+type catalogRig struct {
 	uow    ports.UnitOfWork
 	router *gin.Engine
 }
 
-func newRig(t *testing.T, limit int) *rig {
+func newCatalogRig(t *testing.T, limit int) *catalogRig {
 	t.Helper()
 	dsn := os.Getenv("CORE_DATABASE_URL")
 	if dsn == "" {
@@ -62,10 +64,10 @@ func newRig(t *testing.T, limit int) *rig {
 	})
 	r.GET("/v1/catalog/taxonomy", ctrl.Taxonomy)
 	r.GET("/v1/catalog/templates", ctrl.Templates)
-	return &rig{uow: uow, router: r}
+	return &catalogRig{uow: uow, router: r}
 }
 
-func (r *rig) get(path, device, inm string) *httptest.ResponseRecorder {
+func (r *catalogRig) get(path, device, inm string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	if device != "" {
 		req.Header.Set("X-Test-Device", device)
@@ -80,7 +82,7 @@ func (r *rig) get(path, device, inm string) *httptest.ResponseRecorder {
 
 // publish stores the next bundle version and returns it. Versions are
 // immutable and never removed, so tests build on whatever is already there.
-func (r *rig) publish(t *testing.T) int {
+func (r *catalogRig) publish(t *testing.T) int {
 	t.Helper()
 	ctx := context.Background()
 	latest := 0
@@ -90,7 +92,7 @@ func (r *rig) publish(t *testing.T) int {
 		t.Fatalf("read latest bundle: %v", err)
 	}
 	next := latest + 1
-	body := []byte(`{"bundle_version":` + itoa(next) + `}`)
+	body := []byte(`{"bundle_version":` + catalogItoa(next) + `}`)
 	if err := r.uow.Factory().TemplateBundles().Create(ctx, &entities.TemplateBundle{
 		Version: next, TaxonomyVersion: 1, Bundle: body, Signature: []byte("synthetic-signature"),
 		KeyID: "test-key", PublishedAt: time.Now().UTC(),
@@ -100,13 +102,13 @@ func (r *rig) publish(t *testing.T) int {
 	return next
 }
 
-func itoa(n int) string {
+func catalogItoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
 
 func TestTaxonomyEndpointServesSeededVersionWithETag(t *testing.T) {
-	r := newRig(t, 60)
+	r := newCatalogRig(t, 60)
 
 	w := r.get("/v1/catalog/taxonomy", "dev-1", "")
 	if w.Code != http.StatusOK {
@@ -136,7 +138,7 @@ func TestTaxonomyEndpointServesSeededVersionWithETag(t *testing.T) {
 }
 
 func TestEndpointsRequireADeviceToken(t *testing.T) {
-	r := newRig(t, 60)
+	r := newCatalogRig(t, 60)
 	for _, p := range []string{"/v1/catalog/taxonomy", "/v1/catalog/templates"} {
 		if w := r.get(p, "", ""); w.Code != http.StatusUnauthorized {
 			t.Errorf("%s without a token: status = %d, want 401", p, w.Code)
@@ -145,12 +147,12 @@ func TestEndpointsRequireADeviceToken(t *testing.T) {
 }
 
 func TestTemplatesEndpointFollowsPublishedVersions(t *testing.T) {
-	r := newRig(t, 60)
+	r := newCatalogRig(t, 60)
 	base := r.publish(t)
 	newer := r.publish(t)
 
 	// A device on the older version gets the newest one.
-	w := r.get("/v1/catalog/templates?since="+itoa(base), "dev-1", "")
+	w := r.get("/v1/catalog/templates?since="+catalogItoa(base), "dev-1", "")
 	if w.Code != http.StatusOK {
 		t.Fatalf("since=%d: status = %d: %s", base, w.Code, w.Body.String())
 	}
@@ -162,22 +164,22 @@ func TestTemplatesEndpointFollowsPublishedVersions(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(got.Bundle)
-	if got.BundleVersion != newer || err != nil || string(decoded) != `{"bundle_version":`+itoa(newer)+`}` {
+	if got.BundleVersion != newer || err != nil || string(decoded) != `{"bundle_version":`+catalogItoa(newer)+`}` {
 		t.Errorf("bundle_version = %d, bundle = %q (%v), want v%d", got.BundleVersion, decoded, err, newer)
 	}
 	etag := w.Header().Get("ETag")
 
 	// A device that is current gets 304, with or without the tag.
-	if w := r.get("/v1/catalog/templates?since="+itoa(newer), "dev-1", ""); w.Code != http.StatusNotModified {
+	if w := r.get("/v1/catalog/templates?since="+catalogItoa(newer), "dev-1", ""); w.Code != http.StatusNotModified {
 		t.Errorf("since=%d: status = %d, want 304", newer, w.Code)
 	}
-	if w := r.get("/v1/catalog/templates?since="+itoa(base), "dev-1", etag); w.Code != http.StatusNotModified {
+	if w := r.get("/v1/catalog/templates?since="+catalogItoa(base), "dev-1", etag); w.Code != http.StatusNotModified {
 		t.Errorf("matching If-None-Match: status = %d, want 304", w.Code)
 	}
 
 	// Publishing another version is visible at once: the cache is keyed by version.
 	third := r.publish(t)
-	w = r.get("/v1/catalog/templates?since="+itoa(newer), "dev-1", "")
+	w = r.get("/v1/catalog/templates?since="+catalogItoa(newer), "dev-1", "")
 	if w.Code != http.StatusOK {
 		t.Fatalf("after publishing v%d: status = %d, want 200", third, w.Code)
 	}
@@ -188,7 +190,7 @@ func TestTemplatesEndpointFollowsPublishedVersions(t *testing.T) {
 }
 
 func TestEndpointsRateLimitPerDevice(t *testing.T) {
-	r := newRig(t, 3)
+	r := newCatalogRig(t, 3)
 	for i := 0; i < 3; i++ {
 		if w := r.get("/v1/catalog/taxonomy", "dev-limited", ""); w.Code != http.StatusOK {
 			t.Fatalf("request %d: status = %d", i+1, w.Code)

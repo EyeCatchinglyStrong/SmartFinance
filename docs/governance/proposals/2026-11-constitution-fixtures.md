@@ -1,6 +1,6 @@
 # Proposal: clarify the test-fixture rule in Article VI, Section 2
 
-- **Status**: Proposed. Not ratified. The constitution is **not** changed by this document.
+- **Status**: Under review. Not ratified until the project leads approve the pull request that carries this wording. Do not merge without their approval (006 T046).
 - **Raised by**: feature 006 (SMS ingestion), task T004, from the clarification recorded in `specs/006-sms-ingestion/spec.md`
 - **Amends**: `.specify/memory/constitution.md`, Article VI, Section 2
 - **Version change on approval**: 2.1.0 to 2.1.1 (wording clarification, no new obligation)
