@@ -17,7 +17,7 @@ It never receives raw SMS, account numbers, balances, or user identity (INV-1, I
 
 ```bash
 make sync        # install locked dependencies into .venv
-make check       # lint + typecheck + tests (what CI runs)
+make check       # lint + typecheck + tests with coverage (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make eval-search # semantic vs keyword search on labeled queries, gated
@@ -40,6 +40,8 @@ uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker ro
 uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
+uv run smartfinance-ai drift --days 7    # that week against the one before it
+uv run smartfinance-ai label-queue --out queue.jsonl   # merchants worth labeling next
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
 
@@ -209,6 +211,92 @@ the same from here, and the writer has its own metric
 (`classification_log_entries_total{outcome="dropped"}`). `--report <file>` writes the
 whole thing as JSON.
 
+## Drift
+
+`drift` compares two back-to-back call-log windows and says whether the cascade has
+started behaving differently.
+
+```bash
+uv run smartfinance-ai drift --days 7 --baseline-days 7 --max-psi 0.25
+```
+
+| Reported | Means |
+|----------|-------|
+| `level_mix_psi` | how far the level mix moved. The dictionary losing share to the LLM is the expensive direction; the LLM losing *all* of its share usually means it is down or out of budget, not that it got cheap |
+| `llm_share`, `auto_rate`, `suggest_rate`, `uncategorized_rate` | each window's rate and the signed change |
+| mean confidence per level | a level answering with less conviction than it used to, which pushes items below `t_auto` into suggestions before any rate visibly moves |
+
+The level mix is scored with the population stability index,
+`Σ (recent − baseline) × ln(recent / baseline)` over shares. Read it conventionally —
+a rule of thumb, not a result: below 0.1 nothing moved, 0.1 to 0.25 is worth a look,
+above 0.25 is a real shift. A level missing from one window has its share floored
+instead of dropped, so a level that disappears scores high rather than dividing by
+zero.
+
+The baseline window sits immediately before the recent one, not across all 30 days, so
+two equal windows compare like with like. Seven against seven is the default because it
+keeps the weekday mix: one day against four weeks would report every Saturday as drift.
+
+Both windows need `--min-items` (500 by default) or nothing is checked and the command
+exits 0: PSI over five levels on a handful of items reports sampling noise as drift. The
+PSI is still printed, so a thin window can be looked at. `--max-psi`,
+`--max-llm-share-increase`, and `--max-uncategorized-increase` exit 1 when exceeded, for
+a cron alert; all three watch increases only, since the LLM answering less, or fewer
+items left uncategorized, needs no alarm.
+
+**This is not a Prometheus metric on purpose.** `classify_predictions_total` already
+carries `level` and `decision`, so PromQL compares an hour against the same hour last
+week better than a recomputed gauge would, and one definition of drift is worth more
+than two that disagree. Use PromQL for live alerting. This command covers what PromQL
+cannot: the full 30 days the log retains, across restarts and past metrics retention,
+with the per-level mean confidence a counter does not hold.
+
+## Labeling queue
+
+The golden set is hand-written, so it only holds merchants somebody thought of.
+`label-queue` builds the next labeling batch out of the merchants real users actually
+sent — including the formats nobody predicted, which is exactly what the eval is blind
+to.
+
+```bash
+uv run smartfinance-ai label-queue --out evals/datasets/queue.jsonl --days 30
+```
+
+The unit is the merchant key, not the item: the dictionary, the cache, and the retrieval
+index all key on it, so one label fixes every future occurrence at once. Ranking is by
+reason first and frequency second, so a long tail of one-offs never pushes out something
+seen a thousand times:
+
+| Reason | Why it is worth labeling | Tag |
+|--------|--------------------------|-----|
+| 1. uncategorized | the cascade had no answer at all, a coverage gap | `uncategorized` |
+| 2. llm | answered, but paying for tokens every time; a label makes it a dictionary entry and serves the < 10% LLM target | `llm` |
+| 3. suggest | answered below `t_auto`, so the user confirms it by hand | `suggest` |
+
+A dictionary or cache auto-accept is already known and free, so it is never queued.
+
+Output is the eval dataset's own JSON Lines shape with `expected` left empty: labeling
+means filling that one field in and appending the file to `evals/datasets/`.
+`load_dataset` refuses an empty or unknown label, so a half-labeled file cannot quietly
+become an eval. Rows also carry `occurrences`, `cascade_said`, and
+`cascade_confidence` as context.
+
+`--exclude` (the golden set by default) drops merchants already labeled, matched by
+merchant key so a spelling variant counts as covered; a path that does not exist is an
+error rather than a silent re-queue of everything. `--min-occurrences` (2) holds back
+one-offs and `--limit` (200) caps the batch — when the window had more behind the limit,
+the command says so on stderr rather than truncating quietly.
+
+Two limits to keep in mind:
+
+- **`occurrences` counts rows, not people.** The call log carries no contributor, by
+  design, so a merchant seen fifty times may be one person's daily coffee. This is not
+  the k-anonymity `SF_AI_PROMOTION_K` enforces before a merchant is promoted from
+  feedback, and must not be read as one.
+- **`cascade_said` anchors the labeller.** It is a separate field from `expected` for
+  that reason: fill `expected` in from the merchant text, then use `cascade_said` to see
+  whether the service agreed.
+
 ## Tracing
 
 OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
@@ -349,7 +437,8 @@ src/smartfinance_ai/
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
-  quality/        what production actually answered, read back from the call log
+  quality/        what production actually answered, read back from the call log: rates
+                  per window, drift between two windows, the next labeling batch
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
@@ -368,14 +457,59 @@ changes to `services/ai/**` or `proto/**`:
 
 | Job | Gate |
 |-----|------|
-| check | ruff, mypy --strict, pytest, deep property tests (normalizer, PII gate) |
+| check | ruff, mypy --strict, pytest, coverage >= 80%, deep property tests (normalizer, PII gate) |
 | contract | `buf lint`, `buf breaking` vs main, generated code up to date |
 | eval | classification vs `evals/gates.offline.json`, semantic search, help assistant retrieval |
 | integration | `tests/integration` against real Postgres + pgvector, Redis, RabbitMQ |
+| image | multi-stage build, runs as non-root (uid 10001) |
 
 `check` and `eval` restore the embedding model from the Actions cache (keyed on
 `retrieval/model.py`) and run `make model`, so tests and gates use the real model.
-| image | multi-stage build, runs as non-root (uid 10001) |
+
+## Test coverage
+
+`make test` writes three reports from one run: the terminal table, `htmlcov/index.html`
+to read a module line by line, and `coverage.xml` for Codecov. Branch coverage is on, so
+a half-taken `if` counts as a miss. The run fails below `COV_MIN`, 80% by default
+(`make test COV_MIN=90` to hold a higher bar); it stands at 87.8%.
+
+CI publishes all three. The `check` job puts a per-file table in the run summary and
+`htmlcov/` in the `coverage-html` artifact, so the report is readable without installing
+anything, and uploads the XML to Codecov under the `unit` flag. The `integration` job
+measures its own run and uploads it under the `integration` flag, so Codecov reports the
+union of the two rather than either half. `CODECOV_TOKEN` is handed to the upload step
+alone rather than to a job-level `env`, so the steps that run test code and fetch the
+model never see it; until that repository secret is added the upload reports and is
+ignored (`fail_ci_if_error: false`), and the summary and artifact do not depend on it.
+
+### What the unit run does not cover, and why
+
+These sit below 80% on `make test` alone, with no services and no embedding model. Each
+is covered somewhere else rather than untested:
+
+| Module | Unit | Covered instead by |
+|--------|-----:|--------------------|
+| `storage/postgres.py` | 35% | `tests/integration/test_storage.py`, `test_call_log.py`, `test_admin.py`: real SQL against Postgres + pgvector, including the call-log aggregations `report`, `drift`, and `label-queue` read through |
+| `workers/app.py` | 35% | `tests/integration/test_worker.py`: the `ai-worker` composition root and the RabbitMQ topology it declares |
+| `evals/runner.py` | 38% | the `eval` job, where `make eval` drives it across `evals/datasets` |
+| `storage/database.py` | 40% | `tests/integration`: a psycopg pool needs a server to pool connections to |
+| `retrieval/embedding.py` | 56% | `tests/retrieval/test_embedding.py`, skipped until `make model` fetches the 118 MB ONNX export. CI's `check` job does fetch it, so CI measures this higher than a bare local run |
+| `__main__.py` | 63% | `make e2e`: `serve`, `worker`, and `migrate` are process entry points, not functions a unit test can call |
+| `storage/redis_cache.py` | 65% | `tests/integration/test_storage.py` against a real Redis |
+| `server/app.py` | 65% | `make e2e` (`scripts/e2e_smoke.py`): `serve()` is port binding, SIGTERM, and the 5 s drain, which need a live process to observe |
+| `workers/consumer.py` | 75% | `tests/integration/test_worker.py`: the retry ladder and the DLQ need a real broker to redeliver |
+| `__init__.py` | 67% | nothing, and it does not need it: two lines of `PackageNotFoundError` fallback for an uninstalled source tree |
+
+One rule produces that whole list: where behaviour *is* a socket, a signal, or a process
+boundary, it is tested against the real thing in `integration` or `e2e` instead of being
+mocked here, because a mock of those proves only that the mock was called. Coverage is
+read per layer for the same reason - a single repository-wide number would average the
+cascade together with a connection pool.
+
+Where the decisions actually live, the unit run is strict: all 44 modules across
+`pipeline/`, `quality/`, `privacy/`, `normalization/`, `knowledge/`, `learning/`,
+`induction/`, `llm/`, `rag/`, `search/`, and `observability/` are at 87% or better, and
+24 of them are at 100%.
 
 ## Branches
 

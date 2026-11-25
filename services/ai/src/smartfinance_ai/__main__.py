@@ -220,6 +220,96 @@ def _cmd_report(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_drift(args: argparse.Namespace) -> int:
+    from smartfinance_ai.quality import (
+        DriftLimits,
+        compute_drift,
+        compute_operating_report,
+        windows,
+    )
+    from smartfinance_ai.storage import Database, PostgresCallLog
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+    until = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    start, split = windows(until, args.days, args.baseline_days)
+
+    database = Database(settings.postgres_dsn.get_secret_value())
+    database.open()
+    try:
+        log = PostgresCallLog(database)
+        baseline = compute_operating_report(log.tally(start, split), start, split)
+        recent = compute_operating_report(log.tally(split, until), split, until)
+    finally:
+        database.close()
+
+    report = compute_drift(baseline, recent, min_items=args.min_items)
+    print(report.to_markdown())
+    if args.report:
+        args.report.write_text(json.dumps(report.to_dict(), indent=2))
+
+    if not report.comparable:
+        print(f"fewer than {args.min_items} items in a window: limits not checked", file=sys.stderr)
+        return 0
+    failures = DriftLimits(
+        args.max_psi, args.max_llm_share_increase, args.max_uncategorized_increase
+    ).failures(report)
+    for failure in failures:
+        print(f"DRIFT: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
+def _cmd_label_queue(args: argparse.Namespace) -> int:
+    from collections import Counter
+
+    from smartfinance_ai.quality import build_queue, labeled_keys, write_queue
+    from smartfinance_ai.storage import Database, PostgresCallLog
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+    until = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    since = until - timedelta(days=args.days)
+
+    missing = [path for path in args.exclude if not path.exists()]
+    if missing:
+        print(f"no such dataset: {', '.join(str(p) for p in missing)}", file=sys.stderr)
+        return 1
+    known = labeled_keys(args.exclude)
+
+    database = Database(settings.postgres_dsn.get_secret_value())
+    database.open()
+    try:
+        candidates = PostgresCallLog(database).label_candidates(
+            since, until, min_occurrences=args.min_occurrences, limit=args.limit
+        )
+    finally:
+        database.close()
+
+    rows = build_queue(candidates, exclude=known)
+    write_queue(args.out, rows)
+
+    by_reason = Counter(str(row["tags"][1]) for row in rows)
+    items = sum(int(row["occurrences"]) for row in rows)
+    print(f"{args.out}: {len(rows)} merchants to label, covering {items} logged items")
+    for reason, count in by_reason.most_common():
+        print(f"  {reason}: {count}")
+    if skipped := len(candidates) - len(rows):
+        print(f"  already labeled, skipped: {skipped}")
+    # No silent truncation: say so when the window held more than the limit allowed.
+    if len(candidates) == args.limit:
+        print(
+            f"the window filled --limit {args.limit}; there are more candidates behind it",
+            file=sys.stderr,
+        )
+    return 0
+
+
 def _cmd_download_model(args: argparse.Namespace) -> int:
     import httpx
 
@@ -287,6 +377,34 @@ def build_parser() -> argparse.ArgumentParser:
     rep.add_argument("--max-llm-share", type=float, default=None, help="exit 1 if above")
     rep.add_argument("--max-uncategorized-rate", type=float, default=None, help="exit 1 if above")
     rep.set_defaults(func=_cmd_report)
+
+    dr = sub.add_parser("drift", help="compare two call-log windows for a change in behaviour")
+    dr.add_argument("--days", type=int, default=7, help="length of the recent window")
+    dr.add_argument("--baseline-days", type=int, default=7, help="window just before it")
+    dr.add_argument("--min-items", type=int, default=500, help="per window, or nothing is checked")
+    dr.add_argument("--report", type=Path, default=None, help="write the full report as JSON")
+    dr.add_argument("--max-psi", type=float, default=None, help="level mix; exit 1 if above")
+    dr.add_argument("--max-llm-share-increase", type=float, default=None, help="exit 1 if above")
+    dr.add_argument(
+        "--max-uncategorized-increase", type=float, default=None, help="exit 1 if above"
+    )
+    dr.set_defaults(func=_cmd_drift)
+
+    lq = sub.add_parser("label-queue", help="merchants from the call log worth labeling next")
+    lq.add_argument("--out", type=Path, required=True, help="JSON Lines, expected left empty")
+    lq.add_argument("--days", type=int, default=30, help="window ending at the last whole hour")
+    lq.add_argument("--limit", type=int, default=200, help="merchants to queue")
+    lq.add_argument(
+        "--min-occurrences", type=int, default=2, help="skip merchants seen fewer times"
+    )
+    lq.add_argument(
+        "--exclude",
+        type=Path,
+        nargs="*",
+        default=[Path("evals/datasets/golden_v1.jsonl")],
+        help="datasets whose merchants are already labeled",
+    )
+    lq.set_defaults(func=_cmd_label_queue)
 
     dm = sub.add_parser("download-model", help="fetch and verify the pinned embedding model")
     dm.add_argument("--dir", type=Path, default=None, help="default: SF_AI_EMBEDDING_MODEL_DIR")

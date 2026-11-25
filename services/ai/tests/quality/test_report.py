@@ -59,16 +59,18 @@ def test_uncategorized_items_stay_out_of_mean_confidence() -> None:
     )
 
     (retrieval,) = report.by_level
-    assert retrieval.items == 10
+    assert (retrieval.items, retrieval.shown) == (10, 2)
     assert retrieval.mean_confidence == pytest.approx(0.70)
 
 
-def test_a_level_that_only_ever_lost_reports_no_confidence() -> None:
+def test_a_level_that_only_ever_lost_has_no_confidence_rather_than_zero() -> None:
     report = compute_operating_report([Tally("none", "uncategorized", 4, 0.0)], SINCE, UNTIL)
 
     (level,) = report.by_level
-    assert (level.items, level.mean_confidence) == (4, 0.0)
+    assert (level.items, level.shown) == (4, 0)
     assert report.uncategorized_rate == 1.0
+    assert "| none | 4 | 100.0% | - |" in report.to_markdown()
+    assert report.to_dict()["by_level"][0]["mean_confidence"] is None
 
 
 def test_an_empty_window_is_zero_items_not_a_division_by_zero() -> None:
@@ -93,7 +95,7 @@ def test_json_output_holds_the_window_and_every_rate() -> None:
     assert payload["until"] == UNTIL.isoformat()
     assert payload["llm_share"] == 1.0
     assert payload["by_level"] == [
-        {"level": "llm", "items": 2, "share": 1.0, "mean_confidence": 0.6}
+        {"level": "llm", "items": 2, "share": 1.0, "shown": 2, "mean_confidence": 0.6}
     ]
 
 

@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := check
 IMAGE ?= smartfinance-ai:dev
 PYTHON_IMAGE ?= python:3.12-slim
+COV_MIN ?= 80
 
 PROTO_ROOT := ../../proto
 PROTO_FILES := $(shell find $(PROTO_ROOT) -name '*.proto')
@@ -26,8 +27,9 @@ lint:
 typecheck:
 	uv run mypy src tests
 
-test:
-	uv run pytest --cov --cov-report=term
+test:          ## unit tests + coverage: term, htmlcov/, coverage.xml; fails under $(COV_MIN)%
+	uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml \
+		--cov-fail-under=$(COV_MIN)
 
 test-integration:   ## tests against real Postgres, Redis, RabbitMQ (needs Docker; containers stay up)
 	$(COMPOSE_TEST) up -d --wait

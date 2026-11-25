@@ -39,7 +39,8 @@ class LevelStats:
     level: str
     items: int
     share: float
-    mean_confidence: float
+    shown: int  # items of this level that reached the user, so had a confidence worth a mean
+    mean_confidence: float  # over ``shown``; meaningless when that is 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +68,8 @@ class OperatingReport:
                     "level": s.level,
                     "items": s.items,
                     "share": s.share,
-                    "mean_confidence": s.mean_confidence,
+                    "shown": s.shown,
+                    "mean_confidence": s.mean_confidence if s.shown else None,
                 }
                 for s in self.by_level
             ],
@@ -91,7 +93,9 @@ class OperatingReport:
                 "| level | items | share | mean confidence |",
                 "|---|---|---|---|",
                 *(
-                    f"| {s.level} | {s.items} | {s.share:.1%} | {s.mean_confidence:.3f} |"
+                    f"| {s.level} | {s.items} | {s.share:.1%} | "
+                    # Nothing shown means no confidence to average, not a confidence of 0.
+                    f"{f'{s.mean_confidence:.3f}' if s.shown else '-'} |"
                     for s in self.by_level
                 ),
             ]
@@ -149,6 +153,7 @@ def compute_operating_report(
             level=level,
             items=items,
             share=items / n,
+            shown=shown_items[level],
             mean_confidence=(
                 shown_confidence[level] / shown_items[level] if shown_items[level] else 0.0
             ),

@@ -10,7 +10,7 @@ from pydantic import SecretStr
 from smartfinance.ai.v1 import classifier_pb2, classifier_pb2_grpc, types_pb2
 from smartfinance_ai.config import Settings
 from smartfinance_ai.pipeline import Direction, Item
-from smartfinance_ai.pipeline.call_log import CallLogEntry
+from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate
 from smartfinance_ai.server.app import build_components, build_server
 from smartfinance_ai.storage import Database, PostgresCallLog, migrate
 from smartfinance_ai.workers.app import build_handlers
@@ -237,6 +237,146 @@ class TestTally:
         (tally,) = log.tally(self.NOW, self.NOW + ONE_HOUR)
 
         assert tally.confidence_sum / tally.items == pytest.approx(0.9, abs=1e-6)
+
+
+class TestLabelCandidates:
+    """What `smartfinance-ai label-queue` reads back (quality/labeling.py).
+
+    The reason rule lives twice, as SQL here and as Python in ``InMemoryCallLogStore``.
+    These cases are the contract that keeps the two agreeing.
+    """
+
+    NOW = datetime(2026, 11, 4, tzinfo=UTC)
+
+    @staticmethod
+    def _entry(key: str, decision: str, level: str, confidence: float = 0.6) -> CallLogEntry:
+        return CallLogEntry(
+            TestLabelCandidates.NOW,
+            key,
+            key,
+            "debit",
+            None,
+            "",
+            "purchase",
+            "",
+            "",
+            decision,
+            level,
+            "food.cafe",
+            confidence,
+            "",
+            "",
+        )
+
+    def _found(
+        self, database: Database, *entries: CallLogEntry, min_occurrences: int = 1, limit: int = 50
+    ) -> list[LabelCandidate]:
+        log = PostgresCallLog(database)
+        log.write(list(entries))
+        return log.label_candidates(
+            self.NOW, self.NOW + ONE_HOUR, min_occurrences=min_occurrences, limit=limit
+        )
+
+    def test_merchants_answered_for_free_are_not_candidates(self, database: Database) -> None:
+        found = self._found(
+            database,
+            self._entry("snapp", "auto_accept", "dictionary"),
+            self._entry("digi", "auto_accept", "cache"),
+        )
+
+        assert found == []
+
+    def test_one_row_per_merchant_key_counting_its_items(self, database: Database) -> None:
+        (candidate,) = self._found(
+            database,
+            self._entry("snapp", "auto_accept", "llm", 0.9),
+            self._entry("snapp", "auto_accept", "llm", 0.8),
+        )
+
+        assert (candidate.merchant_key, candidate.occurrences) == ("snapp", 2)
+        assert candidate.reason == "llm"
+        assert candidate.mean_confidence == pytest.approx(0.85)
+        assert candidate.transaction_type == "purchase"
+
+    def test_a_merchant_that_was_ever_uncategorized_stays_a_coverage_gap(
+        self, database: Database
+    ) -> None:
+        (candidate,) = self._found(
+            database,
+            self._entry("snapp", "auto_accept", "llm"),
+            self._entry("snapp", "auto_accept", "llm"),
+            self._entry("snapp", "uncategorized", "none"),
+        )
+
+        assert candidate.reason == "uncategorized"
+
+    def test_a_merchant_only_ever_suggested_is_the_lowest_reason(self, database: Database) -> None:
+        (candidate,) = self._found(
+            database,
+            self._entry("snapp", "suggest", "retrieval"),
+            self._entry("snapp", "suggest", "dictionary"),
+        )
+
+        assert candidate.reason == "suggest"
+
+    def test_rare_merchants_can_be_held_back(self, database: Database) -> None:
+        (candidate,) = self._found(
+            database,
+            self._entry("common", "suggest", "retrieval"),
+            self._entry("common", "suggest", "retrieval"),
+            self._entry("once", "suggest", "retrieval"),
+            min_occurrences=2,
+        )
+
+        assert candidate.merchant_key == "common"
+
+    def test_the_limit_keeps_the_most_frequent(self, database: Database) -> None:
+        (candidate,) = self._found(
+            database,
+            self._entry("common", "suggest", "retrieval"),
+            self._entry("common", "suggest", "retrieval"),
+            self._entry("rare", "suggest", "retrieval"),
+            limit=1,
+        )
+
+        assert candidate.merchant_key == "common"
+
+    def test_only_the_window_is_read(self, database: Database) -> None:
+        log = PostgresCallLog(database)
+        later = CallLogEntry(
+            self.NOW + ONE_HOUR,
+            "later",
+            "later",
+            "debit",
+            None,
+            "",
+            "purchase",
+            "",
+            "",
+            "suggest",
+            "retrieval",
+            "food.cafe",
+            0.6,
+            "",
+            "",
+        )
+        log.write([self._entry("snapp", "suggest", "retrieval"), later])
+
+        found = log.label_candidates(self.NOW, self.NOW + ONE_HOUR, min_occurrences=1, limit=50)
+
+        assert [c.merchant_key for c in found] == ["snapp"]
+
+    def test_persian_merchant_text_survives_the_round_trip(self, database: Database) -> None:
+        (candidate,) = self._found(database, self._entry("کافه لمیز", "uncategorized", "none"))
+
+        assert candidate.merchant_text == "کافه لمیز"
+
+    def test_an_empty_window_queues_nothing(self, database: Database) -> None:
+        log = PostgresCallLog(database)
+
+        assert (
+            log.label_candidates(self.NOW, self.NOW + ONE_HOUR, min_occurrences=1, limit=50) == []
+        )
 
 
 async def test_shorter_retention_is_honoured(database: Database, postgres_dsn: str) -> None:
