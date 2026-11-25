@@ -44,6 +44,40 @@ jobs:
           key: embedding-model-${{ hashFiles('services/ai/src/smartfinance_ai/retrieval/model.py') }}
       - run: make model
       - run: make check
+      # `make check` already wrote htmlcov/ and coverage.xml. Publish them even when
+      # the gate failed: the report is how you find out which module dropped.
+      - name: coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## AI service test coverage"
+            echo
+            echo "Total **$(uv run coverage report --format=total)%** (gate: 80%)."
+            echo
+            echo "Fully covered files are omitted. Modules the unit run cannot reach are"
+            echo "covered by the \`integration\` job instead; README.md#test-coverage says which."
+            echo
+            echo "<details><summary>Per file, least covered first</summary>"
+            echo
+            uv run coverage report --format=markdown --sort=cover
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-html
+          path: services/ai/htmlcov
+      # The token goes to this step alone, never to a job-level env: the rest of this
+      # job runs test code and downloads a model, and neither needs to see a secret.
+      # Absent (forks, or before the secret is added) it reports and moves on.
+      - uses: codecov/codecov-action@v5
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: services/ai/coverage.xml
+          flags: unit
+          fail_ci_if_error: false
       # Thorough property-based run of the normalizer and PII gate (5000 examples).
       - run: HYPOTHESIS_PROFILE=thorough uv run pytest tests/normalization tests/privacy -q
 
@@ -142,7 +176,19 @@ jobs:
           cache-dependency-glob: services/ai/uv.lock
       - run: uv python install 3.12
       - run: make sync
-      - run: uv run pytest tests/integration
+      # Measured as well: storage/ and workers/ talk to Postgres, Redis, and RabbitMQ,
+      # so the unit run cannot reach them and this job is where their coverage comes
+      # from. No floor here - these tests exercise one slice of the service on purpose.
+      - run: >-
+          uv run pytest tests/integration
+          --cov --cov-report=xml:coverage.integration.xml --cov-fail-under=0
+      - uses: codecov/codecov-action@v5
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: services/ai/coverage.integration.xml
+          flags: integration
+          fail_ci_if_error: false
 
   image:
     name: docker image
