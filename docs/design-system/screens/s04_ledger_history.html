@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - دفتر روزنامه تراکنش‌ها</title>
+  <!-- Google Fonts: IBM Plex Sans Arabic -->
+  
+  
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-6">
+
+    <!-- Header & Search -->
+    <header class="pt-space-lg px-margin pb-space-sm border-b-2 border-solid border-ink">
+      <div class="flex justify-between items-center mb-space-sm">
+        <h1 class="text-xl font-bold text-ink">دفتر تراکنش‌ها</h1>
+        <!-- Fast Filter Count -->
+        <span class="text-xs font-bold text-faded-ink border border-ink/40 px-2 py-0.5 bg-paper">
+          [ ۴۲ تراکنش ثبت‌شده ]
+        </span>
+      </div>
+
+      <!-- Search Input Bar -->
+      <div class="relative border-2 border-solid border-ink bg-paper flex items-center px-space-sm py-1.5 mb-space-sm">
+        <svg class="w-5 h-5 fill-none stroke-current text-faded-ink ml-space-xs" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input class="w-full bg-transparent border-0 text-sm focus:ring-0 p-0 text-ink placeholder:text-faded-ink" placeholder="جستجو بر اساس نام پذیرنده، کارت، یا یادداشت..." type="text"/>
+      </div>
+
+      <!-- Quick Filter Chips -->
+      <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+        <button class="bg-ink text-paper px-2.5 py-1 font-bold border border-ink whitespace-nowrap">همه</button>
+        <button class="bg-paper hover:bg-black/5 text-ink px-2.5 py-1 font-medium border border-ink/40 whitespace-nowrap">این ماه</button>
+        <button class="bg-paper hover:bg-black/5 text-ink px-2.5 py-1 font-medium border border-ink/40 whitespace-nowrap">هزینه‌ها</button>
+        <button class="bg-paper hover:bg-black/5 text-ink px-2.5 py-1 font-medium border border-ink/40 whitespace-nowrap">واریزها</button>
+        <button class="bg-paper hover:bg-black/5 text-ink px-2.5 py-1 font-medium border border-ink/40 whitespace-nowrap">انتقال‌ها</button>
+      </div>
+    </header>
+
+    <!-- Monthly Summary Bar -->
+    <section class="px-margin py-space-sm bg-marker-soft-yellow border-b border-dashed border-ink flex justify-between items-center text-xs">
+      <div>
+        <span class="text-faded-ink">مجموع هزینه‌های منتخب:</span>
+        <span class="font-bold text-ink text-sm mr-1">۳۴,۲۰۰,۰۰۰ ریال</span>
+      </div>
+      <a href="m06_ledger_filter_modal.html" class="border border-ink px-2 py-0.5 bg-paper font-bold hover:bg-black hover:text-paper text-[11px] flex items-center gap-1 cursor-pointer">
+        <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        <span>فیلتر پیشرفته</span>
+      </a>
+    </section>
+
+    <!-- Transaction Stream Grouped by Jalali Date -->
+    <section class="divide-y divide-solid divide-ink">
+
+      <!-- Date Group 1: امروز -->
+      <div>
+        <div class="bg-black/5 px-margin py-1 border-b border-dotted border-ink/40 flex justify-between items-center text-xs font-bold text-faded-ink">
+          <span>امروز</span>
+          <span>۳ تراکنش</span>
+        </div>
+
+        <div class="divide-y divide-dashed divide-ink/30">
+          <!-- Row 1 -->
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
+            <div class="flex items-baseline justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-ink">اسنپ‌فود (سفارش ناهار)</span>
+                <span class="border border-ink/40 px-1 text-[10px] bg-paper">خوراک</span>
+              </div>
+              <span class="leader-line"></span>
+              <div class="font-bold text-sm text-stamp-red flex items-baseline gap-1">
+                <span>۲۸۴,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-xs text-faded-ink">
+              <span>بانک سامان • ۱۰:۱۵ • کارت ۴۵۱۲</span>
+              <span class="text-[11px] text-stamp-blue bg-[#E4E8F6] border border-stamp-blue px-1">هوش مصنوعی ۹۸٪</span>
+            </div>
+          </a>
+
+          <!-- Row 2 -->
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
+            <div class="flex items-baseline justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-ink">کافه ونوس</span>
+                <span class="border border-ink/40 px-1 text-[10px] bg-paper">کافه</span>
+              </div>
+              <span class="leader-line"></span>
+              <div class="font-bold text-sm text-stamp-red flex items-baseline gap-1">
+                <span>۱۲۰,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-xs text-faded-ink">
+              <span>بلو‌بانک • ۰۹:۴۰ • شخصی</span>
+              <span>کد پیگیری: #۷۸۲۱</span>
+            </div>
+          </a>
+
+          <!-- Row 3 -->
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
+            <div class="flex items-baseline justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-ink">اسنپ (سفر کاری)</span>
+                <span class="border border-stamp-teal px-1 text-[10px] text-stamp-teal bg-paper">حمل و نقل</span>
+              </div>
+              <span class="leader-line"></span>
+              <div class="font-bold text-sm text-stamp-red flex items-baseline gap-1">
+                <span>۹۶,۰۰۰-</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-xs text-faded-ink">
+              <span>بانک پاسارگاد • ۰۸:۲۰ • کارت ۱۸۹۲</span>
+              <span class="text-[11px] border border-ink/30 px-1">تفکیک نشده</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Date Group 2: دیروز -->
+      <div>
+        <div class="bg-black/5 px-margin py-1 border-b border-dotted border-ink/40 flex justify-between items-center text-xs font-bold text-faded-ink">
+          <span>دیروز</span>
+          <span>۲ تراکنش</span>
+        </div>
+
+        <div class="divide-y divide-dashed divide-ink/30">
+          <!-- Row 4 -->
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
+            <div class="flex items-baseline justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-ink">واریز حقوق اسفند ماه</span>
+                <span class="border border-stamp-green px-1 text-[10px] text-stamp-green bg-[#E3EFDF] font-bold">حقوق</span>
+              </div>
+              <span class="leader-line"></span>
+              <div class="font-bold text-sm text-stamp-green flex items-baseline gap-1">
+                <span>۸,۵۰۰,۰۰۰+</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-xs text-faded-ink">
+              <span>بانک ملت • ۱۶:۳۰ • حساب شرکتی</span>
+              <span class="text-[11px] text-stamp-green">تأیید خودکار</span>
+            </div>
+          </a>
+
+          <!-- Row 5 -->
+          <a href="s05_transaction_detail_split.html" class="block p-margin hover:bg-black/5 cursor-pointer">
+            <div class="flex items-baseline justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-ink">انتقال ساتنا به کارت ملت</span>
+                <span class="border border-stamp-teal px-1 text-[10px] text-stamp-teal bg-[#DDEFF0]">انتقال داخلی</span>
+              </div>
+              <span class="leader-line"></span>
+              <div class="font-bold text-sm text-ink flex items-baseline gap-1">
+                <span>۵,۰۰۰,۰۰۰</span>
+                <span class="text-[10px] font-normal text-faded-ink">ریال</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-xs text-faded-ink">
+              <span>بلو به ملت • بدون اثر در هزینه کل</span>
+              <span class="text-[11px] text-faded-ink">تطبیق خودکار انتقال</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Quick Floating Action / Add Manual Button -->
+    <div class="px-margin pt-space-lg">
+      <a href="s06_manual_entry.html" class="w-full h-12 bg-ink text-paper font-bold text-sm border-2 border-ink flex items-center justify-center gap-2 hover:bg-black cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>
+        <span>ثبت دستی هزینه یا واریز جدید</span>
+      </a>
+    </div>
+
+    <!-- Thermal Barcode Decorator -->
+    <section class="pt-6 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </section>
+
+    <!-- Bottom Navigation Bar (Tape Style) -->
+    <nav class="bg-paper text-ink border-t-2 border-solid border-ink fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-14 max-w-md mx-auto">
+      <!-- Tab 1: داشبورد -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s02_dashboard.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span class="text-[11px] mt-0.5">داشبورد</span>
+      </a>
+      <!-- Tab 2: تراکنش‌ها (Active) -->
+      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="s04_ledger_history.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
+        <span class="text-[11px] mt-0.5">[ تراکنش‌ها ]</span>
+      </a>
+      <!-- Tab 3: بودجه -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s10_budget_limits.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        <span class="text-[11px] mt-0.5">بودجه</span>
+      </a>
+      <!-- Tab 4: رمزارز -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s08_crypto_portfolio.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
+        <span class="text-[11px] mt-0.5">رمزارز</span>
+      </a>
+    </nav>
+
+  </main>
+</body>
+</html>

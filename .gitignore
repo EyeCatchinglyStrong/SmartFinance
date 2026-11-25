@@ -1,0 +1,26 @@
+# Personal agent configuration may include authentication-bearing MCP URLs.
+.agents/mcp_config.json
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+# Go test and coverage
+coverage.out
+coverage.raw.out
+coverage.html
+*.out
+
+# Local environment files (copy from .env.example; never commit)
+.env
+**/.env
+!**/.env.example
+
+# CI report files written by local runs of the make targets
+junit-*.xml
+lint-report.json
+coverage-summary.txt

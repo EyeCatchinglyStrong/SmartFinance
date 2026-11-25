@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - رضایت مشارکت در بهبود هوش مصنوعی (c07)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-5 max-h-[95vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h7"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">انتخاب دسته‌بندی و بازخورد هوش مصنوعی</h2>
+        </div>
+        <a href="s03_review_queue.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <p class="text-xs text-faded-ink">تصحیح دسته‌بندی پیش‌بینی‌شده برای فروشگاه «اسنپ‌فود»</p>
+    </header>
+
+    <!-- Categories List (Compact Representation of M01) -->
+    <div class="overflow-y-auto px-margin py-3 space-y-2.5 text-xs divide-y divide-dotted divide-ink/30">
+      
+      <!-- Option 1: Selected Category -->
+      <div class="p-2 border-2 border-ink bg-ink text-paper flex justify-between items-center text-right">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+          <div>
+            <span class="font-bold block">خوراک و سوپرمارکت</span>
+            <span class="text-[10px] text-paper/80">سوپرمارکت، میوه و نان</span>
+          </div>
+        </div>
+        <span class="text-[11px] font-bold text-stamp-green border border-stamp-green px-1.5 py-0.2 bg-[#E3EFDF]">انتخاب‌شده ✓</span>
+      </div>
+
+      <!-- Option 2: Cafe & Restaurant -->
+      <div class="p-2 border border-ink bg-paper flex justify-between items-center text-right pt-2.5">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-faded-ink" viewBox="0 0 24 24" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          <div>
+            <span class="font-bold block text-ink">رستوران، کافه و فست‌فود</span>
+            <span class="text-[10px] text-faded-ink">غذاخوری، سفارش آنلاین غذا و قهوه</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Option 3: Transportation -->
+      <div class="p-2 border border-ink bg-paper flex justify-between items-center text-right pt-2.5">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-faded-ink" viewBox="0 0 24 24" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1 .4-1 1v7c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+          <div>
+            <span class="font-bold block text-ink">حمل‌ونقل و تاکسی اینترنتی</span>
+            <span class="text-[10px] text-faded-ink">کرایه اسنپ، تپسی، مترو، بنزین</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ONE-TIME CONSENT ROW (The c07 deliverable) -->
+    <div class="px-margin py-3 border-t-2 border-solid border-stamp-purple bg-marker-soft-yellow/50 shrink-0 space-y-2">
+      <div class="flex justify-between items-start gap-2">
+        <div class="space-y-1">
+          <div class="flex items-center gap-1.5 font-bold text-xs text-ink">
+            <svg class="w-4 h-4 text-stamp-purple fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            <span>کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس</span>
+          </div>
+          <p class="text-[11px] text-faded-ink leading-relaxed">
+            فقط نام تمیزشده پذیرنده (<span class="font-bold text-ink">«اسنپ‌فود»</span>) بدون مبلغ، تاریخ، شماره حساب یا هویت شما به اشتراک گذاشته می‌شود (حداقل ۵ نفر برای یادگیری تجمیعی).
+          </p>
+          <a href="s15_privacy_audit_shredding.html" class="text-[10px] text-stamp-blue underline block pt-0.5 font-bold">
+            مطالعه بیانیه شفاف حریم خصوصی هوش مصنوعی
+          </a>
+        </div>
+
+        <!-- Toggle Switch -->
+        <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+          <input type="checkbox" class="sr-only peer">
+          <div class="w-10 h-5 bg-outline-variant peer-focus:outline-none border-2 border-ink peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-ink after:border-ink after:border after:h-4 after:w-4 after:transition-all peer-checked:bg-stamp-purple"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Footer Confirm Button -->
+    <footer class="px-margin pt-3 border-t border-dotted border-ink/40 bg-paper shrink-0">
+      <button class="w-full h-11 bg-ink text-paper font-bold text-xs border-2 border-ink hover:bg-black/90 flex items-center justify-center gap-2 cursor-pointer shadow-md">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>تأیید و ذخیره دسته‌بندی</span>
+      </button>
+    </footer>
+
+  </main>
+
+</body>
+</html>

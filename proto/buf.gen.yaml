@@ -1,0 +1,15 @@
+# Go stubs for core-api. Run from proto/:  buf generate   (or `make generate-proto` from the repo root)
+# Plugins are local and pinned by services/core/go.mod (`tool` block), so no network is needed.
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen
+plugins:
+  - local: ["go", "-C", "../services/core", "tool", "protoc-gen-go"]
+    out: ../services/core/internal/infrastructure/grpc/gen
+    opt: paths=source_relative
+  - local: ["go", "-C", "../services/core", "tool", "protoc-gen-go-grpc"]
+    out: ../services/core/internal/infrastructure/grpc/gen
+    opt: paths=source_relative

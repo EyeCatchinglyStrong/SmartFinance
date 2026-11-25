@@ -1,0 +1,26 @@
+# Fragment merged into services/core/api/openapi.yaml (tags: auth, devices). Kept here as the plan-stage record.
+paths:
+  /v1/me:
+    delete:
+      tags: [auth]
+      operationId: deleteMe
+      summary: Permanently delete the signed-in user (crypto-shred DEK, delete replica, revoke devices, emit user.deleted). Idempotent.
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted (or already deleted)}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/devices/me:
+    delete:
+      tags: [devices]
+      operationId: deleteMyDevice
+      summary: Revoke the calling device (guest or linked). For a linked device whose user token is unavailable, also deletes the linked user. Authenticated by a device or user token.
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: delete_linked_user, in: query, required: false, schema: {type: boolean, default: false}, description: 'When true and the device is linked, run the full user deletion (same as DELETE /v1/me).'}
+      responses:
+        '204': {description: Revoked}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}

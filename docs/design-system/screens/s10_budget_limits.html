@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - مدیریت بودجه و سقف مخارج</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-20">
+
+    <!-- Top Navigation / Title -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div>
+        <h1 class="text-base font-bold text-ink">بودجه و سقف مخارج</h1>
+        <span class="text-[11px] text-faded-ink">دوره مهر ۱۴۰۳ • ۷ روز تا پایان ماه</span>
+      </div>
+      <button class="border border-ink px-2 py-1 bg-paper text-xs font-bold hover:bg-black hover:text-paper flex items-center gap-1 cursor-pointer">
+        <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+        <span>ویرایش سقف‌ها</span>
+      </button>
+    </header>
+
+    <!-- Overall Monthly Budget Voucher -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40">
+      <div class="flex justify-between items-start mb-2">
+        <div>
+          <span class="text-xs text-faded-ink">کل بودجه مصرف‌شده این ماه</span>
+          <div class="text-2xl font-bold text-ink flex items-baseline gap-1 mt-0.5">
+            <span>۱۸,۴۰۰,۰۰۰</span>
+            <span class="text-xs font-normal text-faded-ink">ریال</span>
+          </div>
+          <span class="text-xs text-faded-ink block mt-0.5 font-medium">از سقف کل: ۲۵,۰۰۰,۰۰۰ ریال (۷۳.۶٪)</span>
+        </div>
+
+        <div class="text-left flex flex-col items-end">
+          <span class="text-xs text-faded-ink">مانده کل مجاز</span>
+          <div class="text-lg font-bold text-stamp-green flex items-baseline gap-1 mt-0.5">
+            <span>۶,۶۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink">ریال</span>
+          </div>
+          <span class="text-[10px] text-faded-ink mt-0.5">سهمیه روزانه: ۹۴۲,۰۰۰ ریال/روز</span>
+        </div>
+      </div>
+
+      <!-- Overall Thermal Progress Bar -->
+      <div class="w-full h-3 bg-paper border border-ink overflow-hidden flex">
+        <div class="bg-ink h-full" style="width: 73.6%" title="مصرف‌شده: ۷۳.۶٪"></div>
+      </div>
+    </section>
+
+    <!-- Active Threshold Warning Strip -->
+    <section class="px-margin py-2 bg-stamp-red/10 border-b border-dashed border-stamp-red/40 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-1.5 text-stamp-red font-bold">
+        <svg class="w-4 h-4 fill-none stroke-current shrink-0" viewBox="0 0 24 24" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>۱ دسته‌بندی از سقف بودجه عبور کرده است!</span>
+      </div>
+      <span class="text-[11px] text-faded-ink font-medium">کافه و رستوران</span>
+    </section>
+
+    <!-- Category Budgets List -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-3.5">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ سقف دسته‌بندی‌های ماهانه ]</h3>
+        <span class="text-[11px] text-faded-ink">۴ دسته‌بندی فعال</span>
+      </div>
+
+      <!-- Item 1: کافه و رستوران (Over 100%) -->
+      <div class="border-2 border-stamp-red/70 bg-paper p-2.5">
+        <div class="flex justify-between items-baseline mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-ink">کافه و رستوران</span>
+            <span class="text-[10px] text-stamp-red border border-stamp-red px-1 font-bold bg-[#FCE8E6]">
+              ۱۰۲٪ (تخطی از سقف)
+            </span>
+          </div>
+          <div class="text-xs font-bold text-stamp-red flex items-baseline gap-1">
+            <span>۴,۱۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink font-normal">/ ۴,۰۰۰,۰۰۰ ریال</span>
+          </div>
+        </div>
+
+        <!-- Overfill Bar -->
+        <div class="w-full h-2.5 bg-black/[0.06] border border-stamp-red overflow-hidden">
+          <div class="bg-stamp-red h-full w-full"></div>
+        </div>
+        <div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+          <span class="text-stamp-red font-bold">۱۰۰,۰۰۰ ریال اضافه بر بودجه</span>
+          <span>آخرین خرج: دیروز ۱۰:۱۵</span>
+        </div>
+      </div>
+
+      <!-- Item 2: خوراک و سوپرمارکت (82% Warning) -->
+      <div class="border border-stamp-amber/70 bg-paper p-2.5">
+        <div class="flex justify-between items-baseline mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-ink">خوراک و سوپرمارکت</span>
+            <span class="text-[10px] text-stamp-amber border border-stamp-amber px-1 font-bold bg-[#FBF0E6]">
+              ۸۲٪ (آستانه هشدار)
+            </span>
+          </div>
+          <div class="text-xs font-bold text-ink flex items-baseline gap-1">
+            <span>۸,۲۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink font-normal">/ ۱۰,۰۰۰,۰۰۰ ریال</span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-black/[0.06] border border-ink overflow-hidden">
+          <div class="bg-stamp-amber h-full" style="width: 82%"></div>
+        </div>
+        <div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+          <span>۱,۸۰۰,۰۰۰ ریال مانده مجاز</span>
+          <span>روزانه: ۲۵۷,۰۰۰ ریال</span>
+        </div>
+      </div>
+
+      <!-- Item 3: حمل و نقل و اسنپ (53% Safe) -->
+      <div class="border border-ink bg-paper p-2.5">
+        <div class="flex justify-between items-baseline mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-ink">حمل‌ونقل و سفر</span>
+            <span class="text-[10px] text-stamp-green border border-stamp-green px-1 font-bold bg-[#E3EFDF]">
+              ۵۳٪ (وضعیت پایدار)
+            </span>
+          </div>
+          <div class="text-xs font-bold text-ink flex items-baseline gap-1">
+            <span>۳,۲۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink font-normal">/ ۶,۰۰۰,۰۰۰ ریال</span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-black/[0.06] border border-ink overflow-hidden">
+          <div class="bg-ink h-full" style="width: 53.3%"></div>
+        </div>
+        <div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+          <span>۲,۸۰۰,۰۰۰ ریال مانده مجاز</span>
+          <span>روزانه: ۴۰۰,۰۰۰ ریال</span>
+        </div>
+      </div>
+
+      <!-- Item 4: قبوض و خدمات (58% Safe) -->
+      <div class="border border-ink bg-paper p-2.5">
+        <div class="flex justify-between items-baseline mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-ink">قبوض و خدمات منزل</span>
+            <span class="text-[10px] text-stamp-green border border-stamp-green px-1 font-bold bg-[#E3EFDF]">
+              ۵۸٪ (وضعیت پایدار)
+            </span>
+          </div>
+          <div class="text-xs font-bold text-ink flex items-baseline gap-1">
+            <span>۲,۹۰۰,۰۰۰</span>
+            <span class="text-[10px] text-faded-ink font-normal">/ ۵,۰۰۰,۰۰۰ ریال</span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-black/[0.06] border border-ink overflow-hidden">
+          <div class="bg-ink h-full" style="width: 58%"></div>
+        </div>
+        <div class="flex justify-between items-center mt-1 text-[11px] text-faded-ink">
+          <span>۲,۱۰۰,۰۰۰ ریال مانده مجاز</span>
+          <span>ثابت ماهیانه</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Local Alert Notification Settings -->
+    <section class="p-margin border-b-2 border-solid border-ink">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-xs font-bold text-ink block">اعلان‌های محلی آستانه بودجه</span>
+          <span class="text-[11px] text-faded-ink">هشدار خودکار هنگام رسیدن به ۸۰٪ و ۱۰۰٪ سقف</span>
+        </div>
+        <!-- Mock Toggle Switch (Checked) -->
+        <div class="w-10 h-5 bg-ink border border-ink flex items-center justify-end px-0.5 cursor-pointer">
+          <div class="w-4 h-4 bg-paper"></div>
+        </div>
+      </div>
+      <p class="text-[11px] text-faded-ink mt-2 leading-relaxed">
+        این هشدارها به‌صورت ۱۰۰٪ آفلاین روی گوشی شما پردازش و ارسال می‌شوند و به هیچ سرور خارجی متصل نیستند.
+      </p>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+    <!-- Bottom Navigation Bar (Tape Style) -->
+    <nav class="bg-paper text-ink border-t-2 border-solid border-ink fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-14 max-w-md mx-auto">
+      <!-- Tab 1: داشبورد -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s02_dashboard.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span class="text-[11px] mt-0.5">داشبورد</span>
+      </a>
+      <!-- Tab 2: تراکنش‌ها -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s04_ledger_history.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1zM8 7h8M8 12h8M8 17h5"/></svg>
+        <span class="text-[11px] mt-0.5">تراکنش‌ها</span>
+      </a>
+      <!-- Tab 3: بودجه (Active) -->
+      <a class="flex flex-col items-center justify-center bg-ink text-paper px-space-sm py-space-xs font-bold" href="s10_budget_limits.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        <span class="text-[11px] mt-0.5">[ بودجه ]</span>
+      </a>
+      <!-- Tab 4: رمزارز -->
+      <a class="flex flex-col items-center justify-center text-faded-ink px-space-sm py-space-xs hover:bg-black/5" href="s08_crypto_portfolio.html">
+        <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 11h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6zM10 1v2M14 1v2M10 21v2M14 21v2"/></svg>
+        <span class="text-[11px] mt-0.5">رمزارز</span>
+      </a>
+    </nav>
+
+  </main>
+</body>
+</html>

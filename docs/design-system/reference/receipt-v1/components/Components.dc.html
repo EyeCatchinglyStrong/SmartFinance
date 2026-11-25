@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<title>Components</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#2A2926}*{box-sizing:border-box}
+.pg{max-width:1360px;margin:0 auto;padding:40px 24px 56px;font-family:'IBM Plex Sans Arabic',sans-serif;color:#F3F1EA}
+.mono{font-family:'IBM Plex Mono',monospace;direction:ltr;unicode-bidi:isolate}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:28px;margin-top:28px}
+.sl{filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+.slip{background:#F3F1EA repeating-linear-gradient(0deg,rgba(30,30,26,.03) 0 1px,transparent 1px 3px);color:#1E1E1A;padding:22px 24px 14px;font-size:14px}
+.zz{display:block;width:100%;height:8px}
+h1,h2,p{margin:0}
+h2{font-size:22px;font-weight:700;line-height:30px;display:flex;align-items:baseline;gap:10px}
+h2 .en{font-size:11px;letter-spacing:.14em;color:#5E5D53;font-weight:500}
+.lab{font-size:12px;color:#5E5D53;font-weight:500;margin:14px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.b{font:600 14px 'IBM Plex Sans Arabic',sans-serif;min-height:44px;padding:0 20px;border:2px solid #1E1E1A;background:#1E1E1A;color:#F3F1EA;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.b.g{background:#1F7A4D;border-color:#1F7A4D}.b.r{background:#B3261E;border-color:#B3261E}.b.o{background:transparent;color:#1E1E1A}.b.d{background:transparent;color:#1E1E1A;border-style:dashed}
+.b.l{min-height:56px;font-size:16px;padding:0 28px}.b.hv{background:#3C3C35;border-color:#3C3C35}.b.fc,.b:focus-visible{outline:3px solid #2A3F9E;outline-offset:2px}.b:disabled{opacity:.4;cursor:not-allowed}
+.b svg,.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-bottom:10px}.f label{font-weight:600}
+.f input,.f select,.f textarea{min-height:44px;border:0;border-bottom:2px solid #1E1E1A;background:#EAE7DC;font:400 14px 'IBM Plex Sans Arabic',sans-serif;color:#1E1E1A;padding:0 10px;border-radius:0}
+.f input::placeholder{color:#5E5D53}.f input:focus-visible,.f select:focus-visible{outline:3px solid #2A3F9E;outline-offset:2px}
+.f small{font-size:12px;color:#5E5D53}.f.er input{border-color:#B3261E}.f.er small{color:#B3261E;font-weight:500}
+.k{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}.k input{width:20px;height:20px;accent-color:#1E1E1A}
+.tg input{appearance:none;-webkit-appearance:none;width:52px;height:28px;border:2px solid #1E1E1A;position:relative;background:transparent;margin:0;cursor:pointer}
+.tg input::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;background:#1E1E1A}
+.tg input:checked{background:#1F7A4D;border-color:#1F7A4D}.tg input:checked::after{inset-inline-start:26px;background:#F3F1EA}
+.ch{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #1E1E1A;background:transparent;font:500 13px 'IBM Plex Sans Arabic',sans-serif;color:#1E1E1A;cursor:pointer}.ch.on{background:#1E1E1A;color:#F3F1EA}
+.bd{display:inline-block;padding:1px 8px;font-size:11px;font-weight:600;border:1px solid}
+.st{display:inline-block;border:3px double;padding:2px 10px;font-weight:700;font-size:13px}
+.ln{display:flex;align-items:baseline;gap:6px;font-size:14px;line-height:26px}.ln i{flex:1;border-bottom:1px dotted #1E1E1A;opacity:.55;min-width:8px}
+.sub{font-size:11px;color:#5E5D53;margin-bottom:6px}
+.al{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid;font-size:13px;line-height:21px;margin-bottom:8px}
+.tb{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:#F3F1EA;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:start;font-size:11px;color:#5E5D53;font-weight:600;border-bottom:2px solid #1E1E1A;padding:6px}td{padding:8px 6px}tr:nth-child(odd) td{background:#E3EFDF}
+</style>
+</helmet>
+<div dir="rtl" class="pg">
+<header style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+<div><div style="font-size:14px;color:#E3B84E">سیستم طراحی · نسخه ۱٫۰ · صفحه ۲ از ۲</div><h1 style="font-size:56px;line-height:68px;font-weight:700">کامپوننت‌ها</h1><p style="font-size:18px;opacity:.8">دکمه، فرم، ردیف، بازخورد و ناوبری؛ همه با ابزار یکسان چاپ.</p></div>
+</header>
+<div class="grid">
+
+<section class="sl"><div class="slip">
+<h2>دکمه‌ها </h2>
+<div class="lab">انواع</div>
+<div class="row"><button class="b">تأیید با یک ضربه</button><button class="b g">اجازه دسترسی</button><button class="b o">انصراف</button><button class="b d">رد کردن</button><button class="b r">حذف همه داده‌ها</button></div>
+<div class="lab">حالت‌ها: عادی، هاور، فوکوس، غیرفعال</div>
+<div class="row"><button class="b">عادی</button><button class="b hv">هاور</button><button class="b fc">فوکوس</button><button class="b" disabled="">غیرفعال</button></div>
+<div class="lab">اندازه‌ها (۴۴ و ۵۶ پیکسل)</div>
+<div class="row"><button class="b">متوسط · 44</button><button class="b l">بزرگ · 56</button></div>
+<div class="lab">با آیکون و فقط آیکون</div>
+<div class="row"><button class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>افزودن کیف پول</button><button class="b o" aria-label="جستجو" style="padding:0;width:44px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.300-4.300"></path></svg></button><button class="b o" aria-label="اسکن کد" style="padding:0;width:44px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg></button></div>
+<div class="lab">تمام‌عرض (پایین صفحه)</div>
+<button class="b l" style="width:100%">تأیید و ادامه</button>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>فرم‌ها </h2>
+<div class="lab">فیلد متنی</div>
+<div class="f"><label for="a1">نام کیف پول</label><input id="a1" placeholder="مثلاً کیف پول اصلی"><small>فقط برای نمایش در اپ</small></div>
+<div class="f er"><label for="a2">کلید دسترسی صرافی</label><input id="a2" class="mono" value="nbx_live_9f3a…" aria-invalid="true"><small>این کلید دسترسی برداشت دارد؛ رد شد.</small></div>
+<div class="f"><label for="a3">دسته‌بندی</label><select id="a3"><option>خرید روزانه</option><option>رستوران و کافه</option></select></div>
+<div class="lab">انتخاب و کلید</div>
+<label class="k"><input type="checkbox" checked="">ساخت قاعده دائمی</label>
+<fieldset style="border:0;padding:0;margin:0"><label class="k"><input type="radio" name="r" checked="">فقط پیامک بانکی</label><label class="k"><input type="radio" name="r">همه پیامک‌ها</label></fieldset>
+<label class="k tg"><input type="checkbox" role="switch" checked="">پردازش روی گوشی (روشن)</label>
+<label class="k tg"><input type="checkbox" role="switch">ارسال به ابر (خاموش)</label>
+<div class="lab">پین</div>
+<div class="row" aria-label="کد پین ۴ رقمی" role="img"><span style="width:44px;height:52px;border-bottom:2px solid #1E1E1A;text-align:center;font-size:28px">●</span><span style="width:44px;height:52px;border-bottom:2px solid #1E1E1A;text-align:center;font-size:28px">●</span><span style="width:44px;height:52px;border-bottom:2px solid #1E1E1A"></span><span style="width:44px;height:52px;border-bottom:2px solid #1E1E1A"></span></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>چیپ، نشان و مُهر </h2>
+<div class="lab">چیپ‌های فیلتر</div>
+<div class="row"><button class="ch on">همه</button><button class="ch">شخصی</button><button class="ch">کاری</button><button class="ch" style="border-color:#2A3F9E;color:#2A3F9E;background:#F4DE6B">پیشنهاد هوشمند</button></div>
+<div class="lab">نشان‌های وضعیت</div>
+<div class="row"><span class="bd" style="background:#E3EFDF;color:#14543A;border-color:#1F7A4D">واریز</span><span class="bd" style="background:#F8E1DE;color:#8A1F18;border-color:#B3261E">برداشت</span><span class="bd" style="background:#DDEFF0;color:#0A5A62;border-color:#0E7C86">انتقال</span><span class="bd" style="background:#F7E7D6;color:#7A3406;border-color:#A8480A">رمزارز</span><span class="bd" style="background:#E4E8F6;color:#1F2F78;border-color:#2A3F9E">هوشمند</span><span class="bd" style="background:#ECE4F4;color:#4D2A78;border-color:#6A3FA0">اشتراک</span><span class="bd" style="background:#F6EBB4;color:#5E4300;border-color:#A8480A;border-style:dashed">! مبهم</span></div>
+<div class="lab">مُهرها</div>
+<div class="row" style="gap:18px;padding:6px 0"><span class="st" style="color:#1F7A4D;transform:rotate(-6deg)">فقط‌خواندنی</span><span class="st" style="color:#B3261E;transform:rotate(4deg)">رد شد</span><span class="st" style="color:#2A3F9E;transform:rotate(-3deg)">بازبینی</span><span class="st" style="color:#6A3FA0;transform:rotate(5deg)">پرداخت‌شده</span></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>ردیف و کارت </h2>
+<div class="lab">ردیف تراکنش</div>
+<div class="ln" style="font-weight:700"><span>اسنپ‌فود <span class="bd" style="background:#E4E8F6;color:#1F2F78;border-color:#2A3F9E">هوشمند</span></span><i></i><span>−۲۸۴,۰۰۰</span></div><div class="sub">پیامک · بانک سامان · ۱۴:۳۰ · شخصی</div>
+<div class="ln" style="font-weight:700;color:#1F7A4D"><span>واریز حقوق</span><i></i><span>+۸,۵۰۰,۰۰۰</span></div><div class="sub">اعلان · بانک ملت · ۰۹:۱۵ · کاری</div>
+<div class="ln" style="font-weight:700;color:#0E7C86"><span>⇄ انتقال به کارت ملت</span><i></i><span>۵,۰۰۰,۰۰۰</span></div><div class="sub">بدون اثر در هزینه</div>
+<div class="lab">ردیف جمع کل</div>
+<div style="border-top:2px solid #1E1E1A;padding-top:6px" class="ln"><span style="font-size:22px;font-weight:700">جمع کل</span><i></i><span style="font-size:28px;font-weight:700;background:linear-gradient(transparent 55%,#F4DE6B 55%)">$۸,۴۲۰</span></div>
+<div class="lab">کارت بازبینی</div>
+<div style="border:2px dashed #2A3F9E;background:#F6EBB4;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#1F2F78;font-weight:600"><span>! ۳ تراکنش مبهم در صف بازبینی</span><button class="b" style="background:#2A3F9E;border-color:#2A3F9E;min-height:44px">بازبینی ◂</button></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>بازخورد </h2>
+<div class="lab">هشدارها</div>
+<div class="al" style="background:#E4E8F6;border-color:#2A3F9E" role="status"><span aria-hidden="true">ℹ</span><span>پیامک‌ها فقط روی گوشی خوانده می‌شوند.</span></div>
+<div class="al" style="background:#E3EFDF;border-color:#1F7A4D" role="status"><span aria-hidden="true">✓</span><span>کلید تأیید شد: فقط‌خواندنی.</span></div>
+<div class="al" style="background:#F7E7D6;border-color:#A8480A" role="alert"><span aria-hidden="true">!</span><span>اطمینان مدل ۶۵٪ است؛ لطفاً دسته را تأیید کنید.</span></div>
+<div class="al" style="background:#F8E1DE;border-color:#B3261E;border-style:double;border-width:3px" role="alert"><span aria-hidden="true">✕</span><span>این کلید دسترسی برداشت دارد؛ رد شد.</span></div>
+<div class="lab">پیام کوتاه (تُست)</div>
+<div style="background:#1E1E1A;color:#F3F1EA;padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><span>✓ قاعده‌ی دائمی ساخته شد</span><button class="b o" style="color:#F3F1EA;border-color:#F3F1EA;min-height:44px">بازگردانی</button></div>
+<div class="lab">پیشرفت</div>
+<div class="ln"><span>اطمینان مدل</span><i></i><span style="color:#A8480A" aria-hidden="true">■■■■■■□□□□</span><span>۶۵٪</span></div>
+<div style="display:flex;height:14px;border:1px solid #1E1E1A;margin-top:4px" role="img" aria-label="بانکی ۶۵٪، رمزارز ۳۵٪"><span style="flex:65;background:#1F7A4D"></span><span style="flex:35;background:repeating-linear-gradient(135deg,#A8480A 0 2px,transparent 2px 5px)"></span></div>
+<div class="lab">بارگذاری و حالت خالی</div>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:6px"><span style="height:14px;width:80%;background:#1E1E1A;opacity:.85"></span><span style="height:14px;width:55%;background:#1E1E1A;opacity:.6"></span></div>
+<div style="border:1px dashed #1E1E1A;padding:16px;text-align:center;margin-top:10px"><div style="font-size:14px;font-weight:600">تراکنشی وجود ندارد</div><div style="font-size:13px;color:#5E5D53">هنوز تراکنشی ثبت نشده است.</div></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>ناوبری </h2>
+<div class="lab">نوار پایین</div>
+<nav aria-label="نمونه" style="background:#2A2926;display:flex;gap:4px;padding:6px;border-top:1px dashed #6B6A60"><span class="tb" style="background:#F3F1EA;color:#1E1E1A;font-weight:700">[ داشبورد ]</span><span class="tb">[ تراکنش‌ها ]</span><span class="tb">[ بودجه ]</span><span class="tb">[ رمزارز ]</span></nav>
+<div class="lab">تب‌ها</div>
+<div class="row" role="tablist" aria-label="نمونه"><button role="tab" aria-selected="true" class="ch on">هزینه</button><button role="tab" aria-selected="false" class="ch">درآمد</button><button role="tab" aria-selected="false" class="ch">انتقال</button></div>
+<div class="lab">مراحل و صفحه‌بندی</div>
+<div class="ln"><span>مرحله ۲ از ۴</span><i></i><span aria-hidden="true">■■□□</span></div>
+<div class="row" aria-hidden="true" style="margin-top:8px"><span style="width:6px;height:6px;background:#B8B4A6"></span><span style="width:6px;height:6px;background:#B8B4A6"></span><span style="width:18px;height:6px;background:#1E1E1A"></span></div>
+<div class="lab">جداکننده‌ها</div>
+<div style="border-top:1px dashed #1E1E1A;margin:8px 0"></div><div style="border-top:1px dotted #1E1E1A;margin:8px 0"></div><div style="border-top:2px solid #1E1E1A;margin:8px 0"></div><div style="border-top:3px double #1E1E1A;margin:8px 0"></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>جدول و نمودار </h2>
+<table><thead><tr><th>پذیرنده</th><th>دسته</th><th>مبلغ</th></tr></thead><tbody>
+<tr><td>اسنپ‌فود</td><td>غذا</td><td>−۲۸۴,۰۰۰</td></tr><tr><td>کافه ونوس</td><td>غذا</td><td>−۱۲۰,۰۰۰</td></tr><tr><td>اسنپ</td><td>حمل‌ونقل</td><td>−۹۶,۰۰۰</td></tr><tr><td>دیجی‌کالا</td><td>خرید</td><td>−۱,۲۴۰,۰۰۰</td></tr></tbody></table>
+<div class="lab">نمودار بلوکی</div>
+<div class="ln"><span>غذا</span><i></i><span style="color:#A8480A" aria-hidden="true">████████░░</span><span>۳۸٪</span></div>
+<div class="ln"><span>حمل‌ونقل</span><i></i><span style="color:#0E7C86" aria-hidden="true">█████░░░░░</span><span>۲۲٪</span></div>
+<div class="ln"><span>خرید</span><i></i><span style="color:#2A3F9E" aria-hidden="true">█████░░░░░</span><span>۲۲٪</span></div>
+<div class="ln"><span>سایر</span><i></i><span style="color:#6A3FA0" aria-hidden="true">████░░░░░░</span><span>۱۸٪</span></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+<section class="sl"><div class="slip">
+<h2>پنجره و راهنما </h2>
+<div class="lab">پنجره تأیید</div>
+<div role="dialog" aria-label="حذف داده‌ها" style="border:3px double #B3261E;padding:16px;background:#FBF8F0">
+<div style="font-size:18px;font-weight:700">حذف همه داده‌ها؟</div>
+<p style="font-size:13px;line-height:22px;margin:6px 0 14px;color:#5E5D53">تمام داده‌های محلی و ابری برای همیشه پاک می‌شود. بازگشتی ندارد.</p>
+<div class="row"><button class="b r">حذف همه</button><button class="b o">انصراف</button></div></div>
+<div class="lab">راهنمای شناور و ردیف کلید-مقدار</div>
+<div style="display:inline-block;background:#1E1E1A;color:#F3F1EA;padding:6px 12px;font-size:12px">پردازش روی گوشی · پایگاه‌داده‌ی رمزنگاری‌شده</div>
+<div class="ln" style="margin-top:10px"><span>اطمینان</span><i></i><span>۶۵٪</span></div><div class="ln"><span>منبع</span><i></i><span>پیامک</span></div><div class="ln"><span>موتور</span><i></i><span>مدل ابری</span></div>
+</div><svg class="zz" aria-hidden="true"><rect width="100%" height="8" fill="url(#zb)"></rect></svg></section>
+
+</div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="zb" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8L16 0Z" fill="#F3F1EA"></path></pattern></defs></svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

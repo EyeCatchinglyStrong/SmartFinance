@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>هوش‌مالی - ارتقا به نسخه حرفه‌ای (c09)</title>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #2A2926;
+      color: #1E1E1A;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 12px;
+    }
+    .modal-slip {
+      width: 100%;
+      max-width: 400px;
+      background-color: #F3F1EA;
+      border: 2px solid #1E1E1A;
+      position: relative;
+      padding: 20px 16px 24px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #1E1E1A;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .title-group h1 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 28px;
+      color: #1E1E1A;
+    }
+    .title-group p {
+      font-size: 12px;
+      color: #5E5D53;
+      margin-top: 2px;
+    }
+    .pro-stamp {
+      border: 3px double #6A3FA0;
+      color: #6A3FA0;
+      background-color: #ECE4F4;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      transform: rotate(-5deg);
+      white-space: nowrap;
+    }
+    .trigger-banner {
+      background-color: #F6EBB4;
+      border: 2px dashed #6A3FA0;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 500;
+      color: #1E1E1A;
+      margin-bottom: 16px;
+    }
+    .plan-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 2px solid #1E1E1A;
+      margin-bottom: 16px;
+    }
+    .plan-table th,
+    .plan-table td {
+      border: 1px solid #1E1E1A;
+      padding: 8px 10px;
+      text-align: right;
+      font-size: 13px;
+    }
+    .plan-table th {
+      background-color: #1E1E1A;
+      color: #F3F1EA;
+      font-weight: 600;
+    }
+    .plan-table th.pro-col {
+      background-color: #6A3FA0;
+      color: #F3F1EA;
+    }
+    .price-highlight {
+      background-color: #F4DE6B;
+      font-weight: 700;
+    }
+    .sub-price {
+      display: block;
+      font-size: 11px;
+      color: #4D2A78;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #5E5D53;
+      border-bottom: 1px dashed #1E1E1A;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+    .feature-row {
+      display: flex;
+      align-items: baseline;
+      font-size: 13px;
+      line-height: 22px;
+      margin-bottom: 6px;
+    }
+    .feature-name {
+      font-weight: 600;
+      color: #1E1E1A;
+    }
+    .leader {
+      flex: 1;
+      border-bottom: 1px dotted #1E1E1A;
+      opacity: 0.45;
+      margin: 0 8px;
+    }
+    .feature-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6A3FA0;
+      background-color: #ECE4F4;
+      border: 1px solid #6A3FA0;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .cta-box {
+      margin-top: 18px;
+      border-top: 2px solid #1E1E1A;
+      padding-top: 14px;
+    }
+    .btn-primary {
+      width: 100%;
+      min-height: 52px;
+      background-color: #6A3FA0;
+      color: #F3F1EA;
+      border: 2px solid #1E1E1A;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cta-note {
+      text-align: center;
+      font-size: 12px;
+      color: #5E5D53;
+      margin-top: 8px;
+    }
+    .btn-secondary {
+      width: 100%;
+      min-height: 44px;
+      background-color: transparent;
+      color: #1E1E1A;
+      border: 2px solid #1E1E1A;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .zigzag {
+      height: 10px;
+      width: 100%;
+      max-width: 400px;
+      background:
+        linear-gradient(135deg, #F3F1EA 50%, transparent 50%) 0 0,
+        linear-gradient(225deg, #F3F1EA 50%, transparent 50%) 0 0;
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+    }
+  </style>
+</head>
+<body>
+  <div style="width:100%;max-width:400px;">
+    <main class="modal-slip">
+      <header class="modal-header">
+        <div class="title-group">
+          <h1>ارتقا به نسخه حرفه‌ای (Pro)</h1>
+          <p>هوش‌مالی · مدیریت یکپارچه دارایی‌ها</p>
+        </div>
+        <span class="pro-stamp">PRO · ویژه</span>
+      </header>
+
+      <div class="trigger-banner">
+        در نسخه رایگان امکان ثبت حداکثر ۲ کارت بانکی / ۱ کیف پول رمزارز وجود دارد.
+      </div>
+
+      <table class="plan-table">
+        <thead>
+          <tr>
+            <th>ویژگی</th>
+            <th>رایگان</th>
+            <th class="pro-col">حرفه‌ای (Pro)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>هزینه اشتراک</td>
+            <td>۰ تومان</td>
+            <td class="price-highlight">
+              ۹۹,۰۰۰ تومان/ماه
+              <span class="sub-price">یا ۸۹۰,۰۰۰ تومان/سال</span>
+            </td>
+          </tr>
+          <tr>
+            <td>کارت‌های بانکی</td>
+            <td>حداکثر ۲ کارت</td>
+            <td><strong>نامحدود</strong></td>
+          </tr>
+          <tr>
+            <td>کیف پول رمزارز</td>
+            <td>حداکثر ۱ کیف پول</td>
+            <td><strong>چندزنجیره‌ای نامحدود</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">امکانات کامل نسخه حرفه‌ای (Pro)</div>
+
+      <div class="feature-row">
+        <span class="feature-name">کارت‌های بانکی نامحدود</span>
+        <span class="leader"></span>
+        <span class="feature-tag">فعال</span>
+      </div>
+      <div class="feature-row">
+        <span class="feature-name">کیف‌پول‌های رمزارز چندزنجیره‌ای</span>
+        <span class="leader"></span>
+        <span class="feature-tag">EVM · BTC · TRON</span>
+      </div>
+      <div class="feature-row">
+        <span class="feature-name">هوش مصنوعی ابری (L3/L4) و جستجوی متنی</span>
+        <span class="leader"></span>
+        <span class="feature-tag">NL Search</span>
+      </div>
+      <div class="feature-row">
+        <span class="feature-name">همگام‌سازی ابری رمزگذاری‌شده</span>
+        <span class="leader"></span>
+        <span class="feature-tag">AES-256-GCM</span>
+      </div>
+      <div class="feature-row">
+        <span class="feature-name">فضاهای اشتراکی و محاسبه دُنگ</span>
+        <span class="leader"></span>
+        <span class="feature-tag">Shared Spaces</span>
+      </div>
+      <div class="feature-row">
+        <span class="feature-name">خروجی اکسل و گزارش PDF</span>
+        <span class="leader"></span>
+        <span class="feature-tag">Export</span>
+      </div>
+
+      <div class="cta-box">
+        <button class="btn-primary" type="button">
+          فعالسازی دوره آزمایشی ۱۴ روزه (به‌زودی)
+        </button>
+        <p class="cta-note">اتصال درگاه پرداخت در اسپرینت ۴</p>
+        <button class="btn-secondary" type="button">ادامه با نسخه رایگان</button>
+      </div>
+    </main>
+    <div class="zigzag"></div>
+  </div>
+</body>
+</html>
