@@ -321,3 +321,21 @@ func TestRoutes_Classify_RegisteredOnlyWithController(t *testing.T) {
 		t.Errorf("with a controller: status = %d, want 401", got)
 	}
 }
+
+func TestRoutes_MerchantDictionary_RegisteredOnlyWithController(t *testing.T) {
+	get := func(h http.Handler) int {
+		req, _ := http.NewRequest(http.MethodGet, "/v1/catalog/merchant-dictionary", nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	if got := get(routes.SetupRouter(routes.RouterConfig{Env: "local"})); got != http.StatusNotFound {
+		t.Errorf("without a controller: status = %d, want 404", got)
+	}
+	with := routes.SetupRouter(routes.RouterConfig{Env: "local", DictionaryCtrl: v1.NewCatalogDictionaryController(nil)})
+	// No identity, so the controller answers 401 before it reaches the use case.
+	if got := get(with); got != http.StatusUnauthorized {
+		t.Errorf("with a controller: status = %d, want 401", got)
+	}
+}
