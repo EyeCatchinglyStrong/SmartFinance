@@ -377,3 +377,37 @@ func TestRunPublishesThenDrainsOnCancel(t *testing.T) {
 		t.Errorf("published = %v, want [a b late]", got)
 	}
 }
+
+func TestRelayOnceReportsLagOfOldestPendingEvent(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 11, 13, 9, 0, 42, 0, time.UTC) // events were created at 09:00:00
+	var got []time.Duration
+	cfg := Config{Now: func() time.Time { return now }, OnLag: func(lag time.Duration) { got = append(got, lag) }}
+	repo := newFakeOutbox(event("a", ""), event("b", ""))
+	relay := NewRelay(fakeUoW{repo}, &fakePublisher{}, cfg, nil)
+
+	if _, err := relay.RelayOnce(context.Background()); err != nil {
+		t.Fatalf("RelayOnce: %v", err)
+	}
+	// Nothing pending on the second pass: the lag drops to zero.
+	if _, err := relay.RelayOnce(context.Background()); err != nil {
+		t.Fatalf("RelayOnce: %v", err)
+	}
+	if len(got) != 2 || got[0] != 42*time.Second || got[1] != 0 {
+		t.Errorf("reported lags = %v, want [42s 0s]", got)
+	}
+}
+
+func TestRelayOnceLagNeverNegative(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 11, 13, 8, 59, 0, 0, time.UTC) // clock behind the row
+	var got time.Duration = -1
+	relay := NewRelay(fakeUoW{newFakeOutbox(event("a", ""))}, &fakePublisher{},
+		Config{Now: func() time.Time { return now }, OnLag: func(l time.Duration) { got = l }}, nil)
+	_, _ = relay.RelayOnce(context.Background())
+	if got != 0 {
+		t.Errorf("lag = %v, want 0", got)
+	}
+}

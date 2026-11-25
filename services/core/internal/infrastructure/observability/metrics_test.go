@@ -64,3 +64,56 @@ func TestNewInternalServer_PprofToggle(t *testing.T) {
 		t.Errorf("expected 200 for /debug/pprof/ when enabled, got %d", wOn.Code)
 	}
 }
+
+func scrape(t *testing.T, reg *observability.Registry) string {
+	t.Helper()
+	w := httptest.NewRecorder()
+	reg.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	return w.Body.String()
+}
+
+func TestRegistry_ClassifyMetrics(t *testing.T) {
+	reg := observability.NewRegistry()
+	reg.IncClassifyPredictions("llm", 2)
+	reg.IncClassifyPredictions("llm", 1)
+	reg.IncClassifyPredictions("none", 4)
+	reg.IncClassifyPredictions("surprise", 1) // unknown labels must not create new series
+	reg.ObserveClassifyLatency(0.08)
+	reg.ObserveClassifyLatency(2.0)
+	reg.SetAICircuitState(2)
+	reg.SetDLQDepth("core.classify.results", 7)
+	reg.SetOutboxLag(12.5)
+
+	body := scrape(t, reg)
+	for _, want := range []string{
+		`classify_predictions_total{level="llm"} 3`,
+		`classify_predictions_total{level="none"} 5`,
+		`classify_latency_seconds_bucket{le="0.1"} 1`,
+		`classify_latency_seconds_bucket{le="2.5"} 2`,
+		`classify_latency_seconds_bucket{le="+Inf"} 2`,
+		`classify_latency_seconds_count 2`,
+		`ai_circuit_state 2`,
+		`outbox_lag_seconds 12.5`,
+		`dlq_depth{queue="core.classify.results"} 7`,
+		`# TYPE classify_predictions_total counter`,
+		`# TYPE classify_latency_seconds histogram`,
+		`# TYPE ai_circuit_state gauge`,
+		`# TYPE dlq_depth gauge`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("want %q in /metrics\ngot:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, `level="surprise"`) {
+		t.Error("an unknown level created its own series")
+	}
+}
+
+func TestRegistry_ClassifyMetricsExistBeforeFirstEvent(t *testing.T) {
+	body := scrape(t, observability.NewRegistry())
+	for _, want := range []string{"ai_circuit_state 0", "# TYPE classify_latency_seconds histogram", "# TYPE dlq_depth gauge", "# TYPE classify_predictions_total counter"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("want %q before any event\ngot:\n%s", want, body)
+		}
+	}
+}
