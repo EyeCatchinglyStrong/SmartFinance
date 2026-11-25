@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - انتخاب حساب یا کارت مبدا</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-6 max-h-[92vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="0"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">انتخاب حساب یا کارت بانکی</h2>
+        </div>
+        <a href="s06_manual_entry.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <p class="text-xs text-faded-ink">حساب مورد نظر برای کسر یا واریز وجه را انتخاب کنید</p>
+    </header>
+
+    <!-- Scrollable Accounts List -->
+    <div class="overflow-y-auto px-margin py-3 space-y-3 text-xs">
+
+      <!-- Account 1: Bank Melli (Selected) -->
+      <a href="s06_manual_entry.html" class="p-3 border-2 border-ink bg-ink text-paper block text-right cursor-pointer">
+        <div class="flex justify-between items-center mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-paper text-ink font-bold flex items-center justify-center text-xs">م</div>
+            <div>
+              <span class="font-bold text-sm block">بانک ملی ایران</span>
+              <span class="text-[10px] text-paper/70 font-mono dir-ltr block text-right">۶۰۳۷ •••• •••• ۴۵۶۷ (کارت حقوق)</span>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-stamp-green border border-stamp-green px-1.5 py-0.5 bg-[#E3EFDF]">انتخاب‌شده</span>
+        </div>
+        <div class="flex justify-between items-center pt-2 border-t border-paper/20 text-xs">
+          <span class="text-paper/80">موجودی فعلی:</span>
+          <span class="font-bold text-paper font-mono">۱۲,۴۵۰,۰۰۰ ریال</span>
+        </div>
+      </a>
+
+      <!-- Account 2: Blu Bank -->
+      <a href="s06_manual_entry.html" class="p-3 border border-ink bg-paper hover:bg-black/5 block text-right cursor-pointer">
+        <div class="flex justify-between items-center mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-stamp-blue text-paper font-bold flex items-center justify-center text-xs">ب</div>
+            <div>
+              <span class="font-bold text-sm text-ink block">بلوبانک (سامان)</span>
+              <span class="text-[10px] text-faded-ink font-mono dir-ltr block text-right">۶۲۱۹ •••• •••• ۸۸۲۱ (کارت خرید روزمره)</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center pt-2 border-t border-dotted border-ink/30 text-xs">
+          <span class="text-faded-ink">موجودی فعلی:</span>
+          <span class="font-bold text-ink font-mono">۵,۸۰۰,۰۰۰ ریال</span>
+        </div>
+      </a>
+
+      <!-- Account 3: Bank Saman -->
+      <a href="s06_manual_entry.html" class="p-3 border border-ink bg-paper hover:bg-black/5 block text-right cursor-pointer">
+        <div class="flex justify-between items-center mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-stamp-teal text-paper font-bold flex items-center justify-center text-xs">س</div>
+            <div>
+              <span class="font-bold text-sm text-ink block">بانک سامان</span>
+              <span class="text-[10px] text-faded-ink font-mono dir-ltr block text-right">۶۲۱۹ •••• •••• ۳۳۱۰ (پس‌انداز)</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center pt-2 border-t border-dotted border-ink/30 text-xs">
+          <span class="text-faded-ink">موجودی فعلی:</span>
+          <span class="font-bold text-ink font-mono">۳,۱۰۰,۰۰۰ ریال</span>
+        </div>
+      </a>
+
+      <!-- Account 4: Cash Wallet -->
+      <a href="s06_manual_entry.html" class="p-3 border border-ink bg-paper hover:bg-black/5 block text-right cursor-pointer">
+        <div class="flex justify-between items-center mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 bg-marker-soft-yellow border border-ink text-ink font-bold flex items-center justify-center text-xs">💵</div>
+            <div>
+              <span class="font-bold text-sm text-ink block">کیف پول نقدی (جیب)</span>
+              <span class="text-[10px] text-faded-ink block">اسکناس و هزینه‌های دستی بدون تراکنش بانکی</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center pt-2 border-t border-dotted border-ink/30 text-xs">
+          <span class="text-faded-ink">موجودی نقدی:</span>
+          <span class="font-bold text-ink font-mono">۱,۲۰۰,۰۰۰ ریال</span>
+        </div>
+      </a>
+
+      <!-- Add New Card Shortcut -->
+      <a href="m09_add_card_modal.html" class="p-2.5 border-2 border-dashed border-ink hover:bg-black/5 flex items-center justify-center gap-2 font-bold text-ink cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+        <span>افزودن کارت بانکی یا حساب جدید</span>
+      </a>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="px-margin pt-space-sm border-t-2 border-solid border-ink bg-paper shrink-0">
+      <a href="s06_manual_entry.html" class="w-full py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer">
+        <span>تأیید و بازگشت به ثبت تراکنش</span>
+      </a>
+    </footer>
+
+  </main>
+</body>
+</html>

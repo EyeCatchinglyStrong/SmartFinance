@@ -1,0 +1,15 @@
+# Quickstart & Validation: Ingestion (006)
+
+```bash
+make catalog-validate                  # Go: RE2 + fixtures + scrub-check
+make mobile-test                       # Dart: template fixtures parity, scrubber, merchant key, dedupe, matcher, pipeline
+make mobile-e2e TEST=ingestion         # emulator: adb SMS injection, kill/reboot soak
+```
+
+1. **Live SMS (US1)**: app killed → `adb emu sms send 3000xxxx "<fixture input>"` → within 30 s the debug ingestion log (gallery) shows `parsed`, and the transaction plus auto-discovered card exist.
+2. **Noise (US1 AS2)**: `adb emu sms send 0912xxxxxxx "سلام"` → nothing stored (inbox count unchanged).
+3. **Dedupe (US2)**: inject SMS + matching debug notification within 2 min → 1 transaction. Two identical SMS 5 min apart → 2.
+4. **Transfer (US3)**: debit card A + credit card B, same amount, 4 min apart → shared `transfer_group_id`.
+5. **Backfill (US4)**: `scripts/dev/seed-sms-inbox.sh 300` then grant permission → ≤ 60 s, summary notification.
+6. **Bundles (US5)**: `go run ./cmd/api catalog publish --dir catalog/templates` → app start online → `template_bundles.version = 2` active. Serve a tampered bundle via the `make mock-catalog` proxy → rejected, v1 kept.
+7. **Soak (SC-002, SC-006)**: `scripts/dev/sms-soak.sh 1000` with random kills → inbox+raw counts equal; mitmproxy capture contains no fixture text.

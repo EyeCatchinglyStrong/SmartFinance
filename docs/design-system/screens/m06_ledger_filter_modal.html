@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - فیلتر پیشرفته دفتر تراکنش‌ها</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-6 max-h-[92vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-ink" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">فیلتر پیشرفته تراکنش‌ها</h2>
+        </div>
+        <a href="s04_ledger_history.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <p class="text-xs text-faded-ink">تنظیم بازه زمانی، حساب بانکی، و نوع تراکنش برای جستجوی دقیق</p>
+    </header>
+
+    <!-- Scrollable Filter Content -->
+    <div class="overflow-y-auto px-margin py-3 space-y-4 text-xs divide-y divide-dotted divide-ink/30">
+
+      <!-- Section 1: Date Range -->
+      <div class="space-y-2 pt-1">
+        <label class="font-bold text-ink block text-[11px] uppercase tracking-wider">[ ۱. بازه زمانی تقویم شمسی ]</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button class="p-1.5 border-2 border-ink bg-ink text-paper font-bold text-center">این ماه</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-ink text-center">ماه قبل</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-ink text-center">۳ ماه اخیر</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-ink text-center">۷ روز گذشته</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-ink text-center">امروز</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-ink text-center">انتخاب بازه...</button>
+        </div>
+      </div>
+
+      <!-- Section 2: Transaction Type -->
+      <div class="space-y-2 pt-3">
+        <label class="font-bold text-ink block text-[11px] uppercase tracking-wider">[ ۲. جهت تراکنش ]</label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button class="p-1.5 border-2 border-ink bg-ink text-paper font-bold text-center">همه</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-stamp-red font-medium text-center">هزینه‌ها</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-stamp-green font-medium text-center">واریزها</button>
+          <button class="p-1.5 border border-ink/40 bg-paper hover:bg-black/5 text-stamp-blue font-medium text-center">انتقال‌ها</button>
+        </div>
+      </div>
+
+      <!-- Section 3: Bank Accounts & Cards -->
+      <div class="space-y-2 pt-3">
+        <label class="font-bold text-ink block text-[11px] uppercase tracking-wider">[ ۳. حساب‌ها و کارت‌های بانکی ]</label>
+        <div class="space-y-1.5">
+          <label class="flex items-center gap-2 p-1.5 border border-ink bg-marker-soft-yellow/40 cursor-pointer">
+            <input type="checkbox" checked class="w-4 h-4 border border-ink text-ink focus:ring-0"/>
+            <span class="font-bold text-ink">همه کارت‌ها و حساب‌ها</span>
+          </label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <label class="flex items-center gap-1.5 p-1 border border-ink/30 bg-paper cursor-pointer text-[11px]">
+              <input type="checkbox" checked class="w-3.5 h-3.5 border border-ink text-ink focus:ring-0"/>
+              <span>بانک ملی (۴۵۶۷)</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1 border border-ink/30 bg-paper cursor-pointer text-[11px]">
+              <input type="checkbox" checked class="w-3.5 h-3.5 border border-ink text-ink focus:ring-0"/>
+              <span>بلوبانک (۸۸۲۱)</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1 border border-ink/30 bg-paper cursor-pointer text-[11px]">
+              <input type="checkbox" checked class="w-3.5 h-3.5 border border-ink text-ink focus:ring-0"/>
+              <span>بانک سامان (۳۳۱۰)</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1 border border-ink/30 bg-paper cursor-pointer text-[11px]">
+              <input type="checkbox" checked class="w-3.5 h-3.5 border border-ink text-ink focus:ring-0"/>
+              <span>کیف پول نقد</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Amount Range -->
+      <div class="space-y-2 pt-3">
+        <label class="font-bold text-ink block text-[11px] uppercase tracking-wider">[ ۴. محدوده مبلغ (ریال) ]</label>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <span class="text-[10px] text-faded-ink block mb-0.5">از مبلغ:</span>
+            <input type="text" value="۰" class="w-full border border-ink p-1.5 text-xs bg-paper font-bold focus:ring-0"/>
+          </div>
+          <div>
+            <span class="text-[10px] text-faded-ink block mb-0.5">تا مبلغ:</span>
+            <input type="text" value="۱۰۰,۰۰۰,۰۰۰" class="w-full border border-ink p-1.5 text-xs bg-paper font-bold focus:ring-0"/>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="px-margin pt-space-sm space-y-2 border-t-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex gap-2">
+        <a href="s04_ledger_history.html" class="flex-1 py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>اعمال فیلترها (۴۲ تراکنش)</span>
+        </a>
+        <button class="py-2.5 px-4 border border-ink bg-paper text-ink hover:bg-black/5 text-xs font-bold cursor-pointer">
+          بازنشانی
+        </button>
+      </div>
+    </footer>
+
+  </main>
+</body>
+</html>
