@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - ورود و ثبت‌نام با شماره همراه</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+    .stamp-double-border {
+      border: 3px double #1F7A4D;
+    }
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame on Dark Desk Background -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-12 border-t-4 border-ink">
+
+    <!-- Screen Navigation Header -->
+    <header class="pt-space-md px-margin pb-space-xs border-b-2 border-solid border-ink flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <a href="s01_splash_permissions.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بازگشت">
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <h1 class="text-base font-bold text-ink">ورود / بازیابی پشتیبان</h1>
+      </div>
+      <span class="text-xs font-bold text-stamp-blue border border-stamp-blue px-2 py-0.5 bg-[#DEE5F7]">
+        همگام‌سازی ابری
+      </span>
+    </header>
+
+    <!-- Brand & Privacy Stamp -->
+    <section class="pt-space-md px-margin pb-space-sm border-b border-dashed border-ink text-center">
+      <div class="inline-flex items-center justify-center gap-space-xs mb-space-xs">
+        <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+        </svg>
+        <h2 class="text-2xl font-bold text-ink">هوش‌مالی</h2>
+      </div>
+      <p class="text-xs text-faded-ink">ورود به حساب و بازیابی کلید پشتیبان رمزنگاری‌شده</p>
+
+      <!-- Clean Privacy Guarantee Stamp -->
+      <div class="my-space-sm flex justify-center">
+        <div class="transform -rotate-1 stamp-double-border bg-[#E3EFDF] px-space-md py-space-xs text-center inline-block">
+          <div class="text-xs font-bold text-[#14543A] flex items-center justify-center gap-space-xs">
+            <span>✓</span>
+            <span>حفظ کامل محرمانگی اطلاعات مالی</span>
+          </div>
+          <p class="text-[11px] text-stamp-green font-medium mt-0.5">
+            شماره موبایل صرفاً برای تولید کلید و بازیابی نسخه ابری است
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth Form Section -->
+    <section class="px-margin py-space-md space-y-space-md">
+
+      <!-- Step Indicator Badge -->
+      <div class="flex items-center justify-between text-xs border-b border-dotted border-ink/40 pb-2">
+        <span class="font-bold text-faded-ink">[ مرحله ۱ از ۲: احراز هویت پیامکی ]</span>
+        <span class="text-stamp-teal font-bold bg-[#E6F4F6] border border-stamp-teal px-1.5 py-0.5">کد یکبارمصرف</span>
+      </div>
+
+      <!-- Phone Number Input -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1">
+          شماره تلفن همراه (با پیش‌شماره ایران):
+        </label>
+        <div class="relative border-2 border-solid border-ink bg-paper flex items-center px-space-sm py-2">
+          <span class="text-xs font-bold text-faded-ink pl-2 border-l border-ink/30 dir-ltr select-none">🇮🇷 +۹۸</span>
+          <input id="phone-input" class="w-full bg-transparent border-0 text-sm font-bold focus:ring-0 p-0 text-ink placeholder:text-faded-ink dir-ltr pr-2" placeholder="۰۹۱۲ ۳۴۵ ۶۷۸۹" type="tel" value="۰۹۱۲ ۳۴۵ ۶۷۸۹"/>
+          <button type="button" onclick="document.getElementById('phone-input').value=''" class="text-faded-ink hover:text-ink text-xs p-1">✕</button>
+        </div>
+        <p class="text-[11px] text-faded-ink mt-1">کد تأیید ۵ رقمی به این شماره ارسال خواهد شد.</p>
+      </div>
+
+      <!-- OTP Channel Selector (SMS vs Bale Messenger) -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1.5">
+          روش دریافت کد یکبارمصرف (OTP):
+        </label>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <!-- SMS Channel -->
+          <button type="button" id="chan-sms" onclick="selectChannel('sms')" class="p-2 border-2 border-ink bg-ink text-paper font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-none">
+            <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>پیامک عادی (SMS)</span>
+          </button>
+          <!-- Bale Messenger Channel -->
+          <button type="button" id="chan-bale" onclick="selectChannel('bale')" class="p-2 border border-ink bg-paper text-ink font-medium hover:bg-black/5 flex items-center justify-center gap-1.5 cursor-pointer transition-none">
+            <svg class="w-4 h-4 fill-none stroke-current text-stamp-green" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>پیام‌رسان بله</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- OTP 5-Digit Verification Boxes -->
+      <div id="otp-container" class="border border-dashed border-ink/60 bg-marker-soft-yellow/30 p-space-md space-y-2">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-ink">کد تأیید ۵ رقمی:</span>
+          <span id="timer-badge" class="text-[11px] font-bold text-stamp-red border border-stamp-red bg-[#FFDAD6] px-1.5 py-0.2">
+            ۰۰:۵۸ تا ارسال مجدد
+          </span>
+        </div>
+
+        <!-- 5 Digits Input -->
+        <div class="flex justify-center gap-2 dir-ltr py-1">
+          <input class="w-11 h-12 text-center text-xl font-bold border-2 border-ink bg-paper focus:bg-marker-soft-yellow focus:outline-none" maxlength="1" type="text" value="۵"/>
+          <input class="w-11 h-12 text-center text-xl font-bold border-2 border-ink bg-paper focus:bg-marker-soft-yellow focus:outline-none" maxlength="1" type="text" value="۲"/>
+          <input class="w-11 h-12 text-center text-xl font-bold border-2 border-ink bg-paper focus:bg-marker-soft-yellow focus:outline-none" maxlength="1" type="text" value="۸"/>
+          <input class="w-11 h-12 text-center text-xl font-bold border-2 border-ink bg-paper focus:bg-marker-soft-yellow focus:outline-none" maxlength="1" type="text" value="۱"/>
+          <input class="w-11 h-12 text-center text-xl font-bold border-2 border-ink bg-paper focus:bg-marker-soft-yellow focus:outline-none" maxlength="1" type="text" value="۰"/>
+        </div>
+
+        <div class="flex justify-between items-center text-[11px] text-faded-ink pt-1">
+          <span>کد به شماره ارسال شد</span>
+          <button type="button" class="text-ink font-bold hover:underline cursor-pointer">ارسال دوباره پیامک</button>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2 pt-2">
+        <!-- Submit Button -->
+        <a href="s02_dashboard.html" class="w-full h-13 py-3 bg-ink text-paper text-sm font-bold border-2 border-ink flex items-center justify-center gap-space-sm hover:bg-black active:invert transition-none cursor-pointer">
+          <span>تأیید کد و ورود به برنامه</span>
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </a>
+
+        <!-- Continue as Guest Option -->
+        <a href="s02_dashboard.html" class="w-full py-2.5 bg-transparent text-ink text-xs font-bold border border-dashed border-ink flex items-center justify-center gap-1 hover:bg-black/5 cursor-pointer">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span>صرف‌نظر و ادامه به عنوان کاربر مهمان (آفلاین)</span>
+        </a>
+      </div>
+
+      <!-- Security Guarantees Checklist -->
+      <div class="border-t border-dotted border-ink/40 pt-space-sm space-y-1.5 text-xs text-faded-ink">
+        <div class="flex items-center gap-2">
+          <span class="text-stamp-green font-bold">✓</span>
+          <span>رمزنگاری سرتاسری نسخه پشتیبان با کلید اختصاصی دستگاه</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-stamp-green font-bold">✓</span>
+          <span>هیچ پیامک یا شماره کارت بانکی روی سرور ذخیره نمی‌شود</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-stamp-green font-bold">✓</span>
+          <span>امکان حذف دائمی و امحای حساب در هر زمان با یک لمس</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Thermal Barcode Decorator -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+  </main>
+
+  <script>
+    function selectChannel(chan) {
+      const smsBtn = document.getElementById('chan-sms');
+      const baleBtn = document.getElementById('chan-bale');
+      if (chan === 'sms') {
+        smsBtn.className = 'p-2 border-2 border-ink bg-ink text-paper font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-none';
+        baleBtn.className = 'p-2 border border-ink bg-paper text-ink font-medium hover:bg-black/5 flex items-center justify-center gap-1.5 cursor-pointer transition-none';
+      } else {
+        baleBtn.className = 'p-2 border-2 border-ink bg-ink text-paper font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-none';
+        smsBtn.className = 'p-2 border border-ink bg-paper text-ink font-medium hover:bg-black/5 flex items-center justify-center gap-1.5 cursor-pointer transition-none';
+      }
+    }
+  </script>
+</body>
+</html>

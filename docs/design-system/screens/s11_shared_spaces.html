@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - فضاهای اشتراکی و دانگ</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .receipt-zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: radial-gradient(circle, transparent, transparent 50%, #F3F1EA 50%, #F3F1EA 100%);
+      background-size: 16px 16px;
+      background-position: bottom;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-start antialiased">
+
+  <!-- Main Mobile Frame -->
+  <main class="w-full max-w-md bg-paper receipt-zigzag-bottom shadow-2xl relative mb-16 border-t-4 border-ink pb-8">
+
+    <!-- Top Navigation Bar -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-2">
+        <a href="s02_dashboard.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center cursor-pointer" title="بازگشت به داشبورد">
+          <svg class="w-5 h-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <span class="text-base font-bold text-ink">فضاهای اشتراکی و دانگ</span>
+      </div>
+      <span class="text-xs font-bold text-faded-ink border border-ink/40 px-2 py-0.5 bg-paper">
+        [ ۲ فضای فعال ]
+      </span>
+    </header>
+
+    <!-- Overall Net Settlement Status Banner -->
+    <section class="p-margin border-b-2 border-dashed border-ink/40 bg-marker-soft-yellow/40">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-xs text-faded-ink">مجموع وضعیت بستانکاری شما</span>
+          <div class="text-2xl font-bold text-stamp-green flex items-baseline gap-1 mt-0.5">
+            <span>۱,۸۵۰,۰۰۰+</span>
+            <span class="text-xs font-normal text-faded-ink">ریال</span>
+          </div>
+          <span class="text-xs text-stamp-green block mt-0.5 font-bold">شما در مجموع طلبکار هستید</span>
+        </div>
+
+        <div class="text-left flex flex-col items-end">
+          <span class="text-xs text-faded-ink">تعداد فضاهای فعال</span>
+          <span class="text-sm font-bold text-ink mt-0.5">۲ گروه (۷ نفر)</span>
+          <span class="text-[10px] text-faded-ink mt-1">تسویه شفاف بدون کارمزد</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Action Buttons -->
+    <section class="p-margin border-b-2 border-solid border-ink bg-black/[0.02]">
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <button class="h-10 bg-ink text-paper font-bold border-2 border-ink hover:bg-black flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>
+          <span>ایجاد فضای دانگ جدید</span>
+        </button>
+
+        <button class="h-10 bg-paper text-ink font-bold border border-ink hover:bg-black/5 flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+          <span>ورود با کد دعوت</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Spaces List -->
+    <section class="p-margin border-b-2 border-solid border-ink space-y-3">
+      <div class="flex justify-between items-center mb-1">
+        <h3 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ فضاهای اشتراکی شما ]</h3>
+        <span class="text-[11px] text-faded-ink">آخرین بروزرسانی: امروز</span>
+      </div>
+
+      <!-- Space 1: سفر شمال -->
+      <div class="border-2 border-ink bg-paper p-3 relative shadow-sm">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-ink">سفر شمال و رامسر</span>
+              <span class="border border-ink/40 px-1 text-[10px] bg-paper">۴ عضو</span>
+            </div>
+            <span class="text-[11px] text-faded-ink block mt-0.5">اعضا: شما، علی، رضا، سارا</span>
+          </div>
+
+          <!-- User Net In This Space -->
+          <div class="text-left">
+            <span class="text-xs font-bold text-stamp-green bg-[#E3EFDF] border border-stamp-green px-1.5 py-0.5">
+              ۲,۱۰۰,۰۰۰+ ریال طلبکارید
+            </span>
+          </div>
+        </div>
+
+        <!-- Space Financial Snapshot -->
+        <div class="my-2.5 p-2 bg-black/[0.03] border border-dashed border-ink/40 flex justify-between items-center text-xs">
+          <span class="text-faded-ink">مجموع هزینه‌های ثبت‌شده سفر:</span>
+          <span class="font-bold text-ink">۱۲,۴۰۰,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-[11px] text-faded-ink">آخرین خرج: خرید سوپر ساحلی (توسط علی)</span>
+          <a class="bg-ink text-paper px-2.5 py-1 text-xs font-bold hover:bg-black cursor-pointer" href="s12_space_detail_splitter.html">
+            ورود به فضا و تسویه
+          </a>
+        </div>
+      </div>
+
+      <!-- Space 2: هم‌خانه‌ها -->
+      <div class="border-2 border-ink bg-paper p-3 relative shadow-sm">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-ink">هم‌خانه‌های آپارتمان آزادی</span>
+              <span class="border border-ink/40 px-1 text-[10px] bg-paper">۳ عضو</span>
+            </div>
+            <span class="text-[11px] text-faded-ink block mt-0.5">اعضا: شما، محمد، پدرام</span>
+          </div>
+
+          <!-- User Net In This Space -->
+          <div class="text-left">
+            <span class="text-xs font-bold text-stamp-red bg-[#FCE8E6] border border-stamp-red px-1.5 py-0.5">
+              ۲۵۰,۰۰۰- ریال بدهکارید
+            </span>
+          </div>
+        </div>
+
+        <!-- Space Financial Snapshot -->
+        <div class="my-2.5 p-2 bg-black/[0.03] border border-dashed border-ink/40 flex justify-between items-center text-xs">
+          <span class="text-faded-ink">مجموع هزینه‌های مشترک خانه:</span>
+          <span class="font-bold text-ink">۱۸,۶۰۰,۰۰۰ ریال</span>
+        </div>
+
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-[11px] text-faded-ink">آخرین خرج: شارژ ساختمان و اینترنت (محمد)</span>
+          <a class="bg-ink text-paper px-2.5 py-1 text-xs font-bold hover:bg-black cursor-pointer" href="s12_space_detail_splitter.html">
+            ورود به فضا و تسویه
+          </a>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Explanatory Note -->
+    <section class="p-margin text-[11px] text-faded-ink leading-relaxed border-b-2 border-solid border-ink">
+      <div class="p-2 border border-dotted border-ink/40 bg-black/[0.01]">
+        <span class="font-bold text-ink block mb-0.5">شفافیت کامل در دانگ و تسویه:</span>
+        فرمول تسویه حساب هوش‌مالی به‌گونه‌ای طراحی شده که تعداد تراکنش‌های بین‌فردی را به حداقل ممکن برساند. شما می‌توانید خلاصه‌رسید تسویه را با یک کلیک به صورت تصویر یا متن برای سایر هم‌سفران ارسال کنید.
+      </div>
+    </section>
+
+    <!-- Bottom Barcode -->
+    <footer class="pt-4 pb-2 flex flex-col items-center justify-center text-center select-none">
+      <div style="height:28px; width: 200px; background:repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px,#1E1E1A 8px 11px,transparent 11px 13px); margin: 0 auto; border-top: 1px solid #1E1E1A; border-bottom: 1px solid #1E1E1A;"></div>
+    </footer>
+
+  </main>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - داشبورد کیفیت و متریک‌های طبقه‌بندی</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-4 sm:p-6 antialiased flex flex-col justify-start items-center">
+
+  <!-- Desktop Web Container -->
+  <div class="w-full max-w-6xl bg-paper border-4 border-ink shadow-2xl flex flex-col">
+
+    <!-- Top Admin Header -->
+    <header class="p-4 border-b-2 border-solid border-ink flex justify-between items-center bg-paper">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-stamp-blue text-paper font-bold flex items-center justify-center text-sm">
+          AI
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-ink">داشبورد کیفیت مدل و توزیع آبشاری طبقه‌بندی</h1>
+          <span class="text-xs text-faded-ink">نظارت سیستمی بدون دسترسی به اطلاعات کاربران • رصد تأخیر و هزینه‌ها</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a class="border border-ink px-3 py-1.5 bg-paper hover:bg-black/5 text-xs font-bold" href="a02_parser_studio.html">
+          استودیو الگوهای بانکی
+        </a>
+        <span class="text-xs font-bold text-stamp-green border border-stamp-green px-2 py-1 bg-[#E3EFDF]">
+          وضعیت سرویس: فعال (Healthy)
+        </span>
+      </div>
+    </header>
+
+    <!-- Top KPI Highlights -->
+    <section class="p-5 border-b-2 border-solid border-ink bg-marker-soft-yellow/30">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+
+        <!-- KPI 1 -->
+        <div class="border border-ink bg-paper p-3">
+          <span class="text-faded-ink block mb-1">دقت میانگین کالیبره‌شده:</span>
+          <div class="text-xl font-bold text-stamp-green">۹۴.۲٪</div>
+          <span class="text-[10px] text-faded-ink mt-0.5 block">هدف پذیرش: بالای ۹۰٪</span>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="border border-ink bg-paper p-3">
+          <span class="text-faded-ink block mb-1">تأخیر پاسخگویی (p95 gRPC):</span>
+          <div class="text-xl font-bold text-ink">۲۴ میلی‌ثانیه</div>
+          <span class="text-[10px] text-stamp-green mt-0.5 block">زیر سقف مجاز (۵۰ms)</span>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="border border-ink bg-paper p-3">
+          <span class="text-faded-ink block mb-1">حل در لایه‌های آفلاین و محلی:</span>
+          <div class="text-xl font-bold text-stamp-teal">۸۶.۵٪</div>
+          <span class="text-[10px] text-faded-ink mt-0.5 block">پاسخ بدون مراجعه به هوش خارجی</span>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="border border-ink bg-paper p-3">
+          <span class="text-faded-ink block mb-1">هزینه روزانه توکن مدل زبانی:</span>
+          <div class="text-xl font-bold text-ink">$ ۱.۴۲</div>
+          <span class="text-[10px] text-faded-ink mt-0.5 block">تنها ۱۳.۵٪ کل درخواست‌ها</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Cascade Distribution & Latency Charts (2 Columns) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 min-h-[460px]">
+
+      <!-- Left Column: Cascade Breakdown (6 Cols) -->
+      <section class="md:col-span-6 border-b-2 md:border-b-0 md:border-l-2 border-solid border-ink p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ توزیع طبقات آبشاری (Cascade Routing) ]</h2>
+          <span class="text-[11px] text-faded-ink">۲۴ ساعت گذشته</span>
+        </div>
+
+        <!-- Thermal Stacked Bar -->
+        <div class="w-full h-4 bg-paper border border-ink flex overflow-hidden">
+          <div class="bg-ink h-full" style="width: 44%" title="L0: قوانین صریح محلی (۴۴٪)"></div>
+          <div class="bg-stamp-teal h-full" style="width: 28%" title="L1: تطبیق تاریخچه کاربر (۲۸٪)"></div>
+          <div class="bg-stamp-blue h-full" style="width: 14.5%" title="L2: جستجوی برداری kNN (۱۴.۵٪)"></div>
+          <div class="bg-stamp-purple h-full" style="width: 13.5%" title="L3: مدل زبانی ساختاریافته (۱۳.۵٪)"></div>
+        </div>
+
+        <!-- Layer Rows -->
+        <div class="space-y-2.5 text-xs">
+
+          <div class="p-2 border border-ink bg-paper flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 bg-ink inline-block"></span>
+              <div>
+                <span class="font-bold text-ink block">سطح ۰: قوانین و عبارات قطعی (Rules)</span>
+                <span class="text-[10px] text-faded-ink">تطبیق ۱۰۰٪ آفلاین بر اساس شماره کارت و سرشماره</span>
+              </div>
+            </div>
+            <span class="font-bold text-ink">۴۴.۰٪</span>
+          </div>
+
+          <div class="p-2 border border-ink bg-paper flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 bg-stamp-teal inline-block"></span>
+              <div>
+                <span class="font-bold text-ink block">سطح ۱: تاریخچه پذیرنده شخصی (User Cache)</span>
+                <span class="text-[10px] text-faded-ink">سابقه تراکنش‌های قبلی کاربر با همین نام پذیرنده</span>
+              </div>
+            </div>
+            <span class="font-bold text-ink">۲۸.۰٪</span>
+          </div>
+
+          <div class="p-2 border border-ink bg-paper flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 bg-stamp-blue inline-block"></span>
+              <div>
+                <span class="font-bold text-ink block">سطح ۲: شباهت برداری پایگاه پذیرندگان (pgvector kNN)</span>
+                <span class="text-[10px] text-faded-ink">نزدیک‌ترین پذیرنده ثبت‌شده بدون داده شخصی</span>
+              </div>
+            </div>
+            <span class="font-bold text-ink">۱۴.۵٪</span>
+          </div>
+
+          <div class="p-2 border border-ink bg-paper flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 bg-stamp-purple inline-block"></span>
+              <div>
+                <span class="font-bold text-ink block">سطح ۳: مدل زبانی کمکی (LLM Fallback)</span>
+                <span class="text-[10px] text-faded-ink">تنها برای موارد کاملاً جدید و نام‌های مبهم</span>
+              </div>
+            </div>
+            <span class="font-bold text-ink">۱۳.۵٪</span>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Right Column: Confidence Calibration & Latency (6 Cols) -->
+      <section class="md:col-span-6 p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-bold text-faded-ink uppercase tracking-wider">[ منحنی کالیبراسیون اطمینان پیش‌بینی ]</h2>
+          <span class="text-[11px] text-stamp-green font-bold">بازه اطمینان بالای ۸۵٪</span>
+        </div>
+
+        <!-- Confidence Distribution Graphic -->
+        <div class="border border-ink bg-paper p-3 text-xs space-y-2">
+          <div class="flex justify-between items-center text-[11px]">
+            <span>اطمینان ۹۵٪ تا ۱۰۰٪ (تأیید خودکار بدون مزاحمت کاربر):</span>
+            <span class="font-bold text-stamp-green">۶۸٪ تراکنش‌ها</span>
+          </div>
+          <div class="w-full h-2 bg-black/[0.05] border border-ink">
+            <div class="bg-stamp-green h-full" style="width: 68%"></div>
+          </div>
+
+          <div class="flex justify-between items-center text-[11px] pt-1">
+            <span>اطمینان ۸۰٪ تا ۹۵٪ (تأیید با یک لمس):</span>
+            <span class="font-bold text-stamp-teal">۲۲٪ تراکنش‌ها</span>
+          </div>
+          <div class="w-full h-2 bg-black/[0.05] border border-ink">
+            <div class="bg-stamp-teal h-full" style="width: 22%"></div>
+          </div>
+
+          <div class="flex justify-between items-center text-[11px] pt-1">
+            <span>اطمینان زیر ۸۰٪ (ارسال به صف بازبینی S03):</span>
+            <span class="font-bold text-stamp-amber">۱۰٪ تراکنش‌ها</span>
+          </div>
+          <div class="w-full h-2 bg-black/[0.05] border border-ink">
+            <div class="bg-stamp-amber h-full" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- Privacy & Isolation Assurance Footer -->
+        <div class="p-3 border border-dotted border-ink/40 bg-black/[0.02] text-[11px] text-faded-ink leading-relaxed">
+          <span class="font-bold text-ink block mb-0.5">ضمانت عدم افشای محتوای مالی:</span>
+          داشبورد فوق صرفاً لاگ‌های آماری بدون هویت و مصرف سیستم را گزارش می‌دهد. هیچ‌یک از مقادیر مالی، هویت اشخاص، نام پذیرندگان خاص کاربران یا شماره کارت‌ها در این داشبورد ذخیره یا نمایش داده نمی‌شود.
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

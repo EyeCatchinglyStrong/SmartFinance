@@ -5,8 +5,9 @@ makes is an id from this taxonomy, which is what lets the LLM output be constrai
 to an enum and lets corrections from all users improve one knowledge base.
 
 Top-level categories carry a ``kind`` (income, expense, transfer, any). Leaves
-inherit it. The cascade uses it to reject predictions that contradict the money
-direction, e.g. a credit classified as groceries.
+inherit it and may repeat it (the generated catalog does), but never contradict it.
+The cascade uses it to reject predictions that contradict the money direction,
+e.g. a credit classified as groceries.
 """
 
 import json
@@ -109,9 +110,12 @@ def parse_taxonomy(raw: Mapping[str, Any]) -> Taxonomy:
         if parent != cid:
             if parent not in kinds:
                 raise TaxonomyError(f"{cid!r} listed before its parent {parent!r}")
-            if "kind" in entry:
-                raise TaxonomyError(f"leaf {cid!r} must inherit kind from {parent!r}")
             kind = kinds[parent]
+            if "kind" in entry and entry["kind"] != kind.value:
+                raise TaxonomyError(
+                    f"leaf {cid!r} kind {entry['kind']!r} conflicts with "
+                    f"{parent!r} kind {kind.value!r}"
+                )
         else:
             try:
                 kind = CategoryKind(entry["kind"])

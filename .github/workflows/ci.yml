@@ -1,0 +1,252 @@
+# CI for pull requests and pushes to main (002 T019 skeleton + T022 backend job).
+#
+# Jobs here: `changes` (which areas were touched) and `backend`. The governance,
+# contracts, ai, mobile, security, workflow-lint and ci-ok jobs are separate
+# tasks and will be added to this file.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Superseded runs on a PR branch are cancelled. Runs on main never are.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # paths-filter lists the changed files of a PR through the API
+    outputs:
+      core: ${{ steps.areas.outputs.core }}
+      ai: ${{ steps.areas.outputs.ai }}
+      mobile: ${{ steps.areas.outputs.mobile }}
+      contracts: ${{ steps.filter.outputs.contracts }}
+      docs: ${{ steps.filter.outputs.docs }}
+      ci: ${{ steps.filter.outputs.ci }}
+      postgres_image: ${{ steps.images.outputs.postgres }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect changed areas
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            core:
+              - 'services/core/**'
+              - 'testdata/**'
+              - 'scripts/db/**'
+              - 'catalog/**'
+            ai:
+              - 'services/ai/**'
+              - 'testdata/**'
+              - 'catalog/**'
+            mobile:
+              - 'apps/mobile/**'
+              - 'testdata/**'
+              - 'docs/design-system/fonts/**'
+            contracts:
+              - 'proto/**'
+              - 'services/core/api/**'
+            docs:
+              - 'docs/architecture/**'
+              - 'scripts/ci/check_diagrams.sh'
+            ci:
+              - '.github/**'
+              - 'deploy/**'
+              - 'Makefile'
+              - '.tool-versions'
+              - 'scripts/ci/**'
+
+      # A change to the contracts or to CI itself (generated code, the Makefile,
+      # the toolchain) affects every service, so it turns every area on.
+      - name: Apply the run-everything rule
+        id: areas
+        env:
+          F_CORE: ${{ steps.filter.outputs.core }}
+          F_AI: ${{ steps.filter.outputs.ai }}
+          F_MOBILE: ${{ steps.filter.outputs.mobile }}
+          F_CONTRACTS: ${{ steps.filter.outputs.contracts }}
+          F_CI: ${{ steps.filter.outputs.ci }}
+        run: |
+          everything=false
+          if [ "$F_CONTRACTS" = true ] || [ "$F_CI" = true ]; then everything=true; fi
+          for area in core ai mobile; do
+            var="F_${area^^}"
+            if [ "$everything" = true ] || [ "${!var}" = true ]; then
+              echo "$area=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$area=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      # Image tags live in deploy/compose/versions.env so CI and the local stack
+      # use the same ones (FR-036). The file arrives with 002 T003, so fall back
+      # to the plain tag until then. Service containers are resolved before any
+      # step of their job runs, so the value is passed through a job output.
+      - name: Read pinned image versions
+        id: images
+        run: |
+          image=$(grep -E '^POSTGRES_IMAGE=' deploy/compose/versions.env 2>/dev/null | head -n 1 | cut -d= -f2- || true)
+          echo "postgres=${image:-pgvector/pgvector:pg16}" >> "$GITHUB_OUTPUT"
+
+  backend:
+    name: backend
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: ${{ needs.changes.outputs.postgres_image }}
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: smartfinance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d smartfinance"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Same dev-only roles that scripts/db/bootstrap.sql creates and the Makefile defaults to.
+      CORE_DATABASE_URL: postgres://sf_core_app:sf_core_app_dev@127.0.0.1:5432/smartfinance?sslmode=disable
+      CORE_MIGRATE_DATABASE_URL: postgres://sf_core:sf_core_dev@127.0.0.1:5432/smartfinance?sslmode=disable
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Go and golangci-lint at the versions pinned in .tool-versions.
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go golangci-lint buf
+
+      - name: Cache Go build, module, and lint data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+            ~/.cache/golangci-lint
+          key: go-${{ runner.os }}-${{ hashFiles('services/core/go.sum', '.tool-versions') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+
+      - name: Install gotestsum
+        run: |
+          go install gotest.tools/gotestsum@v1.13.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Create database roles and schemas
+        env:
+          PGPASSWORD: ci-only-throwaway
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y --no-install-recommends postgresql-client
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d smartfinance -f scripts/db/bootstrap.sql
+
+      - name: Apply migrations
+        id: ready
+        run: make migrate-up
+
+      # The checks below all run even when an earlier one fails, so a single run
+      # shows every problem. The job still fails if any of them did.
+      - name: Format check
+        if: ${{ !cancelled() }}
+        run: make core-format-check
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: make core-lint CORE_LINT_ARGS='--output.text.path=stdout --output.json.path=lint-report.json'
+
+      - name: Annotate lint findings
+        if: ${{ !cancelled() && hashFiles('services/core/lint-report.json') != '' }}
+        run: python3 scripts/ci/annotate.py lint services/core/lint-report.json --prefix services/core
+
+      - name: Unit tests (race detector)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit-unit.xml --format github-actions --'
+
+      - name: Coverage gate
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: make core-coverage 2>&1 | tee coverage-summary.txt
+
+      - name: Integration tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: make core-test-integration CORE_TEST_RUNNER='gotestsum --junitfile junit-integration.xml --format github-actions --'
+
+      - name: Backup crypto-shredding verification
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        env:
+          CORE_MIGRATE_DATABASE_URL: postgres://postgres:ci-only-throwaway@127.0.0.1:5432/smartfinance?sslmode=disable
+        run: |
+          if ! command -v pg_dump >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          fi
+          bash scripts/db/test_backup_shred.sh
+
+      - name: Annotate test failures
+        if: ${{ !cancelled() && hashFiles('services/core/junit-*.xml') != '' }}
+        run: python3 scripts/ci/annotate.py junit services/core/junit-*.xml
+
+      - name: Summarize coverage
+        if: ${{ !cancelled() && hashFiles('coverage-summary.txt') != '' }}
+        run: |
+          {
+            echo "### Backend coverage"
+            echo '```text'
+            sed -n '/^Coverage Summary/,$p' coverage-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-reports
+          path: |
+            services/core/coverage.out
+            services/core/coverage.html
+            services/core/junit-*.xml
+            services/core/lint-report.json
+            coverage-summary.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  docs:
+    name: docs-diagrams
+    needs: changes
+    if: ${{ needs.changes.outputs.docs == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify architecture Mermaid blocks and C4 export freshness
+        run: bash scripts/ci/check_diagrams.sh

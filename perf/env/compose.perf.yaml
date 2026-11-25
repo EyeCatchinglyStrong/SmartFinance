@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  redis:
+    image: redis:7.4-alpine
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  core-api:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/core-api.Dockerfile
+    environment:
+      APP_ENV: perf
+      RATE_LIMIT_PROFILE: perf
+      GOMEMLIMIT: 900MiB
+      PGX_MAX_CONNS: "32"
+      PGX_MIN_CONNS: "8"
+      DEMO_CRYPTO_FALLBACK: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+    ports:
+      - "8080:8080"

@@ -1,0 +1,123 @@
+{
+  "version": "1.0.0",
+  "description": "SmartFinance Crypto Integer Valuation Test Expectations (SC-003, FR-004, R5)",
+  "rules": {
+    "formula_irr_per_unit": "usd_cents * usdt_irr_minor / 100 (BigInt division truncated)",
+    "formula_value_irr": "balance_raw * irr_per_unit / 10^decimals (BigInt division truncated)",
+    "formula_value_usd_cents": "balance_raw * usd_cents / 10^decimals (BigInt division truncated)",
+    "formula_weighted_24h_change_bp": "sum(value_usd_cents * change_24h_bp) / sum(value_usd_cents)",
+    "int64_max": 9223372036854775807,
+    "overflow_rule": "If value_irr > int64_max, value_overflow MUST be true and int64 clamp/error applied"
+  },
+  "s08_fixture_portfolio": {
+    "usdt_irr_rate_minor": 672500,
+    "usdt_toman_display": "۶۷,۲۵۰",
+    "assets": [
+      {
+        "balance_raw": "2500000",
+        "decimals": 8,
+        "usd_cents": 6240000,
+        "irr_per_unit": 41964000000,
+        "value_usd_cents": 156000,
+        "value_irr_minor": 1049100000,
+        "value_overflow": false,
+        "change_24h_bp": 250,
+        "symbol": "BTC",
+        "network": "bitcoin"
+      },
+      {
+        "balance_raw": "150000000000000000",
+        "decimals": 18,
+        "usd_cents": 245000,
+        "irr_per_unit": 1647625000,
+        "value_usd_cents": 36750,
+        "value_irr_minor": 247143750,
+        "value_overflow": false,
+        "change_24h_bp": -120,
+        "symbol": "ETH",
+        "network": "ethereum"
+      },
+      {
+        "balance_raw": "500000000",
+        "decimals": 6,
+        "usd_cents": 100,
+        "irr_per_unit": 672500,
+        "value_usd_cents": 50000,
+        "value_irr_minor": 336250000,
+        "value_overflow": false,
+        "change_24h_bp": 5,
+        "symbol": "USDT",
+        "network": "tron"
+      },
+      {
+        "balance_raw": "150000000",
+        "decimals": 6,
+        "usd_cents": 100,
+        "irr_per_unit": 672500,
+        "value_usd_cents": 15000,
+        "value_irr_minor": 100875000,
+        "value_overflow": false,
+        "change_24h_bp": 0,
+        "symbol": "USDC",
+        "network": "arbitrum"
+      }
+    ],
+    "total_usd_cents": 257750,
+    "total_irr_minor": 1733368750,
+    "portfolio_weighted_change_bp": 135
+  },
+  "edge_cases": [
+    {
+      "id": "zero-balance",
+      "symbol": "BTC",
+      "decimals": 8,
+      "balance_raw": "0",
+      "usd_cents": 6000000,
+      "usdt_irr_minor": 650000,
+      "change_24h_bp": 100,
+      "expected_usd_cents": 0,
+      "expected_irr_minor": 0,
+      "value_overflow": false,
+      "description": "Zero raw balance yields exactly 0 cents and 0 Rials"
+    },
+    {
+      "id": "dust-sub-cent-truncation",
+      "symbol": "ETH",
+      "decimals": 18,
+      "balance_raw": "100000000000",
+      "usd_cents": 300000,
+      "usdt_irr_minor": 650000,
+      "change_24h_bp": 0,
+      "expected_usd_cents": 0,
+      "expected_irr_minor": 0,
+      "value_overflow": false,
+      "description": "Dust balance (< 0.01 cent value) truncates cleanly to 0 without underflow"
+    },
+    {
+      "id": "extreme-overflow-case",
+      "symbol": "SHIB_TEST",
+      "decimals": 18,
+      "balance_raw": "1000000000000000000000000000000000000",
+      "usd_cents": 5000000,
+      "usdt_irr_minor": 700000,
+      "change_24h_bp": 0,
+      "expected_usd_cents": 500000000000000000000000,
+      "expected_irr_minor": 3500000000000000000000000000,
+      "value_overflow": true,
+      "description": "Massive token balance exceeds int64 limit, setting value_overflow flag"
+    },
+    {
+      "id": "safe-boundary-high-value",
+      "symbol": "BTC",
+      "decimals": 8,
+      "balance_raw": "100000000000",
+      "usd_cents": 10000000,
+      "usdt_irr_minor": 600000,
+      "change_24h_bp": 500,
+      "expected_usd_cents": 100000000000,
+      "expected_irr_minor": 600000000000000,
+      "value_overflow": false,
+      "description": "1,000 BTC portfolio at $100,000 evaluated cleanly within int64 bounds"
+    }
+  ]
+}

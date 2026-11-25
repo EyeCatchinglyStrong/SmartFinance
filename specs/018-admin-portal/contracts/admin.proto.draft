@@ -1,0 +1,117 @@
+// Draft for proto/smartfinance/ai/v1/admin.proto (feature 018). Additive to the AI service's sealed stack;
+// moves into proto/ once the AI owner reviews it (T005). core-api is the only caller (INV-4).
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Structure-only samples of unmatched bank messages, submitted by core-api on behalf of consenting devices.
+service TemplateInductionService {
+  rpc SubmitSkeletons(SubmitSkeletonsRequest) returns (SubmitSkeletonsResponse);
+  // Representative skeletons for a cluster (k >= 3 devices), for the admin A02 view.
+  rpc ListClusterSamples(ListClusterSamplesRequest) returns (ListClusterSamplesResponse);
+  // Close a proposal; mutes its cluster for mute_days.
+  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse);
+}
+
+message Skeleton {
+  string bank_id = 1;
+  string sender_id = 2;           // short code or alphanumeric sender, never a personal phone number
+  string skeleton_text = 3;       // values replaced by typed placeholders on device
+  bytes contributor_hmac = 4;     // HMAC(device_id) computed by core-api
+  int32 bundle_version = 5;
+  string skeleton_hash = 6;       // sha256 of skeleton_text, for dedupe
+}
+
+message SubmitSkeletonsRequest {
+  repeated Skeleton skeletons = 1; // max 20
+}
+
+message SubmitSkeletonsResponse {
+  int32 accepted = 1;
+  int32 rejected_pii = 2;
+  int32 duplicates = 3;
+}
+
+message ListClusterSamplesRequest {
+  string cluster_id = 1;
+  int32 limit = 2;                // max 10
+}
+
+message ClusterSample {
+  string skeleton_text = 1;
+  int32 device_count = 2;
+}
+
+message ListClusterSamplesResponse {
+  repeated ClusterSample samples = 1;
+}
+
+message RejectProposalRequest {
+  string proposal_id = 1;
+  string reason = 2;
+  int32 mute_days = 3;
+}
+
+message RejectProposalResponse {}
+
+// Published by the AI service outbox, routing key template.proposed (ai -> core).
+message TemplateProposed {
+  string proposal_id = 1;
+  string cluster_id = 2;
+  string bank_id = 3;
+  string base_template_id = 4;    // empty for a new template
+  string proposed_pattern = 5;    // RE2 syntax
+  string proposed_yaml = 6;       // full template YAML incl. synthetic fixtures
+  int32 cluster_devices = 7;
+  Provenance provenance = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message Provenance {
+  string level = 1;
+  string model_id = 2;
+  string prompt_version = 3;
+  int32 calibrated_confidence_bp = 4;
+}
+
+// Aggregate quality metrics for admin A03 (INV-9: no per-user data).
+service QualityService {
+  rpc GetQualityStats(GetQualityStatsRequest) returns (GetQualityStatsResponse);
+}
+
+enum QualityWindow {
+  QUALITY_WINDOW_UNSPECIFIED = 0;
+  QUALITY_WINDOW_24H = 1;
+  QUALITY_WINDOW_7D = 2;
+  QUALITY_WINDOW_30D = 3;
+}
+
+message GetQualityStatsRequest {
+  QualityWindow window = 1;
+}
+
+message LevelShare {
+  string level = 1;               // rules, user_cache, retrieval, llm
+  int32 share_bp = 2;
+}
+
+message ConfidenceBucket {
+  int32 min_bp = 1;
+  int32 max_bp = 2;
+  int32 share_bp = 3;
+}
+
+message GetQualityStatsResponse {
+  bool healthy = 1;
+  int32 calibrated_accuracy_bp = 2;
+  int32 p95_latency_ms = 3;
+  int32 offline_resolved_bp = 4;
+  int64 llm_cost_usd_cents = 5;   // integer cents, never float
+  int32 llm_share_bp = 6;
+  repeated LevelShare levels = 7;
+  repeated ConfidenceBucket buckets = 8;
+  int64 predictions_total = 9;
+  google.protobuf.Timestamp generated_at = 10;
+}

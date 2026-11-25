@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - شفافیت دسترسی پیامک بانکی</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+    .stamp-double-border {
+      border: 3px double #1F7A4D;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-6 max-h-[95vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-stamp-teal" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">چرا هوش‌مالی به پیامک نیاز دارد؟</h2>
+        </div>
+        <a href="s01_splash_permissions.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <p class="text-xs text-faded-ink">شفافیت کامل نحوه کارکرد پردازش محلی پیامک‌ها بدون خروج از دستگاه</p>
+    </header>
+
+    <!-- Scrollable Modal Content -->
+    <div class="overflow-y-auto px-margin py-3 space-y-4 text-xs">
+
+      <!-- Green Seal -->
+      <div class="stamp-double-border bg-[#E3EFDF] p-3 text-center">
+        <span class="text-xs font-bold text-[#14543A] block">اصل تضمین محرمانگی: پردازش ۱۰۰٪ آفلاین</span>
+        <span class="text-[11px] text-stamp-green block mt-0.5">هیچ پیامک شخصی، کد ورود، یا چتی خوانده یا ذخیره نمی‌شود.</span>
+      </div>
+
+      <!-- Comparison Section: What Android Asks vs What SmartFinance Does -->
+      <div class="border-2 border-solid border-ink bg-paper p-3 space-y-2.5">
+        <div class="flex justify-between items-center border-b border-ink/40 pb-1.5">
+          <span class="font-bold text-ink">[ فیلتر اختصاصی پیامک‌های بانکی ]</span>
+          <span class="text-[10px] font-bold text-stamp-blue bg-[#DEE5F7] border border-stamp-blue px-1.5 py-0.2">تنها فرستنده‌های معتبر</span>
+        </div>
+
+        <p class="text-faded-ink leading-relaxed">
+          سیستم‌عامل اندروید دسترسی به پیامک را به صورت کلی می‌شناسد، اما الگوریتم هوش‌مالی فقط پیامک‌هایی را پردازش می‌کند که سرشماره آن‌ها متعلق به بانک‌های رسمی کشور باشد:
+        </p>
+
+        <!-- Sender Examples -->
+        <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+          <div class="p-1.5 border border-ink/30 bg-black/[0.02]">
+            <span class="font-bold text-ink block">بانک ملی:</span>
+            <span class="text-faded-ink dir-ltr block text-right font-mono">+۹۸ ۲۱۰۰۰۶۴...</span>
+          </div>
+          <div class="p-1.5 border border-ink/30 bg-black/[0.02]">
+            <span class="font-bold text-ink block">بانک سامان:</span>
+            <span class="text-faded-ink dir-ltr block text-right font-mono">+۹۸ ۲۱۰۰۰۰</span>
+          </div>
+          <div class="p-1.5 border border-ink/30 bg-black/[0.02]">
+            <span class="font-bold text-ink block">بلوبانک:</span>
+            <span class="text-faded-ink dir-ltr block text-right font-mono">+۹۸ ۱۰۲۰۰</span>
+          </div>
+          <div class="p-1.5 border border-ink/30 bg-black/[0.02]">
+            <span class="font-bold text-ink block">بانک پاسارگاد:</span>
+            <span class="text-faded-ink dir-ltr block text-right font-mono">+۹۸ ۲۰۰۰۹۹۹</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extraction Rule Visualization -->
+      <div class="border border-dashed border-ink p-3 bg-marker-soft-yellow/40 space-y-2">
+        <span class="font-bold text-ink block text-[11px] uppercase tracking-wider">چگونه اطلاعات استخراج و سانسور می‌شوند؟</span>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-faded-ink">مبلغ تراکنش:</span>
+            <div class="leader-line"></div>
+            <span class="font-bold text-stamp-green">استخراج و ذخیره روی گوشی</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-faded-ink">نام فروشگاه یا پذیرنده:</span>
+            <div class="leader-line"></div>
+            <span class="font-bold text-stamp-green">دسته‌بندی هوشمند آفلاین</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-faded-ink">شماره کارت یا حساب:</span>
+            <div class="leader-line"></div>
+            <span class="font-bold text-stamp-red">حذف کامل (تنها ۴ رقم آخر)</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-faded-ink">مانده کل حساب:</span>
+            <div class="leader-line"></div>
+            <span class="font-bold text-stamp-red">محرمانه و بدون خروج</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-faded-ink">پیامک‌های شخصی و کدهای ۲FA:</span>
+            <div class="leader-line"></div>
+            <span class="font-bold text-stamp-red">بلافاصله نادیده گرفته می‌شود</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="px-margin pt-space-sm space-y-2 border-t-2 border-solid border-ink bg-paper shrink-0">
+      <!-- Confirm & Proceed -->
+      <a href="s02_dashboard.html" class="w-full py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer">
+        <span>متوجه شدم؛ تأیید دسترسی و ورود</span>
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+
+      <!-- Back / Manual Mode -->
+      <a href="s01_splash_permissions.html" class="w-full py-2 bg-paper text-ink text-xs font-medium border border-ink hover:bg-black/5 flex items-center justify-center cursor-pointer">
+        بازگشت به صفحه دسترسی‌ها
+      </a>
+    </footer>
+
+  </main>
+</body>
+</html>

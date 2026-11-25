@@ -1,0 +1,70 @@
+.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai
+
+# Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
+#   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
+CORE_TEST_RUNNER ?= go test
+# Extra flags for golangci-lint, for example --output.json.path=lint-report.json
+CORE_LINT_ARGS ?=
+
+help: ## Show this help message
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
+
+docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device.png, data-model-core.png, data-model-ai.png)
+	@./scripts/docs/render-diagrams.sh
+
+check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render and C4 exports are fresh
+	@./scripts/ci/check_diagrams.sh
+
+generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
+	cd proto && buf generate
+
+generate: ## Generate taxonomy seed files for core, mobile, and ai
+	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
+
+catalog-test: ## Run taxonomy generator and parity tests
+	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
+
+check-generated: generate ## Verify no git diff in generated taxonomy seed files
+	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+
+contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
+	@bash scripts/ci/contracts-breaking.sh
+
+core-format-check: ## Check gofmt -s formatting of services/core (generated code excluded)
+	@cd services/core && files=$$(find . -name '*.go' -not -path './tests/archtest/testdata/*' -not -path './internal/infrastructure/grpc/gen/*' -not -name '*.pb.go' -not -name '*_gen.go') && \
+	out=$$(gofmt -l -s $$files) && \
+	if [ -n "$$out" ]; then echo "These files need gofmt -s:"; echo "$$out"; exit 1; fi
+
+core-lint: ## Run golangci-lint on services/core
+	@cd services/core && golangci-lint run $(CORE_LINT_ARGS)
+
+core-test: ## Run core service tests with race detector
+	@cd services/core && $(CORE_TEST_RUNNER) -race ./...
+
+core-test-integration: ## Run core service integration tests
+	@cd services/core && CORE_DATABASE_URL="$${CORE_DATABASE_URL:-postgres://sf_core_app:sf_core_app_dev@127.0.0.1:5432/smartfinance?sslmode=disable}" CORE_MIGRATE_DATABASE_URL="$${CORE_MIGRATE_DATABASE_URL:-postgres://sf_core:sf_core_dev@127.0.0.1:5432/smartfinance?sslmode=disable}" $(CORE_TEST_RUNNER) -tags=integration -race -v ./tests/integration/...
+
+core-coverage: ## Run core service tests with statement coverage gates (SC-008)
+	@./services/core/scripts/coverage-gate.sh
+
+migrate-up: ## Run database migrations up
+	@cd services/core && go run ./cmd/migrate up
+
+migrate-down: ## Rollback one database migration
+	@cd services/core && go run ./cmd/migrate down
+
+run-core-api: ## Run core-api server locally
+	@cd services/core && go run ./cmd/api
+
+core-ping-ai: ## Ping the AI service over gRPC and check request-id propagation (needs AI_GRPC_ADDR)
+	@cd services/core && go run ./cmd/api ping-ai --request-id demo-req-0001
+
+perf-seed: ## Generate deterministic synthetic k6 seed manifest
+	@uv run python3 perf/k6/seed/seed.py
+
+perf-run: ## Run k6 load suite against BASE_URL (default VUS=50)
+	@k6 run -e VUS=$${VUS:-50} perf/k6/scenarios/api_load.js
+
+perf-compare: ## Compare two performance snapshots A=... B=...
+	@uv run python3 perf/report/build.py --a "$${A:-baseline}" --b "$${B:-after}"
+

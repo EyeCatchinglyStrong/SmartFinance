@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+// Internal RPC contract between core-api and the AI service (ADR-0012, INV-4, INV-10).
+// Sealed by feature 001-repo-foundations. The AI service is user-agnostic:
+// no message in this package may carry a user identifier.
+package smartfinance.ai.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// DiagnosticsService is a placeholder service used to prove code generation, connectivity,
+// and request-id / traceparent propagation end to end. Real services
+// (ClassifierService, KnowledgeService) live next to this file (AI service PRs #3+).
+service DiagnosticsService {
+  // Ping echoes the message back with server metadata.
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+message PingRequest {
+  // Free text echoed back. Max 256 bytes; must not contain PII.
+  string message = 1;
+}
+
+message PingResponse {
+  string message = 1;
+  // Semantic version of the AI service build.
+  string service_version = 2;
+  google.protobuf.Timestamp server_time = 3;
+  // Request ID the server observed in metadata (x-request-id), for propagation tests.
+  string observed_request_id = 4;
+}

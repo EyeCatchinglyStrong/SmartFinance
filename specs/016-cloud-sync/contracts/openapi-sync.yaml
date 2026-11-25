@@ -1,0 +1,202 @@
+# Fragment merged into services/core/api/openapi.yaml (tag: sync). Kept here as the plan-stage record.
+tag:
+  name: sync
+  description: Opt-in replica sync (push/pull, LWW per record) and rollup-backed summaries (feature 016). Signed-in users only.
+paths:
+  /v1/sync/status:
+    get:
+      tags: [sync]
+      operationId: getSyncStatus
+      summary: Whether the caller has a replica, its size, and how many devices synced in the last 30 days
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncStatus'}
+              examples:
+                has: {value: {has_replica: true, record_count: 2412, last_push_at: '2026-11-15T15:00:00Z', syncing_devices_30d: 1, server_cursor: '98231'}}
+                none: {value: {has_replica: false, record_count: 0, last_push_at: null, syncing_devices_30d: 0, server_cursor: '0'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /v1/sync/push:
+    post:
+      tags: [sync]
+      operationId: syncPush
+      summary: Upsert up to 500 changed records (LWW per record); one transaction per batch
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SyncPushRequest'}
+            examples:
+              one:
+                value:
+                  device_id: '0193a1b2-0000-7000-8000-00000000d001'
+                  records:
+                    - table: transactions
+                      id: '0193c000-0000-7000-8000-000000000101'
+                      version: 3
+                      updated_at: '2026-11-15T14:59:00Z'
+                      deleted_at: null
+                      fields: {account_id: '0193c000-0000-7000-8000-000000000001', occurred_at: '2026-11-15T09:12:00Z', amount_minor: '2840000', currency: IRR, direction: expense, type: purchase, category_id: food.restaurant, status: confirmed, merchant_name: 'اسنپ‌فود', note: null}
+      responses:
+        '200':
+          description: Per-record results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncPushResponse'}
+              examples:
+                one: {value: {results: [{id: '0193c000-0000-7000-8000-000000000101', status: applied, server_seq: '98232'}], server_cursor: '98232'}}
+                stale: {value: {results: [{id: '0193c000-0000-7000-8000-000000000101', status: stale, server_seq: '98100'}], server_cursor: '98231'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /v1/sync/pull:
+    get:
+      tags: [sync]
+      operationId: syncPull
+      summary: Records changed after the cursor (server sequence), up to 500 per page
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: cursor, in: query, required: true, schema: {type: string, pattern: '^[0-9]{1,19}$'}, example: '98100'}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 500, default: 500}}
+      responses:
+        '200':
+          description: Page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncPullResponse'}
+              examples:
+                page: {value: {records: [{table: budgets, id: '0193c000-0000-7000-8000-000000000201', version: 1, updated_at: '2026-11-14T10:00:00Z', deleted_at: null, server_seq: '98101', fields: {category_id: food.groceries, limit_amount_minor: '10000000', currency: IRR, effective_from_ym: 140308}}], next_cursor: '98101', has_more: false}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+  /v1/sync/replica:
+    delete:
+      tags: [sync]
+      operationId: deleteSyncReplica
+      summary: Delete the caller's replica rows and rollups (the account remains)
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /v1/dashboard/summary:
+    get:
+      tags: [sync]
+      operationId: getDashboardSummary
+      summary: Monthly totals by category from rollups (synced users only; no per-transaction data)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: month, in: query, required: true, schema: {type: integer, minimum: 130001, maximum: 160012}, description: 'Jalali yyyymm', example: 140308}
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DashboardSummary'}
+              examples:
+                aban: {value: {month: 140308, currency: IRR, income_minor: '85000000', expense_minor: '51400000', categories: [{category_id: food.groceries, expense_minor: '19532000', count: 41}, {category_id: food.restaurant, expense_minor: '10280000', count: 17}]}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+
+schemas:
+  SyncTable:
+    type: string
+    enum: [accounts, transactions, transaction_splits, user_categories, rules, budgets]
+
+  SyncRecord:
+    type: object
+    required: [table, id, version, updated_at, fields]
+    properties:
+      table: {$ref: '#/components/schemas/SyncTable'}
+      id: {type: string, format: uuid, description: 'Device-generated UUIDv7'}
+      version: {type: integer, minimum: 1}
+      updated_at: {type: string, format: date-time}
+      deleted_at: {type: [string, 'null'], format: date-time}
+      fields:
+        type: object
+        description: 'Allow-listed columns for the table (see specs/016-cloud-sync/data-model.md). Money fields are MinorUnits strings. Unknown keys are rejected.'
+        additionalProperties: true
+
+  SyncPushRequest:
+    type: object
+    required: [device_id, records]
+    properties:
+      device_id: {type: string, format: uuid}
+      records: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/SyncRecord'}}
+
+  SyncPushResult:
+    type: object
+    required: [id, status]
+    properties:
+      id: {type: string, format: uuid}
+      status: {type: string, enum: [applied, stale, rejected]}
+      reason: {type: [string, 'null'], enum: [clock_skew, invalid_fields, null]}
+      server_seq: {type: [string, 'null'], pattern: '^[0-9]{1,19}$'}
+
+  SyncPushResponse:
+    type: object
+    required: [results, server_cursor]
+    properties:
+      results: {type: array, items: {$ref: '#/components/schemas/SyncPushResult'}}
+      server_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+
+  SyncPulledRecord:
+    allOf:
+      - {$ref: '#/components/schemas/SyncRecord'}
+      - type: object
+        required: [server_seq]
+        properties:
+          server_seq: {type: string, pattern: '^[0-9]{1,19}$'}
+
+  SyncPullResponse:
+    type: object
+    required: [records, next_cursor, has_more]
+    properties:
+      records: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/SyncPulledRecord'}}
+      next_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+      has_more: {type: boolean}
+
+  SyncStatus:
+    type: object
+    required: [has_replica, record_count, last_push_at, syncing_devices_30d, server_cursor]
+    properties:
+      has_replica: {type: boolean}
+      record_count: {type: integer, minimum: 0}
+      last_push_at: {type: [string, 'null'], format: date-time}
+      syncing_devices_30d: {type: integer, minimum: 0}
+      server_cursor: {type: string, pattern: '^[0-9]{1,19}$'}
+
+  DashboardCategoryTotal:
+    type: object
+    required: [category_id, expense_minor, count]
+    properties:
+      category_id: {type: string}
+      expense_minor: {$ref: '#/components/schemas/MinorUnits'}
+      count: {type: integer, minimum: 0}
+
+  DashboardSummary:
+    type: object
+    required: [month, currency, income_minor, expense_minor, categories]
+    properties:
+      month: {type: integer}
+      currency: {$ref: '#/components/schemas/CurrencyCode'}
+      income_minor: {$ref: '#/components/schemas/MinorUnits'}
+      expense_minor: {$ref: '#/components/schemas/MinorUnits'}
+      categories: {type: array, items: {$ref: '#/components/schemas/DashboardCategoryTotal'}}

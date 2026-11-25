@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - جستجوی هوشمند و سطل زباله (c08)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk min-h-screen text-ink font-body p-4 sm:p-space-xl flex justify-center items-start antialiased">
+
+  <main class="w-full max-w-md flex flex-col space-y-6">
+
+    <!-- Header Section -->
+    <header class="bg-paper border-2 border-ink p-3 shadow-md flex justify-between items-center text-xs">
+      <div>
+        <h1 class="font-bold text-sm text-ink">جستجوی معنایی و سطل زباله دفتر کل (c08)</h1>
+        <p class="text-[11px] text-faded-ink">حالت تفسیر زبان طبیعی و بازیابی تراکنش‌های حذف‌شده</p>
+      </div>
+      <span class="text-[10px] font-bold border border-ink px-1.5 py-0.5 bg-marker-soft-yellow">UI Kit c08</span>
+    </header>
+
+    <!-- Panel (a): S04 Semantic Search with Interpretation Chips -->
+    <section class="bg-paper border-4 border-ink p-margin shadow-xl space-y-3.5">
+      <div class="flex justify-between items-center pb-2 border-b-2 border-ink text-xs font-bold">
+        <span>پنل (الف): جستجوی هوشمند زبان طبیعی (S04)</span>
+        <span class="text-stamp-purple font-mono text-[10px]">[ NL_SEARCH ]</span>
+      </div>
+
+      <!-- Natural Language Search Field -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold text-faded-ink block">عبارت جستجوی تایپ‌شده:</label>
+        <div class="border-2 border-solid border-ink bg-paper flex items-center px-space-sm py-1.5 shadow-sm">
+          <svg class="w-4 h-4 stroke-current text-stamp-purple shrink-0 ml-1.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          </svg>
+          <span class="text-xs font-bold text-ink w-full">کافه و رستوران مهرماه بیشتر از ۲۰۰ هزار تومان</span>
+          <span class="text-[10px] font-bold border border-stamp-purple text-stamp-purple px-1.5 py-0.5 bg-stamp-purple/10 shrink-0">جستجوی هوشمند</span>
+        </div>
+      </div>
+
+      <!-- Applied Interpretation Chips -->
+      <div class="space-y-1">
+        <span class="text-[10px] font-bold text-faded-ink block">فیلترهای استخراج‌شده توسط هوش مصنوعی:</span>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <span class="px-2 py-0.5 border-2 border-ink bg-marker-soft-yellow font-bold flex items-center gap-1">
+            <span>دسته: کافه و رستوران</span>
+            <span class="text-stamp-red cursor-pointer">✕</span>
+          </span>
+          <span class="px-2 py-0.5 border-2 border-ink bg-marker-soft-yellow font-bold flex items-center gap-1">
+            <span>تاریخ: مهر ۱۴۰۵</span>
+            <span class="text-stamp-red cursor-pointer">✕</span>
+          </span>
+          <span class="px-2 py-0.5 border-2 border-ink bg-marker-soft-yellow font-bold flex items-center gap-1">
+            <span>مبلغ: &gt; ۲,۰۰۰,۰۰۰ ریال</span>
+            <span class="text-stamp-red cursor-pointer">✕</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Ranked Search Results (Receipt Rows) -->
+      <div class="border-2 border-solid border-ink divide-y divide-dotted divide-ink/30 bg-paper text-xs">
+        <div class="p-2 flex items-center justify-between">
+          <div class="space-y-0.5">
+            <span class="font-bold text-ink block">رستوران ارکیده</span>
+            <span class="text-[10px] text-faded-ink">۲۴ مهر ۱۴۰۵ • ناهار کاری</span>
+          </div>
+          <span class="leader-line"></span>
+          <span class="font-bold text-stamp-red text-left dir-ltr">۴,۵۰۰,۰۰۰- ریال</span>
+        </div>
+
+        <div class="p-2 flex items-center justify-between">
+          <div class="space-y-0.5">
+            <span class="font-bold text-ink block">کافه لمیز (ونک)</span>
+            <span class="text-[10px] text-faded-ink">۱۲ مهر ۱۴۰۵ • قهوه و کیک</span>
+          </div>
+          <span class="leader-line"></span>
+          <span class="font-bold text-stamp-red text-left dir-ltr">۳۲۰,۰۰۰- ریال</span>
+        </div>
+      </div>
+
+      <!-- Offline Fallback Notice -->
+      <div class="border border-ink/40 p-2 text-[10px] text-faded-ink bg-black/5 flex items-center gap-2">
+        <span class="font-bold text-ink">نکته حریم خصوصی:</span>
+        <span>تفسیر کوئری بدون ارسال شماره کارت، مانده یا اسامی اشخاص انجام شد.</span>
+      </div>
+    </section>
+
+    <!-- Panel (b): S04 Trash Mode (30-day Retention & Restore) -->
+    <section class="bg-paper border-2 border-solid border-ink p-margin shadow-lg space-y-3.5">
+      <div class="flex justify-between items-center pb-2 border-b-2 border-ink text-xs font-bold">
+        <div class="flex items-center gap-1.5 text-stamp-teal">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>پنل (ب): سطل زباله تراکنش‌ها (S04 Trash)</span>
+        </div>
+        <span class="text-faded-ink font-mono text-[10px]">TRASH_PAGE</span>
+      </div>
+
+      <!-- 30-Day Trash Warning Banner -->
+      <div class="border-2 border-dashed border-stamp-teal bg-stamp-teal/10 p-2.5 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 fill-none stroke-current text-stamp-teal shrink-0" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span class="text-ink text-[11px] font-medium">
+            تراکنش‌های حذف‌شده تا <strong>۳۰ روز</strong> در این برگه نگهداری و قابل بازیابی هستند.
+          </span>
+        </div>
+      </div>
+
+      <!-- Deleted Transactions List with Days-Left Indicator & Restore Button -->
+      <div class="border-2 border-solid border-ink divide-y divide-solid divide-ink/20 bg-paper text-xs">
+        
+        <!-- Trash Row 1 -->
+        <div class="p-2.5 flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="font-bold text-ink block line-through opacity-70">اسنپ‌فود (سفارش ناهار)</span>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="text-faded-ink">حذف‌شده: دیروز</span>
+              <span class="text-stamp-amber font-bold border border-stamp-amber/40 px-1 bg-stamp-amber/10">۲۹ روز تا حذف قطعی</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-faded-ink text-[11px] dir-ltr line-through">۲۸۴,۰۰۰- ریال</span>
+            <button class="px-2 py-1 bg-stamp-teal text-paper text-[11px] font-bold border border-stamp-teal hover:bg-[#0A636B] cursor-pointer flex items-center gap-1">
+              <span>بازیابی</span>
+              <span>↺</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Trash Row 2 -->
+        <div class="p-2.5 flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="font-bold text-ink block line-through opacity-70">واریز متفرقه کارت به کارت</span>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="text-faded-ink">حذف‌شده: ۱۸ روز پیش</span>
+              <span class="text-stamp-red font-bold border border-stamp-red/40 px-1 bg-stamp-red/10">۱۲ روز تا حذف قطعی</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-faded-ink text-[11px] dir-ltr line-through">۵,۰۰۰,۰۰۰+ ریال</span>
+            <button class="px-2 py-1 bg-stamp-teal text-paper text-[11px] font-bold border border-stamp-teal hover:bg-[#0A636B] cursor-pointer flex items-center gap-1">
+              <span>بازیابی</span>
+              <span>↺</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</body>
+</html>
