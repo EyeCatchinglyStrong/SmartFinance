@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - گفتگوی امحای رمزنگاری داده‌ها</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-4 flex justify-center items-center antialiased">
+
+  <!-- Confirmation Alert Box -->
+  <div class="w-full max-w-sm bg-paper border-4 border-stamp-red shadow-2xl relative p-5 space-y-4">
+
+    <!-- Header & Alert Icon -->
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 bg-stamp-red text-paper flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
+      </div>
+      <div>
+        <h2 class="text-base font-bold text-stamp-red leading-tight">تأیید امحای رمزنگاری داده‌ها</h2>
+        <span class="text-xs text-faded-ink block mt-0.5">حق فراموشی قطعی (Crypto-Shred)</span>
+      </div>
+    </div>
+
+    <!-- Warning Description -->
+    <div class="p-2.5 bg-stamp-red/[0.08] border border-stamp-red text-xs text-ink space-y-1.5 leading-relaxed">
+      <span class="font-bold text-stamp-red block">هشدار: این عملیات برگشت‌ناپذیر است!</span>
+      <ul class="list-disc list-inside space-y-1 text-faded-ink text-[11px]">
+        <li>کلید سخت‌افزاری رمزنگاری پایگاه داده محلی بلافاصله منهدم می‌شود.</li>
+        <li>دسترسی به تمام ۴۲ تراکنش، کارت‌ها و بودجه‌ها برای همیشه مسدود خواهد شد.</li>
+        <li>ردیف‌های همگام‌سازی‌شده از سرور حذف و کلید رمزنگاری کاربر (DEK) برای همیشه منهدم می‌شود تا فایل‌های پشتیبان نیز غیرقابل بازیابی شوند (در حالت آفلاین در صف حذف قرار می‌گیرد).</li>
+      </ul>
+    </div>
+
+    <!-- Safety Phrase Typing Field -->
+    <div class="space-y-1.5">
+      <label class="block text-xs font-bold text-ink">برای تأیید نهایی، عبارت «حذف کامل» را بنویسید:</label>
+      <div class="border-2 border-ink bg-paper p-2">
+        <input class="w-full bg-transparent border-0 p-0 text-xs font-bold text-stamp-red focus:ring-0" placeholder="حذف کامل" value="حذف کامل"/>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="space-y-2 pt-2">
+      <!-- Destructive Button -->
+      <a href="s01_splash_permissions.html" class="w-full py-2.5 bg-stamp-red text-paper font-bold text-xs border-2 border-stamp-red hover:bg-red-800 flex items-center justify-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span>بله، کلیدها را بسوزان و اطلاعات را امحا کن</span>
+      </a>
+
+      <!-- Cancel Button -->
+      <a href="s15_privacy_audit_shredding.html" class="w-full py-2 bg-paper text-ink font-bold text-xs border border-ink hover:bg-black/5 flex items-center justify-center cursor-pointer">
+        <span>انصراف و بازگشت به برنامه</span>
+      </a>
+    </div>
+
+  </div>
+</body>
+</html>

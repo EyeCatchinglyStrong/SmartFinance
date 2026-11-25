@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - جزئیات دارایی رمزارز</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-6 max-h-[95vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 bg-[#F7931A] text-paper font-bold flex items-center justify-center text-xs">₿</div>
+          <h2 class="text-base font-bold text-ink">بیت‌کوین (Bitcoin - BTC)</h2>
+        </div>
+        <a href="s08_crypto_portfolio.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-faded-ink">شبکه: بیت‌کوین اصلی (Native SegWit)</span>
+        <span class="text-stamp-green font-bold bg-[#E3EFDF] border border-stamp-green px-1.5 py-0.2">قیمت به‌روز</span>
+      </div>
+    </header>
+
+    <!-- Scrollable Modal Content -->
+    <div class="overflow-y-auto px-margin py-3 space-y-4 text-xs divide-y divide-dotted divide-ink/30">
+
+      <!-- Asset Price & Holdings Card -->
+      <div class="border-2 border-solid border-ink bg-marker-soft-yellow/30 p-3 space-y-2">
+        <div class="flex justify-between items-baseline">
+          <span class="text-faded-ink">ارزش کل دارایی شما:</span>
+          <div class="text-left dir-ltr">
+            <span class="font-bold text-base font-mono text-ink">۱,۴۵۰,۰۰۰,۰۰۰</span>
+            <span class="text-[11px] text-faded-ink font-bold">تومان</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center text-[11px] pt-1 border-t border-ink/20">
+          <span class="text-faded-ink">مقدار موجودی:</span>
+          <span class="font-bold text-ink font-mono dir-ltr">۰.۰۳۴۲۰۰۰۰ BTC</span>
+        </div>
+
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="text-faded-ink">قیمت واحد جهانی (USD):</span>
+          <div class="flex items-center gap-1.5 dir-ltr">
+            <span class="font-bold text-ink font-mono">$۶۸,۴۵۰</span>
+            <span class="text-stamp-green font-bold text-[10px]">+۲.۴٪</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tracked Public Address Card -->
+      <div class="space-y-2 pt-3">
+        <label class="font-bold text-ink block text-[11px] uppercase tracking-wider">[ آدرس عمومی تحت نظر ]</label>
+        
+        <div class="border border-ink bg-paper p-2.5 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-ink">کیف پول سرد (Ledger Nano)</span>
+            <span class="text-[10px] font-bold text-stamp-blue border border-stamp-blue px-1 py-0.2 bg-[#DEE5F7]">فقط خواندنی</span>
+          </div>
+
+          <div class="p-1.5 border border-dashed border-ink/40 bg-black/[0.02] font-mono text-[10px] text-ink dir-ltr break-all select-all">
+            bc1q9x3k7p0s2l4w6z8y1t3r5e7w9q2a4c6e8g0j
+          </div>
+
+          <div class="flex justify-between items-center pt-1 text-[11px]">
+            <button class="text-ink font-bold hover:underline flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="0"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>کپی آدرس</span>
+            </button>
+            <a href="https://mempool.space" target="_blank" class="text-stamp-blue font-medium hover:underline flex items-center gap-1">
+              <span>مشاهده در اکسپلورر Mempool</span>
+              <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Principle Guarantee -->
+      <div class="space-y-1.5 pt-3 text-[11px] text-faded-ink">
+        <div class="flex items-center gap-1.5">
+          <span class="text-stamp-green font-bold">✓</span>
+          <span>هیچ کلید خصوصی، عبارت بازیابی یا دسترسی برداشتی ذخیره نمی‌شود (INV-8).</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-stamp-green font-bold">✓</span>
+          <span>استعلام مانده صرفاً از طریق API عمومی بلاکچین با اتصال امن انجام می‌پذیرد.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="px-margin pt-space-sm space-y-2 border-t-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex gap-2">
+        <a href="s08_crypto_portfolio.html" class="flex-1 py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer">
+          <span>بستن و بازگشت</span>
+        </a>
+        <a href="m02_crypto_shred_dialog.html" class="py-2.5 px-3 border border-stamp-red text-stamp-red hover:bg-stamp-red/10 text-xs font-medium cursor-pointer flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span>حذف آدرس</span>
+        </a>
+      </div>
+    </footer>
+
+  </main>
+</body>
+</html>

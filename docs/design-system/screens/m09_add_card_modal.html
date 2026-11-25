@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html class="light" dir="rtl" lang="fa">
+<head>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>هوش‌مالی - افزودن و ویرایش کارت بانکی</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F3F1EA',
+            ink: '#1E1E1A',
+            'faded-ink': '#5E5D53',
+            desk: '#2A2926',
+            'stamp-green': '#1F7A4D',
+            'stamp-teal': '#0E7C86',
+            'stamp-amber': '#A8480A',
+            'stamp-purple': '#6A3FA0',
+            'stamp-blue': '#2A3F9E',
+            'stamp-red': '#B3261E',
+            'marker-yellow': '#F4DE6B',
+            'marker-soft-yellow': '#F6EBB4',
+            'outline-variant': '#C8C7BE'
+          },
+          fontFamily: {
+            body: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          spacing: {
+            'space-xs': '4px',
+            'space-sm': '8px',
+            'space-md': '12px',
+            'space-lg': '16px',
+            'space-xl': '24px',
+            margin: '16px',
+            gutter: '12px'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "IBM Plex Sans Arabic", sans-serif !important;
+      font-feature-settings: "tnum" 1;
+      border-radius: 0 !important;
+    }
+    .leader-line {
+      flex: 1;
+      border-bottom: 2px dotted #1E1E1A;
+      opacity: 0.35;
+      margin: 0 8px;
+    }
+  </style>
+</head>
+<body class="bg-desk/90 min-h-screen text-ink font-body p-0 sm:py-space-xl flex justify-center items-end sm:items-center antialiased">
+
+  <!-- Modal / Bottom Sheet Card -->
+  <main class="w-full max-w-md bg-paper shadow-2xl relative border-t-4 sm:border-4 border-ink pb-6 max-h-[95vh] flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="pt-space-md px-margin pb-space-sm border-b-2 border-solid border-ink bg-paper shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-none stroke-current text-stamp-blue" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="0"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+          <h2 class="text-base font-bold text-ink">افزودن یا ویرایش کارت بانکی</h2>
+        </div>
+        <a href="s07_accounts_cards.html" class="p-1 hover:bg-black/5 border border-ink text-ink flex items-center justify-center transition-none" title="بستن">
+          <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </a>
+      </div>
+      <p class="text-xs text-faded-ink">ثبت شماره کارت برای تطبیق خودکار با پیامک‌های تراکنش</p>
+    </header>
+
+    <!-- Scrollable Modal Content -->
+    <div class="overflow-y-auto px-margin py-3 space-y-4 text-xs">
+
+      <!-- Live Card Preview -->
+      <div class="border-2 border-ink bg-[#1E1E1A] text-paper p-4 space-y-3 relative shadow-md">
+        <div class="flex justify-between items-start">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-paper text-ink font-bold flex items-center justify-center text-sm">م</div>
+            <div>
+              <span class="text-xs font-bold block" id="preview-bank">بانک ملی ایران</span>
+              <span class="text-[10px] text-paper/70 block" id="preview-nickname">کارت خرید روزمره</span>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold border border-paper/40 px-1.5 py-0.2 bg-paper/10">شتاب</span>
+        </div>
+
+        <div class="py-2 text-center">
+          <span class="font-mono text-base tracking-widest block dir-ltr" id="preview-number">۶۰۳۷ - ۹۹۷۵ - ۴۳۲۱ - ۸۸۹۰</span>
+        </div>
+
+        <div class="flex justify-between items-end text-[11px] pt-1 border-t border-paper/20">
+          <div>
+            <span class="text-paper/60 block text-[9px]">تطبیق با پیامک:</span>
+            <span class="font-bold">فعال</span>
+          </div>
+          <div class="text-left dir-ltr">
+            <span class="text-paper/60 block text-[9px]">مانده اولیه:</span>
+            <span class="font-bold font-mono">۲۵,۰۰۰,۰۰۰ ریال</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Field 1: 16-Digit Card Number -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1">
+          شماره ۱۶ رقمی کارت بانکی:
+        </label>
+        <div class="relative border-2 border-solid border-ink bg-paper flex items-center px-space-sm py-2">
+          <input id="card-input" class="w-full bg-transparent border-0 text-sm font-bold font-mono focus:ring-0 p-0 text-ink dir-ltr text-center tracking-widest placeholder:text-faded-ink" placeholder="۶۰۳۷-••••-••••-••••" type="text" value="۶۰۳۷-۹۹۷۵-۴۳۲۱-۸۸۹۰"/>
+        </div>
+        <div class="flex justify-between items-center text-[11px] text-faded-ink mt-1">
+          <span>بانک شناسایی‌شده: <strong class="text-ink">بانک ملی (پیش‌شماره ۶۰۳۷)</strong></span>
+          <span class="text-stamp-green font-bold">معتبر ✓</span>
+        </div>
+      </div>
+
+      <!-- Field 2: Nickname -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1">
+          نام دلخواه یا کاربرد کارت:
+        </label>
+        <div class="border border-ink bg-paper p-2">
+          <input class="w-full bg-transparent border-0 text-xs focus:ring-0 p-0 text-ink font-bold placeholder:text-faded-ink" placeholder="مثلاً: کارت حقوق، کارت بنزین، حساب مشترک" type="text" value="کارت خرید روزمره"/>
+        </div>
+      </div>
+
+      <!-- Field 3: Initial Balance -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1">
+          موجودی اولیه (تخمینی یا دقیق):
+        </label>
+        <div class="border border-ink bg-paper flex items-center p-2">
+          <input class="w-full bg-transparent border-0 text-xs font-bold font-mono focus:ring-0 p-0 text-ink placeholder:text-faded-ink" placeholder="۰" type="text" value="۲۵,۰۰۰,۰۰۰"/>
+          <span class="text-xs font-bold text-faded-ink pr-2 border-r border-ink/30 mr-2">ریال</span>
+        </div>
+      </div>
+
+      <!-- Field 4: Card Color Theme -->
+      <div>
+        <label class="block text-xs font-bold text-ink mb-1.5">
+          رنگ تم کارت:
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="w-8 h-8 bg-[#1E1E1A] border-2 border-ink flex items-center justify-center text-paper font-bold text-xs">✓</button>
+          <button type="button" class="w-8 h-8 bg-[#2A3F9E] border border-ink"></button>
+          <button type="button" class="w-8 h-8 bg-[#1F7A4D] border border-ink"></button>
+          <button type="button" class="w-8 h-8 bg-[#B3261E] border border-ink"></button>
+          <button type="button" class="w-8 h-8 bg-[#A8480A] border border-ink"></button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <footer class="px-margin pt-space-sm space-y-2 border-t-2 border-solid border-ink bg-paper shrink-0">
+      <a href="s07_accounts_cards.html" class="w-full py-2.5 bg-ink text-paper text-xs font-bold border-2 border-ink flex items-center justify-center gap-1.5 hover:bg-black cursor-pointer">
+        <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>ذخیره کارت بانکی و بازگشت</span>
+      </a>
+      <a href="s07_accounts_cards.html" class="w-full py-2 bg-paper text-ink text-xs font-medium border border-ink hover:bg-black/5 flex items-center justify-center cursor-pointer">
+        انصراف
+      </a>
+    </footer>
+
+  </main>
+</body>
+</html>

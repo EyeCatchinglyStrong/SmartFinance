@@ -66,10 +66,17 @@ class TestValidation:
         with pytest.raises(TaxonomyError, match="before its parent"):
             parse_taxonomy(_raw(_leaf("food.cafe")))
 
-    def test_rejects_leaf_with_own_kind(self) -> None:
+    def test_rejects_leaf_kind_conflicting_with_parent(self) -> None:
         leaf = {**_leaf("food.cafe"), "kind": "income"}
-        with pytest.raises(TaxonomyError, match="inherit kind"):
+        with pytest.raises(TaxonomyError, match="conflicts"):
             parse_taxonomy(_raw(_top("food"), leaf))
+
+    def test_accepts_leaf_kind_matching_parent(self) -> None:
+        leaf = {**_leaf("food.cafe"), "kind": "expense"}
+
+        taxonomy = parse_taxonomy(_raw(_top("food"), leaf))
+
+        assert taxonomy.get("food.cafe").kind is CategoryKind.EXPENSE
 
     def test_requires_both_labels(self) -> None:
         with pytest.raises(TaxonomyError, match="label"):

@@ -1,0 +1,73 @@
+name: Bug
+description: Something does not behave as specified
+title: "[NNN] Bug: "
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste real SMS bodies, card numbers, IBANs, names, balances, or secrets. Use synthetic values.
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      description: Exactly one. Split cross-domain work into separate issues.
+      options:
+        - front
+        - back
+        - devops
+        - ai
+        - design
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      description: The spec-kit feature this belongs to.
+      options:
+        - 001-repo-foundations
+        - 002-ci-cd-local-env
+        - 003-data-model
+        - 004-receipt-ui-kit
+        - 005-onboarding-auth
+        - 006-sms-ingestion
+        - 007-classification-cascade
+        - 008-ledger
+        - 009-accounts
+        - 010-crypto-portfolio
+        - 011-dashboard
+    validations:
+      required: true
+  - type: input
+    id: task_id
+    attributes:
+      label: Spec task ID
+      description: The task in specs/NNN-feature/tasks.md, written as T### (for example T010). Write n/a if there is none.
+      placeholder: T010
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+      description: Steps to reproduce, the actual result, and logs with any sensitive values removed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: The expected result, with a link to the spec or requirement if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Start with a failing test that reproduces the bug, then describe when it counts as fixed.
+      placeholder: |
+        - [ ] A failing test reproduces the bug
+        - [ ] The test passes after the fix
+    validations:
+      required: true

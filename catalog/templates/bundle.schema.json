@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartfinance.ir/schemas/template-bundle.v1.json",
+  "title": "SmartFinance parser template bundle (ADR-0006). Sealed by feature 006.",
+  "type": "object",
+  "required": ["bundle_version", "taxonomy_version", "banks", "templates"],
+  "additionalProperties": false,
+  "properties": {
+    "bundle_version": {"type": "integer", "minimum": 1},
+    "taxonomy_version": {"type": "integer", "minimum": 1},
+    "banks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bank_id", "label_fa", "senders", "packages", "bins"],
+        "additionalProperties": false,
+        "properties": {
+          "bank_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$"},
+          "label_fa": {"type": "string"},
+          "senders": {"type": "array", "items": {"type": "string", "maxLength": 32}, "description": "SMS sender IDs / numbers (allow-list)"},
+          "packages": {"type": "array", "items": {"type": "string", "pattern": "^[a-zA-Z0-9_.]+$"}, "description": "Android app packages for notification capture"},
+          "bins": {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{6}$"}, "description": "Card BIN prefixes for M09 detection"}
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "bank_id", "channel", "pattern", "fields", "type", "fixtures"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9-]+\\.[a-z_]+\\.v[0-9]+$", "description": "e.g. bank-mellat.purchase.v1"},
+          "bank_id": {"type": "string"},
+          "channel": {"enum": ["sms", "notification", "any"]},
+          "priority": {"type": "integer", "default": 100},
+          "pattern": {"type": "string", "maxLength": 2000, "description": "RE2-safe subset with named groups (?P<name>...)"},
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "amount": {"$ref": "#/$defs/field"},
+              "direction": {"$ref": "#/$defs/field"},
+              "last4": {"$ref": "#/$defs/field"},
+              "merchant": {"$ref": "#/$defs/field"},
+              "counterparty": {"$ref": "#/$defs/field"},
+              "date": {"$ref": "#/$defs/field"},
+              "time": {"$ref": "#/$defs/field"},
+              "balance": {"$ref": "#/$defs/field"},
+              "reference": {"$ref": "#/$defs/field"}
+            },
+            "required": ["amount", "direction"]
+          },
+          "unit": {"enum": ["rial", "toman"], "default": "rial"},
+          "type": {"enum": ["purchase", "transfer_in", "transfer_out", "atm", "fee", "salary", "refund", "other", "from_direction"]},
+          "category_hint": {"type": "string", "description": "Taxonomy ID for deterministic L1 (optional)"},
+          "fixtures": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["input", "expect"],
+              "additionalProperties": false,
+              "properties": {
+                "sender": {"type": "string"},
+                "input": {"type": "string", "description": "Real layout, SYNTHETIC values only (FR-040)"},
+                "received_at": {"type": "string", "format": "date-time"},
+                "expect": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["amount_minor", "direction"],
+                  "properties": {
+                    "amount_minor": {"type": "integer"},
+                    "direction": {"enum": ["debit", "credit"]},
+                    "type": {"type": "string"},
+                    "last4": {"type": "string"},
+                    "merchant_text": {"type": "string"},
+                    "counterparty_name": {"type": "string"},
+                    "occurred_at": {"type": "string", "format": "date-time"},
+                    "balance_after_minor": {"type": "integer"},
+                    "reference_code": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "pattern", "purge_body"],
+        "properties": {
+          "id": {"type": "string"},
+          "bank_id": {"type": "string"},
+          "pattern": {"type": "string"},
+          "purge_body": {"type": "boolean", "description": "true for OTP/2FA messages"}
+        }
+      }
+    },
+    "name_markers": {"type": "array", "items": {"type": "string"}, "description": "Persian words that precede person names (به نام، از طرف، ...) for the scrubber"}
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["group"],
+      "additionalProperties": false,
+      "properties": {
+        "group": {"type": "string", "pattern": "^[a-z_]+$"},
+        "normalize": {"type": "array", "items": {"enum": ["persian_digits", "strip_separators", "toman_to_rial", "jalali_date", "time_hm", "direction_map", "trim", "merchant_clean"]}},
+        "map": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    }
+  }
+}
