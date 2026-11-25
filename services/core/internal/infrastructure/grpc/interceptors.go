@@ -67,12 +67,16 @@ func propagationInterceptor() grpc.UnaryClientInterceptor {
 	}
 }
 
-// deadlineInterceptor bounds every call to timeout. A shorter deadline already
-// on the context wins, because context.WithTimeout never extends a parent.
+// deadlineInterceptor applies timeout to calls whose context has no deadline.
+// A deadline already on the context is kept as the caller set it, shorter or
+// longer: the Knowledge calls use 5 s on a connection whose default is 3 s.
 func deadlineInterceptor(timeout time.Duration) grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
-		ctx, cancel := context.WithTimeout(ctx, timeout)
-		defer cancel()
+		if _, ok := ctx.Deadline(); !ok {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, timeout)
+			defer cancel()
+		}
 		return invoker(ctx, method, req, reply, cc, opts...)
 	}
 }

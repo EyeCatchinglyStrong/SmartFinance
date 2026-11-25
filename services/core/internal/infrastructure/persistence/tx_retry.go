@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"math/rand/v2"
+	"math/rand/v2" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -52,7 +52,9 @@ func RunInTx(ctx context.Context, uow ports.UnitOfWork, opts TxOptions, fn func(
 			return lastErr
 		}
 
-		// Exponential backoff with jitter: [0.5*backoff, 1.5*backoff)
+		// Exponential backoff with jitter: [0.5*backoff, 1.5*backoff). The jitter
+		// only spreads retries out so they do not collide again. It protects
+		// nothing, so math/rand is right and crypto/rand would be waste.
 		backoff := baseDelay << attempt
 		jitter := time.Duration(rand.Int64N(int64(backoff))) //nolint:gosec // non-crypto backoff jitter
 		delay := backoff/2 + jitter
