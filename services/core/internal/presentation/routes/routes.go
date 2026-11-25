@@ -30,6 +30,7 @@ type RouterConfig struct {
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
 	ClassifyCtrl         *v1.ClassifyController
 	Metrics              *observability.Registry
+	CatalogCtrl          *v1.CatalogController
 	DictionaryCtrl       *v1.CatalogDictionaryController
 }
 
@@ -111,6 +112,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	// Classification endpoints (007)
 	if cfg.ClassifyCtrl != nil {
 		r.POST("/v1/classify", cfg.ClassifyCtrl.Classify)
+	}
+
+	// Taxonomy and signed template bundle (006)
+	if cfg.CatalogCtrl != nil {
+		r.GET("/v1/catalog/taxonomy", cfg.CatalogCtrl.Taxonomy)
+		r.GET("/v1/catalog/templates", cfg.CatalogCtrl.Templates)
 	}
 
 	// Catalog telemetry endpoints (018)

@@ -21,7 +21,7 @@ func NewTaxonomyRepository(db *gorm.DB) postgres.TaxonomyRepository {
 func (r *taxonomyRepository) GetLatestVersion(ctx context.Context) (*entities.TaxonomyVersion, error) {
 	var m TaxonomyVersionModel
 	if err := r.db.WithContext(ctx).Order("version DESC").First(&m).Error; err != nil {
-		return nil, err
+		return nil, notFound(err)
 	}
 	return &entities.TaxonomyVersion{
 		Version:     m.Version,

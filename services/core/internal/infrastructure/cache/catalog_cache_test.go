@@ -61,3 +61,17 @@ func TestCatalogCache_SingleflightCollapses100ConcurrentMisses(t *testing.T) {
 	wg.Wait()
 	require.Equal(t, int32(1), loads.Load())
 }
+
+func TestCatalogCache_LoadReturnsBodyAndETagAndCaches(t *testing.T) {
+	c := NewCatalogCache(NewInMemoryKVStore(), time.Minute)
+	loads := 0
+	load := func(context.Context) ([]byte, error) { loads++; return []byte(`{"v":1}`), nil }
+
+	body, etag, err := c.Load(context.Background(), "taxonomy", 1, load)
+	if err != nil || string(body) != `{"v":1}` || etag != ComputeETag(body) {
+		t.Fatalf("Load = %s, %q, %v", body, etag, err)
+	}
+	if _, again, _ := c.Load(context.Background(), "taxonomy", 1, load); again != etag || loads != 1 {
+		t.Errorf("second Load etag = %q, loads = %d, want a cache hit", again, loads)
+	}
+}
