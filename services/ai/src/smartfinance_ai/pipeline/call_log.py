@@ -52,10 +52,28 @@ class CallLogEntry:
     prompt_version: str
 
 
+@dataclass(frozen=True, slots=True)
+class Tally:
+    """How many items one level answered with one decision, over some window.
+
+    The grouping a store can do cheaply; the rates come from ``quality.report``.
+    ``confidence_sum`` is summed, not averaged, so windows can be added together.
+    """
+
+    level: str
+    decision: str
+    items: int
+    confidence_sum: float
+
+
 class CallLogStore(Protocol):
     def write(self, entries: Sequence[CallLogEntry]) -> None: ...
 
     def purge_before(self, cutoff: datetime) -> int: ...
+
+    def tally(self, since: datetime, until: datetime) -> list[Tally]:
+        """Group ``[since, until)`` by level and decision. At most one row per pair."""
+        ...
 
 
 class InMemoryCallLogStore:
@@ -72,6 +90,16 @@ class InMemoryCallLogStore:
         purged = len(self.entries) - len(kept)
         self.entries = kept
         return purged
+
+    def tally(self, since: datetime, until: datetime) -> list[Tally]:
+        grouped: dict[tuple[str, str], list[float]] = {}
+        for entry in self.entries:
+            if since <= entry.logged_at < until:
+                grouped.setdefault((entry.level, entry.decision), []).append(entry.confidence)
+        return [
+            Tally(level, decision, len(scores), sum(scores))
+            for (level, decision), scores in grouped.items()
+        ]
 
 
 def _storable(text: str) -> str:

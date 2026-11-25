@@ -39,6 +39,7 @@ uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
 uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker role)
 uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
+uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
 uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ```
 
@@ -175,6 +176,38 @@ writes them every `SF_AI_CALL_LOG_FLUSH_S`, and once more on shutdown. A crash l
 interval. Rows that do not fit in the buffer, or whose write fails, are dropped and counted
 in `classification_log_entries_total{outcome="dropped"}`. Evals and other offline commands write
 nothing.
+
+## Operating report
+
+`report` reads the call log back and prints what the service actually answered, which is
+the only place the real level mix shows up: a dataset cannot say how often the LLM gets
+reached once the cache has warmed up on real merchants.
+
+```bash
+uv run smartfinance-ai report --days 7 --max-llm-share 0.10
+```
+
+| Metric | Means |
+|--------|-------|
+| `llm_share` | share answered by the LLM level. FS target < 10%; `make eval` measures this on a dataset, which is an upper bound, and this is what happened |
+| `auto_rate` | share auto-accepted, so shown without the user confirming |
+| `suggest_rate` | share shown as a suggestion to confirm |
+| `uncategorized_rate` | share shown with no category at all |
+| `by_level` | items, share, and mean confidence per level, most used first |
+
+There is no accuracy here, and there cannot be: the log holds no ground truth, so only the
+rates that need no labels are computed. Names match `make eval`'s where they mean the same
+thing, so the two can be read side by side. Per level, `mean_confidence` covers the items
+that level answered and that were shown; uncategorized items are left out, since their
+confidence belongs to a candidate that lost.
+
+The window is whole hours, ending at the last complete one, because `logged_at` is cut to
+the hour and the current one is still being written. `--max-llm-share` and
+`--max-uncategorized-rate` exit 1 when a rate is above them, for a cron alert. A window
+with no rows checks nothing and exits 0: a fresh deployment and a writer that stopped look
+the same from here, and the writer has its own metric
+(`classification_log_entries_total{outcome="dropped"}`). `--report <file>` writes the
+whole thing as JSON.
 
 ## Tracing
 
@@ -316,6 +349,7 @@ src/smartfinance_ai/
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
+  quality/        what production actually answered, read back from the call log
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
