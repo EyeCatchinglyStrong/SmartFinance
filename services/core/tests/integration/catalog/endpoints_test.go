@@ -1,0 +1,204 @@
+//go:build integration
+
+// Package catalog_test runs the catalog read endpoints against a real
+// Postgres (feature 006 T008). It skips when CORE_DATABASE_URL is not set.
+package catalog_test
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/cache"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
+	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/catalog"
+)
+
+type rig struct {
+	uow    ports.UnitOfWork
+	router *gin.Engine
+}
+
+func newRig(t *testing.T, limit int) *rig {
+	t.Helper()
+	dsn := os.Getenv("CORE_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("skipping catalog endpoint integration test: CORE_DATABASE_URL not set")
+	}
+	db, err := persistence.NewGORMDatabase(dsn)
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	uow := persistence.NewUnitOfWork(db)
+	kv := cache.NewCatalogCache(cache.NewInMemoryKVStore(), time.Minute)
+	ctrl := v1.NewCatalogController(
+		catalog.NewGetTaxonomyUseCase(uow, kv),
+		catalog.NewGetBundleUseCase(uow, kv),
+		ratelimit.NewDeviceLimiter(limit, time.Hour),
+	)
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(middleware.RequestID(), middleware.Localization(), middleware.Recovery())
+	r.Use(func(c *gin.Context) {
+		if d := c.GetHeader("X-Test-Device"); d != "" {
+			c.Set("device_id", d)
+		}
+		c.Next()
+	})
+	r.GET("/v1/catalog/taxonomy", ctrl.Taxonomy)
+	r.GET("/v1/catalog/templates", ctrl.Templates)
+	return &rig{uow: uow, router: r}
+}
+
+func (r *rig) get(path, device, inm string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if device != "" {
+		req.Header.Set("X-Test-Device", device)
+	}
+	if inm != "" {
+		req.Header.Set("If-None-Match", inm)
+	}
+	w := httptest.NewRecorder()
+	r.router.ServeHTTP(w, req)
+	return w
+}
+
+// publish stores the next bundle version and returns it. Versions are
+// immutable and never removed, so tests build on whatever is already there.
+func (r *rig) publish(t *testing.T) int {
+	t.Helper()
+	ctx := context.Background()
+	latest := 0
+	if cur, err := r.uow.Factory().TemplateBundles().GetLatest(ctx); err == nil {
+		latest = cur.Version
+	} else if !errors.Is(err, postgres.ErrNotFound) {
+		t.Fatalf("read latest bundle: %v", err)
+	}
+	next := latest + 1
+	body := []byte(`{"bundle_version":` + itoa(next) + `}`)
+	if err := r.uow.Factory().TemplateBundles().Create(ctx, &entities.TemplateBundle{
+		Version: next, TaxonomyVersion: 1, Bundle: body, Signature: []byte("synthetic-signature"),
+		KeyID: "test-key", PublishedAt: time.Now().UTC(),
+	}); err != nil {
+		t.Fatalf("store bundle %d: %v", next, err)
+	}
+	return next
+}
+
+func itoa(n int) string {
+	b, _ := json.Marshal(n)
+	return string(b)
+}
+
+func TestTaxonomyEndpointServesSeededVersionWithETag(t *testing.T) {
+	r := newRig(t, 60)
+
+	w := r.get("/v1/catalog/taxonomy", "dev-1", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", w.Code, w.Body.String())
+	}
+	etag := w.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("no ETag")
+	}
+	var body struct {
+		TaxonomyVersion int `json:"taxonomy_version"`
+		Categories      []struct {
+			ID string `json:"id"`
+		} `json:"categories"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body.TaxonomyVersion < 1 || len(body.Categories) == 0 {
+		t.Fatalf("taxonomy = %+v, want the seeded categories", body)
+	}
+
+	w = r.get("/v1/catalog/taxonomy", "dev-1", etag)
+	if w.Code != http.StatusNotModified || w.Body.Len() != 0 {
+		t.Errorf("with If-None-Match: status = %d, body = %q, want 304 and no body", w.Code, w.Body.String())
+	}
+}
+
+func TestEndpointsRequireADeviceToken(t *testing.T) {
+	r := newRig(t, 60)
+	for _, p := range []string{"/v1/catalog/taxonomy", "/v1/catalog/templates"} {
+		if w := r.get(p, "", ""); w.Code != http.StatusUnauthorized {
+			t.Errorf("%s without a token: status = %d, want 401", p, w.Code)
+		}
+	}
+}
+
+func TestTemplatesEndpointFollowsPublishedVersions(t *testing.T) {
+	r := newRig(t, 60)
+	base := r.publish(t)
+	newer := r.publish(t)
+
+	// A device on the older version gets the newest one.
+	w := r.get("/v1/catalog/templates?since="+itoa(base), "dev-1", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("since=%d: status = %d: %s", base, w.Code, w.Body.String())
+	}
+	var got struct {
+		BundleVersion int    `json:"bundle_version"`
+		Bundle        string `json:"bundle"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(got.Bundle)
+	if got.BundleVersion != newer || err != nil || string(decoded) != `{"bundle_version":`+itoa(newer)+`}` {
+		t.Errorf("bundle_version = %d, bundle = %q (%v), want v%d", got.BundleVersion, decoded, err, newer)
+	}
+	etag := w.Header().Get("ETag")
+
+	// A device that is current gets 304, with or without the tag.
+	if w := r.get("/v1/catalog/templates?since="+itoa(newer), "dev-1", ""); w.Code != http.StatusNotModified {
+		t.Errorf("since=%d: status = %d, want 304", newer, w.Code)
+	}
+	if w := r.get("/v1/catalog/templates?since="+itoa(base), "dev-1", etag); w.Code != http.StatusNotModified {
+		t.Errorf("matching If-None-Match: status = %d, want 304", w.Code)
+	}
+
+	// Publishing another version is visible at once: the cache is keyed by version.
+	third := r.publish(t)
+	w = r.get("/v1/catalog/templates?since="+itoa(newer), "dev-1", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("after publishing v%d: status = %d, want 200", third, w.Code)
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	if got.BundleVersion != third {
+		t.Errorf("served v%d after publishing v%d: stale cache", got.BundleVersion, third)
+	}
+}
+
+func TestEndpointsRateLimitPerDevice(t *testing.T) {
+	r := newRig(t, 3)
+	for i := 0; i < 3; i++ {
+		if w := r.get("/v1/catalog/taxonomy", "dev-limited", ""); w.Code != http.StatusOK {
+			t.Fatalf("request %d: status = %d", i+1, w.Code)
+		}
+	}
+	w := r.get("/v1/catalog/taxonomy", "dev-limited", "")
+	if w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
+		t.Errorf("4th request: status = %d, retry-after = %q, want 429 with Retry-After", w.Code, w.Header().Get("Retry-After"))
+	}
+	if w := r.get("/v1/catalog/taxonomy", "dev-other", ""); w.Code != http.StatusOK {
+		t.Errorf("another device: status = %d, want 200", w.Code)
+	}
+}

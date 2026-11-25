@@ -29,6 +29,7 @@ type RouterConfig struct {
 	AdminProposalsCtrl   *v1.AdminProposalsController
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
 	Metrics              *observability.Registry
+	CatalogCtrl          *v1.CatalogController
 }
 
 // SetupRouter configures the Gin engine with all middleware and routes according to specifications.
@@ -104,6 +105,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.POST("/v1/sync/push", cfg.SyncCtrl.Push)
 		r.GET("/v1/sync/pull", cfg.SyncCtrl.Pull)
 		r.GET("/v1/sync/status", cfg.SyncCtrl.Status)
+	}
+
+	// Taxonomy and signed template bundle (006)
+	if cfg.CatalogCtrl != nil {
+		r.GET("/v1/catalog/taxonomy", cfg.CatalogCtrl.Taxonomy)
+		r.GET("/v1/catalog/templates", cfg.CatalogCtrl.Templates)
 	}
 
 	// Catalog telemetry endpoints (018)

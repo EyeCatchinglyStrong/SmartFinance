@@ -301,3 +301,23 @@ func TestRoutes_SpacesAndAccountMounted(t *testing.T) {
 		}
 	}
 }
+
+func TestRoutes_Catalog_RegisteredOnlyWithController(t *testing.T) {
+	get := func(h http.Handler, path string) int {
+		req, _ := http.NewRequest(http.MethodGet, path, nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+	without := routes.SetupRouter(routes.RouterConfig{Env: "local"})
+	with := routes.SetupRouter(routes.RouterConfig{Env: "local", CatalogCtrl: v1.NewCatalogController(nil, nil, nil)})
+	for _, p := range []string{"/v1/catalog/taxonomy", "/v1/catalog/templates"} {
+		if got := get(without, p); got != http.StatusNotFound {
+			t.Errorf("%s without a controller: %d, want 404", p, got)
+		}
+		// No device token, so the controller answers 401 before it reaches a use case.
+		if got := get(with, p); got != http.StatusUnauthorized {
+			t.Errorf("%s with a controller: %d, want 401", p, got)
+		}
+	}
+}

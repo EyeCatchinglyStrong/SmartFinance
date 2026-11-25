@@ -144,6 +144,16 @@ func (c *CatalogCache) GetOrLoad(ctx context.Context, kind string, bundleVersion
 	return v.(CachedPayload), nil
 }
 
+// Load is GetOrLoad for callers that only need the bytes and their ETag. It is
+// what the catalog use cases depend on.
+func (c *CatalogCache) Load(ctx context.Context, kind string, version int, load func(context.Context) ([]byte, error)) ([]byte, string, error) {
+	p, err := c.GetOrLoad(ctx, kind, version, load)
+	if err != nil {
+		return nil, "", err
+	}
+	return p.Body, p.ETag, nil
+}
+
 // InvalidateVersion deletes cached catalog keys for a bundle version (called on publish).
 func (c *CatalogCache) InvalidateVersion(ctx context.Context, bundleVersion int) error {
 	return c.store.Del(ctx, catalogKey("templates", bundleVersion), catalogKey("taxonomy", bundleVersion))
