@@ -64,6 +64,9 @@ jobs:
           breaking: ${{ github.event_name == 'pull_request' }}
           breaking_against: "${{ github.event.repository.clone_url }}#branch=main,subdir=proto"
           push: false
+          # The action defaults to commenting on PRs, which needs pull-requests: write.
+          # Results still show in the job log and annotations, so keep contents: read only.
+          pr_comment: false
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -156,7 +159,10 @@ jobs:
           load: true
           tags: smartfinance-ai:ci
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Pull request runs get a read-only Actions cache ("Cache mode: read" in the
+          # job log), and buildx fails the whole build when its cache export is denied.
+          # Only main writes the cache; PRs still read it through cache-from.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max' || '' }}
       - name: smoke test
         run: |
           docker run --rm smartfinance-ai:ci version
