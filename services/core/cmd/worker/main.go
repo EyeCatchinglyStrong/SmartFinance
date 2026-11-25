@@ -72,7 +72,7 @@ func main() {
 		logger.Warn("outbox relay disabled: no database")
 	default:
 		publisher = rabbitmq.NewPublisher(cfg.RabbitMQURL)
-		relay := outbox.NewRelay(persistence.NewUnitOfWork(app.DB), publisher, outbox.Config{}, logger)
+		relay := outbox.NewRelay(persistence.NewUnitOfWork(app.DB), publisher, relayConfig(app.Metrics), logger)
 		relayDone.Add(1)
 		go func() {
 			defer relayDone.Done()
@@ -81,6 +81,18 @@ func main() {
 			}
 		}()
 		logger.Info("outbox relay started")
+	}
+
+	// dlq_depth: watch the dead-letter queues. It needs the broker and the
+	// registry; without either there is nothing to report to or from.
+	var inspector *rabbitmq.AMQPInspector
+	if cfg.RabbitMQURL != "" && app.Metrics != nil {
+		inspector = rabbitmq.NewAMQPInspector(rabbitmq.URLDialer(cfg.RabbitMQURL))
+		depth := rabbitmq.NewDLQDepthReporter(inspector, rabbitmq.DLQQueues(), app.Metrics.SetDLQDepth, rabbitmq.DefaultDepthInterval, logger)
+		// Not part of relayDone: it only reads, and a broker that does not
+		// answer a dial must not hold up shutdown.
+		go func() { _ = depth.Run(relayCtx) }()
+		logger.Info("dead-letter queue depth reporting started")
 	}
 
 	// Liveness: remove a stale file from an earlier run, then refresh it while
@@ -107,6 +119,9 @@ func main() {
 	relayDone.Wait()
 	if publisher != nil {
 		_ = publisher.Close()
+	}
+	if inspector != nil {
+		_ = inspector.Close()
 	}
 
 	stopHeartbeat()
