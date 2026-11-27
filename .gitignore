@@ -24,3 +24,8 @@ coverage.html
 junit-*.xml
 lint-report.json
 coverage-summary.txt
+
+# Compose secrets and server inventory (copy from the .example files)
+deploy/compose/secrets/
+deploy/inventory/*.env
+!deploy/inventory/*.env.example
