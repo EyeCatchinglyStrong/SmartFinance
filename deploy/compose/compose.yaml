@@ -1,0 +1,225 @@
+# SmartFinance stack (002 T035, 003 T033, 007 T046). One file for the laptop and the demo
+# server: everything that differs comes from the env files (versions.env + .env), never
+# from edits here. Start it with `make stack-up`.
+#
+# Public surface: only `edge` publishes a host port, bound to ${EDGE_BIND} (INV-4).
+# The data stores bind 127.0.0.1 for local debugging and are unreachable from outside.
+name: smartfinance
+
+x-core-env: &core-env
+  APP_ENV: ${APP_ENV:-local}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  CORE_DATABASE_URL: postgres://sf_core_app:${SF_CORE_APP_PASSWORD}@postgres:5432/smartfinance?sslmode=disable
+  RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
+  AI_GRPC_ADDR: ai-service:50051
+  OTP_PROVIDER: ${OTP_PROVIDER:-fake}
+  DEMO_CRYPTO_FALLBACK: ${DEMO_CRYPTO_FALLBACK:-false}
+  NOBITEX_BASE_URL: ${NOBITEX_BASE_URL:-}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  HTTP_PROXY: ${STACK_HTTP_PROXY:-}
+  HTTPS_PROXY: ${STACK_HTTPS_PROXY:-}
+  NO_PROXY: ${STACK_NO_PROXY:-postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1}
+
+x-ai-env: &ai-env
+  SF_AI_ENVIRONMENT: ${APP_ENV:-local}
+  SF_AI_POSTGRES_DSN: postgresql://sf_ai_app:${SF_AI_APP_PASSWORD}@postgres:5432/smartfinance
+  SF_AI_REDIS_URL: redis://redis:6379/0
+  SF_AI_RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
+  SF_AI_LLM_BASE_URL: ${SF_AI_LLM_BASE_URL:-}
+  SF_AI_LLM_API_KEY: ${SF_AI_LLM_API_KEY:-}
+  SF_AI_LLM_MODEL: ${SF_AI_LLM_MODEL:-}
+  HTTP_PROXY: ${STACK_HTTP_PROXY:-}
+  HTTPS_PROXY: ${STACK_HTTPS_PROXY:-}
+  NO_PROXY: ${STACK_NO_PROXY:-postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1}
+
+x-core-build: &core-build
+  context: ../..
+  dockerfile: deploy/docker/core.Dockerfile
+  args:
+    GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+
+x-ai-build: &ai-build
+  context: ../..
+  dockerfile: deploy/docker/ai.Dockerfile
+  args:
+    UV_INDEX_URL: ${UV_INDEX_URL:-https://pypi.org/simple}
+    SF_AI_EMBEDDING_HUB_URL: ${SF_AI_EMBEDDING_HUB_URL:-https://huggingface.co}
+
+x-core-image: &core-image ${IMAGE_REGISTRY:-ghcr.io/eyecatchinglystrong}/smartfinance-core:${IMAGE_TAG:-dev}
+x-ai-image: &ai-image ${IMAGE_REGISTRY:-ghcr.io/eyecatchinglystrong}/smartfinance-ai:${IMAGE_TAG:-dev}
+
+networks:
+  edge: {}
+  backend: {}
+
+volumes:
+  pgdata: {}
+  rmqdata: {}
+  redisdata: {}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE}
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: smartfinance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SF_CORE_PASSWORD: ${SF_CORE_PASSWORD}
+      SF_CORE_APP_PASSWORD: ${SF_CORE_APP_PASSWORD}
+      SF_AI_PASSWORD: ${SF_AI_PASSWORD}
+      SF_AI_APP_PASSWORD: ${SF_AI_APP_PASSWORD}
+      BOOTSTRAP_SQL: /opt/smartfinance/bootstrap.sql
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # The SQL is mounted outside initdb.d on purpose; see postgres/01-bootstrap.sh.
+      - ../../scripts/db/bootstrap.sql:/opt/smartfinance/bootstrap.sql:ro
+      - ./postgres/01-bootstrap.sh:/docker-entrypoint-initdb.d/01-bootstrap.sh:ro
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartfinance"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: ${REDIS_IMAGE}
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: ${RABBITMQ_IMAGE}
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rmqdata:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:${RMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RMQ_UI_PORT:-15672}:15672"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  core-migrate:
+    build: *core-build
+    image: *core-image
+    restart: "no"
+    entrypoint: ["/app/migrate", "up"]
+    environment:
+      CORE_MIGRATE_DATABASE_URL: postgres://sf_core:${SF_CORE_PASSWORD}@postgres:5432/smartfinance?sslmode=disable
+    networks: [backend]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  ai-migrate:
+    build: *ai-build
+    image: *ai-image
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      # Owner role (sf_ai) so the migration can create objects in the ai schema.
+      SF_AI_POSTGRES_DSN: postgresql://sf_ai:${SF_AI_PASSWORD}@postgres:5432/smartfinance
+    networks: [backend]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  ai-service:
+    build: *ai-build
+    image: *ai-image
+    restart: always
+    command: ["serve"]
+    environment: *ai-env
+    # No ports: reachable only from core over gRPC on the backend network (INV-4).
+    networks: [backend]
+    depends_on:
+      ai-migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  ai-worker:
+    build: *ai-build
+    image: *ai-image
+    restart: always
+    command: ["worker"]
+    environment: *ai-env
+    networks: [backend]
+    depends_on:
+      ai-migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9100/metrics', timeout=2)"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+      start_period: 20s
+
+  core-api:
+    build: *core-build
+    image: *core-image
+    restart: always
+    environment: *core-env
+    networks: [edge, backend]
+    depends_on:
+      core-migrate: {condition: service_completed_successfully}
+      ai-service: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  core-worker:
+    build: *core-build
+    image: *core-image
+    restart: always
+    entrypoint: ["/app/worker"]
+    environment: *core-env
+    # The heartbeat file for `worker healthcheck` lives in /tmp.
+    tmpfs:
+      - /tmp:mode=1777
+    networks: [backend]
+    depends_on:
+      core-migrate: {condition: service_completed_successfully}
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/app/worker", "healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  edge:
+    image: ${NGINX_IMAGE}
+    restart: always
+    environment:
+      # Regex of browser Origins allowed by CORS; `^$` allows none (see the template).
+      CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-^$}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    ports:
+      - "${EDGE_BIND:-127.0.0.1}:${EDGE_PORT:-8080}:80"
+    networks: [edge]
+    depends_on:
+      core-api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

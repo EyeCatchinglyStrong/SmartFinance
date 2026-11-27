@@ -38,3 +38,10 @@ psql -v ON_ERROR_STOP=1 \
   -v sf_ai_password="$SF_AI_PASSWORD" \
   -v sf_ai_app_password="$SF_AI_APP_PASSWORD" \
   -f "$sql_file"
+
+# The AI migrator runs `CREATE SCHEMA IF NOT EXISTS ai` (storage/database.py), which Postgres
+# rejects for a role without CREATE on the database even when the schema already exists.
+# Grant it to the migrator role only (sf_ai_app, the runtime role, stays without it).
+# TODO: drop this once the AI migrator checks pg_namespace before creating the schema.
+psql -v ON_ERROR_STOP=1 --username "$db_user" --dbname "$db_name" \
+  -c "GRANT CREATE ON DATABASE \"$db_name\" TO sf_ai"
