@@ -24,6 +24,8 @@ server `.env` from your local one (overriding IMAGE_TAG, IMAGE_REGISTRY, EDGE_BI
 APP_ENV=staging, STACK_* proxies), then `pull` and `up -d --wait`. Use `--dry-run` to print every command,
 `--skip-smoke` to skip the check.
 
+**Deploy from one machine only.** `deploy.sh` overwrites the server's `.env` with the one built from your local `deploy/compose/.env`. If a second teammate runs it with different generated passwords (`make dev-secrets`), the database and RabbitMQ passwords no longer match the existing volumes and the stack fails to authenticate. Pick one deployer laptop for the demo.
+
 ## Images
 ```
 gh auth token | docker login ghcr.io -u <user> --password-stdin   # token needs write:packages
