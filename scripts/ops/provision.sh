@@ -14,7 +14,7 @@ SSH_PUBKEY="${SSH_PUBKEY:-}"
 if [ -z "${SKIP_SERVICES:-}" ]; then
   [ -d /run/systemd/system ] && SKIP_SERVICES=0 || SKIP_SERVICES=1
 fi
-PACKAGES=(ca-certificates curl gnupg ufw fail2ban unattended-upgrades nginx certbot python3-certbot-nginx rsync jq)
+PACKAGES=(ca-certificates curl gnupg ufw fail2ban unattended-upgrades nginx certbot python3-certbot-nginx rsync jq gettext-base)
 
 log()  { echo "[provision] $*"; }
 warn() { echo "[provision] WARN: $*" >&2; }
@@ -161,9 +161,9 @@ summary() {
 
 guard
 install_packages
+install_docker   # before create_user: the docker group must exist to add the deploy user
 create_user
 install_key
-install_docker
 harden_sshd
 setup_ufw
 setup_misc

@@ -19,7 +19,7 @@ run() { if [ "$DRY_RUN" = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
 [[ "$EDGE_PORT" =~ ^[0-9]+$ ]] || die "EDGE_PORT must be numeric"
 [ -f "$TEMPLATE" ] || die "template not found: $TEMPLATE"
 
-reload() { run nginx -t; run systemctl reload nginx; }
+reload() { run nginx -t; run systemctl reload-or-restart nginx; }
 install_conf() {  # stdin -> $CONF
   if [ "$DRY_RUN" = 1 ]; then echo "[dry-run] write $CONF"; cat >/dev/null; else cat >"$CONF"; fi
 }
