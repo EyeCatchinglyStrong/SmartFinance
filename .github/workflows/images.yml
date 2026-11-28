@@ -1,0 +1,63 @@
+# Builds the core and ai images and pushes them to GHCR. A deliberately small stand-in for
+# the full publish pipeline (002 T041, #170): it exists so the demo server gets images built
+# where gcr.io and the Go proxy are reachable. Needs deploy/docker/*.Dockerfile (PR #857).
+#
+# Trigger: push a tag (midterm-demo-v1, v0.1.0) or run it by hand with a tag name.
+# The image tag equals the git tag, so `deploy.sh demo midterm-demo-v1` pulls exactly it.
+name: images
+
+on:
+  push:
+    tags: ["v*", "midterm-*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to publish (for example midterm-demo-v1)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [core, ai]
+    env:
+      # Values pass through env, never through ${{ }} inside run: (script injection).
+      IMAGE_TAG: ${{ inputs.tag || github.ref_name }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Image name
+        id: name
+        run: |
+          echo "ref=ghcr.io/${OWNER,,}/smartfinance-${{ matrix.image }}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/${{ matrix.image }}.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.name.outputs.ref }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
