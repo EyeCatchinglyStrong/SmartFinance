@@ -1,10 +1,17 @@
-.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai
+.PHONY: help generate-proto contracts-breaking core-format-check core-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
 CORE_TEST_RUNNER ?= go test
 # Extra flags for golangci-lint, for example --output.json.path=lint-report.json
 CORE_LINT_ARGS ?=
+
+# Compose stack and image coordinates. IMAGE_* come from the environment, then
+# deploy/compose/.env, then these defaults.
+COMPOSE_ENV ?= deploy/compose/.env
+COMPOSE = docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/versions.env --env-file $(COMPOSE_ENV)
+IMAGE_REGISTRY ?= $(or $(shell sed -n 's/^IMAGE_REGISTRY=//p' $(COMPOSE_ENV) 2>/dev/null),ghcr.io/eyecatchinglystrong)
+IMAGE_TAG ?= $(or $(shell sed -n 's/^IMAGE_TAG=//p' $(COMPOSE_ENV) 2>/dev/null),dev)
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -68,3 +75,28 @@ perf-run: ## Run k6 load suite against BASE_URL (default VUS=50)
 perf-compare: ## Compare two performance snapshots A=... B=...
 	@uv run python3 perf/report/build.py --a "$${A:-baseline}" --b "$${B:-after}"
 
+dev-secrets: ## Generate deploy/compose/secrets and deploy/compose/.env (keeps existing; FORCE=1 overwrites)
+	@./scripts/dev/gen-secrets.sh $(if $(FORCE),--force)
+
+stack-up: ## Build and start the compose stack, wait until healthy
+	$(COMPOSE) up -d --build --wait --wait-timeout 180
+
+stack-down: ## Stop the compose stack (keeps volumes)
+	$(COMPOSE) down
+
+stack-reset: ## Stop the compose stack and delete its volumes
+	$(COMPOSE) down -v
+
+stack-logs: ## Follow compose stack logs
+	$(COMPOSE) logs -f --tail=100
+
+stack-ps: ## Show compose stack containers
+	$(COMPOSE) ps
+
+images: ## Build core and ai images tagged IMAGE_REGISTRY/smartfinance-{core,ai}:IMAGE_TAG
+	docker build -f deploy/docker/core.Dockerfile -t $(IMAGE_REGISTRY)/smartfinance-core:$(IMAGE_TAG) .
+	docker build -f deploy/docker/ai.Dockerfile -t $(IMAGE_REGISTRY)/smartfinance-ai:$(IMAGE_TAG) .
+
+images-push: ## Build linux/amd64 images and push them (needs docker login)
+	docker buildx build --platform linux/amd64 --push -f deploy/docker/core.Dockerfile -t $(IMAGE_REGISTRY)/smartfinance-core:$(IMAGE_TAG) .
+	docker buildx build --platform linux/amd64 --push -f deploy/docker/ai.Dockerfile -t $(IMAGE_REGISTRY)/smartfinance-ai:$(IMAGE_TAG) .

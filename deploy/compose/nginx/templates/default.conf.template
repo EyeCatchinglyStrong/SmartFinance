@@ -1,0 +1,94 @@
+# SmartFinance edge nginx (spec 002 FR-032/FR-033, R10). Image: nginx:1.27-alpine.
+# envsubst runs on this file at start; the ONLY env var used is:
+#   CORS_ORIGIN_REGEX  regex of allowed browser Origins, e.g.
+#                      ^https://(app|admin)\.example\.com$   (default: ^$ = none allowed; never *)
+# All other $names below are nginx variables (not in the container env, so left untouched).
+# Requests without an Origin header (mobile app) are unaffected.
+
+log_format json escape=json '{"time":"$time_iso8601","request_id":"$req_id","remote_addr":"$remote_addr",'
+  '"method":"$request_method","uri":"$uri","status":$status,"bytes":$body_bytes_sent,'
+  '"request_time":$request_time,"upstream_time":"$upstream_response_time"}';
+access_log /dev/stdout json;
+
+# Request id: keep the client's, else nginx's.
+map $http_x_request_id $req_id { default $http_x_request_id; "" $request_id; }
+
+# Trust X-Forwarded-Proto from a host nginx in front; HSTS only over https.
+map $http_x_forwarded_proto $fwd_proto { default $http_x_forwarded_proto; "" $scheme; }
+map $fwd_proto $hsts { https "max-age=31536000; includeSubDomains"; default ""; }
+
+# CORS allow-list: $cors_origin is the reflected origin or empty.
+map $http_origin $cors_origin { default ""; ~${CORS_ORIGIN_REGEX} $http_origin; }
+# Preflight: OPTIONS+Origin allowed -> ok, not allowed -> deny.
+map "$request_method|$http_origin|$cors_origin" $preflight {
+  default "";
+  "~^OPTIONS\|.+\|$" deny;
+  "~^OPTIONS\|.+\|.+" ok;
+}
+map "$request_method|$cors_origin" $cors_preflight_hdr { default ""; "~^OPTIONS\|.+" 1; }
+map $cors_preflight_hdr $cors_methods { 1 "GET,POST,PUT,PATCH,DELETE,OPTIONS"; default ""; }
+map $cors_preflight_hdr $cors_headers { 1 "Authorization,Content-Type,Accept-Language,X-Request-Id,Idempotency-Key"; default ""; }
+map $cors_preflight_hdr $cors_maxage { 1 "600"; default ""; }
+map $cors_origin $cors_vary { "" ""; default "Origin"; }
+
+# CSP only on /docs (Swagger UI).
+map $uri $csp {
+  ~^/docs "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self'";
+  default "";
+}
+
+server {
+  listen 80;
+  server_tokens off;
+  client_max_body_size 1m;
+
+  # Lazy DNS: edge starts even when core-api is down.
+  resolver 127.0.0.11 valid=10s ipv6=off;
+  set $core_api core-api:8080;
+
+  # Headers at server level only (add_header is not inherited once a location sets one).
+  # Empty values are not emitted.
+  add_header X-Content-Type-Options nosniff always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy no-referrer always;
+  add_header Strict-Transport-Security $hsts always;
+  add_header Content-Security-Policy $csp always;
+  add_header X-Request-Id $req_id always;
+  add_header Access-Control-Allow-Origin $cors_origin always;
+  add_header Vary $cors_vary always;
+  add_header Access-Control-Allow-Methods $cors_methods always;
+  add_header Access-Control-Allow-Headers $cors_headers always;
+  add_header Access-Control-Max-Age $cors_maxage always;
+
+  if ($preflight = deny) { return 403; }
+  if ($preflight = ok) { return 204; }
+
+  proxy_http_version 1.1;
+  proxy_connect_timeout 3s;
+  proxy_read_timeout 30s;
+  proxy_send_timeout 30s;
+  proxy_set_header Host $host;
+  proxy_set_header Connection "";
+  proxy_set_header X-Request-Id $req_id;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto $fwd_proto;
+  proxy_hide_header X-Request-Id;
+
+  # Never expose metrics/debug, also behind /api.
+  location ~ ^(/api)?/(metrics|debug)(/|$) { return 404; }
+
+  location = / { root /usr/share/nginx/html; try_files /index.html =404; }
+
+  # Prefix stripped; variable proxy_pass without URI sends the rewritten URI (+args).
+  location /api/ {
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass http://$core_api;
+  }
+
+  # Unprefixed pass-through (mobile app calls /v1/... directly).
+  location ~ ^/(v1|healthz|readyz|live|ready|docs)(/|$) {
+    proxy_pass http://$core_api;
+  }
+
+  location / { return 404; }
+}

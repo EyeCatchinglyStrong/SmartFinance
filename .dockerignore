@@ -25,3 +25,11 @@ dist/
 # Coverage reports
 **/coverage*
 **/htmlcov
+
+# Not needed by any image build
+apps/
+docs/
+specs/
+.claude
+.learnings
+deploy/compose/secrets
