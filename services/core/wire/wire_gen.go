@@ -34,15 +34,21 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
+	unitOfWork := persistence.NewUnitOfWork(db)
+	issuer, err := ProvideJWTIssuer(cfg)
+	if err != nil {
+		return nil, err
+	}
+	devicesController := ProvideDevicesController(unitOfWork, issuer)
+	userTokenVerifier := ProvideUserTokenVerifier(issuer)
 	registry := ProvideMetrics(db)
 	aiClient := ProvideAIAdapter(client, registry)
-	unitOfWork := persistence.NewUnitOfWork(db)
 	classifyController := ProvideClassifyController(aiClient, unitOfWork, registry)
 	feedbackController := ProvideFeedbackController(cfg, unitOfWork)
 	catalogController := ProvideCatalogController(unitOfWork)
 	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork)
 	searchController := ProvideSearchController(aiClient, unitOfWork)
-	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, classifyController, feedbackController, catalogController, catalogDictionaryController, searchController, registry)
+	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, devicesController, userTokenVerifier, classifyController, feedbackController, catalogController, catalogDictionaryController, searchController, registry)
 	applicationAPI := &ApplicationAPI{
 		Engine:   engine,
 		Config:   cfg,

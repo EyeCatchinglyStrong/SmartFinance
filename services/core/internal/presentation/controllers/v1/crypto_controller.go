@@ -173,6 +173,9 @@ func (c *CryptoController) checkAuth(ctx *gin.Context) {
 }
 
 func (c *CryptoController) getDeviceID(ctx *gin.Context) string {
+	if deviceID := strings.TrimSpace(ctx.GetString("device_id")); deviceID != "" {
+		return deviceID
+	}
 	if deviceID := ctx.GetHeader("X-Device-Id"); deviceID != "" {
 		return deviceID
 	}

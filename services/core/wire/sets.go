@@ -21,12 +21,15 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
+	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
 	catalogUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/catalog"
 	classifyUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/classify"
 	cryptoUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/crypto"
+	devicesUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/devices"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
 	searchUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/search"
 )
@@ -221,12 +224,61 @@ func ProvideSearchController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.Sear
 	return v1.NewSearchController(uc)
 }
 
+type jwtIssuerAdapter struct {
+	issuer *infraJWT.Issuer
+}
+
+func (a jwtIssuerAdapter) IssueGuest(deviceID string) (string, int, error) {
+	return a.issuer.IssueGuest(deviceID)
+}
+
+func (a jwtIssuerAdapter) NewRefreshToken() (string, error) {
+	return infraJWT.NewOpaqueRefreshToken()
+}
+
+func (a jwtIssuerAdapter) VerifyUserToken(token string) (*middleware.UserVerifiedClaims, error) {
+	c, err := a.issuer.Verify(token)
+	if err != nil {
+		return nil, err
+	}
+	return &middleware.UserVerifiedClaims{
+		DeviceID: c.DeviceID,
+		UserID:   c.UserID,
+		Role:     c.Role,
+		IsGuest:  c.IsGuest(),
+	}, nil
+}
+
+// ProvideJWTIssuer initializes the EdDSA JWT issuer/verifier (#856).
+func ProvideJWTIssuer(cfg *bootstrap.Config) (*infraJWT.Issuer, error) {
+	return infraJWT.NewIssuer(infraJWT.Config{
+		Env:        cfg.AppEnv,
+		KeyFile:    cfg.JWTSigningKeyFile,
+		SmokeToken: cfg.DemoSmokeToken,
+	})
+}
+
+// ProvideUserTokenVerifier adapts the EdDSA JWT issuer for UserAuthMiddleware.
+func ProvideUserTokenVerifier(issuer *infraJWT.Issuer) middleware.UserTokenVerifier {
+	if issuer == nil {
+		return nil
+	}
+	return jwtIssuerAdapter{issuer: issuer}
+}
+
+// ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856).
+func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer) *v1.DevicesController {
+	return v1.NewDevicesController(devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer}))
+}
+
 // ProvideRouter initializes the Gin engine with all routes.
 func ProvideRouter(
 	cfg *bootstrap.Config,
 	sysCtrl *controllers.SystemController,
 	exCtrl *v1.ExamplesController,
 	cryptoCtrl *v1.CryptoController,
+	devicesCtrl *v1.DevicesController,
+	userVerifier middleware.UserTokenVerifier,
 	classifyCtrl *v1.ClassifyController,
 	feedbackCtrl *v1.FeedbackController,
 	catalogCtrl *v1.CatalogController,
@@ -235,16 +287,18 @@ func ProvideRouter(
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
-		Env:            cfg.AppEnv,
-		SystemCtrl:     sysCtrl,
-		ExamplesCtrl:   exCtrl,
-		CryptoCtrl:     cryptoCtrl,
-		ClassifyCtrl:   classifyCtrl,
-		FeedbackCtrl:   feedbackCtrl,
-		CatalogCtrl:    catalogCtrl,
-		DictionaryCtrl: dictCtrl,
-		SearchCtrl:     searchCtrl,
-		Metrics:        metrics,
+		Env:               cfg.AppEnv,
+		SystemCtrl:        sysCtrl,
+		ExamplesCtrl:      exCtrl,
+		CryptoCtrl:        cryptoCtrl,
+		DevicesCtrl:       devicesCtrl,
+		UserTokenVerifier: userVerifier,
+		ClassifyCtrl:      classifyCtrl,
+		FeedbackCtrl:      feedbackCtrl,
+		CatalogCtrl:       catalogCtrl,
+		DictionaryCtrl:    dictCtrl,
+		SearchCtrl:        searchCtrl,
+		Metrics:           metrics,
 	})
 }
 
@@ -254,6 +308,7 @@ var CoreSet = wire.NewSet(
 	ProvideAIClient,
 	ProvideAIAdapter,
 	ProvideHealthChecker,
+	ProvideJWTIssuer,
 	persistence.NewUnitOfWork,
 )
 
@@ -265,6 +320,8 @@ var ExamplesSet = wire.NewSet(
 var PresentationSet = wire.NewSet(
 	controllers.NewSystemController,
 	ProvideCryptoController,
+	ProvideUserTokenVerifier,
+	ProvideDevicesController,
 	ProvideClassifyController,
 	ProvideFeedbackController,
 	ProvideCatalogController,
