@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
+import '../../features/transaction/presentation/manual_entry_screen.dart';
+import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Application router with S01 onboarding and the 4-tab Receipt shell
@@ -14,6 +16,16 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/ledger/new',
+        builder: (context, state) => const ManualEntryScreen(),
+      ),
+      GoRoute(
+        path: '/ledger/:id',
+        builder: (context, state) => TransactionDetailScreen(
+          transactionId: state.pathParameters['id'] ?? '',
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) => _ReceiptShell(
