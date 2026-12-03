@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/onboarding_screen.dart';
+import '../../features/ledger/presentation/ledger_screen.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Application router with S01 onboarding and the 4-tab Receipt shell
@@ -29,10 +30,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
           ),
           GoRoute(
             path: '/ledger',
-            builder: (context, state) => const _TabPlaceholder(
-              title: 'تراکنش‌ها',
-              subtitle: 'دفتر کل و جستجوی هوشمند (S04)',
-            ),
+            builder: (context, state) => const LedgerScreen(),
           ),
           GoRoute(
             path: '/review',
