@@ -24,6 +24,8 @@ type RouterConfig struct {
 	SpaceMemberLookup    middleware.SpaceMemberLookup
 	SyncCtrl             *v1.SyncController
 	AdminTokenVerifier   middleware.AdminTokenVerifier
+	UserTokenVerifier    middleware.UserTokenVerifier
+	DevicesCtrl          *v1.DevicesController
 	AdminAuthCtrl        *v1.AdminAuthController
 	AdminStudioCtrl      *v1.AdminStudioController
 	AdminProposalsCtrl   *v1.AdminProposalsController
@@ -71,10 +73,23 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.GET("/health", cfg.SystemCtrl.Ready)
 	}
 
+	// Anonymous device registration & token refresh (005, #856 — public)
+	if cfg.DevicesCtrl != nil {
+		r.POST("/v1/devices/challenge", cfg.DevicesCtrl.Challenge)
+		r.POST("/v1/devices/register", cfg.DevicesCtrl.Register)
+		r.POST("/v1/auth/token/refresh", cfg.DevicesCtrl.Refresh)
+	}
+
+	var userAuth []gin.HandlerFunc
+	if cfg.UserTokenVerifier != nil {
+		userAuth = []gin.HandlerFunc{middleware.UserAuthMiddleware(cfg.UserTokenVerifier)}
+	}
+
 	// Crypto portfolio proxy endpoints
 	if cfg.CryptoCtrl != nil {
-		r.POST("/v1/crypto/balances", cfg.CryptoCtrl.GetBalances)
-		r.GET("/v1/crypto/prices", cfg.CryptoCtrl.GetPrices)
+		g := r.Group("/v1/crypto", userAuth...)
+		g.POST("/balances", cfg.CryptoCtrl.GetBalances)
+		g.GET("/prices", cfg.CryptoCtrl.GetPrices)
 	}
 
 	// Account & device deletion endpoints (017)
@@ -112,31 +127,35 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	}
 
 	// Classification endpoints (007)
-	if cfg.ClassifyCtrl != nil {
-		r.POST("/v1/classify", cfg.ClassifyCtrl.Classify)
-	}
-	if cfg.FeedbackCtrl != nil {
-		r.POST("/v1/feedback", cfg.FeedbackCtrl.Submit)
-	}
-	if cfg.SearchCtrl != nil {
-		r.POST("/v1/search/interpret", cfg.SearchCtrl.Interpret)
+	if cfg.ClassifyCtrl != nil || cfg.FeedbackCtrl != nil || cfg.SearchCtrl != nil {
+		g := r.Group("/v1", userAuth...)
+		if cfg.ClassifyCtrl != nil {
+			g.POST("/classify", cfg.ClassifyCtrl.Classify)
+		}
+		if cfg.FeedbackCtrl != nil {
+			g.POST("/feedback", cfg.FeedbackCtrl.Submit)
+		}
+		if cfg.SearchCtrl != nil {
+			g.POST("/search/interpret", cfg.SearchCtrl.Interpret)
+		}
 	}
 
 	// Taxonomy and signed template bundle (006)
-	if cfg.CatalogCtrl != nil {
-		r.GET("/v1/catalog/taxonomy", cfg.CatalogCtrl.Taxonomy)
-		r.GET("/v1/catalog/templates", cfg.CatalogCtrl.Templates)
+	if cfg.CatalogCtrl != nil || cfg.DictionaryCtrl != nil {
+		g := r.Group("/v1/catalog", userAuth...)
+		if cfg.CatalogCtrl != nil {
+			g.GET("/taxonomy", cfg.CatalogCtrl.Taxonomy)
+			g.GET("/templates", cfg.CatalogCtrl.Templates)
+		}
+		if cfg.DictionaryCtrl != nil {
+			g.GET("/merchant-dictionary", cfg.DictionaryCtrl.Get)
+		}
 	}
 
 	// Catalog telemetry endpoints (018)
 	if cfg.CatalogTelemetryCtrl != nil {
 		r.POST("/v1/catalog/skeletons", cfg.CatalogTelemetryCtrl.SubmitSkeletons)
 		r.POST("/v1/catalog/parse-stats", cfg.CatalogTelemetryCtrl.SubmitParseStats)
-	}
-
-	// Merchant dictionary delta (007)
-	if cfg.DictionaryCtrl != nil {
-		r.GET("/v1/catalog/merchant-dictionary", cfg.DictionaryCtrl.Get)
 	}
 
 	// Admin Portal endpoints (018)

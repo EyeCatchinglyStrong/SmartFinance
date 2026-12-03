@@ -26,6 +26,8 @@ type Config struct {
 	PprofEnabled       bool
 	DemoCryptoFallback bool
 	FeedbackHMACKey    string
+	JWTSigningKeyFile  string
+	DemoSmokeToken     string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -64,6 +66,8 @@ func LoadConfig() (*Config, error) {
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
 		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
+		JWTSigningKeyFile:      strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE")),
+		DemoSmokeToken:         strings.TrimSpace(os.Getenv("DEMO_SMOKE_TOKEN")),
 	}
 
 	return cfg, nil
