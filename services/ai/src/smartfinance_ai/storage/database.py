@@ -43,7 +43,8 @@ def migrate(database: Database) -> list[str]:
     applied: list[str] = []
     with database.connection() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (_MIGRATION_LOCK,))
-        conn.execute("CREATE SCHEMA IF NOT EXISTS ai")
+        if conn.execute("SELECT 1 FROM pg_namespace WHERE nspname = 'ai'").fetchone() is None:
+            conn.execute("CREATE SCHEMA ai")
         conn.execute(
             """CREATE TABLE IF NOT EXISTS ai.schema_migrations (
                    name text PRIMARY KEY,
