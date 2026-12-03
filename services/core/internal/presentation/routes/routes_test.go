@@ -15,6 +15,7 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
 )
@@ -356,6 +357,41 @@ func TestRoutes_Catalog_RegisteredOnlyWithController(t *testing.T) {
 		// No device token, so the controller answers 401 before it reaches a use case.
 		if got := get(with, p); got != http.StatusUnauthorized {
 			t.Errorf("%s with a controller: %d, want 401", p, got)
+		}
+	}
+}
+
+func TestRoutes_SentryTestError_ReportsOnceAndOnlyOutsideProduction(t *testing.T) {
+	var calls int
+	var gotMsg, gotRoute string
+	middleware.SetPanicReporter(func(rec any, _ string, route string) {
+		calls++
+		gotRoute = route
+		if err, ok := rec.(error); ok {
+			gotMsg = err.Error()
+		}
+	})
+	t.Cleanup(func() { middleware.SetPanicReporter(nil) })
+
+	get := func(env string) int {
+		h := routes.SetupRouter(routes.RouterConfig{Env: env, ExamplesCtrl: v1.NewExamplesController(examples.NewAllocateUseCase())})
+		req, _ := http.NewRequest(http.MethodGet, "/v1/_examples/error", nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	if got := get("local"); got != http.StatusInternalServerError {
+		t.Fatalf("local: status = %d, want 500", got)
+	}
+	if calls != 1 || gotRoute != "/v1/_examples/error" || !strings.HasPrefix(gotMsg, "Sentry test error ") {
+		t.Errorf("reporter calls = %d, route = %q, message = %q; want one report with the route template and a 'Sentry test error' message", calls, gotRoute, gotMsg)
+	}
+
+	calls = 0
+	for _, env := range []string{"production", "prod"} {
+		if got := get(env); got != http.StatusNotFound || calls != 0 {
+			t.Errorf("%s: status = %d, reports = %d, want 404 and no report", env, got, calls)
 		}
 	}
 }

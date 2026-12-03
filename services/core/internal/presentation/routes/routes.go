@@ -175,6 +175,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 		if cfg.ExamplesCtrl != nil {
 			r.POST("/v1/_examples/money:allocate", cfg.ExamplesCtrl.AllocateMoney)
+			r.GET("/v1/_examples/error", cfg.ExamplesCtrl.TestError)
 		}
 	}
 
