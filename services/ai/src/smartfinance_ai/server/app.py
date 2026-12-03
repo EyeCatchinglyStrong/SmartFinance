@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import grpc
 from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 
-from smartfinance.ai.v1 import classifier_pb2_grpc, knowledge_pb2_grpc
+from smartfinance.ai.v1 import classifier_pb2_grpc, diagnostics_pb2_grpc, knowledge_pb2_grpc
 from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import (
@@ -69,6 +69,7 @@ from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.interceptors import TracingInterceptor
 from smartfinance_ai.server.services import (
     ClassifierService,
+    DiagnosticsService,
     KnowledgeAdminService,
     KnowledgeService,
 )
@@ -80,6 +81,7 @@ MAX_REQUEST_BYTES = 1 << 20  # 50 items are a few KB; anything near this is not 
 
 SERVICE_NAMES = (
     "smartfinance.ai.v1.ClassifierService",
+    "smartfinance.ai.v1.DiagnosticsService",
     "smartfinance.ai.v1.KnowledgeService",
     "smartfinance.ai.v1.KnowledgeAdminService",
 )
@@ -311,6 +313,7 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
     classifier_pb2_grpc.add_ClassifierServiceServicer_to_server(
         ClassifierService(components.cascade), server
     )
+    diagnostics_pb2_grpc.add_DiagnosticsServiceServicer_to_server(DiagnosticsService(), server)
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
         KnowledgeService(components.dictionary, components.search, components.assistant), server
     )

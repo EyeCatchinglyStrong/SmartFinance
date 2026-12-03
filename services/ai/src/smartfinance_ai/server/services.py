@@ -5,14 +5,18 @@ import logging
 import time
 
 import grpc
+from google.protobuf.timestamp_pb2 import Timestamp
 from opentelemetry import trace
 
 from smartfinance.ai.v1 import (
     classifier_pb2,
     classifier_pb2_grpc,
+    diagnostics_pb2,
+    diagnostics_pb2_grpc,
     knowledge_pb2,
     knowledge_pb2_grpc,
 )
+from smartfinance_ai import __version__
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
 from smartfinance_ai.knowledge.taxonomy import TaxonomyError
 from smartfinance_ai.learning import FeedbackAggregator
@@ -36,6 +40,42 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CONFLICT_PAGE = 50
 MAX_CONFLICT_PAGE = 200
+MAX_PING_MESSAGE_BYTES = 256
+
+
+class DiagnosticsService(diagnostics_pb2_grpc.DiagnosticsServiceServicer):
+    """Echoes Ping requests with build version, server clock, and observed x-request-id."""
+
+    async def Ping(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: diagnostics_pb2.PingRequest,
+        context: grpc.aio.ServicerContext[
+            diagnostics_pb2.PingRequest, diagnostics_pb2.PingResponse
+        ],
+    ) -> diagnostics_pb2.PingResponse:
+        if len(request.message.encode("utf-8")) > MAX_PING_MESSAGE_BYTES:
+            await context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                f"message exceeds {MAX_PING_MESSAGE_BYTES} bytes",
+            )
+
+        observed_request_id = ""
+        for key, value in context.invocation_metadata() or ():
+            if key == "x-request-id" and isinstance(value, str):
+                observed_request_id = value
+                break
+
+        if observed_request_id:
+            _annotate_request(observed_request_id)
+
+        now = Timestamp()
+        now.GetCurrentTime()
+        return diagnostics_pb2.PingResponse(
+            message=request.message,
+            service_version=__version__,
+            server_time=now,
+            observed_request_id=observed_request_id,
+        )
 
 
 def _annotate_request(request_id: str) -> None:
