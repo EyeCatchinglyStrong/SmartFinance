@@ -471,24 +471,26 @@ sequenceDiagram
   break user declines consent
     ENG-->>ENG: keep local transaction only, do not send sample
   end
-  ENG->>API: POST /v1/unparsed-samples {sender_id, skeleton, template_bundle_version}
-  API->>API: core PII gate check
+  ENG->>API: POST /v1/catalog/skeletons {sender_id, skeleton, bundle_version} (+ daily POST /v1/catalog/parse-stats)
+  API->>API: core PII gate check (skeleton-vectors) & rate limit (20/day/device)
   alt PII gate rejection
     API-->>ENG: 422 Unprocessable Entity (pii-detected, sample discarded)
   else clean skeleton
-    API-)MQ: sample.received
-    MQ-)AIW: consume, cluster by skeleton similarity
-    AIW->>AIW: cluster large enough, LLM proposes regex + field map, validate on cluster, RE2-safe lint
+    API->>AIW: forward via AI Admin gRPC (contributor HMAC)
+    AIW->>AIW: cluster by skeleton similarity (k >= 3 distinct contributors)
+    AIW->>AIW: LLM proposes RE2-safe regex + field map, validate on cluster
     AIW-)MQ: template.proposed
-    MQ-)API: core-worker stores proposal
-    A->>ADM: review proposal with fixtures
-    ADM->>API: approve, publish bundle v43 (signed)
+    MQ-)API: core-worker template_proposed_consumer stores core.template_proposals (processed_events idempotent)
+    A->>ADM: GET /admin/v1/proposals & GET .../samples
+    A->>ADM: edit draft -> POST /admin/v1/template-drafts/{id}/test (RE2 + fixture diff)
+    A->>ADM: POST /admin/v1/bundles:publish {draft_id, totp} (catalog_publisher permission)
+    API-->>ADM: 200 OK {bundle_version, signature}
     ENG->>API: GET /v1/catalog/templates?since=42
     API-->>ENG: delta + signature
   end
 ```
 
-The device extracts the user's own transaction locally with a generic fallback parser. The cloud only learns the **structure** of the format, never the values (INV-1).
+The device extracts the user's own transaction locally with a generic fallback parser. The cloud only learns the **structure** of the format, never the values (INV-1). Implemented endpoints in `core-api` (`CatalogTelemetryController`, `AdminStudioController`, `AdminProposalsController`) enforce the core PII gate, daily per-device quotas, RE2 safety, 2 KB pattern limits, TOTP step-up on publish, and INV-9 content isolation; `core-worker` consumes `template.proposed` idempotently via `core.processed_events`.
 
 ### 7.6 Opt-in sync
 
@@ -859,7 +861,7 @@ Source of truth: `services/core/api/openapi.yaml`. The Dart client is generated 
 | `POST /v1/classify` | Sync classify, ≤ 50 items | `Idempotency-Key`, quota |
 | `POST /v1/classify/jobs`, `GET /v1/classify/jobs/{id}` | Async batch | 202 + polling |
 | `POST /v1/feedback` | Consented corrections | |
-| `POST /v1/unparsed-samples` | Consented masked skeletons | |
+| `POST /v1/catalog/skeletons`, `POST /v1/catalog/parse-stats` | Consented masked skeletons & aggregate parse stats | Rate-limited (20/day), core PII gate |
 | `POST /v1/sync/push`, `GET /v1/sync/pull?cursor=` | Opt-in replica | Cursor = server sequence |
 | `GET /v1/dashboard/summary?month=` | Aggregates for synced users | Served from rollups |
 | `POST /v1/crypto/balances`, `GET /v1/crypto/prices?ids=` | Crypto proxy | Addresses in body only |

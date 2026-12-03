@@ -18,9 +18,9 @@ description: "Task list for 014-analytics-export"
 | Screen | Assets | Status |
 |---|---|---|
 | S13 Analytics & Reports | `docs/design-system/screens/s13_analytics_reports.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
-| c15 App menu | `c15_app_menu.{html,png}` (013 T002) | **PENDING** → T012 blocked |
-| c17 Export states | `c17_export_states.{html,png}` (T001) | **PENDING** → T011 blocked |
-| c18 PDF report template | `c18_pdf_report.{html,png}` (T001) | **PENDING** → T008 blocked |
+| c15 App menu | `c15_app_menu.{html,png}` (013 T002) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c17 Export states | `c17_export_states.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
+| c18 PDF report template | `c18_pdf_report.{html,png}` (T001) | APPROVED (Mohammad Yavari, 2026-11-21) |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
 
@@ -28,7 +28,7 @@ description: "Task list for 014-analytics-export"
 
 ## Phase 1: Setup
 
-- [ ] T001 [design] Create `c17_export_states.{html,png}` (generating slip with progress, done slip with «ذخیره در فایل» / «اشتراک‌گذاری», failure via c04) and `c18_pdf_report.{html,png}` (A4 receipt-styled summary: header, totals, category table, trend) in `docs/design-system/screens/`; Receipt tokens, offline fonts, synthetic data; catalog rows Pending
+- [x] T001 [design] Create `c17_export_states.{html,png}` (generating slip with progress, done slip with «ذخیره در فایل» / «اشتراک‌گذاری», failure via c04) and `c18_pdf_report.{html,png}` (A4 receipt-styled summary: header, totals, category table, trend) in `docs/design-system/screens/`; Receipt tokens, offline fonts, synthetic data; catalog rows Pending
 
 ---
 

@@ -17,8 +17,8 @@ description: "Task list for 017-privacy-shredding"
 
 | Screen | Assets | Status |
 |---|---|---|
-| S15 Privacy Audit | `docs/design-system/screens/s15_privacy_audit_shredding.{html,png}` | APPROVED 2026-10-31 → **PENDING RE-APPROVAL** after T001; T013–T015 blocked |
-| M02 Crypto-shred dialog | `m02_crypto_shred_dialog.{html,png}` | APPROVED 2026-10-31 → **PENDING RE-APPROVAL** after T001; T018 blocked |
+| S15 Privacy Audit | `docs/design-system/screens/s15_privacy_audit_shredding.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
+| M02 Crypto-shred dialog | `m02_crypto_shred_dialog.{html,png}` | APPROVED (Mohammad Yavari, 2026-11-21) |
 | c23 Outbound data log | `c23_outbound_log.{html,png}` (T001) | **PENDING** → T017 blocked |
 | c24 Shredding progress | `c24_shred_progress.{html,png}` (T001) | **PENDING** → T018 blocked |
 
@@ -28,9 +28,9 @@ description: "Task list for 017-privacy-shredding"
 
 ## Phase 1: Setup
 
-- [ ] T001 [design] Fix S15 and M02 copy to match architecture §7.7 (server rows deleted and encrypted fields unreadable immediately; encrypted backups age out within 7 days; merged anonymous category votes remain), replace the S15 sample SMS name with a synthetic one, and create `c23_outbound_log` and `c24_shred_progress` (HTML+PNG); catalog rows Pending
+- [x] T001 [design] Fix S15 and M02 copy to match architecture §7.7 (server rows deleted and encrypted fields unreadable immediately; encrypted backups age out within 7 days; merged anonymous category votes remain), replace the S15 sample SMS name with a synthetic one, and create `c23_outbound_log` and `c24_shred_progress` (HTML+PNG); catalog rows Pending
 - [x] T002 [back] Amend ADR-0008 "Consequences" with the key-outside-backup rule (research R2) and write `docs/security/data-protection.md` (device SQLCipher + Keystore, server envelope fields, `user_keys` excluded from dumps, shredding steps, what remains and for how long) (FR-050, rubric #30)
-- [ ] T003 [back] Merge `contracts/openapi-account.yaml` into `openapi.yaml` (add 200/4xx examples), `oasdiff breaking` = 0
+- [x] T003 [back] Merge `contracts/openapi-account.yaml` into `openapi.yaml` (add 200/4xx examples), `oasdiff breaking` = 0
 - [ ] T004 [devops] Regenerate the Dart client for the new operations
 
 ---
