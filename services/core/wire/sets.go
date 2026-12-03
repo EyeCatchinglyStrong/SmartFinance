@@ -2,24 +2,33 @@ package wire
 
 import (
 	"context"
+	"log/slog"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/wire"
 	"gorm.io/gorm"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	cryptoPorts "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/crypto"
+	infraCache "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/cache"
+	infraClassify "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/classify"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
+	catalogUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/catalog"
+	classifyUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/classify"
 	cryptoUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
+	searchUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/search"
 )
 
 // ApplicationAPI holds the assembled API components.
@@ -127,14 +136,115 @@ func ProvideMetrics(db *gorm.DB) *observability.Registry {
 	return reg
 }
 
+// ProvideAIAdapter builds the circuit-broken AIClient adapter when an AI gRPC connection exists.
+func ProvideAIAdapter(aiClient *aigrpc.Client, metrics *observability.Registry) *aigrpc.AIClient {
+	if aiClient == nil {
+		return nil
+	}
+	opts := aigrpc.AIClientOptions{}
+	if metrics != nil {
+		opts.OnStateChange = func(_ string, _, to aigrpc.State) {
+			metrics.SetAICircuitState(int(to))
+		}
+	}
+	return aigrpc.NewAIClient(aiClient, opts)
+}
+
+// ProvideClassifyController builds POST /v1/classify with quota, idempotency, scrubbing, and AI breaker.
+func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metrics *observability.Registry) *v1.ClassifyController {
+	var classifier ports.AIClassifier
+	if ai != nil {
+		classifier = ai
+	}
+	uc := classifyUseCase.New(
+		classifier,
+		infraClassify.NewPIIScrubber(),
+		infraClassify.NewMemoryQuotaStore(),
+		infraClassify.NewMemoryIdempotencyStore(),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	).WithMetrics(metrics)
+	return v1.NewClassifyController(uc)
+}
+
+// ProvideFeedbackController builds POST /v1/feedback writing feedback.submitted to core.outbox_events.
+func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork) *v1.FeedbackController {
+	tax := infraClassify.NewTaxonomyAdapter(uow)
+	uc := classifyUseCase.NewFeedback(
+		uow,
+		infraClassify.NewHMACContributorHasher(cfg.FeedbackHMACKey),
+		infraClassify.NewPIIScrubber(),
+		infraClassify.NewMemoryQuotaStore(),
+		infraClassify.NewMemoryIdempotencyStore(),
+		tax,
+		tax,
+		slog.Default(),
+	)
+	return v1.NewFeedbackController(uc)
+}
+
+// ProvideCatalogController builds GET /v1/catalog/taxonomy and GET /v1/catalog/templates.
+func ProvideCatalogController(uow ports.UnitOfWork) *v1.CatalogController {
+	cache := infraCache.NewCatalogCache(infraCache.NewInMemoryKVStore(), 5*time.Minute)
+	taxUC := catalogUseCase.NewGetTaxonomyUseCase(uow, cache)
+	bundleUC := catalogUseCase.NewGetBundleUseCase(uow, cache)
+	return v1.NewCatalogController(taxUC, bundleUC, ratelimit.NewDeviceLimiter(60, time.Hour))
+}
+
+// ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
+func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.CatalogDictionaryController {
+	var knowledge ports.AIKnowledge
+	if ai != nil {
+		knowledge = ai
+	}
+	uc := classifyUseCase.NewDictionary(
+		knowledge,
+		infraCache.NewInMemoryKVStore(),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	)
+	return v1.NewCatalogDictionaryController(uc)
+}
+
+// ProvideSearchController builds POST /v1/search/interpret.
+func ProvideSearchController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.SearchController {
+	var knowledge ports.AIKnowledge
+	if ai != nil {
+		knowledge = ai
+	}
+	uc := searchUseCase.NewInterpretUseCase(
+		knowledge,
+		infraClassify.NewPIIScrubber(),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	)
+	return v1.NewSearchController(uc)
+}
+
 // ProvideRouter initializes the Gin engine with all routes.
-func ProvideRouter(cfg *bootstrap.Config, sysCtrl *controllers.SystemController, exCtrl *v1.ExamplesController, cryptoCtrl *v1.CryptoController, metrics *observability.Registry) *gin.Engine {
+func ProvideRouter(
+	cfg *bootstrap.Config,
+	sysCtrl *controllers.SystemController,
+	exCtrl *v1.ExamplesController,
+	cryptoCtrl *v1.CryptoController,
+	classifyCtrl *v1.ClassifyController,
+	feedbackCtrl *v1.FeedbackController,
+	catalogCtrl *v1.CatalogController,
+	dictCtrl *v1.CatalogDictionaryController,
+	searchCtrl *v1.SearchController,
+	metrics *observability.Registry,
+) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
-		Env:          cfg.AppEnv,
-		SystemCtrl:   sysCtrl,
-		ExamplesCtrl: exCtrl,
-		CryptoCtrl:   cryptoCtrl,
-		Metrics:      metrics,
+		Env:            cfg.AppEnv,
+		SystemCtrl:     sysCtrl,
+		ExamplesCtrl:   exCtrl,
+		CryptoCtrl:     cryptoCtrl,
+		ClassifyCtrl:   classifyCtrl,
+		FeedbackCtrl:   feedbackCtrl,
+		CatalogCtrl:    catalogCtrl,
+		DictionaryCtrl: dictCtrl,
+		SearchCtrl:     searchCtrl,
+		Metrics:        metrics,
 	})
 }
 
@@ -142,6 +252,7 @@ var CoreSet = wire.NewSet(
 	ProvideDatabase,
 	ProvideMetrics,
 	ProvideAIClient,
+	ProvideAIAdapter,
 	ProvideHealthChecker,
 	persistence.NewUnitOfWork,
 )
@@ -154,5 +265,10 @@ var ExamplesSet = wire.NewSet(
 var PresentationSet = wire.NewSet(
 	controllers.NewSystemController,
 	ProvideCryptoController,
+	ProvideClassifyController,
+	ProvideFeedbackController,
+	ProvideCatalogController,
+	ProvideDictionaryController,
+	ProvideSearchController,
 	ProvideRouter,
 )

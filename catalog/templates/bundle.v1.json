@@ -1,0 +1,65 @@
+{
+  "bundle_version": 1,
+  "taxonomy_version": 1,
+  "banks": [
+    {
+      "bank_id": "bank-mellat",
+      "label_fa": "بانک ملت",
+      "senders": ["BankMellat", "+98200033"],
+      "packages": ["com.pmb.mobile"],
+      "bins": ["610433", "991975"]
+    },
+    {
+      "bank_id": "blubank",
+      "label_fa": "بلوبانک",
+      "senders": ["BluBank", "+989000258"],
+      "packages": ["com.samanpr.blu"],
+      "bins": ["621986"]
+    }
+  ],
+  "templates": [
+    {
+      "id": "bank-mellat.purchase.v1",
+      "bank_id": "bank-mellat",
+      "channel": "sms",
+      "priority": 100,
+      "pattern": "برداشت از حساب\\s+(?P<last4>[0-9]{4})\\s+مبلغ\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+فروشگاه\\s+(?P<merchant>[^\\n]+)",
+      "fields": {
+        "amount": {"group": "amount", "normalize": ["persian_digits", "strip_separators"]},
+        "direction": {"group": "amount", "map": {"*": "debit"}},
+        "last4": {"group": "last4", "normalize": ["persian_digits"]},
+        "merchant": {"group": "merchant", "normalize": ["trim", "merchant_clean"]}
+      },
+      "unit": "rial",
+      "type": "purchase",
+      "fixtures": [
+        {"sender": "BankMellat", "input": "برداشت از حساب 1234 مبلغ 250,000 ریال فروشگاه کافه لمیز", "expect": {"amount_minor": 250000, "direction": "debit", "last4": "1234", "merchant_text": "کافه لمیز"}},
+        {"sender": "BankMellat", "input": "برداشت از حساب 5678 مبلغ 1,200,000 ریال فروشگاه اسنپ فود", "expect": {"amount_minor": 1200000, "direction": "debit", "last4": "5678", "merchant_text": "اسنپ فود"}},
+        {"sender": "BankMellat", "input": "برداشت از حساب 9012 مبلغ 85,000 ریال فروشگاه نانوایی سنگکی", "expect": {"amount_minor": 85000, "direction": "debit", "last4": "9012", "merchant_text": "نانوایی سنگکی"}}
+      ]
+    },
+    {
+      "id": "blubank.purchase.v1",
+      "bank_id": "blubank",
+      "channel": "notification",
+      "priority": 100,
+      "pattern": "خرید\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+از\\s+(?P<merchant>[^\\n]+)",
+      "fields": {
+        "amount": {"group": "amount", "normalize": ["persian_digits", "strip_separators"]},
+        "direction": {"group": "amount", "map": {"*": "debit"}},
+        "merchant": {"group": "merchant", "normalize": ["trim", "merchant_clean"]}
+      },
+      "unit": "rial",
+      "type": "purchase",
+      "fixtures": [
+        {"sender": "BluBank", "input": "خرید 450,000 ریال از دیجی کالا", "expect": {"amount_minor": 450000, "direction": "debit", "merchant_text": "دیجی کالا"}},
+        {"sender": "BluBank", "input": "خرید 190,000 ریال از کافه ویونا", "expect": {"amount_minor": 190000, "direction": "debit", "merchant_text": "کافه ویونا"}},
+        {"sender": "BluBank", "input": "خرید 3,500,000 ریال از هایپراستار", "expect": {"amount_minor": 3500000, "direction": "debit", "merchant_text": "هایپراستار"}}
+      ]
+    }
+  ],
+  "ignore": [
+    {"id": "otp-generic", "pattern": "(رمز\\s*پویا|کد\\s*تایید|OTP)", "purge_body": true}
+  ],
+  "name_markers": ["به نام", "از طرف", "بنام"]
+}
