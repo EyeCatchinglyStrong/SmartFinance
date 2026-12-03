@@ -25,6 +25,7 @@ type Config struct {
 	MetricsAddr        string
 	PprofEnabled       bool
 	DemoCryptoFallback bool
+	FeedbackHMACKey    string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -62,6 +63,7 @@ func LoadConfig() (*Config, error) {
 		MetricsAddr:            getEnvOrDefault("METRICS_ADDR", ":9090"),
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
+		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
 	}
 
 	return cfg, nil

@@ -29,6 +29,8 @@ type RouterConfig struct {
 	AdminProposalsCtrl   *v1.AdminProposalsController
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
 	ClassifyCtrl         *v1.ClassifyController
+	FeedbackCtrl         *v1.FeedbackController
+	SearchCtrl           *v1.SearchController
 	Metrics              *observability.Registry
 	CatalogCtrl          *v1.CatalogController
 	DictionaryCtrl       *v1.CatalogDictionaryController
@@ -112,6 +114,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	// Classification endpoints (007)
 	if cfg.ClassifyCtrl != nil {
 		r.POST("/v1/classify", cfg.ClassifyCtrl.Classify)
+	}
+	if cfg.FeedbackCtrl != nil {
+		r.POST("/v1/feedback", cfg.FeedbackCtrl.Submit)
+	}
+	if cfg.SearchCtrl != nil {
+		r.POST("/v1/search/interpret", cfg.SearchCtrl.Interpret)
 	}
 
 	// Taxonomy and signed template bundle (006)

@@ -8,6 +8,7 @@ package wire
 
 import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
@@ -33,14 +34,21 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	metrics := ProvideMetrics(db)
-	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, metrics)
+	registry := ProvideMetrics(db)
+	aiClient := ProvideAIAdapter(client, registry)
+	unitOfWork := persistence.NewUnitOfWork(db)
+	classifyController := ProvideClassifyController(aiClient, unitOfWork, registry)
+	feedbackController := ProvideFeedbackController(cfg, unitOfWork)
+	catalogController := ProvideCatalogController(unitOfWork)
+	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork)
+	searchController := ProvideSearchController(aiClient, unitOfWork)
+	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, classifyController, feedbackController, catalogController, catalogDictionaryController, searchController, registry)
 	applicationAPI := &ApplicationAPI{
 		Engine:   engine,
 		Config:   cfg,
 		DB:       db,
 		AIClient: client,
-		Metrics:  metrics,
+		Metrics:  registry,
 	}
 	return applicationAPI, nil
 }
@@ -53,11 +61,11 @@ func InitializeWorker(cfg *bootstrap.Config) (*ApplicationWorker, error) {
 	if err != nil {
 		return nil, err
 	}
-	metrics := ProvideMetrics(db)
+	registry := ProvideMetrics(db)
 	applicationWorker := &ApplicationWorker{
 		Config:  cfg,
 		DB:      db,
-		Metrics: metrics,
+		Metrics: registry,
 	}
 	return applicationWorker, nil
 }
