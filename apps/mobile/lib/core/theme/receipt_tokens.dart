@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+
+/// Receipt Design System tokens (docs/design-system/DESIGN.md).
+abstract final class ReceiptTokens {
+  // Paper & Ink
+  static const Color paper = Color(0xFFF3F1EA);
+  static const Color ink = Color(0xFF1E1E1A);
+  static const Color fadedInk = Color(0xFF5E5D53);
+  static const Color desk = Color(0xFF2A2926);
+
+  // Stamp Inks
+  static const Color green = Color(0xFF1F7A4D);
+  static const Color greenTint = Color(0xFFE3EFDF);
+  static const Color greenText = Color(0xFF14543A);
+
+  static const Color teal = Color(0xFF0E7C86);
+  static const Color tealTint = Color(0xFFDDEFF0);
+  static const Color tealText = Color(0xFF0A5A62);
+
+  static const Color amber = Color(0xFFA8480A);
+  static const Color amberTint = Color(0xFFF7E7D6);
+  static const Color amberText = Color(0xFF7A3406);
+
+  static const Color purple = Color(0xFF6A3FA0);
+  static const Color purpleTint = Color(0xFFECE4F4);
+  static const Color purpleText = Color(0xFF4D2A78);
+
+  static const Color blue = Color(0xFF2A3F9E);
+  static const Color blueTint = Color(0xFFE4E8F6);
+  static const Color blueText = Color(0xFF1F2F78);
+
+  static const Color red = Color(0xFFB3261E);
+  static const Color redTint = Color(0xFFF8E1DE);
+  static const Color redText = Color(0xFF8A1F18);
+
+  // Highlighter / Marker
+  static const Color yellow = Color(0xFFF4DE6B);
+  static const Color softYellow = Color(0xFFF6EBB4);
+
+  // Typography
+  static const String fontFamilySans = 'IBM Plex Sans Arabic';
+  static const String fontFamilyMono = 'IBM Plex Mono';
+
+  // Radius (strictly sharp 0px corners)
+  static const double radiusZero = 0.0;
+}
