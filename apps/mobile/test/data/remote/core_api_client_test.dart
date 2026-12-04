@@ -142,6 +142,31 @@ void main() {
     expect(adapter.lastRequest?.path, '/v1/auth/otp/verify');
     expect(otpVerify.user.role, 'user');
     expect(otpVerify.isNewUser, isTrue);
+
+    adapter.enqueueJson(<String, Object>{
+      'algorithm': 'SHA-256',
+      'challenge': 'abc',
+      'maxnumber': 100000,
+      'salt': 's1?expires=1762441500',
+      'signature': 'sig',
+    });
+    final captcha = await client.getCaptcha();
+    expect(adapter.lastRequest?.path, '/v1/auth/captcha');
+    expect(captcha.maxNumber, 100000);
+
+    adapter.enqueueJson(<String, Object>{
+      'id': '0193a1b2-0000-7000-8000-000000000099',
+      'masked_phone': '0912***6789',
+      'role': 'user',
+      'linked_devices': 1,
+    });
+    final me = await client.getMe();
+    expect(adapter.lastRequest?.path, '/v1/me');
+    expect(me.maskedPhone, '0912***6789');
+
+    adapter.enqueueJson(null, statusCode: 204);
+    await client.logout();
+    expect(adapter.lastRequest?.path, '/v1/auth/logout');
   });
 
   test('catalog endpoints handle 200 ETag and 304 Not Modified', () async {

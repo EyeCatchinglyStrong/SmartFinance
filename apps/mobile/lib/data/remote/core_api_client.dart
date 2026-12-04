@@ -161,6 +161,32 @@ class AuthUserDto {
   final int linkedDevices;
 }
 
+class AltchaChallengeDto {
+  const AltchaChallengeDto({
+    required this.algorithm,
+    required this.challenge,
+    required this.maxNumber,
+    required this.salt,
+    required this.signature,
+  });
+
+  factory AltchaChallengeDto.fromJson(Map<String, dynamic> json) {
+    return AltchaChallengeDto(
+      algorithm: json['algorithm'] as String,
+      challenge: json['challenge'] as String,
+      maxNumber: (json['maxnumber'] as num).toInt(),
+      salt: json['salt'] as String,
+      signature: json['signature'] as String,
+    );
+  }
+
+  final String algorithm;
+  final String challenge;
+  final int maxNumber;
+  final String salt;
+  final String signature;
+}
+
 class VerifyOtpRequest {
   const VerifyOtpRequest({
     required this.phone,
@@ -840,6 +866,20 @@ class CoreApiClient {
       data: request.toJson(),
     );
     return VerifyOtpResponse.fromJson(resp.data!);
+  }
+
+  Future<AltchaChallengeDto> getCaptcha() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/auth/captcha');
+    return AltchaChallengeDto.fromJson(resp.data!);
+  }
+
+  Future<void> logout() async {
+    await _dio.post<void>('/v1/auth/logout');
+  }
+
+  Future<AuthUserDto> getMe() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/me');
+    return AuthUserDto.fromJson(resp.data!);
   }
 
   /// Returns `null` when the server responds with `304 Not Modified`.

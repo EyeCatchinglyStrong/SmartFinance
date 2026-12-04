@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../theme/receipt_tokens.dart';
 
@@ -13,6 +14,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginPage(),
       ),
       ShellRoute(
         builder: (context, state, child) => _ReceiptShell(
