@@ -86,11 +86,14 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		userAuth = []gin.HandlerFunc{middleware.UserAuthMiddleware(cfg.UserTokenVerifier)}
 	}
 
-	// OTP authentication endpoints (005 — requires guest or user bearer JWT)
+	// Auth & OTP endpoints (005 — requires guest or user bearer JWT)
 	if cfg.AuthOTPCtrl != nil {
-		otp := r.Group("/v1/auth/otp", userAuth...)
-		otp.POST("/send", cfg.AuthOTPCtrl.Send)
-		otp.POST("/verify", cfg.AuthOTPCtrl.Verify)
+		authGrp := r.Group("/v1", userAuth...)
+		authGrp.GET("/auth/captcha", cfg.AuthOTPCtrl.Captcha)
+		authGrp.POST("/auth/logout", cfg.AuthOTPCtrl.Logout)
+		authGrp.POST("/auth/otp/send", cfg.AuthOTPCtrl.Send)
+		authGrp.POST("/auth/otp/verify", cfg.AuthOTPCtrl.Verify)
+		authGrp.GET("/me", cfg.AuthOTPCtrl.Me)
 	}
 
 	// Crypto portfolio proxy endpoints

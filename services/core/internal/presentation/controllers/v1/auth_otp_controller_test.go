@@ -45,15 +45,36 @@ func TestAuthOTPController_EndToEnd(t *testing.T) {
 
 	r := gin.New()
 	r.Use(middleware.Recovery())
-	grp := r.Group("/v1/auth/otp", middleware.UserAuthMiddleware(otpTestVerifier{iss}))
-	grp.POST("/send", ctrl.Send)
-	grp.POST("/verify", ctrl.Verify)
+	grp := r.Group("/v1", middleware.UserAuthMiddleware(otpTestVerifier{iss}))
+	grp.GET("/auth/captcha", ctrl.Captcha)
+	grp.POST("/auth/logout", ctrl.Logout)
+	grp.POST("/auth/otp/send", ctrl.Send)
+	grp.POST("/auth/otp/verify", ctrl.Verify)
+	grp.GET("/me", ctrl.Me)
 
 	// 1. Unauthorized without token
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/v1/auth/otp/send", bytes.NewReader([]byte(`{}`))))
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 without token, got %d", w.Code)
+	}
+
+	// 1b. Captcha with guest token -> 200
+	w = httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/v1/auth/captcha", nil)
+	req.Header.Set("Authorization", "Bearer "+guestToken)
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 on captcha, got %d body=%s", w.Code, w.Body.String())
+	}
+
+	// 1c. /v1/me with guest token -> 403 forbidden
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/v1/me", nil)
+	req.Header.Set("Authorization", "Bearer "+guestToken)
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 on /v1/me for guest, got %d body=%s", w.Code, w.Body.String())
 	}
 
 	// 2. Send OTP -> 202
@@ -63,7 +84,7 @@ func TestAuthOTPController_EndToEnd(t *testing.T) {
 		Captcha: "fake-captcha",
 	})
 	w = httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/v1/auth/otp/send", bytes.NewReader(sendBody))
+	req = httptest.NewRequest(http.MethodPost, "/v1/auth/otp/send", bytes.NewReader(sendBody))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+guestToken)
 	r.ServeHTTP(w, req)
@@ -101,5 +122,23 @@ func TestAuthOTPController_EndToEnd(t *testing.T) {
 	var resp auth.VerifyOTPResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Tokens.AccessToken == "" || resp.User.Role != "user" {
 		t.Fatalf("unexpected verify response: %v %+v", err, resp)
+	}
+
+	// 5. /v1/me with user token -> 200
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/v1/me", nil)
+	req.Header.Set("Authorization", "Bearer "+resp.Tokens.AccessToken)
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /v1/me for user, got %d body=%s", w.Code, w.Body.String())
+	}
+
+	// 6. /v1/auth/logout -> 204
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/auth/logout", nil)
+	req.Header.Set("Authorization", "Bearer "+resp.Tokens.AccessToken)
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 on logout, got %d body=%s", w.Code, w.Body.String())
 	}
 }

@@ -34,8 +34,11 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		method string
 		path   string
 	}{
+		{http.MethodGet, "/v1/auth/captcha"},
+		{http.MethodPost, "/v1/auth/logout"},
 		{http.MethodPost, "/v1/auth/otp/send"},
 		{http.MethodPost, "/v1/auth/otp/verify"},
+		{http.MethodGet, "/v1/me"},
 		{http.MethodPost, "/v1/classify"},
 		{http.MethodPost, "/v1/feedback"},
 		{http.MethodPost, "/v1/search/interpret"},

@@ -15,6 +15,9 @@ import (
 type OTPAuthenticator interface {
 	Send(ctx context.Context, req auth.SendOTPRequest) (*auth.SendOTPResponse, error)
 	Verify(ctx context.Context, deviceID string, req auth.VerifyOTPRequest) (*auth.VerifyOTPResponse, error)
+	CreateCaptcha() (*auth.AltchaChallenge, error)
+	GetMe(userID string) (*auth.Me, error)
+	Logout(deviceID string) error
 }
 
 // AuthOTPController serves /v1/auth/otp/send and /v1/auth/otp/verify (feature 005).
@@ -73,4 +76,34 @@ func (ctrl *AuthOTPController) Verify(c *gin.Context) {
 		panic(err)
 	}
 	c.JSON(http.StatusOK, resp)
+}
+
+// Captcha handles GET /v1/auth/captcha.
+func (ctrl *AuthOTPController) Captcha(c *gin.Context) {
+	ch, err := ctrl.svc.CreateCaptcha()
+	if err != nil {
+		panic(err)
+	}
+	c.JSON(http.StatusOK, ch)
+}
+
+// Logout handles POST /v1/auth/logout.
+func (ctrl *AuthOTPController) Logout(c *gin.Context) {
+	if err := ctrl.svc.Logout(c.GetString("device_id")); err != nil {
+		panic(err)
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// Me handles GET /v1/me (403 for guest tokens).
+func (ctrl *AuthOTPController) Me(c *gin.Context) {
+	if c.GetBool("is_guest") {
+		controllers.RenderProblem(c, http.StatusForbidden, "forbidden", "guest tokens cannot access /v1/me", nil)
+		return
+	}
+	me, err := ctrl.svc.GetMe(c.GetString("user_id"))
+	if err != nil {
+		panic(err)
+	}
+	c.JSON(http.StatusOK, me)
 }
