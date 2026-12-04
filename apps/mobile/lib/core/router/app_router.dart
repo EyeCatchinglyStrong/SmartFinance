@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/onboarding_screen.dart';
+import '../../features/lock/lock_page.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Application router with S01 onboarding and the 4-tab Receipt shell
@@ -13,6 +14,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/lock',
+        builder: (context, state) => const LockPage(),
       ),
       ShellRoute(
         builder: (context, state, child) => _ReceiptShell(
