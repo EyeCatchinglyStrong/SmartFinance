@@ -40,6 +40,7 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		{http.MethodGet, "/v1/catalog/taxonomy"},
 		{http.MethodGet, "/v1/catalog/templates"},
 		{http.MethodGet, "/v1/catalog/merchant-dictionary"},
+		{http.MethodGet, "/admin/v1/stats"},
 	}
 	for _, rt := range routesToCheck {
 		req := httptest.NewRequest(rt.method, rt.path, nil)

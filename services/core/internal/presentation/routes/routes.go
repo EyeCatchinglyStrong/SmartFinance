@@ -27,6 +27,7 @@ type RouterConfig struct {
 	UserTokenVerifier    middleware.UserTokenVerifier
 	DevicesCtrl          *v1.DevicesController
 	AdminAuthCtrl        *v1.AdminAuthController
+	AdminStatsCtrl       *v1.AdminStatsController
 	AdminStudioCtrl      *v1.AdminStudioController
 	AdminProposalsCtrl   *v1.AdminProposalsController
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
@@ -164,8 +165,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		r.POST("/admin/v1/auth/refresh", cfg.AdminAuthCtrl.Refresh)
 		r.POST("/admin/v1/auth/logout", cfg.AdminAuthCtrl.Logout)
 	}
-	if cfg.AdminAuthCtrl != nil || cfg.AdminStudioCtrl != nil || cfg.AdminProposalsCtrl != nil {
+	if cfg.AdminAuthCtrl != nil || cfg.AdminStatsCtrl != nil || cfg.AdminStudioCtrl != nil || cfg.AdminProposalsCtrl != nil {
 		adm := r.Group("/admin/v1", middleware.AdminAuthMiddleware(cfg.AdminTokenVerifier))
+		if cfg.AdminStatsCtrl != nil {
+			adm.GET("/stats", cfg.AdminStatsCtrl.GetStats)
+		}
 		if cfg.AdminAuthCtrl != nil {
 			adm.POST("/auth/password", cfg.AdminAuthCtrl.ChangePassword)
 		}
