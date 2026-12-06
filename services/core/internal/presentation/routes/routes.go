@@ -26,6 +26,7 @@ type RouterConfig struct {
 	AdminTokenVerifier   middleware.AdminTokenVerifier
 	UserTokenVerifier    middleware.UserTokenVerifier
 	DevicesCtrl          *v1.DevicesController
+	AuthOTPCtrl          *v1.AuthOTPController
 	AdminAuthCtrl        *v1.AdminAuthController
 	AdminStatsCtrl       *v1.AdminStatsController
 	AdminStudioCtrl      *v1.AdminStudioController
@@ -84,6 +85,16 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	var userAuth []gin.HandlerFunc
 	if cfg.UserTokenVerifier != nil {
 		userAuth = []gin.HandlerFunc{middleware.UserAuthMiddleware(cfg.UserTokenVerifier)}
+	}
+
+	// Auth & OTP endpoints (005 — requires guest or user bearer JWT)
+	if cfg.AuthOTPCtrl != nil {
+		authGrp := r.Group("/v1", userAuth...)
+		authGrp.GET("/auth/captcha", cfg.AuthOTPCtrl.Captcha)
+		authGrp.POST("/auth/logout", cfg.AuthOTPCtrl.Logout)
+		authGrp.POST("/auth/otp/send", cfg.AuthOTPCtrl.Send)
+		authGrp.POST("/auth/otp/verify", cfg.AuthOTPCtrl.Verify)
+		authGrp.GET("/me", cfg.AuthOTPCtrl.Me)
 	}
 
 	// Crypto portfolio proxy endpoints

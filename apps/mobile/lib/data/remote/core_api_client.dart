@@ -1,0 +1,1017 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/network/api_client.dart';
+
+int _parseMinorUnits(Object? value) {
+  if (value is int) return value;
+  if (value is String) return int.parse(value);
+  throw FormatException('Invalid int64 minor units value: $value');
+}
+
+int? _parseNullableMinorUnits(Object? value) {
+  if (value == null) return null;
+  if (value is String && value.isEmpty) return null;
+  return _parseMinorUnits(value);
+}
+
+// ---------------------------------------------------------------------------
+// Auth & Device DTOs (005)
+// ---------------------------------------------------------------------------
+
+class DeviceChallengeResponse {
+  const DeviceChallengeResponse({
+    required this.nonce,
+    required this.expiresAt,
+  });
+
+  factory DeviceChallengeResponse.fromJson(Map<String, dynamic> json) {
+    return DeviceChallengeResponse(
+      nonce: json['nonce'] as String,
+      expiresAt: DateTime.parse(json['expires_at'] as String),
+    );
+  }
+
+  final String nonce;
+  final DateTime expiresAt;
+}
+
+class TokenPairDto {
+  const TokenPairDto({
+    required this.accessToken,
+    required this.tokenType,
+    required this.expiresIn,
+    required this.refreshToken,
+  });
+
+  factory TokenPairDto.fromJson(Map<String, dynamic> json) {
+    return TokenPairDto(
+      accessToken: json['access_token'] as String,
+      tokenType: json['token_type'] as String,
+      expiresIn: (json['expires_in'] as num).toInt(),
+      refreshToken: json['refresh_token'] as String,
+    );
+  }
+
+  final String accessToken;
+  final String tokenType;
+  final int expiresIn;
+  final String refreshToken;
+}
+
+class RegisterDeviceRequest {
+  const RegisterDeviceRequest({
+    required this.publicKey,
+    required this.nonce,
+    required this.signature,
+    required this.platform,
+    required this.appVersion,
+  });
+
+  final String publicKey;
+  final String nonce;
+  final String signature;
+  final String platform;
+  final String appVersion;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'public_key': publicKey,
+        'nonce': nonce,
+        'signature': signature,
+        'platform': platform,
+        'app_version': appVersion,
+      };
+}
+
+class RegisterDeviceResponse {
+  const RegisterDeviceResponse({
+    required this.deviceId,
+    required this.tokens,
+  });
+
+  factory RegisterDeviceResponse.fromJson(Map<String, dynamic> json) {
+    return RegisterDeviceResponse(
+      deviceId: json['device_id'] as String,
+      tokens: TokenPairDto.fromJson(json['tokens'] as Map<String, dynamic>),
+    );
+  }
+
+  final String deviceId;
+  final TokenPairDto tokens;
+}
+
+class SendOtpRequest {
+  const SendOtpRequest({
+    required this.phone,
+    this.channel = 'sms',
+    required this.captcha,
+  });
+
+  final String phone;
+  final String channel;
+  final String captcha;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'phone': phone,
+        'channel': channel,
+        'captcha': captcha,
+      };
+}
+
+class SendOtpResponse {
+  const SendOtpResponse({
+    required this.expiresIn,
+    required this.resendAfter,
+    required this.channel,
+  });
+
+  factory SendOtpResponse.fromJson(Map<String, dynamic> json) {
+    return SendOtpResponse(
+      expiresIn: (json['expires_in'] as num).toInt(),
+      resendAfter: (json['resend_after'] as num).toInt(),
+      channel: json['channel'] as String,
+    );
+  }
+
+  final int expiresIn;
+  final int resendAfter;
+  final String channel;
+}
+
+class AuthUserDto {
+  const AuthUserDto({
+    required this.id,
+    required this.maskedPhone,
+    required this.role,
+    required this.linkedDevices,
+  });
+
+  factory AuthUserDto.fromJson(Map<String, dynamic> json) {
+    return AuthUserDto(
+      id: json['id'] as String,
+      maskedPhone: json['masked_phone'] as String,
+      role: json['role'] as String,
+      linkedDevices: (json['linked_devices'] as num).toInt(),
+    );
+  }
+
+  final String id;
+  final String maskedPhone;
+  final String role;
+  final int linkedDevices;
+}
+
+class AltchaChallengeDto {
+  const AltchaChallengeDto({
+    required this.algorithm,
+    required this.challenge,
+    required this.maxNumber,
+    required this.salt,
+    required this.signature,
+  });
+
+  factory AltchaChallengeDto.fromJson(Map<String, dynamic> json) {
+    return AltchaChallengeDto(
+      algorithm: json['algorithm'] as String,
+      challenge: json['challenge'] as String,
+      maxNumber: (json['maxnumber'] as num).toInt(),
+      salt: json['salt'] as String,
+      signature: json['signature'] as String,
+    );
+  }
+
+  final String algorithm;
+  final String challenge;
+  final int maxNumber;
+  final String salt;
+  final String signature;
+}
+
+class VerifyOtpRequest {
+  const VerifyOtpRequest({
+    required this.phone,
+    required this.code,
+  });
+
+  final String phone;
+  final String code;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'phone': phone,
+        'code': code,
+      };
+}
+
+class VerifyOtpResponse {
+  const VerifyOtpResponse({
+    required this.user,
+    required this.tokens,
+    required this.isNewUser,
+  });
+
+  factory VerifyOtpResponse.fromJson(Map<String, dynamic> json) {
+    return VerifyOtpResponse(
+      user: AuthUserDto.fromJson(json['user'] as Map<String, dynamic>),
+      tokens: TokenPairDto.fromJson(json['tokens'] as Map<String, dynamic>),
+      isNewUser: json['is_new_user'] as bool,
+    );
+  }
+
+  final AuthUserDto user;
+  final TokenPairDto tokens;
+  final bool isNewUser;
+}
+
+// ---------------------------------------------------------------------------
+// Catalog DTOs (006 / 007)
+// ---------------------------------------------------------------------------
+
+class TaxonomyIdMappingDto {
+  const TaxonomyIdMappingDto({
+    required this.oldId,
+    required this.newId,
+  });
+
+  factory TaxonomyIdMappingDto.fromJson(Map<String, dynamic> json) {
+    return TaxonomyIdMappingDto(
+      oldId: json['old_id'] as String,
+      newId: json['new_id'] as String,
+    );
+  }
+
+  final String oldId;
+  final String newId;
+}
+
+class TaxonomyCategoryDto {
+  const TaxonomyCategoryDto({
+    required this.id,
+    this.parentId,
+    required this.labelFa,
+    required this.labelEn,
+    this.descriptionFa,
+    required this.icon,
+    required this.colorToken,
+    required this.kind,
+    required this.sortOrder,
+  });
+
+  factory TaxonomyCategoryDto.fromJson(Map<String, dynamic> json) {
+    return TaxonomyCategoryDto(
+      id: json['id'] as String,
+      parentId: json['parent_id'] as String?,
+      labelFa: json['label_fa'] as String,
+      labelEn: json['label_en'] as String,
+      descriptionFa: json['description_fa'] as String?,
+      icon: json['icon'] as String,
+      colorToken: json['color_token'] as String,
+      kind: json['kind'] as String,
+      sortOrder: (json['sort_order'] as num).toInt(),
+    );
+  }
+
+  final String id;
+  final String? parentId;
+  final String labelFa;
+  final String labelEn;
+  final String? descriptionFa;
+  final String icon;
+  final String colorToken;
+  final String kind;
+  final int sortOrder;
+}
+
+class TaxonomyResponse {
+  const TaxonomyResponse({
+    required this.taxonomyVersion,
+    required this.idMapping,
+    required this.categories,
+    this.etag,
+  });
+
+  factory TaxonomyResponse.fromJson(
+    Map<String, dynamic> json, {
+    String? etag,
+  }) {
+    final mappings = (json['id_mapping'] as List<dynamic>? ?? const [])
+        .map((e) => TaxonomyIdMappingDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final categories = (json['categories'] as List<dynamic>? ?? const [])
+        .map((e) => TaxonomyCategoryDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return TaxonomyResponse(
+      taxonomyVersion: (json['taxonomy_version'] as num).toInt(),
+      idMapping: mappings,
+      categories: categories,
+      etag: etag,
+    );
+  }
+
+  final int taxonomyVersion;
+  final List<TaxonomyIdMappingDto> idMapping;
+  final List<TaxonomyCategoryDto> categories;
+  final String? etag;
+}
+
+class SignedTemplateBundleResponse {
+  const SignedTemplateBundleResponse({
+    required this.bundleVersion,
+    required this.taxonomyVersion,
+    required this.keyId,
+    required this.signature,
+    required this.publishedAt,
+    required this.bundle,
+    this.etag,
+  });
+
+  factory SignedTemplateBundleResponse.fromJson(
+    Map<String, dynamic> json, {
+    String? etag,
+  }) {
+    return SignedTemplateBundleResponse(
+      bundleVersion: (json['bundle_version'] as num).toInt(),
+      taxonomyVersion: (json['taxonomy_version'] as num).toInt(),
+      keyId: json['key_id'] as String,
+      signature: json['signature'] as String,
+      publishedAt: DateTime.parse(json['published_at'] as String),
+      bundle: json['bundle'] as String,
+      etag: etag,
+    );
+  }
+
+  final int bundleVersion;
+  final int taxonomyVersion;
+  final String keyId;
+  final String signature;
+  final DateTime publishedAt;
+  final String bundle;
+  final String? etag;
+}
+
+class DictionaryEntryDto {
+  const DictionaryEntryDto({
+    required this.merchantKey,
+    this.displayNameFa,
+    required this.categoryId,
+    this.aliases = const <String>[],
+    this.removed = false,
+  });
+
+  factory DictionaryEntryDto.fromJson(Map<String, dynamic> json) {
+    return DictionaryEntryDto(
+      merchantKey: json['merchant_key'] as String,
+      displayNameFa: json['display_name_fa'] as String?,
+      categoryId: json['category_id'] as String,
+      aliases: (json['aliases'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(),
+      removed: json['removed'] as bool? ?? false,
+    );
+  }
+
+  final String merchantKey;
+  final String? displayNameFa;
+  final String categoryId;
+  final List<String> aliases;
+  final bool removed;
+}
+
+class DictionaryDeltaResponse {
+  const DictionaryDeltaResponse({
+    required this.dictionaryVersion,
+    this.nextPageToken,
+    required this.entries,
+    this.etag,
+  });
+
+  factory DictionaryDeltaResponse.fromJson(
+    Map<String, dynamic> json, {
+    String? etag,
+  }) {
+    final entries = (json['entries'] as List<dynamic>? ?? const [])
+        .map((e) => DictionaryEntryDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return DictionaryDeltaResponse(
+      dictionaryVersion: (json['dictionary_version'] as num).toInt(),
+      nextPageToken: json['next_page_token'] as String?,
+      entries: entries,
+      etag: etag,
+    );
+  }
+
+  final int dictionaryVersion;
+  final String? nextPageToken;
+  final List<DictionaryEntryDto> entries;
+  final String? etag;
+}
+
+// ---------------------------------------------------------------------------
+// Classification & Feedback DTOs (007)
+// ---------------------------------------------------------------------------
+
+class ClassifyItemDto {
+  const ClassifyItemDto({
+    required this.itemId,
+    required this.merchantText,
+    required this.merchantKey,
+    required this.direction,
+    required this.amountBucket,
+    this.bankId,
+    required this.txnType,
+    this.locale = 'fa',
+  });
+
+  final String itemId;
+  final String merchantText;
+  final String merchantKey;
+  final String direction;
+  final int amountBucket;
+  final String? bankId;
+  final String txnType;
+  final String locale;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'item_id': itemId,
+        'merchant_text': merchantText,
+        'merchant_key': merchantKey,
+        'direction': direction,
+        'amount_bucket': amountBucket,
+        'bank_id': ?bankId,
+        'txn_type': txnType,
+        'locale': locale,
+      };
+}
+
+class ClassifyRequest {
+  const ClassifyRequest({
+    required this.taxonomyVersion,
+    required this.items,
+  });
+
+  final int taxonomyVersion;
+  final List<ClassifyItemDto> items;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'taxonomy_version': taxonomyVersion,
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+class CategoryAlternativeDto {
+  const CategoryAlternativeDto({
+    required this.categoryId,
+    required this.confidence,
+  });
+
+  factory CategoryAlternativeDto.fromJson(Map<String, dynamic> json) {
+    return CategoryAlternativeDto(
+      categoryId: json['category_id'] as String,
+      confidence: (json['confidence'] as num).toDouble(),
+    );
+  }
+
+  final String categoryId;
+  final double confidence;
+}
+
+class PredictionDto {
+  const PredictionDto({
+    required this.itemId,
+    this.categoryId,
+    required this.confidence,
+    required this.level,
+    this.modelId = '',
+    this.promptVersion = '',
+    this.alternatives = const <CategoryAlternativeDto>[],
+  });
+
+  factory PredictionDto.fromJson(Map<String, dynamic> json) {
+    final alts = (json['alternatives'] as List<dynamic>? ?? const [])
+        .map((e) => CategoryAlternativeDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return PredictionDto(
+      itemId: json['item_id'] as String,
+      categoryId: json['category_id'] as String?,
+      confidence: (json['confidence'] as num).toDouble(),
+      level: json['level'] as String,
+      modelId: json['model_id'] as String? ?? '',
+      promptVersion: json['prompt_version'] as String? ?? '',
+      alternatives: alts,
+    );
+  }
+
+  final String itemId;
+  final String? categoryId;
+  final double confidence;
+  final String level;
+  final String modelId;
+  final String promptVersion;
+  final List<CategoryAlternativeDto> alternatives;
+}
+
+class ClassifyResponse {
+  const ClassifyResponse({required this.predictions});
+
+  factory ClassifyResponse.fromJson(Map<String, dynamic> json) {
+    final preds = (json['predictions'] as List<dynamic>? ?? const [])
+        .map((e) => PredictionDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return ClassifyResponse(predictions: preds);
+  }
+
+  final List<PredictionDto> predictions;
+}
+
+class FeedbackRequest {
+  const FeedbackRequest({
+    required this.merchantText,
+    required this.merchantKey,
+    this.fromCategoryId,
+    required this.toCategoryId,
+    this.fromLevel,
+    this.modelRef,
+    required this.taxonomyVersion,
+  });
+
+  final String merchantText;
+  final String merchantKey;
+  final String? fromCategoryId;
+  final String toCategoryId;
+  final String? fromLevel;
+  final String? modelRef;
+  final int taxonomyVersion;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'merchant_text': merchantText,
+        'merchant_key': merchantKey,
+        if (fromCategoryId != null) 'from_category_id': fromCategoryId,
+        'to_category_id': toCategoryId,
+        if (fromLevel != null) 'from_level': fromLevel,
+        if (modelRef != null) 'model_ref': modelRef,
+        'taxonomy_version': taxonomyVersion,
+      };
+}
+
+// ---------------------------------------------------------------------------
+// Search Interpret DTOs (008)
+// ---------------------------------------------------------------------------
+
+class InterpretRequest {
+  const InterpretRequest({
+    required this.query,
+    this.locale = 'fa',
+    required this.todayJalali,
+    required this.taxonomyVersion,
+  });
+
+  final String query;
+  final String locale;
+  final String todayJalali;
+  final int taxonomyVersion;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'query': query,
+        'locale': locale,
+        'today_jalali': todayJalali,
+        'taxonomy_version': taxonomyVersion,
+      };
+}
+
+class InterpretMerchantMatchDto {
+  const InterpretMerchantMatchDto({
+    required this.merchantKey,
+    this.displayNameFa,
+    required this.score,
+  });
+
+  factory InterpretMerchantMatchDto.fromJson(Map<String, dynamic> json) {
+    return InterpretMerchantMatchDto(
+      merchantKey: json['merchant_key'] as String,
+      displayNameFa: json['display_name_fa'] as String?,
+      score: (json['score'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  final String merchantKey;
+  final String? displayNameFa;
+  final double score;
+}
+
+class InterpretFilterDto {
+  const InterpretFilterDto({
+    this.categoryIds = const <String>[],
+    this.merchants = const <InterpretMerchantMatchDto>[],
+    this.direction = '',
+    this.jalaliFrom = '',
+    this.jalaliTo = '',
+    this.amountMinMinor,
+    this.amountMaxMinor,
+    this.textTerms = const <String>[],
+  });
+
+  factory InterpretFilterDto.fromJson(Map<String, dynamic> json) {
+    return InterpretFilterDto(
+      categoryIds: (json['category_ids'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(),
+      merchants: (json['merchants'] as List<dynamic>? ?? const [])
+          .map((e) =>
+              InterpretMerchantMatchDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      direction: json['direction'] as String? ?? '',
+      jalaliFrom: json['jalali_from'] as String? ?? '',
+      jalaliTo: json['jalali_to'] as String? ?? '',
+      amountMinMinor: _parseNullableMinorUnits(json['amount_min_minor']),
+      amountMaxMinor: _parseNullableMinorUnits(json['amount_max_minor']),
+      textTerms: (json['text_terms'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(),
+    );
+  }
+
+  final List<String> categoryIds;
+  final List<InterpretMerchantMatchDto> merchants;
+  final String direction;
+  final String jalaliFrom;
+  final String jalaliTo;
+  final int? amountMinMinor;
+  final int? amountMaxMinor;
+  final List<String> textTerms;
+}
+
+class InterpretResponse {
+  const InterpretResponse({
+    required this.filter,
+    required this.explanationFa,
+    required this.confidence,
+    this.modelId = '',
+    this.promptVersion = '',
+  });
+
+  factory InterpretResponse.fromJson(Map<String, dynamic> json) {
+    return InterpretResponse(
+      filter:
+          InterpretFilterDto.fromJson(json['filter'] as Map<String, dynamic>),
+      explanationFa: json['explanation_fa'] as String,
+      confidence: (json['confidence'] as num).toDouble(),
+      modelId: json['model_id'] as String? ?? '',
+      promptVersion: json['prompt_version'] as String? ?? '',
+    );
+  }
+
+  final InterpretFilterDto filter;
+  final String explanationFa;
+  final double confidence;
+  final String modelId;
+  final String promptVersion;
+}
+
+// ---------------------------------------------------------------------------
+// Crypto Portfolio DTOs (010, INV-8 read-only public addresses)
+// ---------------------------------------------------------------------------
+
+class CryptoWalletRefDto {
+  const CryptoWalletRefDto({
+    required this.chain,
+    required this.network,
+    required this.address,
+  });
+
+  final String chain;
+  final String network;
+  final String address;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'chain': chain,
+        'network': network,
+        'address': address,
+      };
+}
+
+class CryptoAssetDto {
+  const CryptoAssetDto({
+    required this.symbol,
+    this.contractAddress,
+    required this.balanceRaw,
+    required this.decimals,
+  });
+
+  factory CryptoAssetDto.fromJson(Map<String, dynamic> json) {
+    return CryptoAssetDto(
+      symbol: json['symbol'] as String,
+      contractAddress: json['contract_address'] as String?,
+      balanceRaw: json['balance_raw'] as String,
+      decimals: (json['decimals'] as num).toInt(),
+    );
+  }
+
+  final String symbol;
+  final String? contractAddress;
+  final String balanceRaw;
+  final int decimals;
+}
+
+class CryptoWalletBalanceDto {
+  const CryptoWalletBalanceDto({
+    required this.index,
+    required this.status,
+    required this.isStale,
+    this.fetchedAt,
+    required this.assets,
+  });
+
+  factory CryptoWalletBalanceDto.fromJson(Map<String, dynamic> json) {
+    final fetchedRaw = json['fetched_at'] as String?;
+    return CryptoWalletBalanceDto(
+      index: (json['index'] as num).toInt(),
+      status: json['status'] as String,
+      isStale: json['is_stale'] as bool,
+      fetchedAt: fetchedRaw == null ? null : DateTime.parse(fetchedRaw),
+      assets: (json['assets'] as List<dynamic>? ?? const [])
+          .map((e) => CryptoAssetDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  final int index;
+  final String status;
+  final bool isStale;
+  final DateTime? fetchedAt;
+  final List<CryptoAssetDto> assets;
+}
+
+class CryptoBalancesResponse {
+  const CryptoBalancesResponse({
+    required this.results,
+    this.cacheStaleHeader = false,
+  });
+
+  factory CryptoBalancesResponse.fromJson(
+    Map<String, dynamic> json, {
+    bool cacheStaleHeader = false,
+  }) {
+    return CryptoBalancesResponse(
+      results: (json['results'] as List<dynamic>? ?? const [])
+          .map((e) =>
+              CryptoWalletBalanceDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      cacheStaleHeader: cacheStaleHeader,
+    );
+  }
+
+  final List<CryptoWalletBalanceDto> results;
+  final bool cacheStaleHeader;
+}
+
+class CryptoPriceDto {
+  const CryptoPriceDto({
+    required this.symbol,
+    required this.usdCents,
+    required this.irrMinor,
+    required this.change24hBp,
+  });
+
+  factory CryptoPriceDto.fromJson(Map<String, dynamic> json) {
+    return CryptoPriceDto(
+      symbol: json['symbol'] as String,
+      usdCents: _parseMinorUnits(json['usd_cents']),
+      irrMinor: _parseMinorUnits(json['irr_minor']),
+      change24hBp: (json['change_24h_bp'] as num).toInt(),
+    );
+  }
+
+  final String symbol;
+  final int usdCents;
+  final int irrMinor;
+  final int change24hBp;
+}
+
+class CryptoPricesResponse {
+  const CryptoPricesResponse({
+    required this.usdtIrrMinor,
+    required this.isStale,
+    required this.pricedAt,
+    required this.prices,
+    this.cacheStaleHeader = false,
+  });
+
+  factory CryptoPricesResponse.fromJson(
+    Map<String, dynamic> json, {
+    bool cacheStaleHeader = false,
+  }) {
+    return CryptoPricesResponse(
+      usdtIrrMinor: _parseMinorUnits(json['usdt_irr_minor']),
+      isStale: json['is_stale'] as bool,
+      pricedAt: DateTime.parse(json['priced_at'] as String),
+      prices: (json['prices'] as List<dynamic>? ?? const [])
+          .map((e) => CryptoPriceDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      cacheStaleHeader: cacheStaleHeader,
+    );
+  }
+
+  final int usdtIrrMinor;
+  final bool isStale;
+  final DateTime pricedAt;
+  final List<CryptoPriceDto> prices;
+  final bool cacheStaleHeader;
+}
+
+// ---------------------------------------------------------------------------
+// CoreApiClient (INV-4: single ingress via core-api; INV-7: int64 minor units)
+// ---------------------------------------------------------------------------
+
+/// Typed HTTP client for SmartFinance core-api demo and MVP endpoints.
+class CoreApiClient {
+  CoreApiClient(this._dio);
+
+  final Dio _dio;
+
+  Future<DeviceChallengeResponse> createDeviceChallenge() async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/devices/challenge',
+    );
+    return DeviceChallengeResponse.fromJson(resp.data!);
+  }
+
+  Future<RegisterDeviceResponse> registerDevice(
+    RegisterDeviceRequest request,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/devices/register',
+      data: request.toJson(),
+    );
+    return RegisterDeviceResponse.fromJson(resp.data!);
+  }
+
+  Future<TokenPairDto> refreshToken(String refreshToken) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/auth/token/refresh',
+      data: <String, Object>{'refresh_token': refreshToken},
+    );
+    return TokenPairDto.fromJson(resp.data!);
+  }
+
+  Future<SendOtpResponse> sendOtp(SendOtpRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/auth/otp/send',
+      data: request.toJson(),
+    );
+    return SendOtpResponse.fromJson(resp.data!);
+  }
+
+  Future<VerifyOtpResponse> verifyOtp(VerifyOtpRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/auth/otp/verify',
+      data: request.toJson(),
+    );
+    return VerifyOtpResponse.fromJson(resp.data!);
+  }
+
+  Future<AltchaChallengeDto> getCaptcha() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/auth/captcha');
+    return AltchaChallengeDto.fromJson(resp.data!);
+  }
+
+  Future<void> logout() async {
+    await _dio.post<void>('/v1/auth/logout');
+  }
+
+  Future<AuthUserDto> getMe() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/me');
+    return AuthUserDto.fromJson(resp.data!);
+  }
+
+  /// Returns `null` when the server responds with `304 Not Modified`.
+  Future<TaxonomyResponse?> getTaxonomy({String? ifNoneMatch}) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/catalog/taxonomy',
+      options: Options(
+        headers: ifNoneMatch == null
+            ? null
+            : <String, Object>{'If-None-Match': ifNoneMatch},
+        validateStatus: (s) => s == 200 || s == 304,
+      ),
+    );
+    if (resp.statusCode == 304) return null;
+    return TaxonomyResponse.fromJson(
+      resp.data!,
+      etag: resp.headers.value('etag'),
+    );
+  }
+
+  /// Returns `null` when the server responds with `304 Not Modified`.
+  Future<SignedTemplateBundleResponse?> getTemplateBundle({
+    int? since,
+    String? ifNoneMatch,
+  }) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/catalog/templates',
+      queryParameters: since == null ? null : <String, Object>{'since': since},
+      options: Options(
+        headers: ifNoneMatch == null
+            ? null
+            : <String, Object>{'If-None-Match': ifNoneMatch},
+        validateStatus: (s) => s == 200 || s == 304,
+      ),
+    );
+    if (resp.statusCode == 304) return null;
+    return SignedTemplateBundleResponse.fromJson(
+      resp.data!,
+      etag: resp.headers.value('etag'),
+    );
+  }
+
+  /// Returns `null` when the server responds with `304 Not Modified`.
+  Future<DictionaryDeltaResponse?> getMerchantDictionary({
+    int? since,
+    String? pageToken,
+    String? ifNoneMatch,
+  }) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/catalog/merchant-dictionary',
+      queryParameters: <String, Object>{
+        'since': ?since,
+        'page_token': ?pageToken,
+      },
+      options: Options(
+        headers: ifNoneMatch == null
+            ? null
+            : <String, Object>{'If-None-Match': ifNoneMatch},
+        validateStatus: (s) => s == 200 || s == 304,
+      ),
+    );
+    if (resp.statusCode == 304) return null;
+    return DictionaryDeltaResponse.fromJson(
+      resp.data!,
+      etag: resp.headers.value('etag'),
+    );
+  }
+
+  Future<ClassifyResponse> classify(
+    ClassifyRequest request, {
+    required String idempotencyKey,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/classify',
+      data: request.toJson(),
+      options: Options(
+        headers: <String, Object>{'Idempotency-Key': idempotencyKey},
+      ),
+    );
+    return ClassifyResponse.fromJson(resp.data!);
+  }
+
+  Future<void> submitFeedback(
+    FeedbackRequest request, {
+    required String idempotencyKey,
+  }) async {
+    await _dio.post<void>(
+      '/v1/feedback',
+      data: request.toJson(),
+      options: Options(
+        headers: <String, Object>{'Idempotency-Key': idempotencyKey},
+      ),
+    );
+  }
+
+  Future<InterpretResponse> interpretSearch(InterpretRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/search/interpret',
+      data: request.toJson(),
+    );
+    return InterpretResponse.fromJson(resp.data!);
+  }
+
+  Future<CryptoBalancesResponse> getCryptoBalances(
+    List<CryptoWalletRefDto> wallets,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/crypto/balances',
+      data: <String, Object>{
+        'wallets': wallets.map((w) => w.toJson()).toList(),
+      },
+    );
+    return CryptoBalancesResponse.fromJson(
+      resp.data!,
+      cacheStaleHeader:
+          resp.headers.value('x-cache-stale')?.toLowerCase() == 'true',
+    );
+  }
+
+  Future<CryptoPricesResponse> getCryptoPrices(List<String> symbols) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/crypto/prices',
+      queryParameters: <String, Object>{'symbols': symbols.join(',')},
+    );
+    return CryptoPricesResponse.fromJson(
+      resp.data!,
+      cacheStaleHeader:
+          resp.headers.value('x-cache-stale')?.toLowerCase() == 'true',
+    );
+  }
+}
+
+final coreApiClientProvider = Provider<CoreApiClient>(
+  (ref) => CoreApiClient(ref.watch(dioProvider)),
+);

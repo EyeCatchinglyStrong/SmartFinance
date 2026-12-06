@@ -5,5 +5,10 @@ abstract final class AppConfig {
     defaultValue: 'http://10.0.2.2:8080/api',
   );
 
+  static const bool demoMode = bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: false,
+  );
+
   static const String appVersion = '0.1.0';
 }
