@@ -4,27 +4,57 @@ import '../../../core/theme/receipt_tokens.dart';
 
 enum ReceiptEdge { none, top, bottom, both }
 
+enum ReceiptSlipPadding { standard }
+
 class ReceiptSlip extends StatelessWidget {
   const ReceiptSlip({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = ReceiptSlipPadding.standard,
     this.edge = ReceiptEdge.bottom,
   });
 
   final Widget child;
-  final EdgeInsets padding;
+  final ReceiptSlipPadding padding;
   final ReceiptEdge edge;
 
   @override
-  Widget build(BuildContext context) => ClipPath(
-    clipper: _SlipClipper(edge),
-    child: Container(
-      color: ReceiptTokens.paper,
-      padding: padding,
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final clipper = _SlipClipper(edge);
+    return ClipPath(
+      clipper: clipper,
+      child: CustomPaint(
+        foregroundPainter: _SlipOutlinePainter(clipper),
+        child: Container(
+          color: ReceiptTokens.paper,
+          padding: switch (padding) {
+            ReceiptSlipPadding.standard => ReceiptTokens.slipPadding,
+          },
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _SlipOutlinePainter extends CustomPainter {
+  const _SlipOutlinePainter(this.clipper);
+  final _SlipClipper clipper;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      clipper.getClip(size),
+      Paint()
+        ..color = ReceiptTokens.fadedInk
+        ..strokeWidth = ReceiptTokens.slipBorderWidth * 2
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SlipOutlinePainter oldDelegate) =>
+      oldDelegate.clipper.edge != clipper.edge;
 }
 
 class _SlipClipper extends CustomClipper<Path> {
