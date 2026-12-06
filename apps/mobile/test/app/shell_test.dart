@@ -16,6 +16,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('receipt-tab-budget')));
     await tester.pumpAndSettle();
     expect(find.text('بودجه‌بندی خودکار در راه است'), findsOneWidget);
+    expect(find.textContaining('SF-BUDGET-V1'), findsOneWidget);
+    expect(find.byIcon(Icons.toggle_on), findsNothing);
     await tester.tap(find.byKey(const ValueKey('receipt-tab-dashboard')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('حساب‌های بانکی'));
@@ -43,6 +45,7 @@ void main() {
       ProviderScope(child: SmartFinanceApp(router: router)),
     );
     await tester.pumpAndSettle();
+    expect(find.textContaining('SF-BUDGET-V1'), findsOneWidget);
 
     final scrollableFinder = find.descendant(
       of: find.byType(SingleChildScrollView),
@@ -72,13 +75,17 @@ void main() {
       tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
       await tester.binding.setSurfaceSize(null);
     });
-    final router = buildAppRouter(initialLocation: '/dashboard');
+    final router = buildAppRouter(initialLocation: '/budget');
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(child: SmartFinanceApp(router: router)),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('receipt-tab-dashboard')), findsOneWidget);
+    final footer = tester.getRect(find.textContaining('SF-BUDGET-V1'));
+    final dock = tester.getRect(
+      find.byKey(const ValueKey('receipt-tab-budget')),
+    );
+    expect(footer.bottom, lessThanOrEqualTo(dock.top));
     expect(tester.takeException(), isNull);
   });
 }

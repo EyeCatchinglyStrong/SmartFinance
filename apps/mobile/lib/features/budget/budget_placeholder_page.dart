@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/receipt_tokens.dart';
 import '../../ui/receipt/data/receipt_stamp.dart';
+import '../../ui/receipt/surface/receipt_slip.dart';
 import '../../ui/receipt/text/leader_row.dart';
 
 class BudgetPlaceholderPage extends StatelessWidget {
@@ -10,123 +11,215 @@ class BudgetPlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: Column(
+        children: [
+          Padding(
+            padding: ReceiptTokens.slipPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  color: ReceiptTokens.purple,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'سقف و اهداف بودجه‌بندی',
-                    style: TextStyle(
-                      color: ReceiptTokens.ink,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: ReceiptTokens.softYellow,
-                    border: Border.fromBorderSide(
-                      BorderSide(color: ReceiptTokens.ink),
-                    ),
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    child: Text('نسخه بعد', style: TextStyle(fontSize: 10)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'مدیریت سقف مخارج ماهانه و هشدارهای هوشمند مصرف',
-              style: TextStyle(color: ReceiptTokens.fadedInk, fontSize: 12),
-            ),
-            const SizedBox(height: 20),
-            CustomPaint(
-              foregroundPainter: const _DashedBorder(),
-              child: Container(
-                color: ReceiptTokens.paper,
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                Row(
                   children: [
-                    Align(
-                      alignment: AlignmentDirectional.topEnd,
-                      child: ReceiptStamp(
-                        text: 'به‌زودی',
-                        ink: ReceiptInk.purple,
-                        rotation: -6,
+                    const Icon(
+                      Icons.attach_money,
+                      color: ReceiptTokens.purple,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'سقف و اهداف بودجه‌بندی',
+                        style: TextStyle(
+                          color: ReceiptTokens.ink,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
-                    const Text(
-                      'بودجه‌بندی خودکار در راه است',
-                      style: TextStyle(
-                        color: ReceiptTokens.ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: ReceiptTokens.softYellow,
+                        border: Border.fromBorderSide(
+                          BorderSide(color: ReceiptTokens.ink),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'امکان تعریف سقف مخارج برای هر دسته‌بندی و دریافت اخطار هنگام نزدیک شدن به مرز ۸۰٪ و ۱۰۰٪ بودجه ماهانه.',
-                      style: TextStyle(
-                        color: ReceiptTokens.fadedInk,
-                        fontSize: 12,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        child: Text('نسخه بعد', style: TextStyle(fontSize: 10)),
                       ),
-                    ),
-                    const Divider(),
-                    LeaderRow(
-                      label: const Text('سقف مخارج خوراک و سوپرمارکت:'),
-                      value: const Text('۱۵,۰۰۰,۰۰۰ ریال'),
-                    ),
-                    const SizedBox(height: 8),
-                    LeaderRow(
-                      label: const Text('هشدار آستانه مصرف:'),
-                      value: const Text(
-                        '۸۰٪ و ۱۰۰٪',
-                        style: TextStyle(color: ReceiptTokens.amber),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    LeaderRow(
-                      label: const Text('نحوه اطلاع‌رسانی:'),
-                      value: const Text('اعلان فوری درون‌برنامه'),
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 4),
+                const Text(
+                  'مدیریت سقف مخارج ماهانه و هشدارهای هوشمند مصرف',
+                  style: TextStyle(color: ReceiptTokens.fadedInk, fontSize: 12),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            Container(
-              decoration: BoxDecoration(
-                color: ReceiptTokens.softYellow.withOpacity(.4),
-                border: Border.all(color: ReceiptTokens.ink, width: 2),
-              ),
-              padding: const EdgeInsets.all(12),
-              child: const Row(
+          ),
+          const _HeaderRule(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: ReceiptTokens.slipPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  CustomPaint(
+                    foregroundPainter: const _DashedBorder(),
+                    child: Container(
+                      color: ReceiptTokens.paper,
+                      child: Stack(
+                        children: [
+                          const PositionedDirectional(
+                            top: 4,
+                            end: 4,
+                            child: ReceiptStamp(
+                              text: 'به‌زودی',
+                              ink: ReceiptInk.purple,
+                              rotation: -6,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'بودجه‌بندی خودکار در راه است',
+                                  style: TextStyle(
+                                    color: ReceiptTokens.ink,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 280,
+                                    ),
+                                    child: Text(
+                                      'امکان تعریف سقف مخارج برای هر دسته‌بندی و دریافت اخطار هنگام نزدیک شدن به مرز ۸۰٪ و ۱۰۰٪ بودجه ماهانه.',
+                                      style: TextStyle(
+                                        color: ReceiptTokens.fadedInk,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const _DottedRule(),
+                                const SizedBox(height: 8),
+                                LeaderRow(
+                                  label: const Text(
+                                    'سقف مخارج خوراک و سوپرمارکت:',
+                                  ),
+                                  value: const Text(
+                                    '۱۵,۰۰۰,۰۰۰ ریال',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  fillLeaderRemainder: true,
+                                ),
+                                const SizedBox(height: 8),
+                                LeaderRow(
+                                  label: const Text('هشدار آستانه مصرف:'),
+                                  value: const Text(
+                                    '۸۰٪ و ۱۰۰٪',
+                                    style: TextStyle(
+                                      color: ReceiptTokens.amber,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  fillLeaderRemainder: true,
+                                ),
+                                const SizedBox(height: 8),
+                                LeaderRow(
+                                  label: const Text('نحوه اطلاع‌رسانی:'),
+                                  value: const Text(
+                                    'اعلان فوری درون‌برنامه',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  fillLeaderRemainder: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: ReceiptTokens.softYellow.withOpacity(.4),
+                      border: Border.all(
+                        color: ReceiptTokens.ink,
+                        width: ReceiptTokens.slipBorderWidth * 2,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: const Row(
                       children: [
-                        Text(
-                          'به محض انتشار مطلعم کن',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'به محض انتشار مطلعم کن',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'اعلان پس از تکمیل قابلیت در آپدیت بعدی',
+                                style: TextStyle(
+                                  color: ReceiptTokens.fadedInk,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ExcludeSemantics(child: _TogglePreview()),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const ReceiptSlip(
+                    edge: ReceiptEdge.none,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.shield_outlined,
+                              color: ReceiptTokens.teal,
+                              size: 14,
+                            ),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'تضمین حریم خصوصی بودجه',
+                                style: TextStyle(
+                                  color: ReceiptTokens.ink,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'اعلان پس از تکمیل قابلیت در آپدیت بعدی',
+                          'تمام محاسبات سقف بودجه به صورت آفلاین بر روی دستگاه شما انجام شده و هیچ آماری به سرور ارسال نمی‌شود.',
                           style: TextStyle(
                             color: ReceiptTokens.fadedInk,
                             fontSize: 11,
@@ -135,50 +228,127 @@ class BudgetPlaceholderPage extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.toggle_on, color: ReceiptTokens.purple, size: 36),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            Container(
-              decoration: BoxDecoration(
-                color: ReceiptTokens.ink.withOpacity(.04),
-                border: Border.all(color: ReceiptTokens.fadedInk),
-              ),
-              padding: const EdgeInsets.all(10),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'تضمین حریم خصوصی بودجه',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'تمام محاسبات سقف بودجه به صورت آفلاین بر روی دستگاه شما انجام شده و هیچ آماری به سرور ارسال نمی‌شود.',
-                    style: TextStyle(
-                      color: ReceiptTokens.fadedInk,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+          const _BudgetFooter(),
+        ],
       ),
+    ),
+  );
+}
+
+class _TogglePreview extends StatelessWidget {
+  const _TogglePreview();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 40,
+    height: 20,
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ReceiptTokens.purple,
+              border: Border.all(color: ReceiptTokens.ink, width: 2),
+            ),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            width: 14,
+            height: 14,
+            margin: const EdgeInsetsDirectional.only(start: 2),
+            decoration: BoxDecoration(
+              color: ReceiptTokens.ink,
+              border: Border.all(color: ReceiptTokens.paper),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _BudgetFooter extends StatelessWidget {
+  const _BudgetFooter();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: const _DashedTopRule(),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: const Row(
+        children: [
+          Expanded(
+            child: Text(
+              'کد ماژول: SF-BUDGET-V1',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: ReceiptTokens.fadedInk, fontSize: 10),
+            ),
+          ),
+          SizedBox(width: 8),
+          SizedBox(
+            width: 125,
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '||||| | |||| ||| ||||',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: ReceiptTokens.ink,
+                    fontFamily: ReceiptTokens.fontFamilyMono,
+                    fontSize: 10,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _HeaderRule extends StatelessWidget {
+  const _HeaderRule();
+
+  @override
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    thickness: ReceiptTokens.slipBorderWidth * 2,
+    color: ReceiptTokens.ink,
+  );
+}
+
+class _DottedRule extends StatelessWidget {
+  const _DottedRule();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 1,
+    child: CustomPaint(
+      painter: const _DottedRulePainter(),
+      child: const SizedBox.expand(),
     ),
   );
 }
 
 class _DashedBorder extends CustomPainter {
   const _DashedBorder();
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = ReceiptTokens.purple
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..strokeWidth = ReceiptTokens.slipBorderWidth * 2;
     const dash = 6.0;
     for (final y in [0.0, size.height]) {
       for (var x = 0.0; x < size.width; x += dash * 2) {
@@ -202,4 +372,42 @@ class _DashedBorder extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashedBorder oldDelegate) => false;
+}
+
+class _DashedTopRule extends CustomPainter {
+  const _DashedTopRule();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = ReceiptTokens.fadedInk.withOpacity(.4)
+      ..strokeWidth = ReceiptTokens.slipBorderWidth;
+    for (var x = 0.0; x < size.width; x += 6) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset((x + 3).clamp(0, size.width).toDouble(), 0),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedTopRule oldDelegate) => false;
+}
+
+class _DottedRulePainter extends CustomPainter {
+  const _DottedRulePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = ReceiptTokens.ink.withOpacity(.3)
+      ..strokeWidth = ReceiptTokens.slipBorderWidth;
+    for (var x = 0.0; x < size.width; x += 4) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 1, 0), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DottedRulePainter oldDelegate) => false;
 }
