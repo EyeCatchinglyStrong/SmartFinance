@@ -38,7 +38,7 @@ class ReceiptTapeNav extends StatelessWidget {
                 selected: currentIndex == i,
                 label: labels[i],
                 child: Material(
-                  color: Colors.transparent,
+                  type: MaterialType.transparency,
                   child: Ink(
                     color: currentIndex == i
                         ? ReceiptTokens.ink
