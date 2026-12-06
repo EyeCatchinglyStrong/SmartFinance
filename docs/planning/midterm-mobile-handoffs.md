@@ -1,6 +1,6 @@
 # Midterm mobile handoffs
 
-Last checked: 2026-12-06
+Last checked: 2026-12-07
 
 ## Milestone 1 — shell and Android launch
 
@@ -80,3 +80,21 @@ The existing handoff request is posted in the pinned [Agent Inbox issue #474](ht
 | 006 demo SMS and S02 header | `2a16c3f` added `AppConfig.demoMode`. The on-device simulator callback and Mohammad Yavari's approval of header placement and action states are pending. |
 
 The dashboard currently reports missing feeds as unavailable. The partial-balance label and the treatment of pending header controls still require designer confirmation. The existing Accounts, Review, Ledger, and Crypto destinations are shell routes. Recent rows await the S05 detail route. Live local insert and review confirmation timing on an Android profile build remains pending until the owner interfaces land.
+
+## Milestone 4 — S07 Accounts & Cards
+
+The S07 route uses the Receipt shell and retains the Dashboard stack and four-tab dock. The [S07 Figma frame](https://www.figma.com/design/EwM78Z9EVxDQzN3sixy4NE/SmartFinance?node-id=150-2) and the [approved S07 reference](../design-system/screens/s07_accounts_cards.html) provide the visual baseline. The midterm scope displays active bank cards, a card-only subtotal and a card-only add action. The app shows the add action as unavailable for eligible users until M09 lands. The [approval catalog](../design-system/SCREEN_CATALOG.md) records the original S07 and c09 design approvals. Midterm-specific designer signoff for the pared-down interaction remains pending.
+
+| Handoff | Current implementation |
+|---|---|
+| 003 local accounts | The [device model](../architecture/data-model.md) defines `card`, `deposit` and `cash`, with separate `last4`, `archived_at`, `is_primary`, `last_message_at`, `reported_balance_minor` and `reported_balance_at`. The [009 provider contract](../../specs/009-accounts/contracts/README.md) describes the owner account watch. The mobile Flutter branch has no owner Drift/SQLCipher account repository or demo bootstrap. Adapt that watch to `s07AccountSnapshotProvider` once it lands. Both S02 and S07 already consume this stream. |
+| 008 computed balance | The [ledger provider contract](../../specs/008-ledger/contracts/README.md) supplies the intended computed balance. The existing read model prefers a reported balance, including zero, then uses the computed balance when available. S07 counts only active bank cards. S02 also includes active deposits and cash. All sums use exact signed int64 Rials. |
+| Plan and privacy | The input snapshot accepts the owner's current Free/Pro value. The production source currently reports unavailable. An absent entitlement or account count yields no upgrade action. S07 uses the shared currency setting and follows the app locale, which is set to Persian. The English ARB entries record translated copy. The 009 persisted `hideBalancesProvider` is pending. |
+| c09 | The S07 card-limit action calls the reusable sheet from Mohammad Amin Bahari's `e766fbb` implementation. S07 presents it on the root navigator so the modal covers the dock. The trial CTA retains the Sprint 4 demo-interest behavior. |
+| Synthetic verification | The integration test reads the existing [Arash fixture](../../testdata/demo-persona-arash.json) through a test-only stream override. It checks the two masked cards, the 552,500,000 Rial subtotal, a balance update reaching S07 and S02, and the card-limit sheet leaving the account set and Free plan intact. |
+
+Live acceptance remains open pending the owner account, plan and local seed handoffs. A test override exercises the exact app route and c09 presenter while the production account feed is unavailable.
+
+At app revision `3b310d1`, Flutter analysis passed, the full Flutter suite passed 140 tests, and the tagged suite passed 19 goldens. The design-token guard and Git whitespace check passed. The S07 golden uses a fixed clock, the real shell and the two-card Free test inputs at 420 logical px. The cap widget test verifies keyboard focus returns after dismissal and the dismissal action clears a 56 dp system inset.
+
+The x86-64 Android debug APK used `DEMO_MODE=true`. The Medium_Phone emulator verified Dashboard navigation into S07, Persian labels in the Android accessibility tree, the four-tab dock, the unavailable-account state and system Back at 1.3× text scale. The production build could not show a populated account list or open c09 on-device until the real account and plan feed lands. TalkBack behavior on the populated screen is pending.
