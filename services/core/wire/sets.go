@@ -26,6 +26,7 @@ import (
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/routes"
+	authUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/auth"
 	catalogUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/catalog"
 	classifyUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/classify"
 	cryptoUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/crypto"
@@ -232,6 +233,10 @@ func (a jwtIssuerAdapter) IssueGuest(deviceID string) (string, int, error) {
 	return a.issuer.IssueGuest(deviceID)
 }
 
+func (a jwtIssuerAdapter) IssueUser(deviceID, userID string) (string, int, error) {
+	return a.issuer.IssueUser(deviceID, userID)
+}
+
 func (a jwtIssuerAdapter) NewRefreshToken() (string, error) {
 	return infraJWT.NewOpaqueRefreshToken()
 }
@@ -271,6 +276,12 @@ func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer) *v1
 	return v1.NewDevicesController(devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer}))
 }
 
+// ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
+func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) *v1.AuthOTPController {
+	useFake := cfg.OTPProvider == "" || cfg.OTPProvider == "fake"
+	return v1.NewAuthOTPController(authUseCase.NewOTPService(authUseCase.FakeOTPProvider{}, jwtIssuerAdapter{issuer: issuer}, useFake))
+}
+
 // ProvideRouter initializes the Gin engine with all routes.
 func ProvideRouter(
 	cfg *bootstrap.Config,
@@ -278,6 +289,7 @@ func ProvideRouter(
 	exCtrl *v1.ExamplesController,
 	cryptoCtrl *v1.CryptoController,
 	devicesCtrl *v1.DevicesController,
+	authOTPCtrl *v1.AuthOTPController,
 	userVerifier middleware.UserTokenVerifier,
 	classifyCtrl *v1.ClassifyController,
 	feedbackCtrl *v1.FeedbackController,
@@ -292,6 +304,7 @@ func ProvideRouter(
 		ExamplesCtrl:      exCtrl,
 		CryptoCtrl:        cryptoCtrl,
 		DevicesCtrl:       devicesCtrl,
+		AuthOTPCtrl:       authOTPCtrl,
 		UserTokenVerifier: userVerifier,
 		ClassifyCtrl:      classifyCtrl,
 		FeedbackCtrl:      feedbackCtrl,
@@ -322,6 +335,7 @@ var PresentationSet = wire.NewSet(
 	ProvideCryptoController,
 	ProvideUserTokenVerifier,
 	ProvideDevicesController,
+	ProvideAuthOTPController,
 	ProvideClassifyController,
 	ProvideFeedbackController,
 	ProvideCatalogController,
