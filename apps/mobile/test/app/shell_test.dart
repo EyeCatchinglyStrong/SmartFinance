@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/router/app_router.dart';
@@ -8,7 +9,9 @@ void main() {
     tester,
   ) async {
     final router = buildAppRouter(initialLocation: '/dashboard');
-    await tester.pumpWidget(SmartFinanceApp(router: router));
+    await tester.pumpWidget(
+      ProviderScope(child: SmartFinanceApp(router: router)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('receipt-tab-budget')));
     await tester.pumpAndSettle();
@@ -36,7 +39,9 @@ void main() {
     });
     final router = buildAppRouter(initialLocation: '/budget');
     addTearDown(router.dispose);
-    await tester.pumpWidget(SmartFinanceApp(router: router));
+    await tester.pumpWidget(
+      ProviderScope(child: SmartFinanceApp(router: router)),
+    );
     await tester.pumpAndSettle();
 
     final scrollableFinder = find.descendant(
@@ -69,7 +74,9 @@ void main() {
     });
     final router = buildAppRouter(initialLocation: '/dashboard');
     addTearDown(router.dispose);
-    await tester.pumpWidget(SmartFinanceApp(router: router));
+    await tester.pumpWidget(
+      ProviderScope(child: SmartFinanceApp(router: router)),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('receipt-tab-dashboard')), findsOneWidget);
     expect(tester.takeException(), isNull);
