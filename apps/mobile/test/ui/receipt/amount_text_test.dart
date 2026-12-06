@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/text/amount_text.dart';
 
 void main() {
@@ -62,5 +63,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('ریال'), findsOneWidget);
+  });
+
+  testWidgets('neutral amount meets contrast on receipt paper', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currencySettingsProvider.overrideWithValue(MemoryCurrencySettings()),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            backgroundColor: ReceiptTokens.paper,
+            body: AmountText(
+              minor: 120000,
+              direction: AmountDirection.neutral,
+              showCurrency: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final amountText = tester.widget<Text>(
+      find
+          .descendant(of: find.byType(AmountText), matching: find.byType(Text))
+          .first,
+    );
+    final luminances = [
+      amountText.style!.color!.computeLuminance(),
+      ReceiptTokens.paper.computeLuminance(),
+    ]..sort();
+
+    expect(
+      (luminances.last + .05) / (luminances.first + .05),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 }

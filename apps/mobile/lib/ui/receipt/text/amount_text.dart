@@ -33,7 +33,7 @@ class AmountText extends ConsumerWidget {
     final color = switch (direction) {
       AmountDirection.debit => ReceiptTokens.red,
       AmountDirection.credit => ReceiptTokens.green,
-      AmountDirection.neutral => ReceiptTokens.teal,
+      AmountDirection.neutral => ReceiptTokens.tealText,
     };
     final sizePx = switch (size) {
       AmountSize.s => 12.0,
