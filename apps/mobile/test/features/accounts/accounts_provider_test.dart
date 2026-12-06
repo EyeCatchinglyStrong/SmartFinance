@@ -184,22 +184,10 @@ void main() {
           container.dispose();
         });
         final observed = <int?>[];
-        final firstBalance = Completer<void>();
-        final secondBalance = Completer<void>();
-        final subscription = container.listen(s07AccountsProvider, (
-          previous,
-          next,
-        ) {
-          observed.add(next.cardSubtotalRials);
-          if (next.cardSubtotalRials == 552500000 &&
-              !firstBalance.isCompleted) {
-            firstBalance.complete();
-          }
-          if (next.cardSubtotalRials == 554000000 &&
-              !secondBalance.isCompleted) {
-            secondBalance.complete();
-          }
-        });
+        final subscription = container.listen(
+          s07AccountsProvider,
+          (previous, next) => observed.add(next.cardSubtotalRials),
+        );
         addTearDown(subscription.close);
 
         source.add(_sampleSnapshot());

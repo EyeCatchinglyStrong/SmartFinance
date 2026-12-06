@@ -1,4 +1,5 @@
 export 'text/amount_text.dart';
+export 'data/bank_card_slip.dart';
 export 'data/ledger_row.dart';
 export 'text/leader_row.dart';
 export 'util/ltr_island.dart';

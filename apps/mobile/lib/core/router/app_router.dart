@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
@@ -46,7 +47,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
             GoRoute(
               path: '/accounts',
               name: 'accounts',
-              builder: (context, state) => const _TabPage('حساب‌ها', 'کارت‌ها و کیف پول'),
+              builder: (context, state) => const AccountsPage(),
             ),
           ],
         ),

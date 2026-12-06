@@ -55,5 +55,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "accountsTitle": "Accounts and cards",
+  "accountsBack": "Back to dashboard",
+  "accountsCardCount": "{count} cards",
+  "accountsBankSubtotal": "Estimated bank balance total",
+  "accountsUnavailableBalance": "Balance unavailable",
+  "accountsLoading": "Reading card details",
+  "accountsUnavailable": "Account details unavailable",
+  "accountsEmpty": "No cards added yet",
+  "accountsBankCards": "Bank cards",
+  "accountsAddCard": "Add a bank card",
+  "accountsCardNumber": "Card number",
+  "accountsReportedBalance": "Last reported balance",
+  "accountsEstimatedBalance": "Estimated balance",
+  "accountsPrimary": "Primary account",
+  "accountsLastMessage": "Last message: {day}, {time}",
+  "accountsLastFourSemantics": "Card ending in {lastFour}",
+  "@accountsCardCount": { "placeholders": { "count": { "type": "String" } } },
+  "@accountsLastMessage": { "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } } },
+  "@accountsLastFourSemantics": { "placeholders": { "lastFour": { "type": "String" } } }
 }

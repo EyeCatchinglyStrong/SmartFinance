@@ -23,7 +23,7 @@ void main() {
     await tester.tap(find.text('حساب‌های بانکی'));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/accounts');
-    expect(find.text('حساب‌ها'), findsOneWidget);
+    expect(find.text('حساب‌ها و کارت‌ها'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);

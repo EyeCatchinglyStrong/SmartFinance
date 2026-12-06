@@ -47,11 +47,31 @@ class S07AccountSnapshot {
 }
 
 class BankCardView {
-  const BankCardView({
+  factory BankCardView({
+    required String id,
+    required String bankOrMonogram,
+    required String alias,
+    required String lastFour,
+    required int? balanceRials,
+    required S07BalanceSource? balanceSource,
+    required DateTime? lastMessageAt,
+    required bool isPrimary,
+  }) => BankCardView._(
+    id: id,
+    bankOrMonogram: bankOrMonogram,
+    alias: alias,
+    lastFour: _validatedLastFour(lastFour),
+    balanceRials: balanceRials,
+    balanceSource: balanceSource,
+    lastMessageAt: lastMessageAt,
+    isPrimary: isPrimary,
+  );
+
+  const BankCardView._({
     required this.id,
     required this.bankOrMonogram,
     required this.alias,
-    required this.safeMaskedDisplayText,
+    required this.lastFour,
     required this.balanceRials,
     required this.balanceSource,
     required this.lastMessageAt,
@@ -61,7 +81,8 @@ class BankCardView {
   final String id;
   final String bankOrMonogram;
   final String alias;
-  final String safeMaskedDisplayText;
+  final String lastFour;
+  String get safeMaskedDisplayText => lastFour.isEmpty ? '' : '•••• $lastFour';
   final int? balanceRials;
   final S07BalanceSource? balanceSource;
   final DateTime? lastMessageAt;
@@ -136,7 +157,7 @@ S07AccountsState projectS07Accounts(S07AccountSnapshot snapshot) {
         id: account.id,
         bankOrMonogram: account.bankName,
         alias: account.alias,
-        safeMaskedDisplayText: sanitizeLastFourForDisplay(account.lastFour),
+        lastFour: account.lastFour,
         balanceRials: balance,
         balanceSource: reported != null
             ? S07BalanceSource.reported
@@ -172,8 +193,14 @@ int? selectDisplayBalance({required int? reported, required int? computed}) =>
     reported ?? computed;
 
 /// Returns a fixed mask and exactly four digits; no upstream prefix is shown.
-String sanitizeLastFourForDisplay(String value) {
+String _validatedLastFour(String value) {
   final lastFour = value.trim();
   if (!RegExp(r'^[0-9٠-٩۰-۹]{4}$').hasMatch(lastFour)) return '';
-  return '•••• $lastFour';
+  return lastFour;
 }
+
+/// Clock seam for stable relative SMS timestamps and deterministic goldens.
+final s07NowUtcProvider = Provider<DateTime Function()>(
+  (ref) =>
+      () => DateTime.now().toUtc(),
+);

@@ -28,8 +28,11 @@ class AccountsSnapshot {
     this.freshness = DataFreshness.fresh,
   });
 
-  const AccountsSnapshot.unavailable()
-    : this._(status: DashboardSectionStatus.unavailable);
+  const AccountsSnapshot.unavailable({DateTime? latestBankMessageAt})
+    : this._(
+        status: DashboardSectionStatus.unavailable,
+        latestBankMessageAt: latestBankMessageAt,
+      );
 
   const AccountsSnapshot.loading()
     : this._(status: DashboardSectionStatus.loading);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../core/format/jalali.dart';
+import '../accounts/accounts_provider.dart';
 import 'dashboard_state.dart';
 
 /// Time source used for month selection and rollover scheduling.
@@ -68,11 +69,49 @@ int _checkedRials(BigInt value) {
   return value.toInt();
 }
 
-/// Typed seams for the account and portfolio feature owners to connect.
-/// Until wired, each source reports unavailable rather than inventing values.
-final dashboardAccountsProvider = Provider<AccountsSnapshot>(
-  (ref) => const AccountsSnapshot.unavailable(),
-);
+/// Adapts the same local account feed as S07. Dashboard includes active cards,
+/// deposits and cash wallets in its bank breakdown.
+final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
+  final snapshot = ref.watch(s07AccountSnapshotProvider);
+  if (snapshot.isLoading) return const AccountsSnapshot.loading();
+  if (snapshot.hasError || !snapshot.hasValue) {
+    return const AccountsSnapshot.unavailable();
+  }
+
+  final accounts = <DisplayAccountBalance>[];
+  DateTime? latestBankMessageAt;
+  var balancesKnown = true;
+  for (final record in snapshot.requireValue.accounts) {
+    final messageAt = record.lastMessageAt;
+    if (record.kind != S07AccountKind.cash &&
+        messageAt != null &&
+        (latestBankMessageAt == null ||
+            messageAt.isAfter(latestBankMessageAt))) {
+      latestBankMessageAt = messageAt;
+    }
+
+    if (record.isArchived) continue;
+    final balance = selectDisplayBalance(
+      reported: record.reportedBalanceRials,
+      computed: record.computedBalanceRials,
+    );
+    if (balance == null) {
+      balancesKnown = false;
+    } else {
+      accounts.add(DisplayAccountBalance(balanceRials: balance));
+    }
+  }
+  if (!balancesKnown) {
+    return AccountsSnapshot.unavailable(
+      latestBankMessageAt: latestBankMessageAt,
+    );
+  }
+
+  return AccountsSnapshot.available(
+    accounts: accounts,
+    latestBankMessageAt: latestBankMessageAt,
+  );
+});
 
 final dashboardCryptoProvider = Provider<CryptoSnapshot>(
   (ref) => const CryptoSnapshot.unavailable(),
@@ -227,6 +266,7 @@ NetWorthState _buildNetWorth(AccountsSnapshot accounts, CryptoSnapshot crypto) {
       status: isLoading
           ? DashboardSectionStatus.loading
           : DashboardSectionStatus.unavailable,
+      latestBankMessageAt: accounts.latestBankMessageAt,
     );
   }
 
@@ -262,11 +302,12 @@ NetWorthState _buildNetWorth(AccountsSnapshot accounts, CryptoSnapshot crypto) {
               cryptoAvailable && crypto.freshness == DataFreshness.stale
           ? DataFreshness.stale
           : DataFreshness.fresh,
-      latestBankMessageAt: accountsAvailable
-          ? accounts.latestBankMessageAt
-          : null,
+      latestBankMessageAt: accounts.latestBankMessageAt,
     );
   } on RangeError {
-    return const NetWorthState(status: DashboardSectionStatus.unavailable);
+    return NetWorthState(
+      status: DashboardSectionStatus.unavailable,
+      latestBankMessageAt: accounts.latestBankMessageAt,
+    );
   }
 }
