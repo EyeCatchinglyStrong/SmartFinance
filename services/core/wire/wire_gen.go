@@ -40,6 +40,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 		return nil, err
 	}
 	devicesController := ProvideDevicesController(unitOfWork, issuer)
+	adminStatsController := ProvideAdminStatsController(db)
 	authOTPController := ProvideAuthOTPController(cfg, issuer)
 	userTokenVerifier := ProvideUserTokenVerifier(issuer)
 	registry := ProvideMetrics(db)
@@ -49,7 +50,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	catalogController := ProvideCatalogController(unitOfWork)
 	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork)
 	searchController := ProvideSearchController(aiClient, unitOfWork)
-	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, devicesController, authOTPController, userTokenVerifier, classifyController, feedbackController, catalogController, catalogDictionaryController, searchController, registry)
+	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, devicesController, adminStatsController, authOTPController, userTokenVerifier, classifyController, feedbackController, catalogController, catalogDictionaryController, searchController, registry)
 	applicationAPI := &ApplicationAPI{
 		Engine:   engine,
 		Config:   cfg,
