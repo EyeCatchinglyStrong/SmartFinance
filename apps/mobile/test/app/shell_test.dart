@@ -26,7 +26,7 @@ void main() {
     expect(find.text('حساب‌ها'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.text('داشبورد'), findsOneWidget);
+    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
     router.dispose();
   });
 

@@ -1,0 +1,471 @@
+import 'dart:ui' show SemanticsFlag;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartfinance/app.dart';
+import 'package:smartfinance/core/format/money.dart';
+import 'package:smartfinance/core/router/app_router.dart';
+import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/theme/receipt_tokens.dart';
+import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
+import 'package:smartfinance/features/dashboard/dashboard_state.dart';
+import 'package:smartfinance/ui/receipt/text/amount_text.dart';
+
+void main() {
+  testWidgets('Dashboard renders independent summaries and routes truthfully', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
+    expect(find.text('حساب‌های بانکی'), findsOneWidget);
+    expect(find.text('پورتفوی رمزارز'), findsOneWidget);
+    expect(find.text('۳ تراکنش مبهم نیازمند بازبینی شماست'), findsOneWidget);
+    expect(find.text('تراز کل مالی'), findsOneWidget);
+    expect(find.text('هزینه‌های این ماه'), findsOneWidget);
+    expect(
+      find.textContaining('مشاهده همه تراکنش‌ها (۴۲ قلم)'),
+      findsOneWidget,
+    );
+    final transferBadge = tester.widget<Text>(find.text('انتقال'));
+    expect(transferBadge.style?.color, ReceiptTokens.tealText);
+    for (final merchant in _merchants) {
+      expect(find.text(merchant), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('dashboard-view-ledger')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/accounts');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/dashboard');
+
+    await tester.tap(find.byKey(const ValueKey('dashboard-review')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/dashboard/review');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/dashboard');
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('dashboard-view-ledger')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dashboard-view-ledger')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/ledger');
+    await tester.tap(find.byKey(const ValueKey('receipt-tab-crypto')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/crypto');
+  });
+
+  testWidgets('currency toggle updates all displayed Dashboard amounts', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    final settings = MemoryCurrencySettings();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(currencySettings: settings),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('۱۲,۰۰۰,۰۰۰'), findsOneWidget);
+    expect(find.textContaining('۸,۰۰۰,۰۰۰ ریال'), findsOneWidget);
+    expect(find.textContaining('۴,۰۰۰,۰۰۰ ریال'), findsOneWidget);
+    expect(find.textContaining('۱,۴۰۰,۰۰۰ ریال'), findsOneWidget);
+    expect(find.textContaining('۶۵۰,۰۰۰ ریال'), findsOneWidget);
+    expect(find.textContaining('۱۰۰,۰۰۰- ریال'), findsOneWidget);
+    final tomanCenter = tester.getCenter(
+      find.byKey(const ValueKey('currency-toggle-toman')),
+    );
+    final rialCenter = tester.getCenter(
+      find.byKey(const ValueKey('currency-toggle-rial')),
+    );
+    expect(rialCenter.dx, greaterThan(tomanCenter.dx));
+    await tester.tap(find.byKey(const ValueKey('currency-toggle-toman')));
+    await tester.pumpAndSettle();
+
+    expect(settings.value, CurrencyMode.toman);
+    expect(find.textContaining('۱,۲۰۰,۰۰۰'), findsOneWidget);
+    expect(find.textContaining('۸۰۰,۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('۴۰۰,۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('۱۴۰,۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('۶۵,۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('۱۰,۰۰۰- تومان'), findsOneWidget);
+  });
+
+  testWidgets('dashboard actions have accessible 48dp targets and state', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _populatedOverrides(),
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const rialKey = ValueKey('currency-toggle-rial');
+      const tomanKey = ValueKey('currency-toggle-toman');
+      const accountsKey = ValueKey('dashboard-accounts');
+      const cryptoKey = ValueKey('dashboard-crypto');
+      for (final key in [rialKey, tomanKey, accountsKey, cryptoKey]) {
+        expect(tester.getSize(find.byKey(key)).width, greaterThanOrEqualTo(48));
+        expect(
+          tester.getSize(find.byKey(key)).height,
+          greaterThanOrEqualTo(48),
+        );
+        expect(
+          find.ancestor(of: find.byKey(key), matching: find.byType(Ink)),
+          findsOneWidget,
+        );
+      }
+
+      expect(
+        tester
+            .getSemantics(find.byKey(rialKey))
+            .hasFlag(SemanticsFlag.isSelected),
+        isTrue,
+      );
+      expect(
+        tester
+            .getSemantics(find.byKey(tomanKey))
+            .hasFlag(SemanticsFlag.isSelected),
+        isFalse,
+      );
+      for (final label in [
+        'منو؛ به‌زودی',
+        'قفل؛ به‌زودی',
+        'اعلان‌ها؛ به‌زودی',
+      ]) {
+        final node = tester.getSemantics(find.bySemanticsLabel(label));
+        expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(node.hasFlag(SemanticsFlag.isEnabled), isFalse);
+      }
+
+      await tester.tap(find.byKey(tomanKey));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getSemantics(find.byKey(tomanKey))
+            .hasFlag(SemanticsFlag.isSelected),
+        isTrue,
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Crypto subtotal navigates to the named Crypto branch', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('dashboard-crypto')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/crypto');
+  });
+
+  testWidgets('ready zero review reacts and hides the banner only at zero', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        ..._populatedOverrides(
+          reviewOverride: dashboardReviewProvider.overrideWith(
+            (ref) => ref.watch(_reviewFixtureProvider),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('dashboard-review')), findsOneWidget);
+    container.read(_reviewFixtureProvider.notifier).state =
+        const DashboardReviewSnapshot.available(count: 0, sumRials: 0);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('dashboard-review')), findsNothing);
+    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
+    expect(find.text('هزینه‌های این ماه'), findsOneWidget);
+    for (final merchant in _merchants) {
+      expect(find.text(merchant), findsOneWidget);
+    }
+  });
+
+  testWidgets(
+    'unavailable feeds keep healthy summaries and show partial status',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardAccountsProvider.overrideWithValue(
+              AccountsSnapshot.available(
+                accounts: const [
+                  DisplayAccountBalance(balanceRials: 8_000_000),
+                ],
+                freshness: DataFreshness.stale,
+              ),
+            ),
+            dashboardCryptoProvider.overrideWithValue(
+              const CryptoSnapshot.unavailable(),
+            ),
+            dashboardReviewProvider.overrideWithValue(
+              const DashboardReviewSnapshot.unavailable(),
+            ),
+            dashboardCurrentMonthProvider.overrideWithValue(
+              const JalaliMonth(1405, 9),
+            ),
+            dashboardSpendProvider(const JalaliMonth(1405, 9))
+                .overrideWithValue(const DashboardSpendSnapshot.unavailable()),
+            dashboardRecentProvider.overrideWithValue(
+              const DashboardRecentSnapshot.unavailable(),
+            ),
+          ],
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('dashboard-networth-partial')),
+        findsOneWidget,
+      );
+      expect(find.text('حساب‌های بانکی'), findsOneWidget);
+      expect(find.text('پورتفوی رمزارز'), findsOneWidget);
+      expect(find.text('آخرین همگام‌سازی بانکی'), findsNothing);
+      expect(find.text('داده قدیمی است'), findsOneWidget);
+      expect(find.text('هزینه‌های این ماه در دسترس نیست'), findsOneWidget);
+      expect(find.text('مشاهده همه تراکنش‌ها'), findsOneWidget);
+      expect(find.textContaining('۰ قلم'), findsNothing);
+    },
+  );
+
+  testWidgets('loading recent feed uses a generic ledger action', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(
+          recent: const DashboardRecentSnapshot.loading(),
+        ),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('مشاهده همه تراکنش‌ها'), findsOneWidget);
+    expect(find.textContaining('۰ قلم'), findsNothing);
+  });
+
+  testWidgets('narrow Dashboard handles long merchant and int64 values', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(() async {
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.binding.setSurfaceSize(null);
+    });
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    const largestInt64 = 9223372036854775807;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardAccountsProvider.overrideWithValue(
+            AccountsSnapshot.available(
+              accounts: const [
+                DisplayAccountBalance(balanceRials: largestInt64),
+              ],
+            ),
+          ),
+          dashboardCryptoProvider.overrideWithValue(
+            const CryptoSnapshot.unavailable(),
+          ),
+          dashboardReviewProvider.overrideWithValue(
+            const DashboardReviewSnapshot.available(
+              count: 1,
+              sumRials: largestInt64,
+            ),
+          ),
+          dashboardCurrentMonthProvider.overrideWithValue(
+            const JalaliMonth(1405, 9),
+          ),
+          dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
+            DashboardSpendSnapshot.available(
+              totalSpendRial: largestInt64,
+              categories: const [
+                SpendBucket(categoryId: 'food', amountRial: largestInt64),
+              ],
+            ),
+          ),
+          dashboardRecentProvider.overrideWithValue(
+            DashboardRecentSnapshot.available(
+              totalLedgerCount: 1,
+              rows: [
+                RecentActivityRow(
+                  transactionId: 'synthetic-large',
+                  title: 'نام پذیرنده بسیار بلند که نباید باعث بیرون‌زدگی از رسید شود',
+                  categoryId: 'food',
+                  amountRial: -largestInt64,
+                  occurredAtUtc: DateTime.utc(2026, 12, 6, 10),
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('اطلاعات ناقص'), findsOneWidget);
+    expect(find.textContaining('نام پذیرنده بسیار بلند'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('negative net worth and account subtotal keep debit signs', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardAccountsProvider.overrideWithValue(
+            AccountsSnapshot.available(
+              accounts: const [DisplayAccountBalance(balanceRials: -1_000_000)],
+            ),
+          ),
+          dashboardCryptoProvider.overrideWithValue(
+            const CryptoSnapshot.unavailable(),
+          ),
+          dashboardReviewProvider.overrideWithValue(
+            const DashboardReviewSnapshot.available(count: 0, sumRials: 0),
+          ),
+          dashboardCurrentMonthProvider.overrideWithValue(
+            const JalaliMonth(1405, 9),
+          ),
+          dashboardSpendProvider(const JalaliMonth(1405, 9))
+              .overrideWithValue(const DashboardSpendSnapshot.unavailable()),
+          dashboardRecentProvider.overrideWithValue(
+            const DashboardRecentSnapshot.unavailable(),
+          ),
+        ],
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is AmountText &&
+            widget.minor == -1_000_000 &&
+            widget.direction == AmountDirection.debit,
+      ),
+      findsNWidgets(2),
+    );
+  });
+}
+
+final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(
+  (ref) => const DashboardReviewSnapshot.available(count: 3, sumRials: 650_000),
+);
+
+List<Override> _populatedOverrides({
+  Override? reviewOverride,
+  DashboardRecentSnapshot? recent,
+  CurrencySettings? currencySettings,
+}) => [
+  currencySettingsProvider.overrideWithValue(
+    currencySettings ?? MemoryCurrencySettings(CurrencyMode.rial),
+  ),
+  dashboardAccountsProvider.overrideWithValue(
+    AccountsSnapshot.available(
+      accounts: const [DisplayAccountBalance(balanceRials: 8_000_000)],
+    ),
+  ),
+  dashboardCryptoProvider.overrideWithValue(
+    const CryptoSnapshot.available(valuationRials: 4_000_000),
+  ),
+  reviewOverride ??
+      dashboardReviewProvider.overrideWithValue(
+        const DashboardReviewSnapshot.available(count: 3, sumRials: 650_000),
+      ),
+  dashboardCurrentMonthProvider.overrideWithValue(const JalaliMonth(1405, 9)),
+  dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
+    DashboardSpendSnapshot.available(
+      totalSpendRial: 1_400_000,
+      categories: const [
+        SpendBucket(categoryId: 'food', amountRial: 700_000),
+        SpendBucket(categoryId: 'transport', amountRial: 500_000),
+        SpendBucket(categoryId: 'shopping', amountRial: 200_000),
+      ],
+    ),
+  ),
+  dashboardRecentProvider.overrideWithValue(
+    recent ??
+        DashboardRecentSnapshot.available(
+          totalLedgerCount: 42,
+          rows: [
+            for (var index = 0; index < _merchants.length; index++)
+              RecentActivityRow(
+                transactionId: 'synthetic-$index',
+                title: _merchants[index],
+                categoryId: index == 2 ? 'transfer' : 'food',
+                amountRial: -(index + 1) * 100_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 6, 10, index),
+              ),
+          ],
+        ),
+  ),
+];
+
+const _merchants = [
+  'خرید روزانه',
+  'پرداخت حقوق ماهانه',
+  'انتقال به کارت ملت',
+  'خرید تتر (USDT)',
+  'اشتراک فیلیمو',
+];

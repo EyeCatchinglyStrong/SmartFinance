@@ -16,6 +16,7 @@ void receiptGoldenTest({
   required String description,
   required String fileName,
   required Widget Function() builder,
+  Size size = receiptGoldenSize,
   bool settle = true,
   Interaction? whilePerforming,
 }) {
@@ -26,19 +27,24 @@ void receiptGoldenTest({
       fileName: '${fileName}_scale_$scaleName',
       builder: builder,
       textScaleFactor: textScale,
-      constraints: BoxConstraints.tight(receiptGoldenSize),
-      pumpWidget: pumpReceiptGolden,
+      constraints: BoxConstraints.tight(size),
+      pumpWidget: (tester, widget) =>
+          pumpReceiptGolden(tester, widget, size: size),
       pumpBeforeTest: settle ? onlyPumpAndSettle : pumpOnce,
       whilePerforming: whilePerforming,
     );
   }
 }
 
-Future<void> pumpReceiptGolden(WidgetTester tester, Widget widget) async {
+Future<void> pumpReceiptGolden(
+  WidgetTester tester,
+  Widget widget, {
+  Size size = receiptGoldenSize,
+}) async {
   tester.view.devicePixelRatio = receiptGoldenPixelRatio;
   tester.view.physicalSize = Size(
-    receiptGoldenSize.width * receiptGoldenPixelRatio,
-    receiptGoldenSize.height * receiptGoldenPixelRatio,
+    size.width * receiptGoldenPixelRatio,
+    size.height * receiptGoldenPixelRatio,
   );
   await tester.pumpWidget(widget);
 }

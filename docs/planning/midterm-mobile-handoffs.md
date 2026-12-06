@@ -66,3 +66,17 @@ The existing handoff request is posted in the pinned [Agent Inbox issue #474](ht
 - The shell/router work is tracked by [issue #109](https://github.com/EyeCatchinglyStrong/SmartFinance/issues/109). This handoff records its landed interface and launch evidence; it does not close the issue.
 - 003 settings/repository ownership and integration still need confirmation; [issue #204](https://github.com/EyeCatchinglyStrong/SmartFinance/issues/204) tracks the relevant 003 work.
 - Milestone 1 has verified the normal Android launch, Persian onboarding, and shell navigation, but remains open until named owners confirm their interfaces through the existing team workflow. Demo mode's fake-API test is not a live authenticated smoke; live authenticated smoke belongs to Milestone 5. Milestone 2 separately depends on the 003 repository landing. Later screen integrations remain pending where listed above.
+
+## Milestone 3 — S02 Dashboard
+
+**Status: S02 renders and navigates with synthetic test fixtures. Live acceptance remains open.** The Flutter screen uses the Receipt shell, shared Rial/Toman preference, independent availability, and the approved [S02 artboard](https://www.figma.com/design/EwM78Z9EVxDQzN3sixy4NE/SmartFinance?node-id=143-2) and [checked-in reference](../design-system/screens/s02_dashboard.png). The populated and zero-review goldens cover 420 logical px at 1.0× and 1.3× text. A widget test exercises 390×844 at 1.3× with a long merchant name and a signed int64 amount.
+
+| Handoff | Evidence in this branch |
+|---|---|
+| 009 account display balances | No local owner balance read has landed. S02 exposes a typed account input and preserves partial balances and the optional last bank-message time. |
+| 010 Rial portfolio valuation and freshness | `2a16c3f` added balance and price DTOs in `apps/mobile/lib/data/remote/core_api_client.dart`. The owner aggregate valuation/freshness provider is pending. |
+| 007 review count and sum | The live owner provider is pending. The dashboard distinguishes a ready zero count from loading and unavailable input. |
+| 008 monthly spending and recent ledger | The owner reads are pending. Synthetic tests cover the Tehran-local Jalali rollover, spending eligibility, deterministic percentages, and the five-row cap with the separate ledger count. |
+| 006 demo SMS and S02 header | `2a16c3f` added `AppConfig.demoMode`. The on-device simulator callback and Mohammad Yavari's approval of header placement and action states are pending. |
+
+The dashboard currently reports missing feeds as unavailable. The partial-balance label and the treatment of pending header controls still require designer confirmation. The existing Accounts, Review, Ledger, and Crypto destinations are shell routes. Recent rows await the S05 detail route. Live local insert and review confirmation timing on an Android profile build remains pending until the owner interfaces land.

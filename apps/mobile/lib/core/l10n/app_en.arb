@@ -21,5 +21,39 @@
   "monthAzar": "Azar",
   "monthDey": "Dey",
   "monthBahman": "Bahman",
-  "monthEsfand": "Esfand"
+  "monthEsfand": "Esfand",
+  "dashboardTitle": "Dashboard",
+  "dashboardBrand": "SmartFinance",
+  "dashboardBrandSubtitle": "Personal finance, kept secure",
+  "dashboardNetWorth": "Your total assets",
+  "dashboardBankAccounts": "Bank accounts",
+  "dashboardCryptoPortfolio": "Crypto portfolio",
+  "dashboardPartialData": "Partial data",
+  "dashboardStaleData": "Data may be out of date",
+  "dashboardReviewUnavailable": "Review queue unavailable",
+  "dashboardRecentTransactions": "Recent transactions",
+  "dashboardTransactionsUnavailable": "Recent transactions unavailable",
+  "dashboardLedgerUnavailable": "Ledger unavailable",
+  "dashboardViewAllTransactions": "View all transactions",
+  "dashboardBankSync": "Last bank sync",
+  "dashboardNetWorthComplete": "Total financial balance",
+  "dashboardPendingMenu": "Menu; coming soon",
+  "dashboardPendingLock": "Lock; coming soon",
+  "dashboardPendingNotifications": "Notifications; coming soon",
+  "dashboardViewAllTransactionsCount": "View all transactions ({count} items)",
+  "dashboardReviewHeadline": "{count} unclear transactions need review",
+  "@dashboardViewAllTransactionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardReviewHeadline": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

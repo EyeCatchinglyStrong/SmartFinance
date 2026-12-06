@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
+import '../../features/dashboard/dashboard_page.dart';
 import '../../features/lock/lock_page.dart';
 import '../../ui/receipt/container/receipt_tape_nav.dart';
 import '../theme/receipt_tokens.dart';
@@ -30,8 +31,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
             GoRoute(
               path: '/dashboard',
               name: 'dashboard',
-              builder: (context, state) =>
-                  const _TabPage('داشبورد', 'خلاصه ماهانه و کارت‌ها (S02)'),
+              builder: (context, state) => const DashboardPage(),
               routes: [
                 GoRoute(
                   path: 'review',
@@ -124,11 +124,6 @@ class _TabPage extends StatelessWidget {
           subtitle,
           style: const TextStyle(fontSize: 14, color: ReceiptTokens.fadedInk),
         ),
-        if (title == 'داشبورد')
-          TextButton(
-            onPressed: () => context.pushNamed('accounts'),
-            child: const Text('حساب‌های بانکی'),
-          ),
         const SizedBox(height: 16),
         const Divider(),
       ],

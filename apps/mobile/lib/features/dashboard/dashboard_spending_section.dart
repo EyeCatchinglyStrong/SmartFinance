@@ -17,13 +17,13 @@ class DashboardSpendingSection extends StatelessWidget {
   final DashboardSpendSnapshot snapshot;
   final String Function(String categoryId)? categoryLabel;
 
-  static const _segmentColors = [
+  static const _segmentPalette = [
     ReceiptTokens.green,
     ReceiptTokens.teal,
     ReceiptTokens.blue,
     ReceiptTokens.purple,
   ];
-  static const _foregroundColors = [
+  static const _foregroundPalette = [
     ReceiptTokens.greenText,
     ReceiptTokens.tealText,
     ReceiptTokens.blueText,
@@ -67,10 +67,15 @@ class DashboardSpendingSection extends StatelessWidget {
                 ),
               )
             else if (snapshot.status == DashboardSectionStatus.ready)
-              AmountText(
-                minor: total,
-                direction: AmountDirection.neutral,
-                size: AmountSize.l,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AmountText(
+                  minor: total,
+                  direction: total < 0
+                      ? AmountDirection.debit
+                      : AmountDirection.neutral,
+                  size: AmountSize.l,
+                ),
               ),
             const SizedBox(height: 12),
             if (snapshot.status == DashboardSectionStatus.unavailable)
@@ -103,13 +108,14 @@ class DashboardSpendingSection extends StatelessWidget {
           clipBehavior: Clip.hardEdge,
           child: Row(
             textDirection: TextDirection.rtl,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var index = 0; index < buckets.length; index++)
                 if (percentages[index] > 0)
                   Expanded(
                     flex: percentages[index],
                     child: ColoredBox(
-                      color: _segmentColors[index % _segmentColors.length],
+                      color: _segmentPalette[index % _segmentPalette.length],
                     ),
                   ),
             ],
@@ -134,7 +140,7 @@ class DashboardSpendingSection extends StatelessWidget {
                   Container(
                     width: 3,
                     height: 22,
-                    color: _segmentColors[index % _segmentColors.length],
+                    color: _segmentPalette[index % _segmentPalette.length],
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -156,7 +162,7 @@ class DashboardSpendingSection extends StatelessWidget {
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       color:
-                          _foregroundColors[index % _foregroundColors.length],
+                          _foregroundPalette[index % _foregroundPalette.length],
                       fontFamily: ReceiptTokens.fontFamilySans,
                       fontFeatures: const [FontFeature.tabularFigures()],
                       fontWeight: FontWeight.w700,

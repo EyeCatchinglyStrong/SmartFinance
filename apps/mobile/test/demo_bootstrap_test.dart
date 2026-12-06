@@ -84,7 +84,7 @@ void main() {
 
     expect(find.text('شروع به عنوان مهمان'), findsNothing);
     expect(find.byKey(const ValueKey('receipt-tab-dashboard')), findsOneWidget);
-    expect(find.text('خلاصه ماهانه و کارت‌ها (S02)'), findsOneWidget);
+    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
     expect(adapter.challengeCalls, 1);
     expect(adapter.registerCalls, 1);
 

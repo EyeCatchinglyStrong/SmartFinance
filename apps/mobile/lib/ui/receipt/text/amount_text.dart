@@ -17,11 +17,13 @@ class AmountText extends ConsumerWidget {
     required this.direction,
     this.showCurrency = true,
     this.size = AmountSize.m,
+    this.color,
   });
   final int minor;
   final AmountDirection direction;
   final bool showCurrency;
   final AmountSize size;
+  final Color? color;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(currencyModeProvider);
@@ -44,7 +46,7 @@ class AmountText extends ConsumerWidget {
     final inheritedStyle = DefaultTextStyle.of(context).style;
     final style = inheritedStyle.merge(
       TextStyle(
-        color: color,
+        color: this.color ?? color,
         fontSize: sizePx,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),

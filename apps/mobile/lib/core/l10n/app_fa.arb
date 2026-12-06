@@ -21,5 +21,39 @@
   "monthAzar": "آذر",
   "monthDey": "دی",
   "monthBahman": "بهمن",
-  "monthEsfand": "اسفند"
+  "monthEsfand": "اسفند",
+  "dashboardTitle": "داشبورد",
+  "dashboardBrand": "هوش‌مالی",
+  "dashboardBrandSubtitle": "مدیریت مالی شخصی و امن",
+  "dashboardNetWorth": "مجموع دارایی‌های شما",
+  "dashboardBankAccounts": "حساب‌های بانکی",
+  "dashboardCryptoPortfolio": "پورتفوی رمزارز",
+  "dashboardPartialData": "اطلاعات ناقص",
+  "dashboardStaleData": "داده قدیمی است",
+  "dashboardReviewUnavailable": "صف بررسی در دسترس نیست",
+  "dashboardRecentTransactions": "تراکنش‌های اخیر",
+  "dashboardTransactionsUnavailable": "تراکنش‌های اخیر در دسترس نیست",
+  "dashboardLedgerUnavailable": "دفتر تراکنش‌ها در دسترس نیست",
+  "dashboardViewAllTransactions": "مشاهده همه تراکنش‌ها",
+  "dashboardBankSync": "آخرین همگام‌سازی بانکی",
+  "dashboardNetWorthComplete": "تراز کل مالی",
+  "dashboardPendingMenu": "منو؛ به‌زودی",
+  "dashboardPendingLock": "قفل؛ به‌زودی",
+  "dashboardPendingNotifications": "اعلان‌ها؛ به‌زودی",
+  "dashboardViewAllTransactionsCount": "مشاهده همه تراکنش‌ها ({count} قلم)",
+  "dashboardReviewHeadline": "{count} تراکنش مبهم نیازمند بازبینی شماست",
+  "@dashboardViewAllTransactionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardReviewHeadline": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }
