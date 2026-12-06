@@ -118,6 +118,8 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 LeaderRow(
                                   label: const Text(
                                     'سقف مخارج خوراک و سوپرمارکت:',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.visible,
                                   ),
                                   value: const Text(
                                     '۱۵,۰۰۰,۰۰۰ ریال',

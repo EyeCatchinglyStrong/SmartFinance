@@ -4,7 +4,7 @@ Last checked: 2026-12-06
 
 ## Milestone 1 — shell and Android launch
 
-**Status: Android normal launch verified; owner confirmations remain pending.** The current review branch is `sprint1/feat/midterm-receipt-kit` at `5505e8066040e77fa08f13fe23a0611ea9dd6315`, which merges `origin/main` at `ca07111528ce3493fde28b6f41b5fb4b9e0eaee6`. The Receipt shell itself was introduced at `584e688ecb31559de47ae5e5634f851b41dd1d08`.
+**Status: Android normal launch verified; owner confirmations remain pending.** Android verification used review branch `sprint1/feat/midterm-receipt-kit` at `5505e8066040e77fa08f13fe23a0611ea9dd6315`, which merges `origin/main` at `ca07111528ce3493fde28b6f41b5fb4b9e0eaee6`. The Receipt shell itself was introduced at `584e688ecb31559de47ae5e5634f851b41dd1d08`.
 
 Flutter 3.50.0 is installed from the official SDK under `.git-sdk/flutter`. From `apps/mobile`, invoke it with `..\..\.git-sdk\flutter-tool.ps1`. The verified debug build command was `flutter build apk --debug --no-pub --target-platform android-x64` using that SDK wrapper. The normal root startup was then launched on the `Medium_Phone` Android 17 (API 37) emulator with:
 

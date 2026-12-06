@@ -9,12 +9,14 @@ class LeaderRow extends StatelessWidget {
     required this.value,
     this.emphasis = false,
     this.fillLeaderRemainder = false,
+    this.minimumLeaderWidth,
   });
 
   final Widget label;
   final Widget value;
   final bool emphasis;
   final bool fillLeaderRemainder;
+  final double? minimumLeaderWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +44,24 @@ class LeaderRow extends StatelessWidget {
                 children: [
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth * 0.75,
+                      maxWidth: minimumLeaderWidth == null
+                          ? constraints.maxWidth * 0.75
+                          : (constraints.maxWidth - minimumLeaderWidth! - 16)
+                                .clamp(0.0, constraints.maxWidth)
+                                .toDouble(),
                     ),
                     child: labelWidget,
                   ),
-                  Expanded(child: _leader()),
+                  Expanded(
+                    child: minimumLeaderWidth == null
+                        ? _leader()
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minWidth: minimumLeaderWidth! + 16,
+                            ),
+                            child: _leader(),
+                          ),
+                  ),
                 ],
               ),
             ),

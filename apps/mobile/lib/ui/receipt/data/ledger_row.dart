@@ -40,6 +40,7 @@ class LedgerRow extends StatelessWidget {
           children: [
             LeaderRow(
               fillLeaderRemainder: true,
+              minimumLeaderWidth: 16,
               label: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
