@@ -1,6 +1,58 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shamsi_date/shamsi_date.dart';
+
+import '../../core/format/jalali.dart';
 import 'dashboard_state.dart';
+
+/// Time source used for month selection and rollover scheduling.
+abstract interface class DashboardClock {
+  DateTime nowUtc();
+
+  /// Schedules [callback] and returns a cancellation function.
+  void Function() schedule(Duration delay, void Function() callback);
+}
+
+class _SystemDashboardClock implements DashboardClock {
+  @override
+  DateTime nowUtc() => DateTime.now().toUtc();
+
+  @override
+  void Function() schedule(Duration delay, void Function() callback) {
+    final timer = Timer(delay, callback);
+    return timer.cancel;
+  }
+}
+
+final dashboardClockProvider = Provider<DashboardClock>(
+  (ref) => _SystemDashboardClock(),
+);
+
+/// Converts UTC instants with the existing fixed Tehran offset/Jalali helper.
+JalaliMonth jalaliMonthFor(DateTime utc) {
+  final date = toJalali(utc);
+  return JalaliMonth(date.year, date.month);
+}
+
+DateTime _monthStartUtc(JalaliMonth month) {
+  final tehranCalendarDate = Jalali(month.year, month.month, 1).toDateTime();
+  return DateTime.utc(
+    tehranCalendarDate.year,
+    tehranCalendarDate.month,
+    tehranCalendarDate.day,
+  ).subtract(const Duration(hours: 3, minutes: 30));
+}
+
+final dashboardCurrentMonthProvider = Provider<JalaliMonth>((ref) {
+  final clock = ref.watch(dashboardClockProvider);
+  final now = clock.nowUtc();
+  final month = jalaliMonthFor(now);
+  final delay = _monthStartUtc(month.next).difference(now);
+  final cancel = clock.schedule(delay, ref.invalidateSelf);
+  ref.onDispose(cancel);
+  return month;
+});
 
 /// Sum two Rial amounts without allowing the result to leave signed int64.
 int addKnownRials(int left, int right) {
@@ -31,19 +83,133 @@ final dashboardReviewProvider = Provider<DashboardReviewSnapshot>(
   (ref) => const DashboardReviewSnapshot.unavailable(),
 );
 
+/// Typed month-scoped seam for the ledger owner. It stays unavailable until
+/// that owner supplies its local monthly query.
+final dashboardSpendProvider =
+    Provider.family<DashboardSpendSnapshot, JalaliMonth>(
+      (ref, month) => const DashboardSpendSnapshot.unavailable(),
+    );
+
+/// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
+final dashboardRecentProvider = Provider<DashboardRecentSnapshot>(
+  (ref) => const DashboardRecentSnapshot.unavailable(),
+);
+
 final dashboardProvider = Provider<DashboardState>((ref) {
   final accounts = ref.watch(dashboardAccountsProvider);
   final crypto = ref.watch(dashboardCryptoProvider);
   final review = ref.watch(dashboardReviewProvider);
+  final month = ref.watch(dashboardCurrentMonthProvider);
+  final spend = ref.watch(dashboardSpendProvider(month));
+  final recent = ref.watch(dashboardRecentProvider);
 
   final netWorth = _buildNetWorth(accounts, crypto);
   return DashboardState(
     netWorth: netWorth,
-    spend: const DashboardSectionState(DashboardSectionStatus.unavailable),
+    spend: spend,
     review: review,
-    recent: const DashboardSectionState(DashboardSectionStatus.unavailable),
+    recent: recent,
   );
 });
+
+/// Aggregates already split, root-category contributions from the ledger.
+/// Deleted, manually excluded, and transfer rows never contribute to spend.
+DashboardSpendSnapshot aggregateMonthlySpend(
+  Iterable<DashboardSpendContribution> contributions,
+) {
+  final totals = <String, BigInt>{};
+  for (final contribution in contributions) {
+    if (contribution.isDeleted ||
+        contribution.isExcluded ||
+        contribution.isTransfer ||
+        contribution.isCredit ||
+        contribution.amountRial <= 0) {
+      continue;
+    }
+    totals.update(
+      contribution.rootCategoryId,
+      (current) => current + BigInt.from(contribution.amountRial),
+      ifAbsent: () => BigInt.from(contribution.amountRial),
+    );
+  }
+
+  final categories = totals.entries.toList()
+    ..sort((left, right) => left.key.compareTo(right.key));
+  var total = BigInt.zero;
+  final buckets = <SpendBucket>[];
+  for (final entry in categories) {
+    total += entry.value;
+    buckets.add(
+      SpendBucket(
+        categoryId: entry.key,
+        amountRial: _checkedRials(entry.value),
+      ),
+    );
+  }
+  return DashboardSpendSnapshot.available(
+    totalSpendRial: _checkedRials(total),
+    categories: buckets,
+  );
+}
+
+/// Returns up to three ranked categories and a remainder bucket when needed.
+List<SpendBucket> topSpendBuckets(List<SpendBucket> totals) {
+  final ranked = List<SpendBucket>.of(totals)
+    ..sort((left, right) {
+      final byAmount = right.amountRial.compareTo(left.amountRial);
+      return byAmount != 0
+          ? byAmount
+          : left.categoryId.compareTo(right.categoryId);
+    });
+  if (ranked.length <= 3) return List.unmodifiable(ranked);
+
+  var remainder = BigInt.zero;
+  for (final bucket in ranked.skip(3)) {
+    remainder += BigInt.from(bucket.amountRial);
+  }
+  final result = ranked.take(3).toList();
+  if (remainder > BigInt.zero) {
+    result.add(
+      SpendBucket(
+        categoryId: dashboardRemainderCategoryId,
+        amountRial: _checkedRials(remainder),
+      ),
+    );
+  }
+  return List.unmodifiable(result);
+}
+
+/// Uses largest-remainder apportionment so displayed percentages total 100.
+List<int> allocateSpendPercentages(List<SpendBucket> buckets) {
+  if (buckets.isEmpty) return const [];
+  final total = buckets.fold<BigInt>(
+    BigInt.zero,
+    (sum, bucket) => sum + BigInt.from(bucket.amountRial),
+  );
+  if (total == BigInt.zero) return List<int>.filled(buckets.length, 0);
+
+  final bases = <int>[];
+  final remainders = <BigInt>[];
+  var apportioned = 0;
+  for (final bucket in buckets) {
+    final scaled = BigInt.from(bucket.amountRial) * BigInt.from(100);
+    final base = scaled ~/ total;
+    bases.add(base.toInt());
+    remainders.add(scaled % total);
+    apportioned += base.toInt();
+  }
+
+  final byRemainder = List<int>.generate(buckets.length, (index) => index)
+    ..sort((left, right) {
+      final byRemainder = remainders[right].compareTo(remainders[left]);
+      if (byRemainder != 0) return byRemainder;
+      return buckets[left].categoryId.compareTo(buckets[right].categoryId);
+    });
+  for (var index = 0; index < 100 - apportioned; index++) {
+    bases[byRemainder[index]]++;
+  }
+  return List.unmodifiable(bases);
+}
 
 NetWorthState _buildNetWorth(AccountsSnapshot accounts, CryptoSnapshot crypto) {
   final accountsAvailable = accounts.status == DashboardSectionStatus.ready;
