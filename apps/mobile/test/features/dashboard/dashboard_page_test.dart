@@ -228,6 +228,81 @@ void main() {
     }
   });
 
+  testWidgets('negative ready review total keeps its debit sign', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(
+          reviewOverride: dashboardReviewProvider.overrideWithValue(
+            const DashboardReviewSnapshot.available(
+              count: 1,
+              sumRials: -650_000,
+            ),
+          ),
+        ),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is AmountText &&
+            widget.minor == -650_000 &&
+            widget.direction == AmountDirection.debit,
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('۶۵۰,۰۰۰- ریال'), findsOneWidget);
+  });
+
+  testWidgets('loading review does not claim review is required', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(
+          reviewOverride: dashboardReviewProvider.overrideWithValue(
+            const DashboardReviewSnapshot.loading(),
+          ),
+        ),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('بررسی لازم'), findsNothing);
+    expect(find.text('در حال بررسی تراکنش‌ها…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+  });
+
+  testWidgets('unavailable review does not claim review is required', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(
+          reviewOverride: dashboardReviewProvider.overrideWithValue(
+            const DashboardReviewSnapshot.unavailable(),
+          ),
+        ),
+        child: SmartFinanceApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('بررسی لازم'), findsNothing);
+    expect(find.text('صف بررسی در دسترس نیست'), findsOneWidget);
+  });
+
   testWidgets(
     'unavailable feeds keep healthy summaries and show partial status',
     (tester) async {

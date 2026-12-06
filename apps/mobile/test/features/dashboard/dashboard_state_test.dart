@@ -409,6 +409,39 @@ void main() {
         SpendBucket(categoryId: 'transport', amountRial: 150),
       ]);
     });
+
+    test(
+      'overflow makes monthly spend unavailable without hiding ready review',
+      () {
+        const contributions = [
+          DashboardSpendContribution(
+            rootCategoryId: 'food',
+            amountRial: 9223372036854775807,
+          ),
+          DashboardSpendContribution(rootCategoryId: 'other', amountRial: 1),
+        ];
+        final spend = aggregateMonthlySpend(contributions);
+        final container = ProviderContainer(
+          overrides: [
+            dashboardCurrentMonthProvider.overrideWithValue(
+              const JalaliMonth(1405, 9),
+            ),
+            dashboardSpendProvider(const JalaliMonth(1405, 9))
+                .overrideWithValue(spend),
+            dashboardReviewProvider.overrideWithValue(
+              const DashboardReviewSnapshot.available(count: 2, sumRials: 90),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        expect(spend.status, DashboardSectionStatus.unavailable);
+        final state = container.read(dashboardProvider);
+        expect(state.spend.status, DashboardSectionStatus.unavailable);
+        expect(state.review.status, DashboardSectionStatus.ready);
+        expect(state.review.count, 2);
+      },
+    );
   });
 
   group('recent activity', () {

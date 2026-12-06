@@ -494,7 +494,9 @@ class _ReviewBanner extends StatelessWidget {
                 ],
               ),
               const Spacer(),
-              const ReceiptStamp(text: 'بررسی لازم', ink: ReceiptInk.blue),
+              if (snapshot.status == DashboardSectionStatus.ready &&
+                  (snapshot.count ?? 0) > 0)
+                const ReceiptStamp(text: 'بررسی لازم', ink: ReceiptInk.blue),
             ],
           ),
           const SizedBox(height: 8),
@@ -524,7 +526,7 @@ class _ReviewBanner extends StatelessWidget {
                     children: [
                       AmountText(
                         minor: snapshot.sumRials ?? 0,
-                        direction: AmountDirection.neutral,
+                        direction: _balanceDirection(snapshot.sumRials ?? 0),
                         size: AmountSize.s,
                       ),
                       const Text(

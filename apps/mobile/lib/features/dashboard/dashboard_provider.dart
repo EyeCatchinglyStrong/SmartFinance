@@ -117,39 +117,43 @@ final dashboardProvider = Provider<DashboardState>((ref) {
 DashboardSpendSnapshot aggregateMonthlySpend(
   Iterable<DashboardSpendContribution> contributions,
 ) {
-  final totals = <String, BigInt>{};
-  for (final contribution in contributions) {
-    if (contribution.isDeleted ||
-        contribution.isExcluded ||
-        contribution.isTransfer ||
-        contribution.isCredit ||
-        contribution.amountRial <= 0) {
-      continue;
+  try {
+    final totals = <String, BigInt>{};
+    for (final contribution in contributions) {
+      if (contribution.isDeleted ||
+          contribution.isExcluded ||
+          contribution.isTransfer ||
+          contribution.isCredit ||
+          contribution.amountRial <= 0) {
+        continue;
+      }
+      totals.update(
+        contribution.rootCategoryId,
+        (current) => current + BigInt.from(contribution.amountRial),
+        ifAbsent: () => BigInt.from(contribution.amountRial),
+      );
     }
-    totals.update(
-      contribution.rootCategoryId,
-      (current) => current + BigInt.from(contribution.amountRial),
-      ifAbsent: () => BigInt.from(contribution.amountRial),
-    );
-  }
 
-  final categories = totals.entries.toList()
-    ..sort((left, right) => left.key.compareTo(right.key));
-  var total = BigInt.zero;
-  final buckets = <SpendBucket>[];
-  for (final entry in categories) {
-    total += entry.value;
-    buckets.add(
-      SpendBucket(
-        categoryId: entry.key,
-        amountRial: _checkedRials(entry.value),
-      ),
+    final categories = totals.entries.toList()
+      ..sort((left, right) => left.key.compareTo(right.key));
+    var total = BigInt.zero;
+    final buckets = <SpendBucket>[];
+    for (final entry in categories) {
+      total += entry.value;
+      buckets.add(
+        SpendBucket(
+          categoryId: entry.key,
+          amountRial: _checkedRials(entry.value),
+        ),
+      );
+    }
+    return DashboardSpendSnapshot.available(
+      totalSpendRial: _checkedRials(total),
+      categories: buckets,
     );
+  } on RangeError {
+    return const DashboardSpendSnapshot.unavailable();
   }
-  return DashboardSpendSnapshot.available(
-    totalSpendRial: _checkedRials(total),
-    categories: buckets,
-  );
 }
 
 /// Returns up to three ranked categories and a remainder bucket when needed.
