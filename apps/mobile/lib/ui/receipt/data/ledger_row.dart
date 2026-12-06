@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../text/amount_text.dart';
 import '../text/leader_row.dart';
+import '../util/ltr_island.dart';
 
 class LedgerRow extends StatelessWidget {
   const LedgerRow({
@@ -21,37 +22,54 @@ class LedgerRow extends StatelessWidget {
   final Widget? stamp;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        children: [
-          LeaderRow(
-            label: Text(merchant, maxLines: 1, overflow: TextOverflow.ellipsis),
-            value: AmountText(minor: amountMinor, direction: direction),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              categoryBadge,
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+  Widget build(BuildContext context) {
+    final merchantText = Text(
+      merchant,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final merchantLabel = _isLatinOnly(merchant)
+        ? LtrIsland(child: merchantText)
+        : merchantText;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            LeaderRow(
+              fillLeaderRemainder: true,
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: merchantLabel),
+                  const SizedBox(width: 4),
+                  categoryBadge,
+                  if (stamp != null) ...[const SizedBox(width: 4), stamp!],
+                ],
               ),
-              if (stamp != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: stamp!,
+              value: AmountText(minor: amountMinor, direction: direction),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
+
+bool _isLatinOnly(String value) =>
+    RegExp('[A-Za-z]').hasMatch(value) &&
+    !RegExp('[\\u0600-\\u06FF]').hasMatch(value);
