@@ -2,145 +2,120 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/onboarding_screen.dart';
+import '../../features/budget/budget_placeholder_page.dart';
+import '../../ui/receipt/container/receipt_tape_nav.dart';
 import '../theme/receipt_tokens.dart';
 
-/// Application router with S01 onboarding and the 4-tab Receipt shell
-/// ready for Dashboard (Aria), Ledger (Mohammad Amin), Review & Crypto (Sepehr).
-GoRouter buildAppRouter({String initialLocation = '/'}) {
-  return GoRouter(
-    initialLocation: initialLocation,
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const OnboardingScreen(),
-      ),
-      ShellRoute(
-        builder: (context, state, child) => _ReceiptShell(
-          location: state.uri.path,
-          child: child,
+GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
+  initialLocation: initialLocation,
+  routes: [
+    GoRoute(path: '/', builder: (context, state) => const OnboardingScreen()),
+    GoRoute(path: '/review', redirect: (context, state) => '/dashboard/review'),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => _ReceiptShell(shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/dashboard',
+              name: 'dashboard',
+              builder: (c, s) =>
+                  const _TabPage('داشبورد', 'خلاصه ماهانه و کارت‌ها (S02)'),
+              routes: [
+                GoRoute(
+                  path: 'review',
+                  name: 'review',
+                  builder: (c, s) => const _TabPage(
+                    'صف بررسی',
+                    'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
+                  ),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: '/accounts',
+              name: 'accounts',
+              builder: (c, s) => const _TabPage('حساب‌ها', 'کارت‌ها و کیف پول'),
+            ),
+          ],
         ),
-        routes: [
-          GoRoute(
-            path: '/dashboard',
-            builder: (context, state) => const _TabPlaceholder(
-              title: 'داشبورد',
-              subtitle: 'خلاصه ماهانه و کارت‌ها (S02)',
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/ledger',
+              name: 'ledger',
+              builder: (c, s) =>
+                  const _TabPage('تراکنش‌ها', 'دفتر کل و جستجوی هوشمند (S04)'),
             ),
-          ),
-          GoRoute(
-            path: '/ledger',
-            builder: (context, state) => const _TabPlaceholder(
-              title: 'تراکنش‌ها',
-              subtitle: 'دفتر کل و جستجوی هوشمند (S04)',
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/budget',
+              name: 'budget',
+              builder: (c, s) => const BudgetPlaceholderPage(),
             ),
-          ),
-          GoRoute(
-            path: '/review',
-            builder: (context, state) => const _TabPlaceholder(
-              title: 'صف بررسی',
-              subtitle: 'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/crypto',
+              name: 'crypto',
+              builder: (c, s) =>
+                  const _TabPage('رمزارز', 'پورتفولیوی فقط‌خواندنی (S08)'),
             ),
-          ),
-          GoRoute(
-            path: '/crypto',
-            builder: (context, state) => const _TabPlaceholder(
-              title: 'رمزارز',
-              subtitle: 'پورتفولیوی فقط‌خواندنی (S08)',
-            ),
-          ),
-        ],
-      ),
-    ],
+          ],
+        ),
+      ],
+    ),
+  ],
+);
+
+class _ReceiptShell extends StatelessWidget {
+  const _ReceiptShell(this.shell);
+  final StatefulNavigationShell shell;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: shell),
+    bottomNavigationBar: ReceiptTapeNav(
+      currentIndex: shell.currentIndex,
+      onTap: (index) => shell.goBranch(index),
+    ),
   );
 }
 
-class _ReceiptShell extends StatelessWidget {
-  const _ReceiptShell({required this.location, required this.child});
-
-  final String location;
-  final Widget child;
-
-  static const _tabs = [
-    (path: '/dashboard', label: 'داشبورد'),
-    (path: '/ledger', label: 'تراکنش‌ها'),
-    (path: '/review', label: 'بررسی'),
-    (path: '/crypto', label: 'رمزارز'),
-  ];
-
+class _TabPage extends StatelessWidget {
+  const _TabPage(this.title, this.subtitle);
+  final String title, subtitle;
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(child: child),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: ReceiptTokens.paper,
-          border: Border(top: BorderSide(color: ReceiptTokens.ink, width: 2)),
-        ),
-        child: Row(
-          children: [
-            for (final tab in _tabs)
-              Expanded(
-                child: InkWell(
-                  onTap: () => context.go(tab.path),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    color: location == tab.path
-                        ? ReceiptTokens.ink
-                        : ReceiptTokens.paper,
-                    alignment: Alignment.center,
-                    child: Text(
-                      location == tab.path ? '[ ${tab.label} ]' : tab.label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: location == tab.path
-                            ? ReceiptTokens.paper
-                            : ReceiptTokens.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: ReceiptTokens.ink,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: ReceiptTokens.ink,
           ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              fontSize: 14,
-              color: ReceiptTokens.fadedInk,
-            ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 14, color: ReceiptTokens.fadedInk),
+        ),
+        if (title == 'داشبورد')
+          TextButton(
+            onPressed: () => context.pushNamed('accounts'),
+            child: const Text('حساب‌های بانکی'),
           ),
-          const SizedBox(height: 16),
-          const Divider(),
-        ],
-      ),
-    );
-  }
+        const SizedBox(height: 16),
+        const Divider(),
+      ],
+    ),
+  );
 }
