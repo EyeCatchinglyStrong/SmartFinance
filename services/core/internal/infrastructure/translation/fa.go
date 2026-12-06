@@ -24,6 +24,22 @@ func registerFaTranslations(trans ut.Translator) {
 		"service-unavailable":        "سرویس موقتاً در دسترس نیست",
 		"service-unavailable-detail": "سرویس‌های ارائه‌دهنده خارجی موقتاً در دسترس نیستند. لطفاً بعداً دوباره تلاش کنید.",
 
+		// Auth & OTP problem slugs (005/T009)
+		"captcha-required":                 "نیاز به تأیید امنیتی",
+		"captcha-required-detail":          "لطفاً چالش امنیتی را تکمیل کرده و دوباره تلاش کنید.",
+		"captcha-invalid":                  "چالش امنیتی نامعتبر است",
+		"captcha-invalid-detail":           "پاسخ چالش امنیتی نادرست یا منقضی شده است.",
+		"otp-invalid":                      "کد واردشده درست نیست",
+		"otp-invalid-detail":               "کد تأیید واردشده نادرست است.",
+		"otp-expired":                      "کد تأیید منقضی شده است",
+		"otp-expired-detail":               "کد تأیید منقضی یا ابطال شده است. لطفاً کد جدید دریافت کنید.",
+		"otp-delivery-unavailable":         "ارسال کد موقتاً ممکن نیست",
+		"otp-delivery-unavailable-detail":  "در حال حاضر امکان ارسال کد از این مسیر وجود ندارد. لطفاً کانال جایگزین را امتحان کنید.",
+		"device-already-registered":        "دستگاه قبلاً ثبت شده است",
+		"device-already-registered-detail": "کلید عمومی این دستگاه قبلاً ثبت شده است.",
+		"nonce-invalid":                    "توکن ثبت دستگاه نامعتبر است",
+		"nonce-invalid-detail":             "مقدار nonce ثبت دستگاه نامعتبر یا منقضی شده است.",
+
 		// Money errors
 		"money_non_integer":        "مبلغ باید عدد صحیح به ریال باشد.",
 		"money_currency_mismatch":  "واحد پول تطابق ندارد.",
