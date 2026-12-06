@@ -1,0 +1,179 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Account kinds relevant to S07. This is an adapter seam until the 003
+/// account repository is available in this checkout.
+enum S07AccountKind { bankCard, deposit, cash }
+
+enum S07BalanceSource { reported, computed }
+
+enum S07AccountsStatus { loading, ready, unavailable }
+
+/// Safe, local account input for S07. It intentionally has no full card
+/// number, holder name, or raw message text.
+class S07AccountRecord {
+  const S07AccountRecord({
+    required this.id,
+    required this.kind,
+    required this.bankName,
+    required this.alias,
+    required this.lastFour,
+    this.reportedBalanceRials,
+    this.computedBalanceRials,
+    this.lastMessageAt,
+    this.isArchived = false,
+    this.isPrimary = false,
+  });
+
+  final String id;
+  final S07AccountKind kind;
+  final String bankName;
+  final String alias;
+  final String lastFour;
+  final int? reportedBalanceRials;
+  final int? computedBalanceRials;
+  final DateTime? lastMessageAt;
+  final bool isArchived;
+  final bool isPrimary;
+}
+
+/// Owner-supplied local read snapshot. [isFree] remains null until the
+/// entitlement owner supplies the current plan context.
+class S07AccountSnapshot {
+  S07AccountSnapshot({required List<S07AccountRecord> accounts, this.isFree})
+    : accounts = List.unmodifiable(accounts);
+
+  final List<S07AccountRecord> accounts;
+  final bool? isFree;
+}
+
+class BankCardView {
+  const BankCardView({
+    required this.id,
+    required this.bankOrMonogram,
+    required this.alias,
+    required this.safeMaskedDisplayText,
+    required this.balanceRials,
+    required this.balanceSource,
+    required this.lastMessageAt,
+    required this.isPrimary,
+  });
+
+  final String id;
+  final String bankOrMonogram;
+  final String alias;
+  final String safeMaskedDisplayText;
+  final int? balanceRials;
+  final S07BalanceSource? balanceSource;
+  final DateTime? lastMessageAt;
+  final bool isPrimary;
+}
+
+class S07AccountsState {
+  const S07AccountsState._({
+    required this.status,
+    this.cards = const [],
+    this.cardSubtotalRials,
+    this.isFree,
+    this.activeBankCardCount,
+  });
+
+  const S07AccountsState.loading() : this._(status: S07AccountsStatus.loading);
+  const S07AccountsState.unavailable()
+    : this._(status: S07AccountsStatus.unavailable);
+
+  S07AccountsState.ready({
+    required List<BankCardView> cards,
+    required int? cardSubtotalRials,
+    required bool? isFree,
+    required int activeBankCardCount,
+  }) : this._(
+         status: S07AccountsStatus.ready,
+         cards: List.unmodifiable(cards),
+         cardSubtotalRials: cardSubtotalRials,
+         isFree: isFree,
+         activeBankCardCount: activeBankCardCount,
+       );
+
+  final S07AccountsStatus status;
+  final List<BankCardView> cards;
+  final int? cardSubtotalRials;
+  final bool? isFree;
+  final int? activeBankCardCount;
+}
+
+/// Production remains unavailable until 003/008 provide the account and
+/// balance stream. Demo JSON is never used as a runtime fallback.
+final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>(
+  (ref) => Stream<S07AccountSnapshot>.error(
+    StateError('The local accounts source has not been integrated.'),
+  ),
+);
+
+final s07AccountsProvider = Provider<S07AccountsState>((ref) {
+  final snapshot = ref.watch(s07AccountSnapshotProvider);
+  if (snapshot.isLoading) return const S07AccountsState.loading();
+  if (snapshot.hasError || !snapshot.hasValue) {
+    return const S07AccountsState.unavailable();
+  }
+  return projectS07Accounts(snapshot.requireValue);
+});
+
+/// Projects active bank cards and sums in exact integer arithmetic.
+S07AccountsState projectS07Accounts(S07AccountSnapshot snapshot) {
+  final cards = <BankCardView>[];
+  var subtotal = BigInt.zero;
+  var subtotalKnown = true;
+  for (final account in snapshot.accounts) {
+    if (account.kind != S07AccountKind.bankCard || account.isArchived) continue;
+    final reported = account.reportedBalanceRials;
+    final computed = account.computedBalanceRials;
+    final balance = selectDisplayBalance(
+      reported: reported,
+      computed: computed,
+    );
+    cards.add(
+      BankCardView(
+        id: account.id,
+        bankOrMonogram: account.bankName,
+        alias: account.alias,
+        safeMaskedDisplayText: sanitizeLastFourForDisplay(account.lastFour),
+        balanceRials: balance,
+        balanceSource: reported != null
+            ? S07BalanceSource.reported
+            : computed != null
+            ? S07BalanceSource.computed
+            : null,
+        lastMessageAt: account.lastMessageAt,
+        isPrimary: account.isPrimary,
+      ),
+    );
+    if (balance == null) {
+      subtotalKnown = false;
+    } else {
+      subtotal += BigInt.from(balance);
+    }
+  }
+
+  final minInt64 = BigInt.from(-9223372036854775808);
+  final maxInt64 = BigInt.from(9223372036854775807);
+  final subtotalRials =
+      subtotalKnown && subtotal >= minInt64 && subtotal <= maxInt64
+      ? subtotal.toInt()
+      : null;
+  return S07AccountsState.ready(
+    cards: cards,
+    cardSubtotalRials: subtotalRials,
+    isFree: snapshot.isFree,
+    activeBankCardCount: cards.length,
+  );
+}
+
+int? selectDisplayBalance({required int? reported, required int? computed}) =>
+    reported ?? computed;
+
+/// Returns a fixed mask and exactly four digits; no upstream prefix is shown.
+String sanitizeLastFourForDisplay(String value) {
+  final lastFour = value.trim();
+  if (!RegExp(r'^[0-9٠-٩۰-۹]{4}$').hasMatch(lastFour)) return '';
+  return '•••• $lastFour';
+}
