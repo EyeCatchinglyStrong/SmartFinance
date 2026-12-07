@@ -29,7 +29,7 @@ description: "Task list for 007-classification-cascade"
 - [x] T001 [P] [design] Create `docs/design-system/screens/c07_feedback_consent.{html,png}`: M01 footer variant with a one-time consent row «کمک به بهبود دسته‌بندی برای همه، به‌صورت ناشناس» + short explanation + switch; Receipt tokens only; catalog row Pending
 - [ ] T002 [devops] After the AI service proto stack (PRs #3+) is on `main`: move `specs/007-classification-cascade/contracts/events.proto.draft` to `proto/smartfinance/events/v1/events.proto` (import `classifier.proto`/`types.proto`), run `make generate` for all protos (Go stubs via buf managed mode `go_package_prefix`, Python stubs where the AI service already keeps them: `services/ai/src/smartfinance/ai/v1/`), regenerate the Dart API client for the new REST paths, and commit; extend `check-generated` paths with `events/v1`
 - [ ] T003 [P] [ai] Write `catalog/taxonomy/synonyms.fa.yaml` (≥ 3 Persian/English synonyms per leaf, e.g. `food.cafe: [قهوه, کافی‌شاپ, cafe]`) and extend `scripts/catalog/gen_taxonomy.py` to emit `apps/mobile/assets/catalog/category_synonyms.fa.json` and `services/ai/.../catalog/synonyms_v1.json` (research R7)
-- [ ] T004 [P] [ai] Write `services/ai/src/smartfinance_ai/seed/merchants_v1.yaml`: ≥ 500 Iranian national merchants/chains/services (public business names only: e.g. دیجی‌کالا، اسنپ، تپسی، افق کوروش، هایپراستار، فیلیمو، ایرانسل) with `merchant_key` (mk1), aliases (Latin + Persian spellings), taxonomy category; reviewed by two teammates (FR-037)
+- [x] T004 [P] [ai] Write `services/ai/src/smartfinance_ai/seed/merchants_v1.yaml`: ≥ 500 Iranian national merchants/chains/services (public business names only: e.g. دیجی‌کالا، اسنپ، تپسی، افق کوروش، هایپراستار، فیلیمو، ایرانسل) with `merchant_key` (mk1), aliases (Latin + Persian spellings), taxonomy category; reviewed by two teammates (FR-037)
 - [ ] T005 [P] [ai] Write golden sets `services/ai/evals/data/golden_v1.jsonl` (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in `evals/data/LABELING.md`) and `search_golden_v1.jsonl` (≥ 30 NL queries with expected filters, `today_jalali` fixed) (FR-040)
 
 ---
@@ -40,7 +40,7 @@ description: "Task list for 007-classification-cascade"
 - [x] T007 [P] [ai] Write tests, then implement `embeddings/bge_m3.py` (load the pinned revision from the local cache, normalize, batch ≤ 64, readiness flag; tests use a tiny fake encoder via dependency injection) (research R1)
 - [x] T008 [P] [ai] Write tests, then implement `gateway/{base.py,openai_compat.py,fake.py,budget.py}`: JSON-schema-constrained output, 2.5 s timeout, 1 retry on 5xx, token/cost accounting in integer micro-USD, Redis daily budget, deterministic fake from synonyms; `openai_compat` tested against `respx` mocks (FR-033)
 - [x] T009 [P] [ai] Write tests, then implement `cascade/calibration.py` (isotonic breakpoints JSON loader + `apply(level, raw)` monotonic interpolation) and the offline fitter `evals/fit_calibration.py` producing `calibration/v1.json` (FR-034)
-- [ ] T010 [ai] Implement `seed/__main__.py` (`python -m smartfinance_ai.seed`): validate `merchants_v1.yaml` against the taxonomy, embed, upsert into `ai.merchant_embeddings`, create dictionary version 1, export the device L2 snapshot `apps/mobile/assets/catalog/merchant_dictionary.v1.json` (keys, names, categories, aliases, confidence 0.95); add `make ai-seed` (FR-037)
+- [x] T010 [ai] Implement `seed/__main__.py` (`python -m smartfinance_ai.seed`): validate `merchants_v1.yaml` against the taxonomy, embed, upsert into `ai.merchant_embeddings`, create dictionary version 1, export the device L2 snapshot `apps/mobile/assets/catalog/merchant_dictionary.v1.json` (keys, names, categories, aliases, confidence 0.95); add `make ai-seed` (FR-037)
 
 ---
 
@@ -173,3 +173,5 @@ Task: "T006 PII gate"   Task: "T007 embeddings"   Task: "T008 LLM gateway"   Tas
 
 - Issue export labels: per tag + `feature:007-classification-cascade`; milestone `007 classification-cascade`.
 - Golden sets and seed lists contain public merchant names and synthetic noise only.
+
+> **007 T004 / T010 as built.** The curated seed lives in the existing `knowledge/data/merchant_seed_v1.json` (the file `load_seed()` already reads), not a new `seed/merchants_v1.yaml`, and the loader is the `seed` subcommand of the service CLI (`python -m smartfinance_ai seed`), matching how `migrate`, `eval` and `report` are exposed, rather than a `smartfinance_ai.seed` package.

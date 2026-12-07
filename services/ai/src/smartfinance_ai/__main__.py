@@ -78,6 +78,72 @@ def _cmd_migrate(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_seed(args: argparse.Namespace) -> int:
+    """Load the curated merchant dictionary, and its embeddings, into Postgres.
+
+    Both stores come from the same bundled file, so a deployment that runs this
+    once has the L2 dictionary level and the L3 retrieval level answering from
+    the same merchants.
+    """
+    from smartfinance_ai.knowledge.dictionary import seed_pairs
+    from smartfinance_ai.knowledge.taxonomy import load_taxonomy
+    from smartfinance_ai.normalization.merchant import merchant_key
+    from smartfinance_ai.retrieval import (
+        MULTILINGUAL_E5_SMALL,
+        OnnxEmbedder,
+        index_pairs,
+        missing_files,
+    )
+    from smartfinance_ai.storage import PgVectorIndex, open_storage
+
+    settings = get_settings()
+    configure_logging(settings)
+    if settings.postgres_dsn is None:
+        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+        return 1
+
+    taxonomy = load_taxonomy()
+    pairs = seed_pairs(taxonomy.version)
+    storage = open_storage(settings.postgres_dsn.get_secret_value(), taxonomy)
+    try:
+        if args.force:
+            # Re-apply name by name: upsert returns None when the row already says
+            # the same thing, so an unchanged seed reports nothing written.
+            written = 0
+            for name, category_id in pairs:
+                key = merchant_key(name)
+                if key and storage.dictionary.upsert(key, category_id) is not None:
+                    written += 1
+        else:
+            written = storage.dictionary.seed()
+        print(f"ai.dictionary_entries: {written} written of {len(pairs)} seed names")
+        if written == 0 and not args.force:
+            print("  (the table already had rows; --force re-applies the seed)")
+
+        if args.skip_embeddings:
+            return 0
+
+        spec, directory = MULTILINGUAL_E5_SMALL, settings.embedding_model_dir
+        if missing_files(spec, directory):
+            print(
+                f"embedding model missing in {directory}: run download-model, "
+                "or pass --skip-embeddings to seed the dictionary alone",
+                file=sys.stderr,
+            )
+            return 1
+        embedder = OnnxEmbedder(spec, directory, threads=settings.embedding_threads)
+        index = PgVectorIndex(storage.database, embedder.model_id, embedder.dim)
+        dropped = index.drop_other_models()
+        indexed = index_pairs(index, embedder, pairs)
+    finally:
+        storage.close()
+
+    print(f"ai.merchant_embeddings: {indexed} indexed with {embedder.model_id}")
+    if dropped:
+        print(f"  removed {dropped} row(s) left by another embedding model")
+    return 0
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     from smartfinance_ai.evals import Gates, load_dataset, run_eval
     from smartfinance_ai.server.app import build_components
@@ -342,6 +408,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("migrate", help="apply pending schema migrations").set_defaults(
         func=_cmd_migrate
     )
+
+    sd = sub.add_parser(
+        "seed", help="load the curated merchant dictionary and its embeddings into Postgres"
+    )
+    sd.add_argument(
+        "--force", action="store_true", help="re-apply the seed even when the table has rows"
+    )
+    sd.add_argument(
+        "--skip-embeddings",
+        action="store_true",
+        help="dictionary only, so no embedding model is needed",
+    )
+    sd.set_defaults(func=_cmd_seed)
 
     ev = sub.add_parser("eval", help="score the cascade on a labeled dataset")
     ev.add_argument("--dataset", type=Path, default=Path("evals/datasets/golden_v1.jsonl"))

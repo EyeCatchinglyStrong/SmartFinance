@@ -331,3 +331,64 @@ def test_download_model_fetches_into_the_given_dir(
 
     assert calls == [(retrieval.MULTILINGUAL_E5_SMALL.model_id, tmp_path, "https://hf-mirror.test")]
     assert "1 file(s) fetched" in capsys.readouterr().out
+
+
+class TestSeed:
+    """Writing itself is covered against real Postgres in tests/integration."""
+
+    @staticmethod
+    @pytest.fixture
+    def postgres(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+        """A dictionary that records what the command asked it to write."""
+        written: list[tuple[str, str]] = []
+
+        def seed(_: object) -> int:
+            return 0
+
+        def upsert(_: object, key: str, category_id: str, *args: object) -> object:
+            written.append((key, category_id))
+            return object()
+
+        monkeypatch.setenv("SF_AI_POSTGRES_DSN", "postgresql://localhost/unused")
+        monkeypatch.setattr(storage.Database, "open", lambda _: None)
+        monkeypatch.setattr(storage.Database, "close", lambda _: None)
+        monkeypatch.setattr(storage.PostgresDictionary, "seed", seed)
+        monkeypatch.setattr(storage.PostgresDictionary, "upsert", upsert)
+        return written
+
+    def test_without_postgres_there_is_nothing_to_seed(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("SF_AI_POSTGRES_DSN", raising=False)
+
+        assert main(["seed"]) == 1
+
+        assert "SF_AI_POSTGRES_DSN is not set" in capsys.readouterr().err
+
+    @pytest.mark.usefixtures("postgres")
+    def test_a_populated_table_is_left_alone_and_says_so(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert main(["seed", "--skip-embeddings"]) == 0
+
+        out = capsys.readouterr().out
+        assert "0 written" in out
+        assert "--force" in out
+
+    def test_force_reapplies_every_seed_name(
+        self, capsys: pytest.CaptureFixture[str], postgres: list[tuple[str, str]]
+    ) -> None:
+        assert main(["seed", "--force", "--skip-embeddings"]) == 0
+
+        assert len(postgres) >= 500
+        assert f"{len(postgres)} written" in capsys.readouterr().out
+
+    @pytest.mark.usefixtures("postgres")
+    def test_a_missing_embedding_model_is_named_rather_than_crashed_on(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setenv("SF_AI_EMBEDDING_MODEL_DIR", str(tmp_path))
+
+        assert main(["seed"]) == 1
+
+        assert "download-model" in capsys.readouterr().err
