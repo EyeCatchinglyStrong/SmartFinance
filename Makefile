@@ -1,4 +1,4 @@
-.PHONY: help generate-proto contracts-breaking core-format-check core-lint mobile-lint docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -6,6 +6,7 @@ CORE_TEST_RUNNER ?= go test
 # Extra flags for golangci-lint, for example --output.json.path=lint-report.json
 CORE_LINT_ARGS ?=
 FLUTTER ?= flutter
+FLUTTER_TEST_ARGS ?=
 
 # Compose stack and image coordinates. IMAGE_* come from the environment, then
 # deploy/compose/.env, then these defaults.
@@ -49,6 +50,10 @@ core-lint: ## Run golangci-lint on services/core
 mobile-lint: ## Check mobile design tokens and analyze Flutter source
 	@bash scripts/check-design-tokens.sh
 	@cd apps/mobile && $(FLUTTER) analyze
+
+mobile-coverage: ## Run mobile tests with coverage and check >=85% receipt/format gate
+	@cd apps/mobile && $(FLUTTER) test --coverage $(FLUTTER_TEST_ARGS)
+	@bash scripts/check-mobile-coverage.sh
 
 core-test: ## Run core service tests with race detector
 	@cd services/core && $(CORE_TEST_RUNNER) -race ./...
