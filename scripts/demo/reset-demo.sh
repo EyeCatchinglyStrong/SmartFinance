@@ -77,8 +77,7 @@ DECLARE
     'core.outbox_events',
     'core.processed_events',
     'core.devices',
-    'core.user_keys',
-    'core.users'
+    'core.user_keys'
   ];
 BEGIN
   FOREACH tbl IN ARRAY core_tables LOOP
@@ -86,6 +85,14 @@ BEGIN
       EXECUTE format('TRUNCATE TABLE %s RESTART IDENTITY CASCADE', tbl);
     END IF;
   END LOOP;
+  IF to_regclass('core.users') IS NOT NULL THEN
+    IF to_regclass('core.template_bundles') IS NOT NULL THEN
+      DELETE FROM core.users
+      WHERE id NOT IN (SELECT published_by FROM core.template_bundles WHERE published_by IS NOT NULL);
+    ELSE
+      DELETE FROM core.users;
+    END IF;
+  END IF;
 END
 $$;
 SQL
