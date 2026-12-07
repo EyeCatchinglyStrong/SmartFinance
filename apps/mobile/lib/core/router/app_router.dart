@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../dev/gallery/receipt_gallery_page.dart';
 import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
@@ -12,6 +13,9 @@ import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/receipt.dart';
 import '../theme/receipt_tokens.dart';
+
+/// Compile-time flag enabling the `/_gallery` developer route in debug/staging.
+const bool kGalleryEnabled = bool.fromEnvironment('SF_GALLERY');
 
 /// Application router with S01 onboarding and the Receipt navigation shell.
 GoRouter buildAppRouter({String initialLocation = '/'}) {
@@ -92,6 +96,12 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         path: '/review',
         redirect: (context, state) => '/dashboard/review',
       ),
+      if (kGalleryEnabled)
+        GoRoute(
+          path: '/_gallery',
+          name: 'gallery',
+          builder: (context, state) => const ReceiptGalleryPage(),
+        ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _ReceiptShell(shell),
         branches: [
