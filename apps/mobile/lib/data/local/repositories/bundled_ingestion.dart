@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import '../../../ingestion/classify/template_hint_classifier.dart';
 import '../../../ingestion/classify/transaction_classifier.dart';
 import '../../../ingestion/privacy/merchant_key.dart';
+import '../../../ingestion/parse/template_engine.dart';
+import '../../remote/core_api_client.dart';
+import 'settings_repository.dart';
 import 'rule_repository.dart';
 import '../app_database.dart';
 import 'ingestion_repository.dart';
@@ -13,8 +16,9 @@ import 'ingestion_repository.dart';
 const _catalogPublicKey = 'vUeHEiabxpywEU-UoOLt8xvg1uQDjhtHJOThKlhP-iI';
 
 Future<IngestionRepository> openBundledIngestion(
-  Future<AppDatabase> database,
-) async {
+  Future<AppDatabase> database, [
+  CoreApiClient? api,
+]) async {
   final loaded = await rootBundle.load('assets/catalog/bundle.v1.json');
   final bytes = loaded.buffer.asUint8List(
     loaded.offsetInBytes,
@@ -36,17 +40,118 @@ Future<IngestionRepository> openBundledIngestion(
   if (!verified)
     throw const FormatException('Bundled catalog signature mismatch.');
   final db = await database;
-  final dictionary = jsonDecode(await rootBundle.loadString(
-    'assets/catalog/merchant_seed_v1.json',
-  )) as Map<String, dynamic>;
+  final dictionary = jsonDecode(
+    await rootBundle.loadString('assets/catalog/merchant_seed_v1.json'),
+  ) as Map<String, dynamic>;
   final categories = <String, String>{
     for (final entry in dictionary['entries'] as List)
       for (final name in entry['names'] as List)
         merchantKey(name as String): entry['category_id'] as String,
   };
+  var catalog = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+  final cached = await (db.select(
+    db.templateBundles,
+  )..where((row) => row.isActive.equals(1))).getSingleOrNull();
+  if (cached != null)
+    catalog = jsonDecode(cached.bundleJson) as Map<String, dynamic>;
+  final settings = SettingsRepository(db);
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final lastCheck = await settings.lastTemplateCheckAt();
+  if (api != null &&
+      (lastCheck == null ||
+          now - lastCheck >= const Duration(hours: 6).inMilliseconds)) {
+    try {
+      final current = catalog['bundle_version'] as int;
+      final update = await api.getTemplateBundle(since: current);
+      if (update != null && update.bundleVersion > current) {
+        const key = String.fromEnvironment('CATALOG_UPDATE_PUBLIC_KEY');
+        const keyId = String.fromEnvironment('CATALOG_UPDATE_KEY_ID');
+        if (key.isEmpty || keyId.isEmpty || update.keyId != keyId) {
+          throw const FormatException('Unknown catalog signing key');
+        }
+        final raw = base64Url.decode(update.bundle);
+        if (!await Ed25519().verify(
+          raw,
+          signature: Signature(
+            base64Url.decode(update.signature),
+            publicKey: SimplePublicKey(
+              base64Url.decode(key),
+              type: KeyPairType.ed25519,
+            ),
+          ),
+        )) {
+          throw const FormatException('Invalid catalog signature');
+        }
+        final json = utf8.decode(raw);
+        final next = jsonDecode(json) as Map<String, dynamic>;
+        if (next['bundle_version'] != update.bundleVersion ||
+            next['taxonomy_version'] != catalog['taxonomy_version'] ||
+            update.taxonomyVersion != next['taxonomy_version']) {
+          throw const FormatException('Incompatible catalog');
+        }
+        final templates = (next['templates'] as List)
+            .cast<Map<String, dynamic>>();
+        final engine = TemplateEngine(templates);
+        for (final template in templates) {
+          for (final fixture in template['fixtures'] as List) {
+            final parsed = engine.parse(
+              fixture['input'],
+              bankId: template['bank_id'],
+              channel: template['channel'],
+            );
+            final expect = fixture['expect'] as Map;
+            if (parsed == null ||
+                parsed.amountMinor != expect['amount_minor'] ||
+                parsed.direction != expect['direction'] ||
+                expect.containsKey('merchant_text') &&
+                    parsed.fields['merchant'] != expect['merchant_text'] ||
+                expect.containsKey('balance_after_minor') &&
+                    parsed.balanceAfterMinor != expect['balance_after_minor'] ||
+                expect.containsKey('last4') &&
+                    parsed.fields['last4'] != expect['last4']) {
+              throw const FormatException('Catalog fixture failed');
+            }
+          }
+        }
+        final candidate = IngestionRepository(
+          db,
+          next,
+          const TemplateHintClassifier(),
+        );
+        candidate.smsSenders;
+        candidate.notificationPackages;
+        await db.transaction(() async {
+          final active = await (db.select(
+            db.templateBundles,
+          )..where((row) => row.isActive.equals(1))).getSingleOrNull();
+          if (active != null && active.version >= update.bundleVersion) return;
+          await db.customStatement(
+            'UPDATE template_bundles SET is_active=0 WHERE is_active=1',
+          );
+          await db
+              .into(db.templateBundles)
+              .insert(
+                TemplateBundlesCompanion.insert(
+                  version: update.bundleVersion,
+                  taxonomyVersion: update.taxonomyVersion,
+                  bundleJson: json,
+                  signature: update.signature,
+                  keyId: update.keyId,
+                  verifiedAt: now,
+                  isActive: 1,
+                ),
+              );
+          catalog = next;
+        });
+      }
+      await settings.setLastTemplateCheckAt(now);
+    } catch (_) {
+      // Continue parsing offline with the last verified catalog.
+    }
+  }
   return IngestionRepository(
     db,
-    jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
+    catalog,
     _CascadeClassifier(RuleRepository(db), categories),
   );
 }
@@ -62,15 +167,27 @@ class _CascadeClassifier implements TransactionClassifier {
     final key = draft.merchantKey;
     final rule = key.isEmpty ? null : await rules.findActive(key);
     if (rule != null) {
-      return Classification(categoryId: rule.categoryId, level: ClassLevel.userRule,
-        confidence: 1, modelId: 'local-rule', promptVersion: 'v1',
-        status: TxnStatus.auto, enqueueCloud: false);
+      return Classification(
+        categoryId: rule.categoryId,
+        level: ClassLevel.userRule,
+        confidence: 1,
+        modelId: 'local-rule',
+        promptVersion: 'v1',
+        status: TxnStatus.auto,
+        enqueueCloud: false,
+      );
     }
     final hint = await const TemplateHintClassifier().classify(draft);
     final category = categories[key];
     if (!hint.enqueueCloud || category == null) return hint;
-    return Classification(categoryId: category, level: ClassLevel.dictionary,
-      confidence: 1, modelId: 'merchant-seed', promptVersion: 'v1',
-      status: TxnStatus.auto, enqueueCloud: false);
+    return Classification(
+      categoryId: category,
+      level: ClassLevel.dictionary,
+      confidence: 1,
+      modelId: 'merchant-seed',
+      promptVersion: 'v1',
+      status: TxnStatus.auto,
+      enqueueCloud: false,
+    );
   }
 }
