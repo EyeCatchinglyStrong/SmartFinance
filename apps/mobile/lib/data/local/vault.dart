@@ -10,6 +10,13 @@ import 'package:sqlite3/open.dart';
 
 import 'app_database.dart';
 
+Future<File> _vaultFile() async {
+  final directory = await getApplicationSupportDirectory();
+  return File('${directory.path}/smartfinance.sqlite');
+}
+
+Future<bool> localVaultExists() async => (await _vaultFile()).exists();
+
 /// Opens the encrypted device database. Call once and share the returned DB.
 Future<AppDatabase> openLocalVault() async {
   if (!Platform.isAndroid) {
@@ -20,8 +27,7 @@ Future<AppDatabase> openLocalVault() async {
 
   const storage = FlutterSecureStorage();
   const keyName = 'smartfinance.local_database_key';
-  final directory = await getApplicationSupportDirectory();
-  final file = File('${directory.path}/smartfinance.sqlite');
+  final file = await _vaultFile();
   var key = await storage.read(key: keyName);
   if (key == null) {
     if (await file.exists()) {
