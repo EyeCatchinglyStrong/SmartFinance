@@ -8,6 +8,7 @@ import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/lock/lock_page.dart';
+import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/container/receipt_tape_nav.dart';
@@ -50,10 +51,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
                 GoRoute(
                   path: 'review',
                   name: 'review',
-                  builder: (context, state) => const _TabPage(
-                    'صف بررسی',
-                    'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
-                  ),
+                  builder: (context, state) => const ReviewQueuePage(),
                 ),
               ],
             ),
