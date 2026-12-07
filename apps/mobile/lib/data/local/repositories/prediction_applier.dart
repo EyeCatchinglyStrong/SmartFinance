@@ -20,7 +20,7 @@ class PredictionApplier {
           prediction.confidence >= 0 &&
           prediction.confidence <= 1 &&
           prediction.modelId.isNotEmpty &&
-          prediction.promptVersion.isNotEmpty;
+          (level != 'llm' || prediction.promptVersion.isNotEmpty);
       final categories = {
         for (final row in await (_db.select(
           _db.taxonomyCategories,
