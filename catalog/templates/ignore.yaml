@@ -1,0 +1,7 @@
+ignore:
+  - id: otp-generic
+    pattern: "(رمز\\s*پویا|کد\\s*تایید|کد\\s*تأیید|OTP)"
+    purge_body: true
+  - id: promo-generic
+    pattern: "(جشنواره|تخفیف\\s*ویژه|قرعه[‌ ]?کشی)"
+    purge_body: false

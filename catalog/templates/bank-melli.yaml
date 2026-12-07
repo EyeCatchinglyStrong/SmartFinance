@@ -1,0 +1,45 @@
+templates:
+  - id: bank-melli.purchase.v1
+    bank_id: bank-melli
+    channel: sms
+    priority: 100
+    pattern: "بانک ملی\\s+(?P<dir>برداشت)\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+کارت\\s+(?P<card_last>[0-9]{4})\\s+پذیرنده\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankMelli
+        input: "بانک ملی برداشت 620,000 ریال کارت 4321 پذیرنده فروشگاه شهروند"
+        expect:
+          amount_minor: 620000
+          direction: debit
+          last4: "4321"
+      - sender: BankMelli
+        input: "بانک ملی برداشت 1,450,000 ریال کارت 4321 پذیرنده داروخانه مرکزی"
+        expect:
+          amount_minor: 1450000
+          direction: debit
+          last4: "4321"
+      - sender: BankMelli
+        input: "بانک ملی برداشت 350,000 ریال کارت 4321 پذیرنده مترو تهران"
+        expect:
+          amount_minor: 350000
+          direction: debit
+          last4: "4321"

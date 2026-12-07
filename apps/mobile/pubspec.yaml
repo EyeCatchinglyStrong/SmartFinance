@@ -28,6 +28,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/catalog/taxonomy.v1.json
+    - assets/catalog/bundle.v1.json
+    - assets/catalog/bundle.v1.pub
+    - assets/catalog/bundle.v1.sig
   fonts:
     - family: IBM Plex Sans Arabic
       fonts:

@@ -1,0 +1,91 @@
+templates:
+  - id: blubank.purchase.v1
+    bank_id: blubank
+    channel: notification
+    priority: 100
+    pattern: "(?P<dir>خرید)\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+از\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "خرید": debit
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BluBank
+        input: "خرید 450,000 ریال از دیجی کالا"
+        expect:
+          amount_minor: 450000
+          direction: debit
+      - sender: BluBank
+        input: "خرید 190,000 ریال از کافه ویونا"
+        expect:
+          amount_minor: 190000
+          direction: debit
+      - sender: BluBank
+        input: "خرید 3,500,000 ریال از هایپراستار"
+        expect:
+          amount_minor: 3500000
+          direction: debit
+
+  - id: blubank.pos_multiline.v1
+    bank_id: blubank
+    channel: sms
+    priority: 95
+    pattern: "(?s)بلوبانک\\s+(?P<dir>برداشت) از کارت\\s+\\*{4}(?P<card_last>[0-9]{4})\\s+مبلغ:\\s*(?P<amount>[0-9,]+)\\s+ریال\\s+پذیرنده:\\s*(?P<merchant>[^\\n]+)\\s+موجودی:\\s*(?P<balance>[0-9,]+)\\s+ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BluBank
+        input: "بلوبانک\nبرداشت از کارت ****8812\nمبلغ: 4,300,000 ریال\nپذیرنده: فروشگاه بهار\nموجودی: 119,700,000 ریال"
+        expect:
+          amount_minor: 4300000
+          direction: debit
+          last4: "8812"
+          balance_after_minor: 119700000
+      - sender: BluBank
+        input: "بلوبانک\nبرداشت از کارت ****8812\nمبلغ: 2,100,000 ریال\nپذیرنده: کافه لمیز\nموجودی: 117,600,000 ریال"
+        expect:
+          amount_minor: 2100000
+          direction: debit
+          last4: "8812"
+          balance_after_minor: 117600000
+      - sender: BluBank
+        input: "بلوبانک\nبرداشت از کارت ****8812\nمبلغ: 1,500,000 ریال\nپذیرنده: اشتراک فیلیمو\nموجودی: 116,100,000 ریال"
+        expect:
+          amount_minor: 1500000
+          direction: debit
+          last4: "8812"
+          balance_after_minor: 116100000

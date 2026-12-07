@@ -1,0 +1,98 @@
+templates:
+  - id: bank-mellat.purchase.v1
+    bank_id: bank-mellat
+    channel: sms
+    priority: 100
+    pattern: "(?P<dir>برداشت) از حساب\\s+(?P<card_last>[0-9]{4})\\s+مبلغ\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+فروشگاه\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankMellat
+        input: "برداشت از حساب 1234 مبلغ 250,000 ریال فروشگاه کافه لمیز"
+        expect:
+          amount_minor: 250000
+          direction: debit
+          last4: "1234"
+      - sender: BankMellat
+        input: "برداشت از حساب 5678 مبلغ 1,200,000 ریال فروشگاه اسنپ فود"
+        expect:
+          amount_minor: 1200000
+          direction: debit
+          last4: "5678"
+      - sender: BankMellat
+        input: "برداشت از حساب 9012 مبلغ 85,000 ریال فروشگاه نانوایی سنگکی"
+        expect:
+          amount_minor: 85000
+          direction: debit
+          last4: "9012"
+
+  - id: bank-mellat.pos_multiline.v1
+    bank_id: bank-mellat
+    channel: sms
+    priority: 95
+    pattern: "(?s)بانک ملت\\s+(?P<dir>برداشت) از حساب\\s+\\*{4}(?P<card_last>[0-9]{4})\\s+مبلغ:\\s*(?P<amount>[0-9,]+)\\s+ریال\\s+خرید پایانه فروش:\\s*(?P<merchant>[^\\n]+)\\s+مانده:\\s*(?P<balance>[0-9,]+)\\s+ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankMellat
+        input: "بانک ملت\nبرداشت از حساب ****4567\nمبلغ: 2,840,000 ریال\nخرید پایانه فروش: اسنپ فود\nمانده: 425,660,000 ریال"
+        expect:
+          amount_minor: 2840000
+          direction: debit
+          last4: "4567"
+          balance_after_minor: 425660000
+      - sender: BankMellat
+        input: "بانک ملت\nبرداشت از حساب ****4567\nمبلغ: 7,200,000 ریال\nخرید پایانه فروش: پرداخت الکترونیک پارس\nمانده: 418,460,000 ریال"
+        expect:
+          amount_minor: 7200000
+          direction: debit
+          last4: "4567"
+          balance_after_minor: 418460000
+      - sender: BankMellat
+        input: "بانک ملت\nبرداشت از حساب ****4567\nمبلغ: 1,950,000 ریال\nخرید پایانه فروش: شارژ اینترنت ایرانسل\nمانده: 416,510,000 ریال"
+        expect:
+          amount_minor: 1950000
+          direction: debit
+          last4: "4567"
+          balance_after_minor: 416510000
