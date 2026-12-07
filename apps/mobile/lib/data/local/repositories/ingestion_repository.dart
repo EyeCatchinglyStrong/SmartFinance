@@ -11,6 +11,7 @@ import '../../../ingestion/privacy/scrubber.dart';
 import '../app_database.dart';
 import 'account_repository.dart';
 import 'raw_message_repository.dart';
+import 'settings_repository.dart';
 import 'transaction_repository.dart';
 
 class IngestionRepository {
@@ -42,6 +43,11 @@ class IngestionRepository {
   List<String> get smsSenders => [
     for (final bank in _banks) ...(bank['senders'] as List).cast<String>(),
   ];
+
+  Future<int> historyCursor() => SettingsRepository(_db).smsHistoryCursor();
+
+  Future<void> saveHistoryCursor(int id) =>
+      SettingsRepository(_db).setSmsHistoryCursor(id);
 
   String? _bank(String sender, String channel) {
     final field = channel == 'sms' ? 'senders' : 'packages';

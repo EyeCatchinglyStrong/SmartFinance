@@ -22,9 +22,9 @@ class SettingsRepository {
   Future<void> setHideBalances(bool value) =>
       _write('hide_balances', value.toString());
 
-  Future<int> rawRetentionDays() => _read(
-    'raw_retention_days',
-  ).then((value) => int.tryParse(value ?? '') ?? 90);
+  Future<int> rawRetentionDays() =>
+      _read('raw_retention_days')
+          .then((value) => int.tryParse(value ?? '') ?? 90);
   Future<void> setRawRetentionDays(int value) {
     if (value < 0)
       throw ArgumentError.value(value, 'value', 'Must be nonnegative.');
@@ -40,9 +40,9 @@ class SettingsRepository {
   Future<void> setPermissionsState(Map<String, bool> value) =>
       _write('permissions_state_json', jsonEncode(value));
 
-  Future<int?> onboardingCompletedAt() => _read(
-    'onboarding_completed_at',
-  ).then((value) => int.tryParse(value ?? ''));
+  Future<int?> onboardingCompletedAt() =>
+      _read('onboarding_completed_at')
+          .then((value) => int.tryParse(value ?? ''));
   Future<void> setOnboardingCompletedAt(int? value) =>
       _write('onboarding_completed_at', value?.toString());
 
@@ -51,9 +51,9 @@ class SettingsRepository {
   Future<void> setAppLockEnabled(bool value) =>
       _write('app_lock_enabled', value.toString());
 
-  Future<int> appLockTimeoutSeconds() => _read(
-    'app_lock_timeout_s',
-  ).then((value) => int.tryParse(value ?? '') ?? 0);
+  Future<int> appLockTimeoutSeconds() =>
+      _read('app_lock_timeout_s')
+          .then((value) => int.tryParse(value ?? '') ?? 0);
   Future<void> setAppLockTimeoutSeconds(int value) {
     if (value < 0)
       throw ArgumentError.value(value, 'value', 'Must be nonnegative.');
@@ -70,11 +70,17 @@ class SettingsRepository {
   Future<void> setCloudFeedbackConsent(bool value) =>
       _write('cloud_feedback_consent', value.toString());
 
-  Future<int?> lastTemplateCheckAt() => _read(
-    'last_template_check_at',
-  ).then((value) => int.tryParse(value ?? ''));
+  Future<int?> lastTemplateCheckAt() =>
+      _read('last_template_check_at')
+          .then((value) => int.tryParse(value ?? ''));
   Future<void> setLastTemplateCheckAt(int? value) =>
       _write('last_template_check_at', value?.toString());
+
+  Future<int> smsHistoryCursor() async =>
+      int.tryParse(await _read('backfill_cursor') ?? '') ?? 0;
+
+  Future<void> setSmsHistoryCursor(int id) =>
+      _write('backfill_cursor', id.toString());
 
   Future<String?> _read(String key) async {
     final row = await (_db.select(

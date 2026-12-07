@@ -9,6 +9,7 @@ import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
 import '../../ingestion/demo_sms.dart';
 import '../../ingestion/native_capture.dart';
+import '../ledger/domain/money_format.dart';
 import '../../ui/receipt/receipt.dart';
 import 'dashboard_provider.dart';
 import 'dashboard_spending_section.dart';
@@ -104,6 +105,28 @@ class DashboardPage extends ConsumerWidget {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('پردازش پیامک آزمایشی انجام نشد.')),
+                          );
+                        }
+                      },
+                    ),
+                  if (supportsDemoSms && !AppConfig.demoMode)
+                    TextButton.icon(
+                      icon: const Icon(Icons.history),
+                      label: const Text('وارد کردن پیامک‌های بانکی ۹۰ روز گذشته'),
+                      onPressed: () async {
+                        try {
+                          final count = await ref.read(nativeCaptureProvider).importHistory();
+                          if (!context.mounted) return;
+                          final message = count == null
+                              ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
+                              : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(message)),
+                          );
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.')),
                           );
                         }
                       },

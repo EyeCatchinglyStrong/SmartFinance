@@ -22,6 +22,7 @@ class NativeCapture {
   final Future<IngestionRepository> Function() _ingestion;
   final Future<void> Function() _sync;
   Future<void>? _draining;
+  Future<int?>? _backfilling;
   bool _runAgain = false;
 
   Stream<dynamic> get capturedEvents => _events.receiveBroadcastStream();
@@ -37,6 +38,55 @@ class NativeCapture {
     });
     await drain();
     return true;
+  }
+
+  Future<int?> importHistory() =>
+      _backfilling ??= _importHistory().whenComplete(() => _backfilling = null);
+
+  Future<int?> _importHistory() async {
+    final ingestion = await _ingestion();
+    final granted =
+        await _methods.invokeMethod<bool>('requestSmsHistoryPermission') ??
+        false;
+    if (!granted) return null;
+    await _methods.invokeMethod<void>('updateAllowList', {
+      'senders': ingestion.smsSenders,
+      'packages': const <String>[],
+    });
+    final since = DateTime.now()
+        .subtract(const Duration(days: 90))
+        .millisecondsSinceEpoch;
+    var cursor = await ingestion.historyCursor();
+    var imported = 0;
+    while (true) {
+      final page = await _methods.invokeMapMethod<String, Object?>(
+        'readSmsInbox',
+        {'sinceMillis': since, 'afterId': cursor, 'limit': 50},
+      );
+      if (page == null) throw StateError('The SMS history was unavailable.');
+      for (final record in (page['items'] as List)) {
+        final item = (record as Map).cast<String, Object?>();
+        final result = await ingestion.ingest(
+          id: 'sms-history-${item['id']}',
+          sender: item['sender']! as String,
+          body: item['body']! as String,
+          receivedAt: item['receivedAt']! as int,
+        );
+        if (result != null) imported++;
+      }
+      final next = page['lastId']! as int;
+      if (next > cursor) await ingestion.saveHistoryCursor(next);
+      if (next <= cursor || page['hasMore'] != true) break;
+      cursor = next;
+    }
+    if (imported > 0) {
+      try {
+        await _sync();
+      } catch (_) {
+        // The completed import remains local when core-api is unavailable.
+      }
+    }
+    return imported;
   }
 
   Future<void> drain() {
