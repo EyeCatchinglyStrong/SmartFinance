@@ -402,6 +402,47 @@ void main() {
         expect(controller.text, '۱۲,۳۴۵');
       },
     );
+
+    testWidgets(
+      'standalone AmountField updates unit label and equivalent caption when controller.mode changes',
+      (tester) async {
+        final controller = AmountFieldController(
+          initialMinor: 123000,
+          mode: CurrencyMode.rial,
+        );
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          _testApp(
+            SizedBox(
+              width: 340,
+              child: AmountField(
+                label: 'مبلغ',
+                controller: controller,
+              ),
+            ),
+          ),
+        );
+
+        expect(controller.text, '۱۲۳,۰۰۰');
+        expect(find.text('ریال'), findsOneWidget);
+        expect(find.text('تومان'), findsNothing);
+        expect(find.text('معادل: ۱۲,۳۰۰ تومان'), findsOneWidget);
+
+        controller.mode = CurrencyMode.toman;
+        await tester.pump();
+
+        expect(controller.text, '۱۲,۳۰۰');
+        expect(find.text('تومان'), findsOneWidget);
+        expect(find.text('ریال'), findsNothing);
+        expect(find.text('معادل: ۱۲۳,۰۰۰ ریال'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), '۱۲۳');
+        await tester.pump();
+        expect(controller.minor, 1230);
+        expect(find.text('معادل: ۱,۲۳۰ ریال'), findsOneWidget);
+      },
+    );
   });
 
   group('SearchField', () {

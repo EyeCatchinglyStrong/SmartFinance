@@ -313,19 +313,7 @@ class AmountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (currencyMode != null) {
-      return _AmountFieldBody(
-        controller: controller,
-        currencyMode: currencyMode!,
-        label: label,
-        helper: helper,
-        error: error,
-        hint: hint,
-        enabled: enabled,
-        readOnly: readOnly,
-        showEquivalent: showEquivalent,
-        focusNode: focusNode,
-        onChanged: onChanged,
-      );
+      return _buildBody(currencyMode);
     }
 
     final hasProviderScope =
@@ -333,36 +321,26 @@ class AmountField extends StatelessWidget {
         null;
     if (hasProviderScope) {
       return Consumer(
-        builder: (context, ref, _) => _AmountFieldBody(
-          controller: controller,
-          currencyMode: ref.watch(currencyModeProvider),
-          label: label,
-          helper: helper,
-          error: error,
-          hint: hint,
-          enabled: enabled,
-          readOnly: readOnly,
-          showEquivalent: showEquivalent,
-          focusNode: focusNode,
-          onChanged: onChanged,
-        ),
+        builder: (context, ref, _) => _buildBody(ref.watch(currencyModeProvider)),
       );
     }
 
-    return _AmountFieldBody(
-      controller: controller,
-      currencyMode: controller?.mode ?? CurrencyMode.rial,
-      label: label,
-      helper: helper,
-      error: error,
-      hint: hint,
-      enabled: enabled,
-      readOnly: readOnly,
-      showEquivalent: showEquivalent,
-      focusNode: focusNode,
-      onChanged: onChanged,
-    );
+    return _buildBody(null);
   }
+
+  Widget _buildBody(CurrencyMode? resolvedMode) => _AmountFieldBody(
+    controller: controller,
+    currencyMode: resolvedMode,
+    label: label,
+    helper: helper,
+    error: error,
+    hint: hint,
+    enabled: enabled,
+    readOnly: readOnly,
+    showEquivalent: showEquivalent,
+    focusNode: focusNode,
+    onChanged: onChanged,
+  );
 }
 
 class _AmountFieldBody extends StatefulWidget {
@@ -381,7 +359,7 @@ class _AmountFieldBody extends StatefulWidget {
   });
 
   final AmountFieldController? controller;
-  final CurrencyMode currencyMode;
+  final CurrencyMode? currencyMode;
   final String? label;
   final String? helper;
   final String? error;
@@ -403,7 +381,9 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
 
   AmountFieldController get _controller =>
       widget.controller ??
-      (_ownedController ??= AmountFieldController(mode: widget.currencyMode));
+      (_ownedController ??= AmountFieldController(
+        mode: widget.currencyMode ?? CurrencyMode.rial,
+      ));
 
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
@@ -411,7 +391,9 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
   @override
   void initState() {
     super.initState();
-    _controller._syncModeSilently(widget.currencyMode);
+    if (widget.currencyMode != null) {
+      _controller._syncModeSilently(widget.currencyMode!);
+    }
     _lastNotifiedMinor = _controller.minor;
     _controller.addListener(_handleControllerChanged);
     _focusNode.addListener(_handleFocusChange);
@@ -433,9 +415,10 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
       );
       _focusNode.addListener(_handleFocusChange);
     }
-    if (oldWidget.currencyMode != widget.currencyMode ||
-        oldWidget.controller != widget.controller) {
-      _controller._syncModeSilently(widget.currencyMode);
+    if (widget.currencyMode != null &&
+        (oldWidget.currencyMode != widget.currencyMode ||
+            oldWidget.controller != widget.controller)) {
+      _controller._syncModeSilently(widget.currencyMode!);
     }
   }
 
@@ -467,7 +450,7 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
   Widget build(BuildContext context) {
     final hasError = widget.error != null && widget.error!.isNotEmpty;
     final focused = widget.enabled && _focusNode.hasFocus;
-    final mode = widget.currencyMode;
+    final mode = widget.currencyMode ?? _controller.mode;
     final minor = _controller.minor;
 
     final borderColor = !widget.enabled
