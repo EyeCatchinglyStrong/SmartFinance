@@ -37,8 +37,8 @@ def test_unknown_command_exits_with_usage_error() -> None:
 class TestReport:
     """The SQL itself is covered against real Postgres in tests/integration."""
 
-    @staticmethod
     @pytest.fixture
+    @staticmethod
     def tallied(monkeypatch: pytest.MonkeyPatch) -> list[tuple[datetime, datetime]]:
         windows: list[tuple[datetime, datetime]] = []
 
@@ -336,8 +336,8 @@ def test_download_model_fetches_into_the_given_dir(
 class TestSeed:
     """Writing itself is covered against real Postgres in tests/integration."""
 
-    @staticmethod
     @pytest.fixture
+    @staticmethod
     def postgres(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
         """A dictionary that records what the command asked it to write."""
         written: list[tuple[str, str]] = []

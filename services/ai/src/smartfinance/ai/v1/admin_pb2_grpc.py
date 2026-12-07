@@ -5,7 +5,7 @@ import warnings
 
 from smartfinance.ai.v1 import admin_pb2 as smartfinance_dot_ai_dot_v1_dot_admin__pb2
 
-GRPC_GENERATED_VERSION = '1.84.0'
+GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
