@@ -33,41 +33,49 @@ class ProUpgradeSheet extends StatelessWidget {
     BuildContext context, {
     required String triggerReason,
     VoidCallback? onInterestRegistered,
+    bool useRootNavigator = false,
   }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: ReceiptTokens.paper.withValues(alpha: 0),
+      useRootNavigator: useRootNavigator,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       builder: (sheetContext) {
-        return ProUpgradeSheet(
-          triggerReason: triggerReason,
-          onInterestRegistered: () {
-            onInterestRegistered?.call();
-            Navigator.of(sheetContext).pop();
-            messenger?.hideCurrentSnackBar();
-            messenger?.showSnackBar(
-              SnackBar(
-                backgroundColor: ReceiptTokens.ink,
-                behavior: SnackBarBehavior.floating,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.zero,
-                  side: BorderSide(color: ReceiptTokens.purple, width: 2),
-                ),
-                content: const Text(
-                  ctaSnackbarMessage,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    fontFamily: ReceiptTokens.fontFamilySans,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: ReceiptTokens.paper,
+        return SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          child: ProUpgradeSheet(
+            triggerReason: triggerReason,
+            onInterestRegistered: () {
+              onInterestRegistered?.call();
+              Navigator.of(sheetContext).pop();
+              messenger?.hideCurrentSnackBar();
+              messenger?.showSnackBar(
+                SnackBar(
+                  backgroundColor: ReceiptTokens.ink,
+                  behavior: SnackBarBehavior.floating,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero,
+                    side: BorderSide(color: ReceiptTokens.purple, width: 2),
+                  ),
+                  content: const Text(
+                    ctaSnackbarMessage,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontFamily: ReceiptTokens.fontFamilySans,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: ReceiptTokens.paper,
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );
@@ -134,7 +142,8 @@ class ProUpgradeSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _ProPrimaryButton(
-                              onPressed: onInterestRegistered ??
+                              onPressed:
+                                  onInterestRegistered ??
                                   () => Navigator.of(context).maybePop(),
                             ),
                             const SizedBox(height: 8),
@@ -194,9 +203,7 @@ class _HeaderSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(bottom: 12),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: ReceiptTokens.ink, width: 2),
-        ),
+        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,10 +224,7 @@ class _HeaderSection extends StatelessWidget {
                 SizedBox(height: 2),
                 Text(
                   'هوش‌مالی · مدیریت یکپارچه دارایی‌ها',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ReceiptTokens.fadedInk,
-                  ),
+                  style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
                 ),
               ],
             ),
@@ -309,8 +313,10 @@ class _ComparisonTable extends StatelessWidget {
               _bodyCell('۰ تومان'),
               Container(
                 color: ReceiptTokens.yellow,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -395,9 +401,7 @@ class _SectionTitle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(bottom: 4),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: ReceiptTokens.ink, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 1)),
       ),
       child: Text(
         text,
@@ -494,10 +498,7 @@ class _ProPrimaryButton extends StatelessWidget {
         ),
         child: const Text(
           'فعالسازی دوره آزمایشی ۱۴ روزه (به‌زودی)',
-          style: TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
     );

@@ -1,0 +1,78 @@
+{
+  "today": "امروز",
+  "yesterday": "دیروز",
+  "weekdaySaturday": "شنبه",
+  "weekdaySunday": "یکشنبه",
+  "weekdayMonday": "دوشنبه",
+  "weekdayTuesday": "سه‌شنبه",
+  "weekdayWednesday": "چهارشنبه",
+  "weekdayThursday": "پنجشنبه",
+  "weekdayFriday": "جمعه",
+  "rial": "ریال",
+  "toman": "تومان",
+  "monthFarvardin": "فروردین",
+  "monthOrdibehesht": "اردیبهشت",
+  "monthKhordad": "خرداد",
+  "monthTir": "تیر",
+  "monthMordad": "مرداد",
+  "monthShahrivar": "شهریور",
+  "monthMehr": "مهر",
+  "monthAban": "آبان",
+  "monthAzar": "آذر",
+  "monthDey": "دی",
+  "monthBahman": "بهمن",
+  "monthEsfand": "اسفند",
+  "dashboardTitle": "داشبورد",
+  "dashboardBrand": "هوش‌مالی",
+  "dashboardBrandSubtitle": "مدیریت مالی شخصی و امن",
+  "dashboardNetWorth": "مجموع دارایی‌های شما",
+  "dashboardBankAccounts": "حساب‌های بانکی",
+  "dashboardCryptoPortfolio": "پورتفوی رمزارز",
+  "dashboardPartialData": "اطلاعات ناقص",
+  "dashboardStaleData": "داده قدیمی است",
+  "dashboardReviewUnavailable": "صف بررسی در دسترس نیست",
+  "dashboardRecentTransactions": "تراکنش‌های اخیر",
+  "dashboardTransactionsUnavailable": "تراکنش‌های اخیر در دسترس نیست",
+  "dashboardLedgerUnavailable": "دفتر تراکنش‌ها در دسترس نیست",
+  "dashboardViewAllTransactions": "مشاهده همه تراکنش‌ها",
+  "dashboardBankSync": "آخرین همگام‌سازی بانکی",
+  "dashboardNetWorthComplete": "تراز کل مالی",
+  "dashboardPendingMenu": "منو؛ به‌زودی",
+  "dashboardPendingLock": "قفل؛ به‌زودی",
+  "dashboardPendingNotifications": "اعلان‌ها؛ به‌زودی",
+  "dashboardViewAllTransactionsCount": "مشاهده همه تراکنش‌ها ({count} قلم)",
+  "dashboardReviewHeadline": "{count} تراکنش مبهم نیازمند بازبینی شماست",
+  "@dashboardViewAllTransactionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardReviewHeadline": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsTitle": "حساب‌ها و کارت‌ها",
+  "accountsBack": "بازگشت به داشبورد",
+  "accountsCardCount": "{count} کارت",
+  "accountsBankSubtotal": "مجموع مانده تخمینی بانک‌ها",
+  "accountsUnavailableBalance": "مانده در دسترس نیست",
+  "accountsLoading": "در حال خواندن اطلاعات کارت‌ها",
+  "accountsUnavailable": "اطلاعات حساب‌ها در دسترس نیست",
+  "accountsEmpty": "هنوز کارتی ثبت نشده است",
+  "accountsBankCards": "کارت‌های بانکی شناسایی‌شده",
+  "accountsAddCard": "افزودن کارت بانکی جدید",
+  "accountsCardNumber": "شماره کارت",
+  "accountsReportedBalance": "آخرین مانده اعلامی",
+  "accountsEstimatedBalance": "مانده تخمینی",
+  "accountsPrimary": "حساب اصلی",
+  "accountsLastMessage": "آخرین پیامک: {day}، {time}",
+  "accountsLastFourSemantics": "چهار رقم پایانی کارت: {lastFour}",
+  "@accountsCardCount": { "placeholders": { "count": { "type": "String" } } },
+  "@accountsLastMessage": { "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } } },
+  "@accountsLastFourSemantics": { "placeholders": { "lastFour": { "type": "String" } } }
+}

@@ -29,24 +29,32 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = appAPI.AIClient.Close() })
 
-	// Verify all #854 demo routes are wired (they return 401 without a token, never 404).
+	// Verify all #854 & #856 demo routes are wired and enforce JWT (401 without token, never 404).
 	routesToCheck := []struct {
 		method string
 		path   string
 	}{
+		{http.MethodGet, "/v1/auth/captcha"},
+		{http.MethodPost, "/v1/auth/logout"},
+		{http.MethodPost, "/v1/auth/otp/send"},
+		{http.MethodPost, "/v1/auth/otp/verify"},
+		{http.MethodGet, "/v1/me"},
 		{http.MethodPost, "/v1/classify"},
 		{http.MethodPost, "/v1/feedback"},
 		{http.MethodPost, "/v1/search/interpret"},
 		{http.MethodGet, "/v1/catalog/taxonomy"},
 		{http.MethodGet, "/v1/catalog/templates"},
 		{http.MethodGet, "/v1/catalog/merchant-dictionary"},
+		{http.MethodPost, "/v1/crypto/balances"},
+		{http.MethodGet, "/v1/crypto/prices"},
+		{http.MethodGet, "/admin/v1/stats"},
 	}
 	for _, rt := range routesToCheck {
 		req := httptest.NewRequest(rt.method, rt.path, nil)
 		w := httptest.NewRecorder()
 		appAPI.Engine.ServeHTTP(w, req)
-		if w.Code == http.StatusNotFound {
-			t.Errorf("%s %s returned 404 (not wired in wire_gen.go)", rt.method, rt.path)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s expected 401 without JWT, got %d", rt.method, rt.path, w.Code)
 		}
 	}
 
