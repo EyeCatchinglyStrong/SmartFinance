@@ -15,7 +15,6 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         val sender = parts.firstOrNull()?.originatingAddress ?: return
-        if (!AllowList(context).allowsSms(sender)) return
         if (parts.any { it.originatingAddress != sender }) return
         val receivedAt = parts.first().timestampMillis
         val pending = goAsync()

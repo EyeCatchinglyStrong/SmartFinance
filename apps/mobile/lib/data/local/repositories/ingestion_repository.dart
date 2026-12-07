@@ -74,8 +74,26 @@ class IngestionRepository {
     required int receivedAt,
     String channel = 'sms',
   }) {
-    final bank = _bank(sender, channel);
-    if (bank == null || body.length > 4096) return Future.value(null);
+    if (body.length > 4096) return Future.value(null);
+    var bank = _bank(sender, channel);
+    TemplateMatch? matched;
+    if (bank == null && channel == 'sms') {
+      for (final entry in _banks) {
+        final candidateBank = entry['bank_id'] as String;
+        final attempt = _templates.parse(
+          body,
+          bankId: candidateBank,
+          channel: channel,
+        );
+        if (attempt != null) {
+          bank = candidateBank;
+          matched = attempt;
+          break;
+        }
+      }
+    }
+    if (bank == null) return Future.value(null);
+    final resolvedBank = bank;
     return _db.transaction(() async {
       final raw = RawMessageRepository(_db);
       final rawId = await raw.insertIfNew(
@@ -94,7 +112,7 @@ class IngestionRepository {
 
       final normalized = normalizeDigits(body);
       for (final ignore in _ignores) {
-        if ((ignore.bank == null || ignore.bank == bank) &&
+        if ((ignore.bank == null || ignore.bank == resolvedBank) &&
             ignore.pattern.hasMatch(normalized)) {
           await raw.markParsed(rawId, status: 'ignored');
           if (ignore.purge) {
@@ -111,7 +129,9 @@ class IngestionRepository {
         }
       }
 
-      final parsed = _templates.parse(body, bankId: bank, channel: channel);
+      final parsed =
+          matched ??
+          _templates.parse(body, bankId: resolvedBank, channel: channel);
       final fallback = parsed == null
           ? const FallbackParser().parse(body)
           : null;
@@ -124,7 +144,7 @@ class IngestionRepository {
       final last4 = fields['last4'];
       final accountId = await AccountDiscovery(AccountRepository(_db)).resolve(
         accountId: '$id-account',
-        templateBankId: bank,
+        templateBankId: resolvedBank,
         sender: sender,
         last4: last4,
       );
