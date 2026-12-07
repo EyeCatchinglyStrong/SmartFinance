@@ -90,7 +90,7 @@ class DashboardPage extends ConsumerWidget {
                           final result = await repository.ingest(
                             id: 'demo-sms-${now.microsecondsSinceEpoch}',
                             sender: 'BankMellat',
-                            body: 'برداشت از کارت 4567 مبلغ 2,840,000 ریال پذیرنده اسنپ‌فود',
+                            body: 'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
                             receivedAt: now.millisecondsSinceEpoch,
                           );
                           if (!context.mounted) return;

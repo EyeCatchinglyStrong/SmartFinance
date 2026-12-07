@@ -5,7 +5,7 @@ RegExp compileTemplatePattern(String source) {
   final pattern = dotAll ? source.substring(4) : source;
   if (pattern.isEmpty ||
       pattern.length > 2000 ||
-      RegExp(r'\(\?(?!P<[a-z_]+>|:)').hasMatch(pattern) ||
+      RegExp(r'\(\?(?!P<[a-z_][a-z_0-9]*>|:)').hasMatch(pattern) ||
       RegExp(r'\\(?:[1-9bBk])').hasMatch(pattern) ||
       RegExp(r'\)(?:[+*?]|\{[0-9])').hasMatch(pattern)) {
     throw const FormatException('Unsupported bank template pattern.');
