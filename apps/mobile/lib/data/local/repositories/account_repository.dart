@@ -33,6 +33,32 @@ class AccountRepository {
                 ..limit(1))
               .getSingleOrNull();
       if (matches != null) return matches.id;
+      if (bankId != null) {
+        final unassigned =
+            await (_db.select(_db.accounts)
+                  ..where(
+                    (row) =>
+                        row.deletedAt.isNull() &
+                        row.kind.equals(kind) &
+                        row.last4.equals(last4) &
+                        row.bankId.isNull() &
+                        row.senderId.equals(senderId),
+                  )
+                  ..limit(1))
+                .getSingleOrNull();
+        if (unassigned != null) {
+          await (_db.update(
+            _db.accounts,
+          )..where((row) => row.id.equals(unassigned.id))).write(
+            AccountsCompanion(
+              bankId: Value(bankId),
+              updatedAt: Value(_now()),
+              version: Value(unassigned.version + 1),
+            ),
+          );
+          return unassigned.id;
+        }
+      }
       await create(
         id: id,
         kind: kind,
