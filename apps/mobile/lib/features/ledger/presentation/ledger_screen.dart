@@ -406,7 +406,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                       minHeight: 28,
                     ),
                     onPressed: () => setState(() {
-                      _searchController.clear();
+                      _searchDebounce?.cancel();
+                    _localQuery = '';
+                    _searchController.clear();
                       _smartFilter = null;
                       _searchStatusNotice = null;
                     }),
@@ -415,6 +417,17 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
               ],
             ),
           ),
+          if (_smartFilter case final filter?)
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final chip in filter.removableFilters)
+                  InputChip(
+                    label: Text(chip.label),
+                    onDeleted: () => setState(() => _smartFilter = chip.remaining),
+                  ),
+              ],
+            ),
           if (_smartFilter != null && _smartFilter!.explanationFa.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -594,7 +607,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 _quickFilter = LedgerQuickFilter.all;
                 _selectedCategoryId = null;
                 _smartFilter = null;
-                _searchController.clear();
+                _searchDebounce?.cancel();
+                    _localQuery = '';
+                    _searchController.clear();
                 _searchStatusNotice = null;
               }),
               child: Container(
@@ -654,7 +669,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                   _quickFilter = LedgerQuickFilter.all;
                   _selectedCategoryId = null;
                   _smartFilter = null;
-                  _searchController.clear();
+                  _searchDebounce?.cancel();
+                    _localQuery = '';
+                    _searchController.clear();
                   _searchStatusNotice = null;
                 }),
                 child: const Text('نمایش همه تراکنش‌ها'),

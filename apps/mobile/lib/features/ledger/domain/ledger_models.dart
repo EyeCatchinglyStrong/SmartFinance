@@ -248,6 +248,43 @@ class SmartSearchFilter {
     this.explanationFa = '',
   });
 
+  Iterable<({String label, SmartSearchFilter remaining})> get removableFilters sync* {
+    for (final id in categoryIds) {
+      yield (label: 'دسته $id', remaining: _without(category: id));
+    }
+    for (final merchant in merchants) {
+      yield (label: merchant, remaining: _without(merchant: merchant));
+    }
+    for (final term in textTerms) {
+      yield (label: term, remaining: _without(term: term));
+    }
+    if (direction != null) {
+      final label = switch (direction!) {
+        TransactionDirection.debit => 'برداشت',
+        TransactionDirection.credit => 'واریز',
+        TransactionDirection.transfer => 'انتقال',
+      };
+      yield (label: label, remaining: _without(removeDirection: true));
+    }
+    if (amountMinMinor > 0) {
+      yield (label: 'حداقل $amountMinMinor ریال', remaining: _without(removeMin: true));
+    }
+    if (amountMaxMinor > 0) {
+      yield (label: 'حداکثر $amountMaxMinor ریال', remaining: _without(removeMax: true));
+    }
+  }
+
+  SmartSearchFilter _without({
+    String? category, String? merchant, String? term,
+    bool removeDirection = false, bool removeMin = false, bool removeMax = false,
+  }) => SmartSearchFilter(
+    categoryIds: categoryIds.where((id) => id != category).toList(),
+    merchants: merchants.where((name) => name != merchant).toList(),
+    textTerms: textTerms.where((text) => text != term).toList(),
+    direction: removeDirection ? null : direction,
+    amountMinMinor: removeMin ? 0 : amountMinMinor,
+    amountMaxMinor: removeMax ? 0 : amountMaxMinor,
+  );
   final List<String> categoryIds;
   final List<String> merchants;
   final TransactionDirection? direction;
