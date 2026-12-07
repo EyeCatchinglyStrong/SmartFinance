@@ -1,3 +1,4 @@
+import '../../../features/crypto/public_address.dart';
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
@@ -16,37 +17,15 @@ class CryptoRepository {
     required String label,
     String? addressFormat,
   }) async {
-    final trimmed = address.trim();
-    final normalized = switch (chain) {
-      'evm'
-          when const {
-                'ethereum',
-                'arbitrum',
-                'polygon',
-                'bsc',
-              }.contains(network) &&
-              RegExp(r'^0x[0-9a-fA-F]{40}$').hasMatch(trimmed) =>
-        trimmed.toLowerCase(),
-      'tron'
-          when network == 'tron' &&
-              RegExp(r'^T[1-9A-HJ-NP-Za-km-z]{33}$').hasMatch(trimmed) =>
-        trimmed,
-      'bitcoin'
-          when network == 'bitcoin' &&
-              RegExp(r'^[13][1-9A-HJ-NP-Za-km-z]{25,34}$').hasMatch(trimmed) =>
-        trimmed,
-      'bitcoin'
-          when network == 'bitcoin' &&
-              (trimmed == trimmed.toLowerCase() ||
-                  trimmed == trimmed.toUpperCase()) &&
-              RegExp(
-                r'^bc1[023456789acdefghjklmnpqrstuvwxyz]{11,87}$',
-              ).hasMatch(trimmed.toLowerCase()) =>
-        trimmed.toLowerCase(),
-      _ => throw ArgumentError(
-        'Expected a public address for the selected network.',
-      ),
-    };
+    if ((evmChains.containsKey(network) ? 'evm' : network) != chain) {
+      throw ArgumentError('Network and chain mismatch');
+    }
+    final String normalized;
+    try {
+      normalized = publicAddress(address, network);
+    } on FormatException {
+      throw ArgumentError('Invalid public address');
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     await _db
         .into(_db.cryptoWallets)

@@ -1,9 +1,10 @@
+import 'public_address.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class WalletQrScanner extends StatefulWidget {
-  const WalletQrScanner({super.key});
+  const WalletQrScanner({super.key, required this.network}); final String network;
 
   @override
   State<WalletQrScanner> createState() => _WalletQrScannerState();
@@ -31,11 +32,13 @@ class _WalletQrScannerState extends State<WalletQrScanner> {
         .where((text) => text.isNotEmpty)
         .firstOrNull;
     if (value == null) return false;
-    final uri = Uri.tryParse(value);
-    final address =
-        uri != null && {'bitcoin', 'ethereum', 'tron'}.contains(uri.scheme)
-        ? uri.path.replaceFirst(RegExp(r'^pay-'), '').split('@').first
-        : value;
+    final String address;
+    try {
+      address = publicAddress(value, widget.network);
+    } on FormatException {
+      setState(() => _notice = 'کد حاوی آدرس عمومی معتبر برای این شبکه نیست.');
+      return false;
+    }
     _completed = true;
     Navigator.pop(context, address);
     return true;

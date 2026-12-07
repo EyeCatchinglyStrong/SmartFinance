@@ -18,6 +18,8 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
     'arbitrum': 'evm',
     'polygon': 'evm',
     'bsc': 'evm',
+    'base': 'evm',
+    'optimism': 'evm',
     'bitcoin': 'bitcoin',
     'tron': 'tron',
   };
@@ -131,7 +133,7 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
                   );
                   if (start != true || !context.mounted) return;
                   final result = await Navigator.of(context).push<String>(
-                    MaterialPageRoute(builder: (_) => const WalletQrScanner()),
+                    MaterialPageRoute(builder: (_) => WalletQrScanner(network: _network)),
                   );
                   if (mounted && result != null)
                     setState(() {
