@@ -145,48 +145,50 @@ void main() {
     tester,
   ) async {
     for (final scale in [1.0, 1.3]) {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
-
       final router = buildAppRouter(initialLocation: '/dashboard');
-      final capSnapshot = S07AccountSnapshot(
-        isFree: true,
-        accounts: _demoAccounts().accounts,
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _overrides(Stream.value(capSnapshot)),
-          child: SmartFinanceApp(router: router, demoMode: false),
-        ),
-      );
-      await tester.pumpAndSettle();
+      try {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
 
-      await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/accounts');
+        final capSnapshot = S07AccountSnapshot(
+          isFree: true,
+          accounts: _demoAccounts().accounts,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _overrides(Stream.value(capSnapshot)),
+            child: SmartFinanceApp(router: router, demoMode: false),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('accounts-add-card')));
-      await tester.pumpAndSettle();
-      expect(find.byType(ProUpgradeSheet), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/accounts');
 
-      final dismiss = find.text('ادامه با نسخه رایگان');
-      await tester.ensureVisible(dismiss);
-      await tester.pumpAndSettle();
-      await tester.tap(dismiss);
-      await tester.pumpAndSettle();
-      expect(find.byType(ProUpgradeSheet), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('accounts-add-card')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProUpgradeSheet), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('accounts-back')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/dashboard');
-      expect(tester.takeException(), isNull);
+        final dismiss = find.text('ادامه با نسخه رایگان');
+        await tester.ensureVisible(dismiss);
+        await tester.pumpAndSettle();
+        await tester.tap(dismiss);
+        await tester.pumpAndSettle();
+        expect(find.byType(ProUpgradeSheet), findsNothing);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      router.dispose();
-      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
+        await tester.tap(find.byKey(const ValueKey('accounts-back')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/dashboard');
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      }
     }
   });
 }
