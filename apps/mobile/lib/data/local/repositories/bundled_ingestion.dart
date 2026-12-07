@@ -31,9 +31,9 @@ Future<IngestionRepository> openBundledIngestion(
   final verified = await Ed25519().verify(
     bytes,
     signature: Signature(
-      base64Decode(encodedSignature.trim()),
+      base64Url.decode(base64Url.normalize(encodedSignature.trim())),
       publicKey: SimplePublicKey(
-        base64Decode(_catalogPublicKey),
+        base64Url.decode(base64Url.normalize(_catalogPublicKey)),
         type: KeyPairType.ed25519,
       ),
     ),
@@ -70,13 +70,13 @@ Future<IngestionRepository> openBundledIngestion(
         if (key.isEmpty || keyId.isEmpty || update.keyId != keyId) {
           throw const FormatException('Unknown catalog signing key');
         }
-        final raw = base64Url.decode(update.bundle);
+        final raw = base64Url.decode(base64Url.normalize(update.bundle));
         if (!await Ed25519().verify(
           raw,
           signature: Signature(
-            base64Url.decode(update.signature),
+            base64Url.decode(base64Url.normalize(update.signature)),
             publicKey: SimplePublicKey(
-              base64Url.decode(key),
+              base64Url.decode(base64Url.normalize(key)),
               type: KeyPairType.ed25519,
             ),
           ),
