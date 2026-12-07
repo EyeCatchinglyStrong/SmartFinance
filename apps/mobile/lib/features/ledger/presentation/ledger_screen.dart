@@ -11,6 +11,7 @@ import '../data/smart_search_service.dart';
 import '../domain/ledger_models.dart';
 import '../domain/money_format.dart';
 import '../ledger_search.dart';
+import 'ledger_filter_sheet.dart';
 
 /// S04: Chronological Ledger History with Jalali grouping, category chips,
 /// instant local search, Smart Search (`/v1/search/interpret`), and Pro export hook.
@@ -32,6 +33,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   final TextEditingController _searchController = TextEditingController();
   LedgerQuickFilter _quickFilter = LedgerQuickFilter.all;
   String? _selectedCategoryId;
+  LedgerFilters _advancedFilters = const LedgerFilters();
   SmartSearchFilter? _smartFilter;
   bool _isSearchingAi = false;
   String? _searchStatusNotice;
@@ -91,6 +93,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final normalizedQuery = MoneyFormat.normalizeSearchText(_localQuery);
 
     return all.where((tx) {
+      if (!_advancedFilters.matches(tx)) return false;
       // Quick filter chip
       switch (_quickFilter) {
         case LedgerQuickFilter.all:
@@ -285,6 +288,14 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 ),
               ),
               const Spacer(),
+              IconButton(
+                tooltip: 'فیلتر تراکنش‌ها',
+                icon: const Icon(Icons.filter_list),
+                onPressed: () async {
+                  final result = await showLedgerFilters(context, ref.read(ledgerProvider), _advancedFilters);
+                  if (mounted && result != null) setState(() => _advancedFilters = result);
+                },
+              ),
               PopupMenuButton<String>(
                 tooltip: 'گزینه‌های دفتر تراکنش',
                 onSelected: (_) => context.push('/ledger/trash'),
