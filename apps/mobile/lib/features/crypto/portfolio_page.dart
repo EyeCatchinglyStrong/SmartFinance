@@ -10,6 +10,7 @@ import '../ledger/domain/money_format.dart';
 import '../monetization/pro_upgrade_sheet.dart';
 import 'add_address_page.dart';
 import 'asset_detail_sheet.dart';
+import 'valuation.dart';
 
 class PortfolioPage extends ConsumerStatefulWidget {
   const PortfolioPage({super.key});
@@ -106,18 +107,22 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
           if (portfolio.isEmpty)
             return const Center(child: Text('هنوز کیف پولی اضافه نشده.'));
           final assets = portfolio.values.expand((holdings) => holdings);
-          final total = assets.fold(
-            BigInt.zero,
-            (sum, asset) => sum + BigInt.from(asset.valueIrrMinor ?? 0),
+          final valuation = aggregateValuation(
+            assets.map(
+              (asset) => ValuedHolding(
+                symbol: asset.symbol,
+                rials: asset.valueIrrMinor,
+                usdCents: asset.valueUsdCents,
+                changeBp: asset.change24hBp,
+                overflow: asset.valueOverflow == 1,
+              ),
+            ),
           );
           final incomplete =
               _partial ||
-              assets.any(
-                (asset) =>
-                    asset.isStale == 1 ||
-                    asset.valueOverflow == 1 ||
-                    asset.valueIrrMinor == null,
-              );
+              valuation.incomplete ||
+              assets.any((asset) => asset.isStale == 1);
+          final change = valuation.changeBp;
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
@@ -126,10 +131,16 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
               children: [
                 const Text('فقط‌خواندنی'),
                 const SizedBox(height: 8),
-                if (assets.any((asset) => asset.valueIrrMinor != null))
+                if (valuation.hasQuote)
                   Text(
-                    '${MoneyFormat.toPersianDigits((total ~/ BigInt.from(10)).toString())} تومان',
+                    '${MoneyFormat.toPersianDigits((valuation.rials ~/ BigInt.from(10)).toString())} تومان',
                     style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                if (assets.any((asset) => asset.valueUsdCents != null))
+                  Text('${_twoDecimalDigits(valuation.usdCents)} دلار'),
+                if (change != null)
+                  Text(
+                    'تغییر ۲۴ ساعت · ${_twoDecimalDigits(BigInt.from(change))}٪',
                   ),
                 if (incomplete)
                   const Text('بخشی از قیمت‌ها قدیمی یا در دسترس نیستند.'),
@@ -179,4 +190,12 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
       ),
     );
   }
+}
+
+String _twoDecimalDigits(BigInt value) {
+  final magnitude = value.abs();
+  final hundred = BigInt.from(100);
+  final fraction = (magnitude % hundred).toString().padLeft(2, '0');
+  final sign = value.isNegative ? '−' : '';
+  return MoneyFormat.toPersianDigits('$sign${magnitude ~/ hundred}.$fraction');
 }
