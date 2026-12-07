@@ -10,92 +10,261 @@ import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/lock/lock_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
-import '../../ui/receipt/container/receipt_tape_nav.dart';
+import '../../ui/receipt/receipt.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Application router with S01 onboarding and the Receipt navigation shell.
-GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
-  initialLocation: initialLocation,
-  routes: [
-    GoRoute(path: '/', builder: (context, state) => const OnboardingScreen()),
-    GoRoute(
-      path: '/login',
-      builder: (context, state) => const LoginPage(),
-    ),
-    GoRoute(
-      path: '/lock',
-      builder: (context, state) => const LockPage(),
-    ),
-    GoRoute(
-      path: '/ledger/new',
-      builder: (context, state) => const ManualEntryScreen(),
-    ),
-    GoRoute(
-      path: '/ledger/:id',
-      builder: (context, state) => TransactionDetailScreen(
-        transactionId: state.pathParameters['id'] ?? '',
+GoRouter buildAppRouter({String initialLocation = '/'}) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final dashboardBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'branch-dashboard',
+  );
+  final ledgerBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'branch-ledger',
+  );
+  final budgetBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'branch-budget',
+  );
+  final cryptoBranchKey = GlobalKey<NavigatorState>(
+    debugLabel: 'branch-crypto',
+  );
+
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: initialLocation,
+    routes: [
+      GoRoute(
+        path: '/',
+        name: 'splash',
+        builder: (context, state) => const OnboardingScreen(),
       ),
-    ),
-    GoRoute(path: '/review', redirect: (context, state) => '/dashboard/review'),
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => _ReceiptShell(shell),
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/dashboard',
-              name: 'dashboard',
-              builder: (context, state) => const DashboardPage(),
-              routes: [
-                GoRoute(
-                  path: 'review',
-                  name: 'review',
-                  builder: (context, state) => const _TabPage(
-                    'صف بررسی',
-                    'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
+      GoRoute(
+        path: '/onboarding/sms-rationale',
+        name: 'smsRationale',
+        pageBuilder: (context, state) => ModalBottomSheetPage<void>(
+          key: state.pageKey,
+          builder: (sheetContext) => const _KitPlaceholderSheet(
+            title: 'مجوز دسترسی پیامک بانکی',
+            subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
+            routeCode: 'M03',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/auth',
+        name: 'auth',
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/lock',
+        name: 'lock',
+        builder: (context, state) => const LockPage(),
+      ),
+      GoRoute(
+        path: '/pick/category',
+        name: 'categoryPicker',
+        pageBuilder: (context, state) => ModalBottomSheetPage<String>(
+          key: state.pageKey,
+          builder: (sheetContext) => const _KitPlaceholderSheet(
+            title: 'انتخاب دسته‌بندی',
+            subtitle: 'انتخابگر دسته‌بندی (M01)',
+            routeCode: 'M01',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/pick/account',
+        name: 'accountPicker',
+        pageBuilder: (context, state) => ModalBottomSheetPage<String>(
+          key: state.pageKey,
+          builder: (sheetContext) => const _KitPlaceholderSheet(
+            title: 'انتخاب حساب',
+            subtitle: 'انتخابگر حساب بانکی (M08)',
+            routeCode: 'M08',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/review',
+        redirect: (context, state) => '/dashboard/review',
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => _ReceiptShell(shell),
+        branches: [
+          StatefulShellBranch(
+            navigatorKey: dashboardBranchKey,
+            routes: [
+              GoRoute(
+                path: '/dashboard',
+                name: 'dashboard',
+                builder: (context, state) => const DashboardPage(),
+                routes: [
+                  GoRoute(
+                    path: 'notifications',
+                    name: 'notifications',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => ModalBottomSheetPage<void>(
+                      key: state.pageKey,
+                      builder: (sheetContext) => const _KitPlaceholderSheet(
+                        title: 'اعلان‌ها',
+                        subtitle: 'اعلان‌ها و رویدادهای اخیر (M05)',
+                        routeCode: 'M05',
+                      ),
+                    ),
                   ),
+                  GoRoute(
+                    path: 'review',
+                    name: 'review',
+                    builder: (context, state) => const _KitPlaceholderPage(
+                      title: 'صف بررسی',
+                      subtitle: 'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
+                      routeCode: 'S03',
+                      showBack: true,
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: '/accounts',
+                name: 'accounts',
+                builder: (context, state) => const AccountsPage(),
+                routes: [
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'accountEdit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final accountId = state.pathParameters['id'] ?? 'new';
+                      final isNew = accountId == 'new';
+                      return ModalBottomSheetPage<void>(
+                        key: state.pageKey,
+                        builder: (sheetContext) => _KitPlaceholderSheet(
+                          title: isNew ? 'افزودن حساب' : 'ویرایش حساب',
+                          subtitle: 'مدیریت حساب بانکی (M09 · $accountId)',
+                          routeCode: 'M09',
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: ledgerBranchKey,
+            routes: [
+              GoRoute(
+                path: '/ledger',
+                name: 'ledger',
+                builder: (context, state) => const LedgerScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'manualEntry',
+                    builder: (context, state) => const ManualEntryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'filter',
+                    name: 'ledgerFilter',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => ModalBottomSheetPage<void>(
+                      key: state.pageKey,
+                      builder: (sheetContext) => const _KitPlaceholderSheet(
+                        title: 'فیلتر تراکنش‌ها',
+                        subtitle: 'فیلتر دفتر تراکنش‌ها (M06)',
+                        routeCode: 'M06',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    name: 'txnDetail',
+                    builder: (context, state) => TransactionDetailScreen(
+                      transactionId: state.pathParameters['id'] ?? '',
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'delete',
+                        name: 'txnDelete',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) {
+                          final txnId = state.pathParameters['id'] ?? '';
+                          return DialogPage<bool>(
+                            key: state.pageKey,
+                            builder: (dialogContext) =>
+                                _TxnDeletePlaceholderDialog(
+                                  transactionId: txnId,
+                                ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: budgetBranchKey,
+            routes: [
+              GoRoute(
+                path: '/budget',
+                name: 'budget',
+                builder: (context, state) => const BudgetPlaceholderPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: cryptoBranchKey,
+            routes: [
+              GoRoute(
+                path: '/crypto',
+                name: 'crypto',
+                builder: (context, state) => const _KitPlaceholderPage(
+                  title: 'رمزارز',
+                  subtitle: 'پورتفولیوی فقط‌خواندنی (S08)',
+                  routeCode: 'S08',
                 ),
-              ],
-            ),
-            GoRoute(
-              path: '/accounts',
-              name: 'accounts',
-              builder: (context, state) => const AccountsPage(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/ledger',
-              name: 'ledger',
-              builder: (context, state) => const LedgerScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/budget',
-              name: 'budget',
-              builder: (context, state) => const BudgetPlaceholderPage(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/crypto',
-              name: 'crypto',
-              builder: (context, state) =>
-                  const _TabPage('رمزارز', 'پورتفولیوی فقط‌خواندنی (S08)'),
-            ),
-          ],
-        ),
-      ],
-    ),
-  ],
-);
+                routes: [
+                  GoRoute(
+                    path: 'asset/:symbol',
+                    name: 'cryptoAsset',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final symbol = state.pathParameters['symbol'] ?? '';
+                      return ModalBottomSheetPage<void>(
+                        key: state.pageKey,
+                        builder: (sheetContext) => _KitPlaceholderSheet(
+                          title: 'جزئیات دارایی $symbol',
+                          subtitle: 'پورتفولیوی فقط‌خواندنی رمزارز (M10)',
+                          routeCode: 'M10',
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'add',
+                    name: 'cryptoAdd',
+                    builder: (context, state) => const _KitPlaceholderPage(
+                      title: 'افزودن دارایی رمزارز',
+                      subtitle: 'ثبت آدرس یا دارایی جدید (S09)',
+                      routeCode: 'S09',
+                      showBack: true,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
 
 class _ReceiptShell extends StatelessWidget {
   const _ReceiptShell(this.shell);
@@ -103,43 +272,147 @@ class _ReceiptShell extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: shell),
-    bottomNavigationBar: ReceiptTapeNav(
-      currentIndex: shell.currentIndex,
-      onTap: (index) => shell.goBranch(index),
+  Widget build(BuildContext context) => PopScope(
+    canPop: shell.currentIndex == 0,
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) return;
+      if (shell.currentIndex != 0) {
+        shell.goBranch(0);
+      }
+    },
+    child: Scaffold(
+      body: SafeArea(child: shell),
+      bottomNavigationBar: ReceiptTapeNav(
+        currentIndex: shell.currentIndex,
+        onTap: (index) => shell.goBranch(index),
+      ),
     ),
   );
 }
 
-class _TabPage extends StatelessWidget {
-  const _TabPage(this.title, this.subtitle);
+class _KitPlaceholderPage extends StatelessWidget {
+  const _KitPlaceholderPage({
+    required this.title,
+    required this.subtitle,
+    required this.routeCode,
+    this.showBack = false,
+  });
 
   final String title;
   final String subtitle;
+  final String routeCode;
+  final bool showBack;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: ReceiptTokens.ink,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          style: const TextStyle(fontSize: 14, color: ReceiptTokens.fadedInk),
-        ),
-        const SizedBox(height: 16),
-        const Divider(),
-      ],
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: ReceiptTokens.desk,
+    appBar: ReceiptTopBar(
+      title: title,
+      subtitle: subtitle,
+      leading: showBack
+          ? ReceiptIconButton(
+              icon: Icons.arrow_back,
+              semanticLabel: 'بازگشت',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                }
+              },
+            )
+          : null,
     ),
+    body: SingleChildScrollView(
+      padding: ReceiptTokens.slipPadding,
+      child: ReceiptSlip(
+        edge: ReceiptEdge.both,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(title: title),
+            const SizedBox(height: ReceiptTokens.containerGap),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 13,
+                color: ReceiptTokens.fadedInk,
+              ),
+            ),
+            const SizedBox(height: ReceiptTokens.containerSectionGap),
+            const ReceiptDivider(style: ReceiptDividerStyle.dashed),
+            const SizedBox(height: ReceiptTokens.containerGap),
+            LeaderRow(
+              label: const Text('شناسه نما'),
+              value: Text(routeCode),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _KitPlaceholderSheet extends StatelessWidget {
+  const _KitPlaceholderSheet({
+    required this.title,
+    required this.subtitle,
+    required this.routeCode,
+  });
+
+  final String title;
+  final String subtitle;
+  final String routeCode;
+
+  @override
+  Widget build(BuildContext context) => ReceiptSheet(
+    title: title,
+    subtitle: subtitle,
+    onClose: () => Navigator.of(context).maybePop(),
+    body: ReceiptSlip(
+      edge: ReceiptEdge.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 13,
+              color: ReceiptTokens.fadedInk,
+            ),
+          ),
+          const SizedBox(height: ReceiptTokens.containerSectionGap),
+          const ReceiptDivider(style: ReceiptDividerStyle.dotted),
+          const SizedBox(height: ReceiptTokens.containerGap),
+          LeaderRow(
+            label: const Text('شناسه نما'),
+            value: Text(routeCode),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _TxnDeletePlaceholderDialog extends StatelessWidget {
+  const _TxnDeletePlaceholderDialog({required this.transactionId});
+
+  final String transactionId;
+
+  @override
+  Widget build(BuildContext context) => ConfirmDialog(
+    title: 'حذف تراکنش',
+    body: 'آیا از حذف این تراکنش مطمئن هستید؟',
+    destructive: true,
+    confirmLabel: 'تأیید حذف',
+    cancelLabel: 'انصراف',
+    summaryRows: [
+      LeaderRow(
+        label: const Text('شناسه تراکنش'),
+        value: Text(transactionId),
+      ),
+    ],
+    onConfirm: () => Navigator.of(context).pop(true),
+    onCancel: () => Navigator.of(context).pop(false),
   );
 }
