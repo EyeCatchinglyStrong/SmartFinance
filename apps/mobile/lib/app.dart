@@ -49,7 +49,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'اسمارت‌فایننس',
+      title: 'حسابچی',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa'),
       supportedLocales: const [Locale('fa'), Locale('en')],

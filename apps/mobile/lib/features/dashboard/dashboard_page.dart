@@ -88,7 +88,7 @@ class _DashboardHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'هوش‌مالی',
+                'حسابچی',
                 maxLines: 1,
                 style: TextStyle(
                   color: ReceiptTokens.ink,
