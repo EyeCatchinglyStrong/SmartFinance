@@ -8,6 +8,8 @@ import '../../ui/receipt/action/receipt_button.dart';
 import '../../ui/receipt/data/bank_card_slip.dart';
 import '../../ui/receipt/text/amount_text.dart';
 import '../../features/monetization/pro_upgrade_sheet.dart';
+import '../../data/local/balances.dart';
+import '../../data/local/repositories/account_repository.dart';
 import 'card_add_policy.dart';
 import 'accounts_provider.dart';
 
@@ -84,7 +86,46 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       }
       return;
     }
-    _showAddUnavailable();
+    if (decision == CardAddDecision.unavailable) {
+      _showAddUnavailable();
+      return;
+    }
+    var alias = '';
+    var digits = '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(builder: (context, update) =>
+        AlertDialog(
+          title: const Text('افزودن کارت'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(maxLength: 64, decoration: const InputDecoration(labelText: 'نام کارت'),
+              onChanged: (value) => alias = value.trim()),
+            TextField(maxLength: 4, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'چهار رقم آخر کارت'),
+              onChanged: (value) => update(() => digits = value.replaceAllMapped(
+                RegExp('[۰-۹٠-٩]'), (m) => (m[0]!.codeUnitAt(0) % 16).toString()))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
+            FilledButton(onPressed: RegExp(r'^[0-9]{4}$').hasMatch(digits)
+                ? () => Navigator.pop(context, true) : null, child: const Text('ذخیره')),
+          ],
+        )),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final db = await ref.read(localDatabaseProvider.future);
+      await db.transaction(() async {
+        final count = await db.customSelect(
+          "SELECT COUNT(*) AS n FROM accounts WHERE kind='card' AND deleted_at IS NULL AND archived_at IS NULL",
+        ).getSingle();
+        if (current.isFree == true && count.read<int>('n') >= 2) throw StateError('card limit');
+        await AccountRepository(db).create(id: 'card-${DateTime.now().microsecondsSinceEpoch}',
+          kind: 'card', last4: digits, alias: alias);
+      });
+    } catch (_) {
+      if (mounted) _showAddUnavailable();
+    }
   }
 
   void _showAddUnavailable() {
