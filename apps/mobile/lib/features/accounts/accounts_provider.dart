@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../data/local/balances.dart';
 
 /// Account kinds relevant to S07. This is an adapter seam until the 003
@@ -125,10 +126,12 @@ class S07AccountsState {
 
 /// Production remains unavailable until 003/008 provide the account and
 /// balance stream. Demo JSON is never used as a runtime fallback.
-final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>(
-  (ref) async* {
-    final db = await ref.watch(localDatabaseProvider.future);
-    final rows = db.customSelect("""
+final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>((
+  ref,
+) async* {
+  final db = await ref.watch(localDatabaseProvider.future);
+  final rows = db.customSelect(
+    """
       SELECT a.*, a.initial_balance_minor + COALESCE(SUM(CASE t.direction
         WHEN 'credit' THEN t.amount_minor WHEN 'debit' THEN -t.amount_minor
         ELSE 0 END), 0) AS computed
@@ -136,16 +139,23 @@ final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>(
         AND t.deleted_at IS NULL AND t.occurred_at >= a.created_at
       WHERE a.deleted_at IS NULL AND a.archived_at IS NULL AND a.kind = 'card'
       GROUP BY a.id ORDER BY a.is_primary DESC, a.created_at
-    """, readsFrom: {db.accounts, db.transactions});
-    yield* rows.watch().map((rows) => S07AccountSnapshot(
+    """,
+    readsFrom: {db.accounts, db.transactions},
+  );
+  yield* rows.watch().map(
+    (rows) => S07AccountSnapshot(
       isFree: true,
       accounts: [
         for (final row in rows)
           S07AccountRecord(
-            id: row.read<String>('id'), kind: S07AccountKind.bankCard,
+            id: row.read<String>('id'),
+            kind: S07AccountKind.bankCard,
             bankName: row.readNullable<String>('bank_id') ?? 'بانک',
-            alias: row.read<String>('alias'), lastFour: row.readNullable<String>('last4') ?? '',
-            reportedBalanceRials: row.readNullable<int>('reported_balance_minor'),
+            alias: row.read<String>('alias'),
+            lastFour: row.readNullable<String>('last4') ?? '',
+            reportedBalanceRials: row.readNullable<int>(
+              'reported_balance_minor',
+            ),
             computedBalanceRials: row.read<int>('computed'),
             isPrimary: row.read<int>('is_primary') == 1,
             lastMessageAt: switch (row.readNullable<int>('last_message_at')) {
@@ -154,9 +164,9 @@ final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>(
             },
           ),
       ],
-    ));
-  },
-);
+    ),
+  );
+});
 final s07AccountsProvider = Provider<S07AccountsState>((ref) {
   final snapshot = ref.watch(s07AccountSnapshotProvider);
   if (snapshot.isLoading) return const S07AccountsState.loading();

@@ -1,4 +1,5 @@
 import '../../../features/crypto/public_address.dart';
+
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';

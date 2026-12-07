@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 
 import '../../../ingestion/classify/template_hint_classifier.dart';
@@ -132,7 +133,7 @@ Future<IngestionRepository> openBundledIngestion(
               .into(db.templateBundles)
               .insert(
                 TemplateBundlesCompanion.insert(
-                  version: update.bundleVersion,
+                  version: Value(update.bundleVersion),
                   taxonomyVersion: update.taxonomyVersion,
                   bundleJson: json,
                   signature: update.signature,

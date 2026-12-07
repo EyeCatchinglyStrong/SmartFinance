@@ -1,10 +1,12 @@
 import 'public_address.dart';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class WalletQrScanner extends StatefulWidget {
-  const WalletQrScanner({super.key, required this.network}); final String network;
+  const WalletQrScanner({super.key, required this.network});
+  final String network;
 
   @override
   State<WalletQrScanner> createState() => _WalletQrScannerState();

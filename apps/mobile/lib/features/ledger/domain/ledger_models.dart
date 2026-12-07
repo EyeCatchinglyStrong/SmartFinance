@@ -1,18 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 /// Transaction monetary direction.
-enum TransactionDirection {
-  debit,
-  credit,
-  transfer,
-}
+enum TransactionDirection { debit, credit, transfer }
 
 /// How the transaction entered the local ledger.
-enum TransactionSource {
-  sms,
-  notification,
-  manual,
-}
+enum TransactionSource { sms, notification, manual }
 
 /// AI/local classification provenance level (INV-6).
 enum ClassificationLevel {
@@ -26,13 +18,7 @@ enum ClassificationLevel {
 }
 
 /// Quick filter chips shown in S04 Ledger History.
-enum LedgerQuickFilter {
-  all,
-  thisMonth,
-  expenses,
-  income,
-  transfers,
-}
+enum LedgerQuickFilter { all, thisMonth, expenses, income, transfers }
 
 /// Local account or bank card.
 @immutable
@@ -53,9 +39,7 @@ class LedgerAccount {
   final int balanceMinor;
   final bool isCash;
 
-  LedgerAccount copyWith({
-    int? balanceMinor,
-  }) {
+  LedgerAccount copyWith({int? balanceMinor}) {
     return LedgerAccount(
       id: id,
       title: title,
@@ -177,20 +161,20 @@ class LedgerTransaction {
   final String? pairedAccountTitle;
 
   String get sourceLabelFa => switch (source) {
-        TransactionSource.sms => 'پیامک بانکی',
-        TransactionSource.notification => 'اعلان بانکی',
-        TransactionSource.manual => 'دستی',
-      };
+    TransactionSource.sms => 'پیامک بانکی',
+    TransactionSource.notification => 'اعلان بانکی',
+    TransactionSource.manual => 'دستی',
+  };
 
   String get levelShortLabel => switch (level) {
-        ClassificationLevel.unclassified => 'دسته‌بندی نشده',
-        ClassificationLevel.userRule => 'L0 · قانون کاربر',
-        ClassificationLevel.deterministic => 'L1 · الگوی قطعی',
-        ClassificationLevel.dictionary => 'L2 · دیکشنری',
-        ClassificationLevel.embedding => 'L3 · شباهت معنایی',
-        ClassificationLevel.llm => 'L4 · مدل زبانی',
-        ClassificationLevel.manual => 'دستی',
-      };
+    ClassificationLevel.unclassified => 'دسته‌بندی نشده',
+    ClassificationLevel.userRule => 'L0 · قانون کاربر',
+    ClassificationLevel.deterministic => 'L1 · الگوی قطعی',
+    ClassificationLevel.dictionary => 'L2 · دیکشنری',
+    ClassificationLevel.embedding => 'L3 · شباهت معنایی',
+    ClassificationLevel.llm => 'L4 · مدل زبانی',
+    ClassificationLevel.manual => 'دستی',
+  };
 
   LedgerTransaction copyWith({
     String? accountId,
@@ -248,7 +232,8 @@ class SmartSearchFilter {
     this.explanationFa = '',
   });
 
-  Iterable<({String label, SmartSearchFilter remaining})> get removableFilters sync* {
+  Iterable<({String label, SmartSearchFilter remaining})>
+  get removableFilters sync* {
     for (final id in categoryIds) {
       yield (label: 'دسته $id', remaining: _without(category: id));
     }
@@ -267,16 +252,26 @@ class SmartSearchFilter {
       yield (label: label, remaining: _without(removeDirection: true));
     }
     if (amountMinMinor > 0) {
-      yield (label: 'حداقل $amountMinMinor ریال', remaining: _without(removeMin: true));
+      yield (
+        label: 'حداقل $amountMinMinor ریال',
+        remaining: _without(removeMin: true),
+      );
     }
     if (amountMaxMinor > 0) {
-      yield (label: 'حداکثر $amountMaxMinor ریال', remaining: _without(removeMax: true));
+      yield (
+        label: 'حداکثر $amountMaxMinor ریال',
+        remaining: _without(removeMax: true),
+      );
     }
   }
 
   SmartSearchFilter _without({
-    String? category, String? merchant, String? term,
-    bool removeDirection = false, bool removeMin = false, bool removeMax = false,
+    String? category,
+    String? merchant,
+    String? term,
+    bool removeDirection = false,
+    bool removeMin = false,
+    bool removeMax = false,
   }) => SmartSearchFilter(
     categoryIds: categoryIds.where((id) => id != category).toList(),
     merchants: merchants.where((name) => name != merchant).toList(),

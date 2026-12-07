@@ -16,11 +16,7 @@ import 'ledger_filter_sheet.dart';
 /// S04: Chronological Ledger History with Jalali grouping, category chips,
 /// instant local search, Smart Search (`/v1/search/interpret`), and Pro export hook.
 class LedgerScreen extends ConsumerStatefulWidget {
-  const LedgerScreen({
-    super.key,
-    this.onSelectTransaction,
-    this.onAddManual,
-  });
+  const LedgerScreen({super.key, this.onSelectTransaction, this.onAddManual});
 
   final ValueChanged<LedgerTransaction>? onSelectTransaction;
   final VoidCallback? onAddManual;
@@ -89,7 +85,10 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     });
   }
 
-  List<LedgerTransaction> _applyFilters(List<LedgerTransaction> all, Set<String> indexedMatches) {
+  List<LedgerTransaction> _applyFilters(
+    List<LedgerTransaction> all,
+    Set<String> indexedMatches,
+  ) {
     final normalizedQuery = MoneyFormat.normalizeSearchText(_localQuery);
 
     return all.where((tx) {
@@ -125,8 +124,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       if (smart != null) {
         if (smart.merchants.isNotEmpty &&
             !smart.merchants.any(
-              (merchant) => MoneyFormat.normalizeSearchText(tx.merchant)
-                  .contains(MoneyFormat.normalizeSearchText(merchant)),
+              (merchant) =>
+                  MoneyFormat.normalizeSearchText(tx.merchant)
+                      .contains(MoneyFormat.normalizeSearchText(merchant)),
             )) {
           return false;
         }
@@ -135,7 +135,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         }
         if (smart.categoryIds.isNotEmpty &&
             !smart.categoryIds.any(
-              (cid) => tx.categoryId == cid || tx.categoryId.startsWith('$cid.'),
+              (cid) =>
+                  tx.categoryId == cid || tx.categoryId.startsWith('$cid.'),
             )) {
           return false;
         }
@@ -165,21 +166,23 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           '${tx.merchant} ${tx.categoryLabelFa} ${tx.note} ${tx.accountTitle} '
           '${tx.trackingCode} $tomanDigits $rialDigits',
         );
-        if (!indexedMatches.contains(tx.id) && !haystack.contains(normalizedQuery)) {
+        if (!indexedMatches.contains(tx.id) &&
+            !haystack.contains(normalizedQuery)) {
           return false;
         }
       }
 
       return true;
-    }).toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    }).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
   }
 
   /// Sums debit amounts (excluding internal transfers) using integer math only.
   int _filteredSpendTotalMinor(List<LedgerTransaction> filtered) {
     var total = 0;
     for (final tx in filtered) {
-      if (tx.direction == TransactionDirection.debit && !tx.isInternalTransfer && !tx.isExcluded) {
+      if (tx.direction == TransactionDirection.debit &&
+          !tx.isInternalTransfer &&
+          !tx.isExcluded) {
         total += tx.amountMinor;
       }
     }
@@ -200,7 +203,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   @override
   Widget build(BuildContext context) {
     final ledgerState = ref.watch(ledgerProvider);
-    final indexedMatches = ref.watch(ledgerSearchProvider(_localQuery)).valueOrNull ?? const <String>{};
+    final indexedMatches =
+        ref.watch(ledgerSearchProvider(_localQuery)).valueOrNull ??
+        const <String>{};
     final filtered = _applyFilters(ledgerState.transactions, indexedMatches);
     final totalSpendMinor = _filteredSpendTotalMinor(filtered);
     final groups = _groupByJalaliDay(filtered);
@@ -253,9 +258,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
       decoration: const BoxDecoration(
         color: ReceiptTokens.paper,
-        border: Border(
-          bottom: BorderSide(color: ReceiptTokens.ink, width: 2),
-        ),
+        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,8 +295,13 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 tooltip: 'فیلتر تراکنش‌ها',
                 icon: const Icon(Icons.filter_list),
                 onPressed: () async {
-                  final result = await showLedgerFilters(context, ref.read(ledgerProvider), _advancedFilters);
-                  if (mounted && result != null) setState(() => _advancedFilters = result);
+                  final result = await showLedgerFilters(
+                    context,
+                    ref.read(ledgerProvider),
+                    _advancedFilters,
+                  );
+                  if (mounted && result != null)
+                    setState(() => _advancedFilters = result);
                 },
               ),
               PopupMenuButton<String>(
@@ -309,8 +317,10 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                   triggerReason: ProUpgradeSheet.defaultExportLimitReason,
                 ),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: ReceiptTokens.purpleTint,
                     border: Border.all(color: ReceiptTokens.purple, width: 1.5),
@@ -407,8 +417,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                     ),
                     onPressed: () => setState(() {
                       _searchDebounce?.cancel();
-                    _localQuery = '';
-                    _searchController.clear();
+                      _localQuery = '';
+                      _searchController.clear();
                       _smartFilter = null;
                       _searchStatusNotice = null;
                     }),
@@ -424,7 +434,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 for (final chip in filter.removableFilters)
                   InputChip(
                     label: Text(chip.label),
-                    onDeleted: () => setState(() => _smartFilter = chip.remaining),
+                    onDeleted: () =>
+                        setState(() => _smartFilter = chip.remaining),
                   ),
               ],
             ),
@@ -436,8 +447,10 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 child: InkWell(
                   onTap: () => setState(() => _smartFilter = null),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: ReceiptTokens.blueTint,
                       border: Border.all(color: ReceiptTokens.blue),
@@ -569,7 +582,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Widget _buildSummaryStrip(BuildContext context, int totalSpendMinor) {
-    final hasActiveFilters = _quickFilter != LedgerQuickFilter.all ||
+    final hasActiveFilters =
+        _quickFilter != LedgerQuickFilter.all ||
         _selectedCategoryId != null ||
         _smartFilter != null ||
         _searchController.text.trim().isNotEmpty;
@@ -578,18 +592,13 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: const BoxDecoration(
         color: ReceiptTokens.softYellow,
-        border: Border(
-          bottom: BorderSide(color: ReceiptTokens.ink, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 1)),
       ),
       child: Row(
         children: [
           const Text(
             'مجموع هزینه‌های منتخب:',
-            style: TextStyle(
-              fontSize: 12,
-              color: ReceiptTokens.fadedInk,
-            ),
+            style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
           ),
           const SizedBox(width: 6),
           Text(
@@ -608,8 +617,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 _selectedCategoryId = null;
                 _smartFilter = null;
                 _searchDebounce?.cancel();
-                    _localQuery = '';
-                    _searchController.clear();
+                _localQuery = '';
+                _searchController.clear();
                 _searchStatusNotice = null;
               }),
               child: Container(
@@ -658,10 +667,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
               const Text(
                 'فیلترهای فعال را پاک کنید یا یک تراکنش دستی ثبت نمایید.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: ReceiptTokens.fadedInk,
-                ),
+                style: TextStyle(fontSize: 12.5, color: ReceiptTokens.fadedInk),
               ),
               const SizedBox(height: 14),
               OutlinedButton(
@@ -670,8 +676,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                   _selectedCategoryId = null;
                   _smartFilter = null;
                   _searchDebounce?.cancel();
-                    _localQuery = '';
-                    _searchController.clear();
+                  _localQuery = '';
+                  _searchController.clear();
                   _searchStatusNotice = null;
                 }),
                 child: const Text('نمایش همه تراکنش‌ها'),
@@ -705,20 +711,14 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
 }
 
 class _JalaliDayGroup {
-  const _JalaliDayGroup({
-    required this.dayLabel,
-    required this.transactions,
-  });
+  const _JalaliDayGroup({required this.dayLabel, required this.transactions});
 
   final String dayLabel;
   final List<LedgerTransaction> transactions;
 }
 
 class _DayGroupSection extends StatelessWidget {
-  const _DayGroupSection({
-    required this.group,
-    required this.onTapRow,
-  });
+  const _DayGroupSection({required this.group, required this.onTapRow});
 
   final _JalaliDayGroup group;
   final ValueChanged<LedgerTransaction> onTapRow;
@@ -777,10 +777,7 @@ class _DayGroupSection extends StatelessWidget {
 }
 
 class _LedgerRowTile extends StatelessWidget {
-  const _LedgerRowTile({
-    required this.transaction,
-    required this.onTap,
-  });
+  const _LedgerRowTile({required this.transaction, required this.onTap});
 
   final LedgerTransaction transaction;
   final VoidCallback onTap;
@@ -907,7 +904,8 @@ class _ProvenanceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAi = transaction.level == ClassificationLevel.embedding ||
+    final isAi =
+        transaction.level == ClassificationLevel.embedding ||
         transaction.level == ClassificationLevel.llm;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),

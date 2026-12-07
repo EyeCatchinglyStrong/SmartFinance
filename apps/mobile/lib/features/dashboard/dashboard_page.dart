@@ -67,41 +67,58 @@ class DashboardPage extends ConsumerWidget {
                       label: const Text('فعال‌سازی دریافت پیامک بانکی'),
                       onPressed: () async {
                         try {
-                          final enabled = await ref.read(nativeCaptureProvider).enableSms();
+                          final enabled = await ref
+                              .read(nativeCaptureProvider)
+                              .enableSms();
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(enabled
-                                ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
-                                : 'مجوز دریافت پیامک داده نشد.'),
-                          ));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                enabled
+                                    ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                    : 'مجوز دریافت پیامک داده نشد.',
+                              ),
+                            ),
+                          );
                         } catch (_) {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('فعال‌سازی دریافت پیامک انجام نشد.')),
+                            const SnackBar(
+                              content: Text(
+                                'فعال‌سازی دریافت پیامک انجام نشد.',
+                              ),
+                            ),
                           );
                         }
                       },
                     ),
                   if (AppConfig.demoMode && supportsDemoSms)
-                    TextButton.icon(icon: const Icon(Icons.restore),
+                    TextButton.icon(
+                      icon: const Icon(Icons.restore),
                       label: const Text('بازنشانی داده‌های آرش'),
                       onPressed: () async {
                         var message = 'داده‌های آرش بازنشانی شد';
                         try {
-                          await resetDemoPersona(await ref.read(localDatabaseProvider.future));
+                          await resetDemoPersona(
+                            await ref.read(localDatabaseProvider.future),
+                          );
                         } catch (_) {
                           message = 'بازنشانی انجام نشد';
                         }
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(message)));
-                      }),
+                        if (context.mounted)
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(message)));
+                      },
+                    ),
                   if (AppConfig.demoMode && supportsDemoSms)
                     TextButton.icon(
                       icon: const Icon(Icons.message_outlined),
                       label: const Text('شبیه‌سازی پیامک بانکی'),
                       onPressed: () async {
                         try {
-                          final repository = await ref.read(demoIngestionProvider.future);
+                          final repository = await ref.read(
+                            demoIngestionProvider.future,
+                          );
                           final now = DateTime.now();
                           final result = await repository.ingest(
                             id: 'demo-sms-${now.microsecondsSinceEpoch}',
@@ -110,16 +127,23 @@ class DashboardPage extends ConsumerWidget {
                             receivedAt: now.millisecondsSinceEpoch,
                           );
                           if (!context.mounted) return;
-                          if (result != null) unawaited(_syncDemoClassification(ref));
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(result == null
-                                ? 'پیامک جدیدی ثبت نشد.'
-                                : 'تراکنش آزمایشی ثبت شد.'),
-                          ));
+                          if (result != null)
+                            unawaited(_syncDemoClassification(ref));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                result == null
+                                    ? 'پیامک جدیدی ثبت نشد.'
+                                    : 'تراکنش آزمایشی ثبت شد.',
+                              ),
+                            ),
+                          );
                         } catch (_) {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('پردازش پیامک آزمایشی انجام نشد.')),
+                            const SnackBar(
+                              content: Text('پردازش پیامک آزمایشی انجام نشد.'),
+                            ),
                           );
                         }
                       },
@@ -127,21 +151,28 @@ class DashboardPage extends ConsumerWidget {
                   if (supportsDemoSms && !AppConfig.demoMode)
                     TextButton.icon(
                       icon: const Icon(Icons.history),
-                      label: const Text('وارد کردن پیامک‌های بانکی ۹۰ روز گذشته'),
+                      label: const Text(
+                        'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
+                      ),
                       onPressed: () async {
                         try {
-                          final count = await ref.read(nativeCaptureProvider).importHistory();
+                          final count = await ref
+                              .read(nativeCaptureProvider)
+                              .importHistory();
                           if (!context.mounted) return;
                           final message = count == null
                               ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
                               : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(message)),
-                          );
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(message)));
                         } catch (_) {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.')),
+                            const SnackBar(
+                              content: Text(
+                                'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
+                              ),
+                            ),
                           );
                         }
                       },
