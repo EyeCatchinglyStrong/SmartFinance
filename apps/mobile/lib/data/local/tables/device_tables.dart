@@ -153,6 +153,7 @@ class TaxonomyVersions extends Table {
   Set<Column> get primaryKey => {version};
 }
 
+@DataClassName('TaxonomyCategory')
 class TaxonomyCategories extends Table {
   TextColumn get id => text()();
   TextColumn get parentId =>
@@ -180,6 +181,7 @@ class TaxonomyCategories extends Table {
 @TableIndex.sql(
   "CREATE UNIQUE INDEX user_categories_name ON user_categories (parent_category_id, name) WHERE deleted_at IS NULL",
 )
+@DataClassName('UserCategory')
 class UserCategories extends Table {
   TextColumn get id => text()();
   TextColumn get parentCategoryId =>
@@ -202,6 +204,7 @@ class UserCategories extends Table {
 @TableIndex.sql(
   "CREATE UNIQUE INDEX rules_active_merchant ON rules (merchant_key) WHERE deleted_at IS NULL AND is_active = 1",
 )
+@DataClassName('Rule')
 class Rules extends Table {
   TextColumn get id => text()();
   TextColumn get merchantKey => text()();
@@ -295,6 +298,7 @@ class PendingClassifications extends Table {
 @TableIndex.sql(
   "CREATE UNIQUE INDEX crypto_wallets_address ON crypto_wallets (chain, network, address) WHERE deleted_at IS NULL",
 )
+@DataClassName('CryptoWallet')
 class CryptoWallets extends Table {
   TextColumn get id => text()();
   TextColumn get chain => text()();
@@ -320,6 +324,7 @@ class CryptoWallets extends Table {
   ];
 }
 
+@DataClassName('CryptoAsset')
 class CryptoAssets extends Table {
   TextColumn get id => text()();
   TextColumn get walletId =>
