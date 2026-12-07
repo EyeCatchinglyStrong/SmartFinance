@@ -5,13 +5,15 @@ import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
+import '../../features/crypto/portfolio_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
+import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
+import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/container/receipt_tape_nav.dart';
-import '../theme/receipt_tokens.dart';
 
 /// Application router with S01 onboarding and the Receipt navigation shell.
 GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
@@ -29,6 +31,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
     GoRoute(
       path: '/ledger/new',
       builder: (context, state) => const ManualEntryScreen(),
+    ),
+    GoRoute(
+      path: '/ledger/trash',
+      builder: (context, state) => const TrashPage(),
     ),
     GoRoute(
       path: '/ledger/:id',
@@ -50,10 +56,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
                 GoRoute(
                   path: 'review',
                   name: 'review',
-                  builder: (context, state) => const _TabPage(
-                    'صف بررسی',
-                    'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
-                  ),
+                  builder: (context, state) => const ReviewQueuePage(),
                 ),
               ],
             ),
@@ -88,7 +91,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
               path: '/crypto',
               name: 'crypto',
               builder: (context, state) =>
-                  const _TabPage('رمزارز', 'پورتفولیوی فقط‌خواندنی (S08)'),
+                  const PortfolioPage(),
             ),
           ],
         ),
@@ -108,38 +111,6 @@ class _ReceiptShell extends StatelessWidget {
     bottomNavigationBar: ReceiptTapeNav(
       currentIndex: shell.currentIndex,
       onTap: (index) => shell.goBranch(index),
-    ),
-  );
-}
-
-class _TabPage extends StatelessWidget {
-  const _TabPage(this.title, this.subtitle);
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: ReceiptTokens.ink,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          style: const TextStyle(fontSize: 14, color: ReceiptTokens.fadedInk),
-        ),
-        const SizedBox(height: 16),
-        const Divider(),
-      ],
     ),
   );
 }

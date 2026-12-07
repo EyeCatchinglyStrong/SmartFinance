@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '../../accounts/account_picker_sheet.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../ledger/domain/ledger_models.dart';
 import '../../ledger/domain/money_format.dart';
@@ -23,6 +24,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   final TextEditingController _merchantController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   String? _validationError;
+  bool _isSaving = false;
 
   static const _quickCategories = [
     LedgerCategory(id: 'food', labelFa: 'خوراک', kind: 'expense'),
@@ -61,6 +63,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   }
 
   void _submit(LedgerState ledgerState) {
+    if (_isSaving) return;
     final amount = _amountMinor;
     if (amount <= 0) {
       setState(() {
@@ -90,14 +93,13 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
         return;
       }
 
-      ref.read(ledgerProvider.notifier).addInternalTransfer(
+      _save(() => ref.read(ledgerProvider.notifier).addInternalTransfer(
             fromAccountId: sourceAcc.id,
             toAccountId: destAcc.id,
             amountMinor: amount,
             occurredAt: DateTime.now(),
             note: _noteController.text.trim(),
-          );
-      Navigator.of(context).maybePop();
+          ));
       return;
     }
 
@@ -138,8 +140,24 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
       note: _noteController.text.trim(),
     );
 
-    ref.read(ledgerProvider.notifier).addTransaction(tx);
-    Navigator.of(context).maybePop();
+    _save(() => ref.read(ledgerProvider.notifier).addTransaction(tx));
+  }
+
+  Future<void> _save(Future<void> Function() action) async {
+    setState(() {
+      _isSaving = true;
+      _validationError = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.of(context).maybePop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _validationError = 'ذخیرهٔ تراکنش انجام نشد. دوباره تلاش کنید.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -442,26 +460,13 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
               color: ReceiptTokens.paper,
               border: Border.all(color: ReceiptTokens.ink),
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: value,
-                isExpanded: true,
-                items: [
-                  for (final acc in accounts)
-                    DropdownMenuItem(
-                      value: acc.id,
-                      child: Text(
-                        acc.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-                onChanged: onChanged,
-              ),
+            child: TextButton(
+              onPressed: () async {
+                final selected = await showAccountPicker(context, accounts: accounts, selectedId: value);
+                if (mounted && selected != null) onChanged(selected);
+              },
+              child: Text(accounts.where((account) => account.id == value).firstOrNull?.title ?? 'انتخاب حساب',
+                overflow: TextOverflow.ellipsis),
             ),
           ),
         ),

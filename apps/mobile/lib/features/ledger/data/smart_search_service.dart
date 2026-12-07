@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format/jalali.dart';
 import '../../../core/network/api_client.dart';
+import '../../../ingestion/privacy/scrubber.dart';
 import '../domain/ledger_models.dart';
 
 final smartSearchServiceProvider = Provider<SmartSearchService>((ref) {
@@ -14,29 +16,29 @@ class SmartSearchService {
 
   final Dio _dio;
 
-  static final _panRegex = RegExp(r'(?:\d[ -]?){16}');
-  static final _ibanRegex = RegExp(r'IR\d{24}', caseSensitive: false);
-  static final _phoneRegex = RegExp(r'(?:\+98|0)9\d{9}');
+  static final _potentialPan = RegExp(r'(?:[0-9][ \t-]?){16}');
+  static final _scrubber = SmsScrubber(
+    nameMarkers: ['به نام', 'صاحب حساب', 'نام گیرنده', 'نام فرستنده'],
+  );
 
   /// Strips card PANs, IBANs, and Iranian mobile numbers before network egress (INV-2).
   static String scrubQuery(String raw) {
-    return raw
-        .replaceAll(_ibanRegex, '[IBAN]')
-        .replaceAll(_panRegex, '[CARD]')
-        .replaceAll(_phoneRegex, '[PHONE]')
-        .trim();
+    return _scrubber.scrub(raw).replaceAll(_potentialPan, '[redacted]').trim();
   }
 
   /// Sends a scrubbed natural-language query to `/v1/search/interpret`.
   /// Returns `null` on offline/timeout/error so the caller falls back to local search.
   Future<SmartSearchFilter?> interpret(
     String rawQuery, {
-    String todayJalali = '1405-09-12',
+    String? todayJalali,
   }) async {
     final scrubbed = scrubQuery(rawQuery);
     if (scrubbed.isEmpty) {
       return null;
     }
+    final today = toJalali(DateTime.now());
+    final month = today.month.toString().padLeft(2, '0');
+    final day = today.day.toString().padLeft(2, '0');
 
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -44,7 +46,7 @@ class SmartSearchService {
         data: <String, dynamic>{
           'query': scrubbed,
           'locale': 'fa',
-          'today_jalali': todayJalali,
+          'today_jalali': todayJalali ?? '${today.year}-$month-$day',
           'taxonomy_version': 1,
         },
       );
