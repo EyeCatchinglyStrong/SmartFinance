@@ -7,172 +7,351 @@ import '../../../features/accounts/accounts_provider.dart';
 import '../text/amount_text.dart';
 import '../util/ltr_island.dart';
 
-/// A read-only, privacy-safe bank card slip for S07.
-class BankCardSlip extends ConsumerWidget {
-  const BankCardSlip({super.key, required this.card});
+/// Account kinds supported by [BankCardSlip.data].
+enum BankCardSlipKind { bankCard, deposit, cash }
 
-  final BankCardView card;
+/// Balance provenance supported by [BankCardSlip.data].
+enum BankCardBalanceSource { reported, computed, manual }
+
+/// The five approved card swatch colors from m09_add_card_modal.html.
+enum BankCardColor { ink, blue, green, red, amber }
+
+/// Display-only, privacy-safe view model for [BankCardSlip.data].
+///
+/// Intentionally carries no cardholder name, full card number, or raw SMS.
+class BankCardSlipData {
+  factory BankCardSlipData({
+    String? id,
+    required BankCardSlipKind kind,
+    required String bankOrMonogram,
+    required String alias,
+    String lastFour = '',
+    int? balanceRials,
+    BankCardBalanceSource? balanceSource,
+    DateTime? lastMessageAt,
+    bool isPrimary = false,
+    BankCardColor? color,
+  }) {
+    final safeLastFour = kind == BankCardSlipKind.bankCard
+        ? _validatedLastFour(lastFour)
+        : '';
+    return BankCardSlipData._(
+      id: id,
+      kind: kind,
+      bankOrMonogram: bankOrMonogram,
+      alias: alias,
+      lastFour: safeLastFour,
+      balanceRials: balanceRials,
+      balanceSource: balanceSource,
+      lastMessageAt: lastMessageAt,
+      isPrimary: isPrimary,
+      color: color,
+    );
+  }
+
+  const BankCardSlipData._({
+    this.id,
+    required this.kind,
+    required this.bankOrMonogram,
+    required this.alias,
+    required this.lastFour,
+    this.balanceRials,
+    this.balanceSource,
+    this.lastMessageAt,
+    this.isPrimary = false,
+    this.color,
+  });
+
+  final String? id;
+  final BankCardSlipKind kind;
+  final String bankOrMonogram;
+  final String alias;
+  final String lastFour;
+  final int? balanceRials;
+  final BankCardBalanceSource? balanceSource;
+  final DateTime? lastMessageAt;
+  final bool isPrimary;
+  final BankCardColor? color;
+
+  String get safeMaskedDisplayText =>
+      kind == BankCardSlipKind.bankCard && lastFour.isNotEmpty
+      ? '•••• $lastFour'
+      : '';
+}
+
+/// A read-only, privacy-safe bank card or cash-wallet slip (S07, M08, M09).
+class BankCardSlip extends ConsumerWidget {
+  const BankCardSlip({super.key, required BankCardView this.card})
+    : data = null,
+      clock = null;
+
+  const BankCardSlip.data({
+    super.key,
+    required BankCardSlipData this.data,
+    this.clock,
+  }) : card = null;
+
+  final BankCardView? card;
+  final BankCardSlipData? data;
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (card case final legacy?) {
+      return _buildCardView(legacy, ref);
+    }
+    return _buildSlipData(data!, ref);
+  }
+
+  Widget _buildCardView(BankCardView card, WidgetRef ref) {
     final lastFour = card.lastFour;
-    return Container(
+    return _buildFrame(
       key: ValueKey('bank-card-${card.id}'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(color: ReceiptTokens.ink, width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      accentColor: _bankInk(card.bankOrMonogram),
+      showTopStripe: false,
+      monogram: _bankMonogram(card.bankOrMonogram),
+      title: card.bankOrMonogram,
+      alias: card.alias,
+      isPrimary: card.isPrimary,
+      maskedDisplayText: card.safeMaskedDisplayText,
+      lastFourForSemantics: lastFour,
+      balanceLabel: switch (card.balanceSource) {
+        S07BalanceSource.reported => 'آخرین مانده اعلامی',
+        S07BalanceSource.computed => 'مانده تخمینی',
+        null => 'مانده در دسترس نیست',
+      },
+      balanceRials: card.balanceRials,
+      lastMessageAt: card.lastMessageAt,
+      nowUtc: card.lastMessageAt != null ? ref.watch(s07NowUtcProvider)() : null,
+    );
+  }
+
+  Widget _buildSlipData(BankCardSlipData data, WidgetRef ref) {
+    final swatchColor = data.color != null
+        ? _swatchColor(data.color!)
+        : (data.kind == BankCardSlipKind.cash
+              ? ReceiptTokens.amber
+              : _bankInk(data.bankOrMonogram));
+    final monogram = data.kind == BankCardSlipKind.cash
+        ? 'نقد'
+        : _bankMonogram(data.bankOrMonogram);
+    final balanceLabel = switch ((data.balanceRials, data.balanceSource)) {
+      (null, _) => 'مانده در دسترس نیست',
+      (_, BankCardBalanceSource.reported) => 'آخرین مانده اعلامی',
+      (_, BankCardBalanceSource.computed) => 'مانده تخمینی',
+      (_, BankCardBalanceSource.manual) =>
+        data.kind == BankCardSlipKind.cash ? 'موجودی نقدی' : 'مانده اولیه',
+      (_, null) =>
+        data.kind == BankCardSlipKind.cash ? 'موجودی نقدی' : 'موجودی فعلی',
+    };
+    final nowUtc = data.lastMessageAt != null
+        ? (clock != null ? clock!() : ref.watch(s07NowUtcProvider)())
+        : null;
+
+    return _buildFrame(
+      key: data.id != null ? ValueKey('bank-card-${data.id}') : null,
+      accentColor: swatchColor,
+      showTopStripe: data.color != null,
+      monogram: monogram,
+      title: data.bankOrMonogram,
+      alias: data.alias,
+      isPrimary: data.isPrimary,
+      maskedDisplayText: data.safeMaskedDisplayText,
+      lastFourForSemantics: data.kind == BankCardSlipKind.bankCard
+          ? data.lastFour
+          : '',
+      balanceLabel: balanceLabel,
+      balanceRials: data.balanceRials,
+      lastMessageAt: data.lastMessageAt,
+      nowUtc: nowUtc,
+    );
+  }
+
+  Widget _buildFrame({
+    Key? key,
+    required Color accentColor,
+    required bool showTopStripe,
+    required String monogram,
+    required String title,
+    required String alias,
+    required bool isPrimary,
+    required String maskedDisplayText,
+    required String lastFourForSemantics,
+    required String balanceLabel,
+    required int? balanceRials,
+    required DateTime? lastMessageAt,
+    required DateTime? nowUtc,
+  }) => Container(
+    key: key,
+    decoration: BoxDecoration(
+      color: ReceiptTokens.paper,
+      border: Border.all(color: ReceiptTokens.ink, width: 2),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showTopStripe) Container(height: 4, color: accentColor),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                color: _bankInk(card.bankOrMonogram),
-                child: Text(
-                  _bankMonogram(card.bankOrMonogram),
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: ReceiptTokens.paper,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      card.bankOrMonogram,
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    color: accentColor,
+                    child: Text(
+                      monogram,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: ReceiptTokens.ink,
+                        color: ReceiptTokens.paper,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      card.alias,
-                      maxLines: 1,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: ReceiptTokens.ink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          alias,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: ReceiptTokens.fadedInk),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isPrimary) ...[
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.star,
+                      color: ReceiptTokens.greenText,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 4),
+                    const Text(
+                      'حساب اصلی',
+                      style: TextStyle(
+                        color: ReceiptTokens.greenText,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (lastFourForSemantics.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ReceiptTokens.ink.withValues(alpha: 0.03),
+                    border: Border.all(
+                      color: ReceiptTokens.fadedInk,
+                      style: BorderStyle.solid,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'شماره کارت',
+                          style: TextStyle(color: ReceiptTokens.fadedInk),
+                        ),
+                      ),
+                      Semantics(
+                        label: 'چهار رقم پایانی کارت: $lastFourForSemantics',
+                        child: ExcludeSemantics(
+                          child: LtrIsland(
+                            child: Text(
+                              maskedDisplayText,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: const TextStyle(
+                                color: ReceiptTokens.ink,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      balanceLabel,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: ReceiptTokens.fadedInk),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (balanceRials case final balance?)
+                    Flexible(
+                      child: AmountText(
+                        minor: balance,
+                        direction: balance < 0
+                            ? AmountDirection.debit
+                            : AmountDirection.neutral,
+                        size: AmountSize.m,
+                      ),
+                    ),
+                ],
               ),
-              if (card.isPrimary) ...[
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.star,
-                  color: ReceiptTokens.greenText,
-                  size: 18,
-                ),
-                const SizedBox(width: 4),
-                const Text(
-                  'حساب اصلی',
-                  style: TextStyle(
-                    color: ReceiptTokens.greenText,
-                    fontWeight: FontWeight.bold,
+              if (lastMessageAt != null && nowUtc != null) ...[
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: ReceiptTokens.fadedInk),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'آخرین پیامک: ${formatDayHeader(lastMessageAt, nowUtc)}، ${formatTime(lastMessageAt)}',
+                    style: const TextStyle(
+                      color: ReceiptTokens.fadedInk,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
             ],
           ),
-          if (lastFour.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: ReceiptTokens.ink.withValues(alpha: 0.03),
-                border: Border.all(
-                  color: ReceiptTokens.fadedInk,
-                  style: BorderStyle.solid,
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'شماره کارت',
-                      style: TextStyle(color: ReceiptTokens.fadedInk),
-                    ),
-                  ),
-                  Semantics(
-                    label: 'چهار رقم پایانی کارت: $lastFour',
-                    child: ExcludeSemantics(
-                      child: LtrIsland(
-                        child: Text(
-                          card.safeMaskedDisplayText,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: const TextStyle(
-                            color: ReceiptTokens.ink,
-                            fontWeight: FontWeight.bold,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  switch (card.balanceSource) {
-                    S07BalanceSource.reported => 'آخرین مانده اعلامی',
-                    S07BalanceSource.computed => 'مانده تخمینی',
-                    null => 'مانده در دسترس نیست',
-                  },
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: ReceiptTokens.fadedInk),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (card.balanceRials case final balance?)
-                Flexible(
-                  child: AmountText(
-                    minor: balance,
-                    direction: balance < 0
-                        ? AmountDirection.debit
-                        : AmountDirection.neutral,
-                    size: AmountSize.m,
-                  ),
-                ),
-            ],
-          ),
-          if (card.lastMessageAt != null) ...[
-            const SizedBox(height: 8),
-            const Divider(height: 1, color: ReceiptTokens.fadedInk),
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                'آخرین پیامک: ${formatDayHeader(card.lastMessageAt!, ref.watch(s07NowUtcProvider)())}، ${formatTime(card.lastMessageAt!)}',
-                style: const TextStyle(
-                  color: ReceiptTokens.fadedInk,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
+
+Color _swatchColor(BankCardColor color) => switch (color) {
+  BankCardColor.ink => ReceiptTokens.ink,
+  BankCardColor.blue => ReceiptTokens.blue,
+  BankCardColor.green => ReceiptTokens.green,
+  BankCardColor.red => ReceiptTokens.red,
+  BankCardColor.amber => ReceiptTokens.amber,
+};
 
 String _bankMonogram(String bank) => switch (bank) {
   'بانک ملت' => 'ملت',
@@ -185,3 +364,9 @@ Color _bankInk(String bank) => switch (bank) {
   'بلوبانک' => ReceiptTokens.teal,
   _ => ReceiptTokens.blue,
 };
+
+String _validatedLastFour(String value) {
+  final lastFour = value.trim();
+  if (!RegExp(r'^[0-9٠-٩۰-۹]{4}$').hasMatch(lastFour)) return '';
+  return lastFour;
+}
