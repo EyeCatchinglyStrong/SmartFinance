@@ -38,6 +38,24 @@ banks:
       - ir.samanpr.mobibank
     bins:
       - "621986"
+  - bank_id: bank-sepah
+    label_fa: بانک سپه
+    senders:
+      - BankSepah
+      - "+98200027"
+    packages:
+      - ir.sepah.mobile
+    bins:
+      - "589210"
+  - bank_id: bank-en
+    label_fa: بانک اقتصاد نوین
+    senders:
+      - ENBank
+      - "+98200062740"
+    packages:
+      - ir.enbank.mobile
+    bins:
+      - "627412"
 name_markers:
   - "به نام"
   - "از طرف"

@@ -1,0 +1,51 @@
+templates:
+  - id: bank-sepah.account_alert.v1
+    bank_id: bank-sepah
+    channel: sms
+    priority: 90
+    pattern: "(?s)بانک سپه\\s+(?P<dir>برداشت|واریز|واريز)\\s*:\\s*(?P<amount>[0-9۰-۹,]+)\\s+حساب\\s*:\\s*[0-9۰-۹-]+(?P<card_last>[0-9۰-۹]{4})\\s+مانده\\s*:\\s*(?P<balance>[0-9۰-۹,]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+          "واریز": credit
+          "واريز": credit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: other
+    fixtures:
+      - sender: BankSepah
+        input: "بانک سپه\nبرداشت:2,014,500\nحساب : 3100000001234 \nمانده:4,590,000\n7/8-11:23"
+        expect:
+          amount_minor: 2014500
+          direction: debit
+          last4: "1234"
+          balance_after_minor: 4590000
+      - sender: BankSepah
+        input: "بانک سپه\nواریز:5,500,000\nحساب : 3100000001234\nمانده:10,090,000\n7/9-09:15"
+        expect:
+          amount_minor: 5500000
+          direction: credit
+          last4: "1234"
+          balance_after_minor: 10090000
+      - sender: "+98200027"
+        input: "بانک سپه\nبرداشت: 750,000\nحساب : 3100000005678\nمانده: 9,340,000\n7/10-18:40"
+        expect:
+          amount_minor: 750000
+          direction: debit
+          last4: "5678"
+          balance_after_minor: 9340000

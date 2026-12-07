@@ -40,6 +40,43 @@ class IngestionRepository {
   final SmsScrubber _scrubber;
   final TransactionClassifier _classifier;
 
+  // Short-lived in-memory merchant hints extracted from dynamic-OTP ("رمز پویا")
+  // SMS messages (keyed by amountMinor, 10 min TTL). OTP codes are never read
+  // or stored, and the raw OTP body is still purged by ignore rules.
+  static final Map<int, ({String merchant, int expiresAt})> _otpMerchantHints =
+      {};
+  static final RegExp _otpHintPattern = RegExp(
+    r'(?:بفرمایید\s+رمز\s*پویا|رمز\s*پویا)[^\n]*\n\s*(?:خرید|پرداخت)\s*\n\s*([^\n]+)\n\s*مبلغ\s*:\s*([0-9۰-۹,]+)\s*(?:ریال|ريال)',
+  );
+  static const int _otpHintTtlMs = 10 * 60 * 1000;
+
+  void _captureOtpMerchantHint(String normalizedBody, int receivedAt) {
+    final match = _otpHintPattern.firstMatch(normalizedBody);
+    if (match == null) return;
+    final rawMerchant = match.group(1)?.trim() ?? '';
+    final rawAmount = (match.group(2) ?? '').replaceAll(',', '').trim();
+    final amountMinor = int.tryParse(rawAmount);
+    if (rawMerchant.isEmpty || amountMinor == null || amountMinor <= 0) return;
+    final scrubbed = _scrubber.scrub(rawMerchant).trim();
+    if (scrubbed.isEmpty) return;
+    _otpMerchantHints.removeWhere((_, entry) => entry.expiresAt < receivedAt);
+    _otpMerchantHints[amountMinor] = (
+      merchant: scrubbed,
+      expiresAt: receivedAt + _otpHintTtlMs,
+    );
+  }
+
+  String _consumeOtpMerchantHint(int amountMinor, int receivedAt) {
+    final hint = _otpMerchantHints[amountMinor];
+    if (hint == null) return '';
+    if (hint.expiresAt < receivedAt) {
+      _otpMerchantHints.remove(amountMinor);
+      return '';
+    }
+    _otpMerchantHints.remove(amountMinor);
+    return hint.merchant;
+  }
+
   List<String> get notificationPackages => [
     for (final bank in _banks) ...(bank['packages'] as List).cast<String>(),
   ];
@@ -78,6 +115,13 @@ class IngestionRepository {
     var bank = _bank(sender, channel);
     TemplateMatch? matched;
     if (bank == null && channel == 'sms') {
+      final normalizedForIgnore = normalizeDigits(body);
+      for (final ignore in _ignores) {
+        if (ignore.pattern.hasMatch(normalizedForIgnore)) {
+          _captureOtpMerchantHint(normalizedForIgnore, receivedAt);
+          return Future.value(null);
+        }
+      }
       for (final entry in _banks) {
         final candidateBank = entry['bank_id'] as String;
         final attempt = _templates.parse(
@@ -114,6 +158,7 @@ class IngestionRepository {
       for (final ignore in _ignores) {
         if ((ignore.bank == null || ignore.bank == resolvedBank) &&
             ignore.pattern.hasMatch(normalized)) {
+          _captureOtpMerchantHint(normalized, receivedAt);
           await raw.markParsed(rawId, status: 'ignored');
           if (ignore.purge) {
             await (_db.update(
@@ -148,14 +193,17 @@ class IngestionRepository {
         sender: sender,
         last4: last4,
       );
-      final merchant = _scrubber.scrub(
-        fields['merchant'] ?? '',
-        counterparty: fields['counterparty'],
-      );
-      final key = merchantKey(merchant);
       final amount = parsed?.amountMinor ?? fallback!.amountMinor;
       final direction = parsed?.direction ?? fallback!.direction;
       final type = parsed?.type ?? fallback!.type;
+      var merchant = _scrubber.scrub(
+        fields['merchant'] ?? '',
+        counterparty: fields['counterparty'],
+      );
+      if (merchant.isEmpty && direction == 'debit') {
+        merchant = _consumeOtpMerchantHint(amount, receivedAt);
+      }
+      final key = merchantKey(merchant);
       final result = await _classifier.classify(
         CapturedTxnDraft(
           type: type,
