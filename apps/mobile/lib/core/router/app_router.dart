@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dev/gallery/receipt_gallery_page.dart';
@@ -9,6 +10,8 @@ import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/lock/lock_page.dart';
+import '../../features/onboarding/onboarding_controller.dart';
+import '../../features/onboarding/sms_rationale_sheet.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/receipt.dart';
@@ -47,11 +50,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         name: 'smsRationale',
         pageBuilder: (context, state) => ModalBottomSheetPage<void>(
           key: state.pageKey,
-          builder: (sheetContext) => const _KitPlaceholderSheet(
-            title: 'مجوز دسترسی پیامک بانکی',
-            subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
-            routeCode: 'M03',
-          ),
+          builder: (sheetContext) => const _SmsRationaleRouteSheet(),
         ),
       ),
       GoRoute(
@@ -356,6 +355,54 @@ class _KitPlaceholderPage extends StatelessWidget {
               value: Text(routeCode),
             ),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SmsRationaleRouteSheet extends ConsumerStatefulWidget {
+  const _SmsRationaleRouteSheet();
+
+  @override
+  ConsumerState<_SmsRationaleRouteSheet> createState() =>
+      _SmsRationaleRouteSheetState();
+}
+
+class _SmsRationaleRouteSheetState
+    extends ConsumerState<_SmsRationaleRouteSheet> {
+  bool _busy = false;
+
+  Future<void> _runAction(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (mounted) {
+        await Navigator.of(context).maybePop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ReceiptSheet(
+    title: 'مجوز دسترسی پیامک بانکی',
+    subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
+    onClose: () => Navigator.of(context).maybePop(),
+    body: ReceiptSlip(
+      edge: ReceiptEdge.none,
+      child: SmsRationaleSheet(
+        onGrantPermissions: () => _runAction(
+          () => ref
+              .read(onboardingControllerProvider.notifier)
+              .requestPermissionsAndComplete(),
+        ),
+        onContinueManual: () => _runAction(
+          () => ref.read(onboardingControllerProvider.notifier).skipToManual(),
         ),
       ),
     ),

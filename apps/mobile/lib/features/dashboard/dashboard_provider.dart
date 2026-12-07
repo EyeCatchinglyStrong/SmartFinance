@@ -148,8 +148,35 @@ final dashboardProvider = Provider<DashboardState>((ref) {
     spend: spend,
     review: review,
     recent: recent,
+    isKnownEmpty: _isDashboardKnownEmpty(
+      accounts: accounts,
+      crypto: crypto,
+      review: review,
+      spend: spend,
+      recent: recent,
+    ),
   );
 });
+
+bool _isDashboardKnownEmpty({
+  required AccountsSnapshot accounts,
+  required CryptoSnapshot crypto,
+  required DashboardReviewSnapshot review,
+  required DashboardSpendSnapshot spend,
+  required DashboardRecentSnapshot recent,
+}) =>
+    accounts.status == DashboardSectionStatus.ready &&
+    accounts.accounts.isEmpty &&
+    crypto.isKnownEmpty &&
+    review.status == DashboardSectionStatus.ready &&
+    review.count == 0 &&
+    (review.sumRials ?? 0) == 0 &&
+    spend.status == DashboardSectionStatus.ready &&
+    spend.totalSpendRial == 0 &&
+    spend.categories.isEmpty &&
+    recent.status == DashboardSectionStatus.ready &&
+    recent.rows.isEmpty &&
+    recent.totalLedgerCount == 0;
 
 /// Aggregates already split, root-category contributions from the ledger.
 /// Deleted, manually excluded, and transfer rows never contribute to spend.

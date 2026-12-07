@@ -1,23 +1,62 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/receipt_tokens.dart';
 import '../../ui/receipt/receipt.dart';
+import '../onboarding/onboarding_controller.dart';
 import 'dashboard_provider.dart';
 import 'dashboard_spending_section.dart';
 import 'dashboard_state.dart';
 
 /// S02 dashboard assembled from independently available local read models.
-class DashboardPage extends ConsumerWidget {
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(
+      Future<void>.microtask(() async {
+        if (!mounted) return;
+        await ref.read(onboardingControllerProvider.notifier).refreshFromOs();
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(
+        ref.read(onboardingControllerProvider.notifier).refreshFromOs(),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
     final currency = ref.watch(currencyModeProvider);
     final accounts = ref.watch(dashboardAccountsProvider);
     final crypto = ref.watch(dashboardCryptoProvider);
+    final smsGranted = ref.watch(
+      onboardingControllerProvider.select((s) => s.permissions.smsGranted),
+    );
 
     return ColoredBox(
       color: ReceiptTokens.paper,
@@ -27,35 +66,45 @@ class DashboardPage extends ConsumerWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _NetWorthCard(
-                    state: dashboard.netWorth,
-                    accountsStatus: accounts.status,
-                    cryptoStatus: crypto.status,
-                    currency: currency,
-                  ),
-                  const SizedBox(height: 16),
-                  if (dashboard.review.status != DashboardSectionStatus.ready ||
-                      (dashboard.review.count ?? 0) > 0)
-                    _ReviewBanner(snapshot: dashboard.review),
-                  if (dashboard.review.status != DashboardSectionStatus.ready ||
-                      (dashboard.review.count ?? 0) > 0)
-                    const SizedBox(height: 16),
-                  DashboardSpendingSection(
-                    snapshot: dashboard.spend,
-                    categoryLabel: _categoryLabel,
-                  ),
-                  const SizedBox(height: 16),
-                  _RecentActivity(
-                    snapshot: dashboard.recent,
-                    onViewAll: () => context.goNamed('ledger'),
-                  ),
-                  const SizedBox(height: 24),
-                  const Center(child: _ReceiptBarcode()),
-                ],
-              ),
+              child: dashboard.isKnownEmpty
+                  ? EmptySlip.dashboard(
+                      key: const ValueKey('dashboard-empty-slip'),
+                      onAddTransaction: () => context.pushNamed('manualEntry'),
+                      onGrantPermission: smsGranted
+                          ? null
+                          : () => context.pushNamed('smsRationale'),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _NetWorthCard(
+                          state: dashboard.netWorth,
+                          accountsStatus: accounts.status,
+                          cryptoStatus: crypto.status,
+                          currency: currency,
+                        ),
+                        const SizedBox(height: 16),
+                        if (dashboard.review.status !=
+                                DashboardSectionStatus.ready ||
+                            (dashboard.review.count ?? 0) > 0)
+                          _ReviewBanner(snapshot: dashboard.review),
+                        if (dashboard.review.status !=
+                                DashboardSectionStatus.ready ||
+                            (dashboard.review.count ?? 0) > 0)
+                          const SizedBox(height: 16),
+                        DashboardSpendingSection(
+                          snapshot: dashboard.spend,
+                          categoryLabel: _categoryLabel,
+                        ),
+                        const SizedBox(height: 16),
+                        _RecentActivity(
+                          snapshot: dashboard.recent,
+                          onViewAll: () => context.goNamed('ledger'),
+                        ),
+                        const SizedBox(height: 24),
+                        const Center(child: _ReceiptBarcode()),
+                      ],
+                    ),
             ),
           ),
         ],

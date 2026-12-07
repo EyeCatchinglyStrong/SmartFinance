@@ -6,6 +6,7 @@ import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
+import 'package:smartfinance/features/onboarding/onboarding_controller.dart';
 
 import '../../helpers/golden.dart';
 
@@ -21,6 +22,16 @@ void main() {
     fileName: 'dashboard_zero_review',
     builder: () => const _DashboardGolden(reviewCount: 0),
     size: const Size(420, 1320),
+  );
+  receiptGoldenTest(
+    description: 'S02 empty Dashboard with SMS permission denied',
+    fileName: 'dashboard_empty_permission_denied',
+    builder: () => const _EmptyDashboardGolden(smsGranted: false),
+  );
+  receiptGoldenTest(
+    description: 'S02 empty Dashboard with SMS permission granted',
+    fileName: 'dashboard_empty_permission_granted',
+    builder: () => const _EmptyDashboardGolden(smsGranted: true),
   );
 }
 
@@ -123,4 +134,72 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
     ],
     child: SmartFinanceApp(router: _router),
   );
+}
+
+class _EmptyDashboardGolden extends StatefulWidget {
+  const _EmptyDashboardGolden({required this.smsGranted});
+
+  final bool smsGranted;
+
+  @override
+  State<_EmptyDashboardGolden> createState() => _EmptyDashboardGoldenState();
+}
+
+class _EmptyDashboardGoldenState extends State<_EmptyDashboardGolden> {
+  late final _router = buildAppRouter(initialLocation: '/dashboard');
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ProviderScope(
+    overrides: [
+      currencySettingsProvider.overrideWithValue(
+        MemoryCurrencySettings(CurrencyMode.rial),
+      ),
+      permissionGatewayProvider.overrideWithValue(
+        _GoldenPermissionGateway(smsGranted: widget.smsGranted),
+      ),
+      dashboardAccountsProvider.overrideWithValue(
+        AccountsSnapshot.available(accounts: const []),
+      ),
+      dashboardCryptoProvider.overrideWithValue(
+        const CryptoSnapshot.empty(),
+      ),
+      dashboardReviewProvider.overrideWithValue(
+        const DashboardReviewSnapshot.available(count: 0, sumRials: 0),
+      ),
+      dashboardCurrentMonthProvider.overrideWithValue(
+        const JalaliMonth(1405, 9),
+      ),
+      dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
+        DashboardSpendSnapshot.available(
+          totalSpendRial: 0,
+          categories: const [],
+        ),
+      ),
+      dashboardRecentProvider.overrideWithValue(
+        DashboardRecentSnapshot.available(rows: const [], totalLedgerCount: 0),
+      ),
+    ],
+    child: SmartFinanceApp(router: _router),
+  );
+}
+
+class _GoldenPermissionGateway implements PermissionGateway {
+  const _GoldenPermissionGateway({required this.smsGranted});
+
+  final bool smsGranted;
+
+  @override
+  Future<PermissionSnapshot> readCurrent() async => PermissionSnapshot(
+    smsGranted: smsGranted,
+    notificationGranted: false,
+  );
+
+  @override
+  Future<PermissionSnapshot> requestAll() => readCurrent();
 }
