@@ -34,10 +34,10 @@ internal class NativeInbox(context: Context) :
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
         error("Unsupported capture database upgrade")
 
-    fun append(channel: String, sender: String, body: String, receivedAt: Long): Boolean {
+    fun append(channel: String, sender: String, body: String, receivedAt: Long, eventKey: String? = null): Boolean {
         require(channel == "sms" || channel == "notification")
         require(body.isNotEmpty() && body.length <= 4096)
-        val identity = JSONArray(listOf(channel, sender, body, receivedAt)).toString()
+        val identity = JSONArray(listOf(channel, sender, eventKey ?: body, receivedAt)).toString()
         val hash = MessageDigest.getInstance("SHA-256")
             .digest(identity.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 255) }

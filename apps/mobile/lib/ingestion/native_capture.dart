@@ -34,7 +34,7 @@ class NativeCapture {
     if (!granted) return false;
     await _methods.invokeMethod<void>('updateAllowList', {
       'senders': ingestion.smsSenders,
-      'packages': const <String>[],
+      'packages': ingestion.notificationPackages,
     });
     await drain();
     return true;
@@ -51,7 +51,7 @@ class NativeCapture {
     if (!granted) return null;
     await _methods.invokeMethod<void>('updateAllowList', {
       'senders': ingestion.smsSenders,
-      'packages': const <String>[],
+      'packages': ingestion.notificationPackages,
     });
     final since = DateTime.now()
         .subtract(const Duration(days: 90))

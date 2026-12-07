@@ -40,6 +40,10 @@ class IngestionRepository {
   final SmsScrubber _scrubber;
   final TransactionClassifier _classifier;
 
+  List<String> get notificationPackages => [
+    for (final bank in _banks) ...(bank['packages'] as List).cast<String>(),
+  ];
+
   List<String> get smsSenders => [
     for (final bank in _banks) ...(bank['senders'] as List).cast<String>(),
   ];
