@@ -39,6 +39,7 @@ flutter:
   assets:
     - assets/catalog/taxonomy.v1.json
     - assets/catalog/bundle.v1.json
+    - assets/catalog/merchant_seed_v1.json
     - assets/catalog/bundle.v1.pub
     - assets/catalog/bundle.v1.sig
   fonts:
