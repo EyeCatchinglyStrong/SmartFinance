@@ -14,7 +14,7 @@ import 'rule_repository.dart';
 import '../app_database.dart';
 import 'ingestion_repository.dart';
 
-const _catalogPublicKey = 'lSMlUMGINFMfItKvQeg32nMb0cPFspxceyLBLX20Cto';
+const _catalogPublicKey = 'WSufVRO8OQYZnVVxajfEnZCS8UeZUBRrjylctH6h87U';
 
 Future<IngestionRepository> openBundledIngestion(
   Future<AppDatabase> database, [
