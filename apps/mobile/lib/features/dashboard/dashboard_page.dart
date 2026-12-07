@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/theme/receipt_tokens.dart';
+import '../../data/local/repositories/classification_sync.dart';
 import '../../ingestion/demo_sms.dart';
 import '../../ui/receipt/receipt.dart';
 import 'dashboard_provider.dart';
@@ -69,6 +72,7 @@ class DashboardPage extends ConsumerWidget {
                             receivedAt: now.millisecondsSinceEpoch,
                           );
                           if (!context.mounted) return;
+                          if (result != null) unawaited(_syncDemoClassification(ref));
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                             content: Text(result == null
                                 ? 'پیامک جدیدی ثبت نشد.'
@@ -91,6 +95,15 @@ class DashboardPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+Future<void> _syncDemoClassification(WidgetRef ref) async {
+  try {
+    final sync = await ref.read(classificationSyncProvider.future);
+    await sync.runDueBatch();
+  } catch (_) {
+    // Classification can be retried from its persisted queue.
   }
 }
 
