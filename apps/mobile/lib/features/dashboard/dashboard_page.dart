@@ -11,6 +11,7 @@ import '../../data/local/demo_seeder.dart';
 import '../../data/local/balances.dart' show localDatabaseProvider;
 import '../../ingestion/demo_sms.dart';
 import '../../ingestion/native_capture.dart';
+import '../auth/data/guest_auth_service.dart';
 import '../ledger/domain/money_format.dart';
 import '../../ui/receipt/receipt.dart';
 import 'dashboard_provider.dart';
@@ -203,6 +204,9 @@ class DashboardPage extends ConsumerWidget {
 
 Future<void> _syncDemoClassification(WidgetRef ref) async {
   try {
+    if (AppConfig.demoMode) {
+      await ref.read(guestAuthServiceProvider).registerGuest();
+    }
     final sync = await ref.read(classificationSyncProvider.future);
     await sync.runDueBatch();
   } catch (_) {
