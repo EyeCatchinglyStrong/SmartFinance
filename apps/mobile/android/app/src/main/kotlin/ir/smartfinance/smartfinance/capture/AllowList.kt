@@ -1,0 +1,23 @@
+package ir.smartfinance.smartfinance.capture
+
+import android.content.Context
+import java.util.Locale
+
+internal class AllowList(context: Context) {
+    private val preferences = context.getSharedPreferences("capture_allow_list", Context.MODE_PRIVATE)
+
+    fun allowsSms(sender: String): Boolean =
+        normalize(sender) in preferences.getStringSet("senders", emptySet()).orEmpty()
+
+    fun allowsNotification(packageName: String): Boolean =
+        packageName in preferences.getStringSet("packages", emptySet()).orEmpty()
+
+    fun update(senders: List<String>, packages: List<String>) {
+        preferences.edit()
+            .putStringSet("senders", senders.map(::normalize).filter(String::isNotEmpty).toSet())
+            .putStringSet("packages", packages.map(String::trim).filter(String::isNotEmpty).toSet())
+            .apply()
+    }
+
+    private fun normalize(sender: String) = sender.trim().lowercase(Locale.ROOT)
+}
