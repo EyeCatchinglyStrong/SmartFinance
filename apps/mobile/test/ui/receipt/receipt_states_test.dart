@@ -413,6 +413,50 @@ void main() {
       expect(undoCallbacks, 1);
     });
 
+    testWidgets(
+      'rapid double-tap on snackbar action invokes onAction only once',
+      (tester) async {
+        ReceiptSnackbarResult? result;
+        var undoCallbacks = 0;
+
+        await tester.pumpWidget(
+          receiptGoldenHome(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: ReceiptButton(
+                    label: 'نمایش اعلان',
+                    onPressed: () async {
+                      result = await ReceiptSnackbar.show(
+                        context,
+                        message: 'تراکنش اسنپ‌فود به سطل زباله منتقل شد.',
+                        actionLabel: 'بازگردانی',
+                        variant: ReceiptSnackbarVariant.undo,
+                        onAction: () => undoCallbacks++,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('نمایش اعلان'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // First tap starts dismiss animation; pump 50ms so button is still mounted.
+        await tester.tap(find.text('بازگردانی'));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.text('بازگردانی'), warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        expect(result, ReceiptSnackbarResult.action);
+        expect(undoCallbacks, 1);
+      },
+    );
+
     testWidgets('returns dismissed when hidden via ScaffoldMessenger', (
       tester,
     ) async {

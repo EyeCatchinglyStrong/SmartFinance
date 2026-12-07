@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '_state_chrome.dart';
 
 /// Outcome returned by [ReceiptSnackbar.show].
 enum ReceiptSnackbarResult { action, dismissed, timedOut }
@@ -58,6 +59,7 @@ class ReceiptSnackbar extends StatelessWidget {
           onAction: actionLabel == null
               ? null
               : () {
+                  if (actionTapped) return;
                   actionTapped = true;
                   onAction?.call();
                   messenger.hideCurrentSnackBar(
@@ -153,7 +155,7 @@ class ReceiptSnackbar extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(width: ReceiptTokens.containerGap),
-                _SnackbarActionButton(
+                StateSolidActionButton(
                   label: actionLabel!,
                   backgroundColor: style.accent,
                   onPressed: onAction!,
@@ -188,69 +190,4 @@ class ReceiptSnackbar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SnackbarActionButton extends StatelessWidget {
-  const _SnackbarActionButton({
-    required this.label,
-    required this.backgroundColor,
-    required this.onPressed,
-  });
-
-  final String label;
-  final Color backgroundColor;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    label: label,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: ReceiptTokens.minTouchTarget,
-        minWidth: ReceiptTokens.minTouchTarget,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        clipBehavior: Clip.hardEdge,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            border: Border.all(
-              color: backgroundColor,
-              width: ReceiptTokens.actionThinBorderWidth,
-            ),
-          ),
-          child: InkWell(
-            onTap: onPressed,
-            overlayColor: WidgetStatePropertyAll(
-              ReceiptTokens.paper.withValues(alpha: 0.14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ReceiptTokens.chipHorizontalPadding,
-                vertical: ReceiptTokens.chipVerticalPadding,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: ExcludeSemantics(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: ReceiptTokens.paper,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

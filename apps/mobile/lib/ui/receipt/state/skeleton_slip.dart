@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
 import '../surface/receipt_slip.dart';
+import '_state_chrome.dart';
 import 'skeleton_row.dart';
 
 /// Composed loading receipt slip (c02) sharing one 1.2 s pulse across all rows.
@@ -105,7 +106,7 @@ class _SummarySkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: const _DashedInkBorderPainter(),
+    foregroundPainter: const DashedBorderPainter(),
     child: Padding(
       padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
       child: Column(
@@ -255,49 +256,4 @@ class _FooterSection extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _DashedInkBorderPainter extends CustomPainter {
-  const _DashedInkBorderPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
-    const strokeWidth = ReceiptTokens.actionBorderWidth;
-    const half = strokeWidth / 2;
-    final paint = Paint()
-      ..color = ReceiptTokens.ink
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    _drawDashed(canvas, const Offset(half, half), Offset(size.width - half, half), paint);
-    _drawDashed(
-      canvas,
-      Offset(size.width - half, half),
-      Offset(size.width - half, size.height - half),
-      paint,
-    );
-    _drawDashed(
-      canvas,
-      Offset(size.width - half, size.height - half),
-      Offset(half, size.height - half),
-      paint,
-    );
-    _drawDashed(canvas, Offset(half, size.height - half), const Offset(half, half), paint);
-  }
-
-  void _drawDashed(Canvas canvas, Offset start, Offset end, Paint paint) {
-    final delta = end - start;
-    final total = delta.distance;
-    if (total <= 0) return;
-    final dir = delta / total;
-    const step = ReceiptTokens.dividerDashWidth + ReceiptTokens.dividerDashGap;
-    for (var dist = 0.0; dist < total; dist += step) {
-      final segEnd = (dist + ReceiptTokens.dividerDashWidth).clamp(0.0, total);
-      canvas.drawLine(start + dir * dist, start + dir * segEnd, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedInkBorderPainter oldDelegate) => false;
 }

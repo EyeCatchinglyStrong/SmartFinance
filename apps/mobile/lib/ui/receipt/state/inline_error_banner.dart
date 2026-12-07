@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '_state_chrome.dart';
 
 /// Red-ink inline error banner with an optional single-tap retry action (c04).
 class InlineErrorBanner extends StatelessWidget {
@@ -73,69 +74,14 @@ class InlineErrorBanner extends StatelessWidget {
           ),
           if (retry != null) ...[
             const SizedBox(width: ReceiptTokens.containerGap),
-            _InlineRetryButton(label: retryLabel, onPressed: retry!),
+            StateSolidActionButton(
+              label: retryLabel,
+              backgroundColor: ReceiptTokens.red,
+              fontSize: 11,
+              onPressed: retry!,
+            ),
           ],
         ],
-      ),
-    ),
-  );
-}
-
-class _InlineRetryButton extends StatelessWidget {
-  const _InlineRetryButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    label: label,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: ReceiptTokens.minTouchTarget,
-        minWidth: ReceiptTokens.minTouchTarget,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        clipBehavior: Clip.hardEdge,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: ReceiptTokens.red,
-            border: Border.all(
-              color: ReceiptTokens.red,
-              width: ReceiptTokens.actionThinBorderWidth,
-            ),
-          ),
-          child: InkWell(
-            onTap: onPressed,
-            overlayColor: WidgetStatePropertyAll(
-              ReceiptTokens.paper.withValues(alpha: 0.14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ReceiptTokens.chipHorizontalPadding,
-                vertical: ReceiptTokens.chipVerticalPadding,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: ExcludeSemantics(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: ReceiptTokens.paper,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     ),
   );

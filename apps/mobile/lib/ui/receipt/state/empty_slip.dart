@@ -6,6 +6,7 @@ import '../action/receipt_button.dart';
 import '../data/receipt_stamp.dart';
 import '../surface/receipt_divider.dart';
 import '../surface/receipt_slip.dart';
+import '_state_chrome.dart';
 
 /// Receipt-styled empty-state slip with approved variants (c03).
 class EmptySlip extends StatelessWidget {
@@ -289,7 +290,7 @@ class _DashedIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: const _DashedSquareBorderPainter(),
+    foregroundPainter: const DashedBorderPainter(),
     child: Container(
       width: 48,
       height: 48,
@@ -353,45 +354,4 @@ class _MaskedCardEmblem extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _DashedSquareBorderPainter extends CustomPainter {
-  const _DashedSquareBorderPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
-    const strokeWidth = ReceiptTokens.actionBorderWidth;
-    const half = strokeWidth / 2;
-    final paint = Paint()
-      ..color = ReceiptTokens.ink
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    void dash(Offset a, Offset b) {
-      final delta = b - a;
-      final total = delta.distance;
-      if (total <= 0) return;
-      final dir = delta / total;
-      const step = ReceiptTokens.dividerDashWidth + ReceiptTokens.dividerDashGap;
-      for (var d = 0.0; d < total; d += step) {
-        final end = (d + ReceiptTokens.dividerDashWidth).clamp(0.0, total);
-        canvas.drawLine(a + dir * d, a + dir * end, paint);
-      }
-    }
-
-    dash(const Offset(half, half), Offset(size.width - half, half));
-    dash(
-      Offset(size.width - half, half),
-      Offset(size.width - half, size.height - half),
-    );
-    dash(
-      Offset(size.width - half, size.height - half),
-      Offset(half, size.height - half),
-    );
-    dash(Offset(half, size.height - half), const Offset(half, half));
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedSquareBorderPainter oldDelegate) => false;
 }
