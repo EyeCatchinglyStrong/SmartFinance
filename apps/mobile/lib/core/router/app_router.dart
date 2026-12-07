@@ -6,6 +6,7 @@ import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
+import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/lock/lock_page.dart';
 import '../../ui/receipt/container/receipt_tape_nav.dart';
 import '../theme/receipt_tokens.dart';
@@ -56,8 +57,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
             GoRoute(
               path: '/ledger',
               name: 'ledger',
-              builder: (context, state) =>
-                  const _TabPage('تراکنش‌ها', 'دفتر کل و جستجوی هوشمند (S04)'),
+              builder: (context, state) => const LedgerScreen(),
             ),
           ],
         ),
