@@ -26,6 +26,7 @@ class SmsReceiver : BroadcastReceiver() {
                     NativeInbox(context).use { inbox ->
                         if (inbox.append("sms", sender, body, receivedAt)) {
                             CapturePlugin.notifyCaptured()
+                            InboxWorker.enqueue(context.applicationContext)
                         }
                     }
                 }

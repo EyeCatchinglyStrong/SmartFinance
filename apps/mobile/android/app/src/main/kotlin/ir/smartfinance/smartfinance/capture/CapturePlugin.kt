@@ -2,6 +2,7 @@ package ir.smartfinance.smartfinance.capture
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -10,7 +11,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-internal class CapturePlugin(private val activity: Activity, messenger: BinaryMessenger) {
+internal class CapturePlugin(private val context: Context, messenger: BinaryMessenger) {
     private val methods = MethodChannel(messenger, "ir.smartfinance/capture")
     private val events = EventChannel(messenger, "ir.smartfinance/capture/events")
     private var permissionResult: MethodChannel.Result? = null
@@ -23,11 +24,16 @@ internal class CapturePlugin(private val activity: Activity, messenger: BinaryMe
 
     init {
         methods.setMethodCallHandler(::handle)
-        events.setStreamHandler(stream)
+        if (context is Activity) events.setStreamHandler(stream)
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "requestSmsPermission") {
+            val activity = context as? Activity
+            if (activity == null) {
+                result.success(false)
+                return
+            }
             if (activity.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) {
                 result.success(true)
             } else if (permissionResult == null) {
@@ -45,14 +51,14 @@ internal class CapturePlugin(private val activity: Activity, messenger: BinaryMe
         CaptureExecutor.io.execute {
             try {
                 val response: Any? = when (call.method) {
-                    "drainInbox" -> NativeInbox(activity).use { it.drain(call.argument<Int>("limit") ?: 50) }
-                    "ack" -> NativeInbox(activity).use {
+                    "drainInbox" -> NativeInbox(context).use { it.drain(call.argument<Int>("limit") ?: 50) }
+                    "ack" -> NativeInbox(context).use {
                         it.ack(call.argument<List<String>>("contentHashes").orEmpty().take(100))
                         null
                     }
-                    "inboxStats" -> NativeInbox(activity).use { it.stats() }
+                    "inboxStats" -> NativeInbox(context).use { it.stats() }
                     else -> {
-                        AllowList(activity).update(
+                        AllowList(context).update(
                             call.argument<List<String>>("senders").orEmpty(),
                             call.argument<List<String>>("packages").orEmpty(),
                         )
@@ -76,8 +82,10 @@ internal class CapturePlugin(private val activity: Activity, messenger: BinaryMe
         permissionResult?.success(false)
         permissionResult = null
         methods.setMethodCallHandler(null)
-        events.setStreamHandler(null)
-        activeSink = null
+        if (context is Activity) {
+            events.setStreamHandler(null)
+            activeSink = null
+        }
     }
 
     companion object {
