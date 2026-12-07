@@ -1,0 +1,183 @@
+import 'package:drift/drift.dart';
+
+import '../../../ingestion/classify/transaction_classifier.dart';
+import '../../../ingestion/ledger/account_discovery.dart';
+import '../../../ingestion/parse/fallback_parser.dart';
+import '../../../ingestion/parse/normalizers.dart';
+import '../../../ingestion/parse/pattern_lint.dart';
+import '../../../ingestion/parse/template_engine.dart';
+import '../../../ingestion/privacy/merchant_key.dart';
+import '../../../ingestion/privacy/scrubber.dart';
+import '../app_database.dart';
+import 'account_repository.dart';
+import 'raw_message_repository.dart';
+import 'transaction_repository.dart';
+
+class IngestionRepository {
+  IngestionRepository(this._db, Map<String, dynamic> catalog, this._classifier)
+    : _templates = TemplateEngine(
+        (catalog['templates'] as List).cast<Map<String, dynamic>>(),
+      ),
+      _banks = (catalog['banks'] as List).cast<Map<String, dynamic>>(),
+      _ignores = [
+        for (final item in (catalog['ignore'] as List? ?? const []))
+          (
+            bank: item['bank_id'] as String?,
+            pattern: compileTemplatePattern(item['pattern'] as String),
+            purge: item['purge_body'] == true,
+          ),
+      ],
+      _scrubber = SmsScrubber(
+        nameMarkers: (catalog['name_markers'] as List? ?? const [])
+            .cast<String>(),
+      );
+
+  final AppDatabase _db;
+  final TemplateEngine _templates;
+  final List<Map<String, dynamic>> _banks;
+  final List<({String? bank, RegExp pattern, bool purge})> _ignores;
+  final SmsScrubber _scrubber;
+  final TransactionClassifier _classifier;
+
+  String? _bank(String sender, String channel) {
+    final field = channel == 'sms' ? 'senders' : 'packages';
+    for (final bank in _banks) {
+      if ((bank[field] as List).contains(sender))
+        return bank['bank_id'] as String;
+    }
+    return null;
+  }
+
+  /// Stores raw input locally and commits classification and ledger changes together.
+  Future<String?> ingest({
+    required String id,
+    required String sender,
+    required String body,
+    required int receivedAt,
+    String channel = 'sms',
+  }) {
+    final bank = _bank(sender, channel);
+    if (bank == null || body.length > 4096) return Future.value(null);
+    return _db.transaction(() async {
+      final raw = RawMessageRepository(_db);
+      final rawId = await raw.insertIfNew(
+        channel,
+        sender,
+        body,
+        receivedAt,
+        id: id,
+      );
+      final message = await (_db.select(
+        _db.rawMessages,
+      )..where((row) => row.id.equals(rawId))).getSingle();
+      if (message.parseStatus != 'pending' && message.parseStatus != 'failed') {
+        return null;
+      }
+
+      final normalized = normalizeDigits(body);
+      for (final ignore in _ignores) {
+        if ((ignore.bank == null || ignore.bank == bank) &&
+            ignore.pattern.hasMatch(normalized)) {
+          await raw.markParsed(rawId, status: 'ignored');
+          if (ignore.purge) {
+            await (_db.update(
+              _db.rawMessages,
+            )..where((row) => row.id.equals(rawId))).write(
+              RawMessagesCompanion(
+                body: const Value(null),
+                purgedAt: Value(receivedAt),
+              ),
+            );
+          }
+          return null;
+        }
+      }
+
+      final parsed = _templates.parse(body, bankId: bank, channel: channel);
+      final fallback = parsed == null
+          ? const FallbackParser().parse(body)
+          : null;
+      if (parsed == null && fallback == null) {
+        await raw.markParsed(rawId, status: 'failed');
+        return null;
+      }
+
+      final fields = parsed?.fields ?? const <String, String>{};
+      final last4 = fields['last4'];
+      final accountId = await AccountDiscovery(AccountRepository(_db)).resolve(
+        accountId: '$id-account',
+        templateBankId: bank,
+        sender: sender,
+        last4: last4,
+      );
+      final merchant = _scrubber.scrub(
+        fields['merchant'] ?? '',
+        counterparty: fields['counterparty'],
+      );
+      final key = merchantKey(merchant);
+      final amount = parsed?.amountMinor ?? fallback!.amountMinor;
+      final direction = parsed?.direction ?? fallback!.direction;
+      final type = parsed?.type ?? fallback!.type;
+      final result = await _classifier.classify(
+        CapturedTxnDraft(
+          type: type,
+          amountMinor: amount,
+          merchantText: merchant,
+          merchantKey: key,
+          categoryHint: parsed?.categoryHint,
+        ),
+      );
+      final transactionId = await TransactionRepository(_db).insertCaptured(
+        TransactionsCompanion.insert(
+          id: '$id-txn',
+          occurredAt: receivedAt,
+          capturedAt: receivedAt,
+          amountMinor: amount,
+          direction: direction,
+          type: type,
+          accountId: Value(accountId),
+          merchantText: Value(merchant),
+          merchantKey: Value(key),
+          counterpartyName: Value(fields['counterparty']),
+          referenceCode: Value(fields['reference']),
+          categoryId: Value(result.categoryId),
+          classLevel: Value(result.level.storageValue),
+          confidence: Value(result.confidence),
+          modelId: Value(result.modelId),
+          promptVersion: Value(result.promptVersion),
+          status: result.status.storageValue,
+          source: channel,
+          fingerprint: '',
+          balanceAfterMinor: Value(parsed?.balanceAfterMinor),
+          rawMessageId: Value(rawId),
+          createdAt: receivedAt,
+          updatedAt: receivedAt,
+        ),
+        sender: sender,
+        last4: last4 ?? '',
+      );
+      if (result.enqueueCloud &&
+          merchant.isNotEmpty &&
+          transactionId == '$id-txn') {
+        await _db
+            .into(_db.pendingClassifications)
+            .insert(
+              PendingClassificationsCompanion.insert(
+                transactionId: transactionId,
+                scrubbedMerchantText: merchant,
+                amountBucket: amount.toString().length - 1,
+                attempts: 0,
+                nextAttemptAt: receivedAt,
+                createdAt: receivedAt,
+              ),
+            );
+      }
+      await raw.markParsed(
+        rawId,
+        status: parsed == null ? 'fallback' : 'parsed',
+        templateId: parsed?.templateId,
+      );
+      return transactionId;
+    });
+  }
+}

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/theme/receipt_tokens.dart';
+import '../../ingestion/demo_sms.dart';
 import '../../ui/receipt/receipt.dart';
 import 'dashboard_provider.dart';
 import 'dashboard_spending_section.dart';
@@ -52,6 +54,34 @@ class DashboardPage extends ConsumerWidget {
                     snapshot: dashboard.recent,
                     onViewAll: () => context.goNamed('ledger'),
                   ),
+                  if (AppConfig.demoMode && supportsDemoSms)
+                    TextButton.icon(
+                      icon: const Icon(Icons.message_outlined),
+                      label: const Text('شبیه‌سازی پیامک بانکی'),
+                      onPressed: () async {
+                        try {
+                          final repository = await ref.read(demoIngestionProvider.future);
+                          final now = DateTime.now();
+                          final result = await repository.ingest(
+                            id: 'demo-sms-${now.microsecondsSinceEpoch}',
+                            sender: 'BankMellat',
+                            body: 'برداشت از کارت 4567 مبلغ 2,840,000 ریال پذیرنده اسنپ‌فود',
+                            receivedAt: now.millisecondsSinceEpoch,
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(result == null
+                                ? 'پیامک جدیدی ثبت نشد.'
+                                : 'تراکنش آزمایشی ثبت شد.'),
+                          ));
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('پردازش پیامک آزمایشی انجام نشد.')),
+                          );
+                        }
+                      },
+                    ),
                   const SizedBox(height: 24),
                   const Center(child: _ReceiptBarcode()),
                 ],

@@ -114,7 +114,8 @@ class _Template {
         };
       }
       final mapping = spec['map'] as Map?;
-      fields[field] = (mapping?[value] as String?) ?? value!;
+      fields[field] =
+          (mapping?[value] as String?) ?? (mapping?['*'] as String?) ?? value!;
     }
     return fields;
   }
