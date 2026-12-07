@@ -174,7 +174,7 @@ class TaxonomyCategories extends Table {
 
   @override
   List<String> get customConstraints => [
-    "CHECK (kind IN ('expense', 'income', 'transfer', 'neutral'))",
+    "CHECK (kind IN ('expense', 'income', 'transfer', 'neutral', 'any'))",
   ];
 }
 
