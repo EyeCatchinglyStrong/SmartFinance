@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/format/jalali.dart';
 import '../../../features/ledger/domain/ledger_models.dart';
+import '../../../features/ledger/domain/money_format.dart';
 import '../../../ingestion/privacy/merchant_key.dart';
 import '../app_database.dart';
 import 'account_repository.dart';
@@ -12,6 +13,38 @@ class LedgerStorage {
   LedgerStorage(this._db);
 
   final AppDatabase _db;
+
+  Stream<Set<String>> watchSearchMatches(String query) {
+    final text = MoneyFormat.normalizeSearchText(query);
+    final numeric = RegExp(r'^[0-9,٬،\s]+$').hasMatch(text)
+        ? int.tryParse(text.replaceAll(RegExp(r'[,٬،\s]'), ''))
+        : null;
+    if (numeric != null) {
+      final asToman = numeric <= 922337203685477580 ? numeric * 10 : numeric;
+      return _db
+          .customSelect(
+            'SELECT id FROM transactions WHERE deleted_at IS NULL AND amount_minor IN (?, ?)',
+            variables: [Variable<int>(numeric), Variable<int>(asToman)],
+            readsFrom: {_db.transactions},
+          )
+          .watch()
+          .map((rows) => {for (final row in rows) row.read<String>('id')});
+    }
+    final tokens = RegExp(
+      r'[\p{L}\p{M}\p{Nd}]+',
+      unicode: true,
+    ).allMatches(text).take(20).map((match) => '"${match[0]}"*').join(' AND ');
+    if (tokens.isEmpty) return Stream.value(const {});
+    return _db
+        .customSelect(
+          'SELECT t.id FROM ledger_fts JOIN transactions t ON t.rowid = ledger_fts.rowid '
+          'WHERE ledger_fts MATCH ? AND t.deleted_at IS NULL',
+          variables: [Variable<String>(tokens)],
+          readsFrom: {_db.transactions, _db.transactionSplits},
+        )
+        .watch()
+        .map((rows) => {for (final row in rows) row.read<String>('id')});
+  }
 
   Future<void> saveManual(
     LedgerTransaction transaction,

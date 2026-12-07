@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import '../data/ledger_repository.dart';
 import '../data/smart_search_service.dart';
 import '../domain/ledger_models.dart';
 import '../domain/money_format.dart';
+import '../ledger_search.dart';
 
 /// S04: Chronological Ledger History with Jalali grouping, category chips,
 /// instant local search, Smart Search (`/v1/search/interpret`), and Pro export hook.
@@ -32,9 +35,12 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   SmartSearchFilter? _smartFilter;
   bool _isSearchingAi = false;
   String? _searchStatusNotice;
+  Timer? _searchDebounce;
+  String _localQuery = '';
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -43,7 +49,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final query = _searchController.text.trim();
     if (query.isEmpty || _isSearchingAi) return;
 
+    _searchDebounce?.cancel();
     setState(() {
+      _localQuery = query;
       _isSearchingAi = true;
       _searchStatusNotice = null;
     });
@@ -66,9 +74,21 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     });
   }
 
-  List<LedgerTransaction> _applyFilters(List<LedgerTransaction> all) {
-    final normalizedQuery =
-        MoneyFormat.normalizeSearchText(_searchController.text);
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    setState(() {
+      _smartFilter = null;
+      _searchStatusNotice = null;
+      if (query.trim().isEmpty) _localQuery = '';
+    });
+    if (query.trim().isEmpty) return;
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _localQuery = query);
+    });
+  }
+
+  List<LedgerTransaction> _applyFilters(List<LedgerTransaction> all, Set<String> indexedMatches) {
+    final normalizedQuery = MoneyFormat.normalizeSearchText(_localQuery);
 
     return all.where((tx) {
       // Quick filter chip
@@ -142,7 +162,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           '${tx.merchant} ${tx.categoryLabelFa} ${tx.note} ${tx.accountTitle} '
           '${tx.trackingCode} $tomanDigits $rialDigits',
         );
-        if (!haystack.contains(normalizedQuery)) {
+        if (!indexedMatches.contains(tx.id) && !haystack.contains(normalizedQuery)) {
           return false;
         }
       }
@@ -177,7 +197,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   @override
   Widget build(BuildContext context) {
     final ledgerState = ref.watch(ledgerProvider);
-    final filtered = _applyFilters(ledgerState.transactions);
+    final indexedMatches = ref.watch(ledgerSearchProvider(_localQuery)).valueOrNull ?? const <String>{};
+    final filtered = _applyFilters(ledgerState.transactions, indexedMatches);
     final totalSpendMinor = _filteredSpendTotalMinor(filtered);
     final groups = _groupByJalaliDay(filtered);
 
@@ -307,10 +328,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 Expanded(
                   child: TextField(
                     controller: _searchController,
-                    onChanged: (_) => setState(() {
-                      _smartFilter = null;
-                      _searchStatusNotice = null;
-                    }),
+                    onChanged: _onSearchChanged,
                     onSubmitted: (_) => _runSmartSearch(),
                     style: const TextStyle(
                       fontSize: 13.5,
