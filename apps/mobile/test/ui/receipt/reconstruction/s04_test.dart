@@ -39,17 +39,20 @@ void main() {
   ) async {
     tester.view.physicalSize = const Size(420, 844);
     tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
-        child: _s04Screen(),
-      ),
-    );
+    await tester.pumpWidget(_s04Screen());
     await tester.pumpAndSettle();
 
+    expect(
+      MediaQuery.textScalerOf(
+        tester.element(find.text('[ دفتر تراکنش‌ها ]')),
+      ).scale(10),
+      13,
+    );
     expect(find.byType(JalaliDateText), findsNWidgets(2));
     expect(find.byType(LedgerRow), findsNWidgets(5));
 
