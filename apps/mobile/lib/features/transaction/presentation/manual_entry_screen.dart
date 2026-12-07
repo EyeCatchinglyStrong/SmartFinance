@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '../../accounts/account_picker_sheet.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../ledger/domain/ledger_models.dart';
 import '../../ledger/domain/money_format.dart';
@@ -459,26 +460,13 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
               color: ReceiptTokens.paper,
               border: Border.all(color: ReceiptTokens.ink),
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: value,
-                isExpanded: true,
-                items: [
-                  for (final acc in accounts)
-                    DropdownMenuItem(
-                      value: acc.id,
-                      child: Text(
-                        acc.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-                onChanged: onChanged,
-              ),
+            child: TextButton(
+              onPressed: () async {
+                final selected = await showAccountPicker(context, accounts: accounts, selectedId: value);
+                if (mounted && selected != null) onChanged(selected);
+              },
+              child: Text(accounts.where((account) => account.id == value).firstOrNull?.title ?? 'انتخاب حساب',
+                overflow: TextOverflow.ellipsis),
             ),
           ),
         ),
