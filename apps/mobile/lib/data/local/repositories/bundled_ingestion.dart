@@ -86,7 +86,7 @@ Future<IngestionRepository> openBundledIngestion(
         final json = utf8.decode(raw);
         final next = jsonDecode(json) as Map<String, dynamic>;
         if (next['bundle_version'] != update.bundleVersion ||
-            next['taxonomy_version'] != catalog['taxonomy_version'] ||
+            update.taxonomyVersion < (catalog['taxonomy_version'] as int) ||
             update.taxonomyVersion != next['taxonomy_version']) {
           throw const FormatException('Incompatible catalog');
         }
@@ -121,11 +121,54 @@ Future<IngestionRepository> openBundledIngestion(
         );
         candidate.smsSenders;
         candidate.notificationPackages;
+        final taxonomy = update.taxonomyVersion != catalog['taxonomy_version']
+            ? await api.getTaxonomy()
+            : null;
+        if (update.taxonomyVersion != catalog['taxonomy_version'] &&
+            taxonomy?.taxonomyVersion != update.taxonomyVersion) {
+          throw const FormatException('Required taxonomy unavailable');
+        }
         await db.transaction(() async {
           final active = await (db.select(
             db.templateBundles,
           )..where((row) => row.isActive.equals(1))).getSingleOrNull();
           if (active != null && active.version >= update.bundleVersion) return;
+          if (taxonomy != null) {
+            await db
+                .into(db.taxonomyVersions)
+                .insertOnConflictUpdate(
+                  TaxonomyVersionsCompanion.insert(
+                    version: Value(taxonomy.taxonomyVersion),
+                    publishedAt: now,
+                    idMappingJson: jsonEncode([
+                      for (final m in taxonomy.idMapping)
+                        {'old_id': m.oldId, 'new_id': m.newId},
+                    ]),
+                  ),
+                );
+            for (final row in [
+              ...taxonomy.categories.where((c) => c.parentId == null),
+              ...taxonomy.categories.where((c) => c.parentId != null),
+            ]) {
+              await db
+                  .into(db.taxonomyCategories)
+                  .insertOnConflictUpdate(
+                    TaxonomyCategoriesCompanion.insert(
+                      id: row.id,
+                      parentId: Value(row.parentId),
+                      taxonomyVersion: taxonomy.taxonomyVersion,
+                      labelFa: row.labelFa,
+                      labelEn: row.labelEn,
+                      descriptionFa: Value(row.descriptionFa),
+                      icon: row.icon,
+                      colorToken: row.colorToken,
+                      kind: row.kind,
+                      sortOrder: row.sortOrder,
+                      isActive: 1,
+                    ),
+                  );
+            }
+          }
           await db.customStatement(
             'UPDATE template_bundles SET is_active=0 WHERE is_active=1',
           );
