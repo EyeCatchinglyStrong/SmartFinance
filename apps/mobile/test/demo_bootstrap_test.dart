@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
@@ -82,8 +83,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('شروع به عنوان مهمان'), findsNothing);
-    expect(find.text('داشبورد'), findsOneWidget);
-    expect(find.text('[ داشبورد ]'), findsOneWidget);
+    expect(find.byKey(const ValueKey('receipt-tab-dashboard')), findsOneWidget);
+    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
     expect(adapter.challengeCalls, 1);
     expect(adapter.registerCalls, 1);
 

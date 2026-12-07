@@ -58,10 +58,7 @@ void main() {
     await tester.tap(find.text('باز کردن'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(ProUpgradeSheet.defaultCryptoLimitReason),
-      findsOneWidget,
-    );
+    expect(find.text(ProUpgradeSheet.defaultCryptoLimitReason), findsOneWidget);
 
     final ctaFinder = find.text('فعالسازی دوره آزمایشی ۱۴ روزه (به‌زودی)');
     await tester.ensureVisible(ctaFinder);

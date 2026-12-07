@@ -1,0 +1,78 @@
+{
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "weekdaySaturday": "Saturday",
+  "weekdaySunday": "Sunday",
+  "weekdayMonday": "Monday",
+  "weekdayTuesday": "Tuesday",
+  "weekdayWednesday": "Wednesday",
+  "weekdayThursday": "Thursday",
+  "weekdayFriday": "Friday",
+  "rial": "Rial",
+  "toman": "Toman",
+  "monthFarvardin": "Farvardin",
+  "monthOrdibehesht": "Ordibehesht",
+  "monthKhordad": "Khordad",
+  "monthTir": "Tir",
+  "monthMordad": "Mordad",
+  "monthShahrivar": "Shahrivar",
+  "monthMehr": "Mehr",
+  "monthAban": "Aban",
+  "monthAzar": "Azar",
+  "monthDey": "Dey",
+  "monthBahman": "Bahman",
+  "monthEsfand": "Esfand",
+  "dashboardTitle": "Dashboard",
+  "dashboardBrand": "SmartFinance",
+  "dashboardBrandSubtitle": "Personal finance, kept secure",
+  "dashboardNetWorth": "Your total assets",
+  "dashboardBankAccounts": "Bank accounts",
+  "dashboardCryptoPortfolio": "Crypto portfolio",
+  "dashboardPartialData": "Partial data",
+  "dashboardStaleData": "Data may be out of date",
+  "dashboardReviewUnavailable": "Review queue unavailable",
+  "dashboardRecentTransactions": "Recent transactions",
+  "dashboardTransactionsUnavailable": "Recent transactions unavailable",
+  "dashboardLedgerUnavailable": "Ledger unavailable",
+  "dashboardViewAllTransactions": "View all transactions",
+  "dashboardBankSync": "Last bank sync",
+  "dashboardNetWorthComplete": "Total financial balance",
+  "dashboardPendingMenu": "Menu; coming soon",
+  "dashboardPendingLock": "Lock; coming soon",
+  "dashboardPendingNotifications": "Notifications; coming soon",
+  "dashboardViewAllTransactionsCount": "View all transactions ({count} items)",
+  "dashboardReviewHeadline": "{count} unclear transactions need review",
+  "@dashboardViewAllTransactionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardReviewHeadline": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsTitle": "Accounts and cards",
+  "accountsBack": "Back to dashboard",
+  "accountsCardCount": "{count} cards",
+  "accountsBankSubtotal": "Estimated bank balance total",
+  "accountsUnavailableBalance": "Balance unavailable",
+  "accountsLoading": "Reading card details",
+  "accountsUnavailable": "Account details unavailable",
+  "accountsEmpty": "No cards added yet",
+  "accountsBankCards": "Bank cards",
+  "accountsAddCard": "Add a bank card",
+  "accountsCardNumber": "Card number",
+  "accountsReportedBalance": "Last reported balance",
+  "accountsEstimatedBalance": "Estimated balance",
+  "accountsPrimary": "Primary account",
+  "accountsLastMessage": "Last message: {day}, {time}",
+  "accountsLastFourSemantics": "Card ending in {lastFour}",
+  "@accountsCardCount": { "placeholders": { "count": { "type": "String" } } },
+  "@accountsLastMessage": { "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } } },
+  "@accountsLastFourSemantics": { "placeholders": { "lastFour": { "type": "String" } } }
+}

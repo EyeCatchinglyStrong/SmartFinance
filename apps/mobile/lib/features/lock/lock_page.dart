@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/receipt_tokens.dart';
+import '../../core/theme/receipt_tokens.dart';
 import 'app_lock_controller.dart';
 
 /// M04 App Lock screen with Receipt-styled PIN dots and numeric keypad (005/T040, T042).
