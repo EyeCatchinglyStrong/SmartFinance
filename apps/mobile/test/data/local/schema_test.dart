@@ -7,45 +7,49 @@ import 'package:smartfinance/data/local/app_database.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a new device database creates the v1 tables and taxonomy', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+  test(
+    'a new device database creates the device tables and taxonomy',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
 
-    expect(db.schemaVersion, 1);
-    final tables = await db
-        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .get();
-    expect(
-      tables.map((row) => row.read<String>('name')),
-      containsAll([
-        'accounts',
-        'transactions',
-        'transaction_splits',
-        'taxonomy_versions',
-        'taxonomy_categories',
-        'user_categories',
-        'rules',
-        'raw_messages',
-        'template_bundles',
-        'merchant_dictionary',
-        'pending_classifications',
-        'crypto_wallets',
-        'crypto_assets',
-        'notifications',
-        'app_settings',
-      ]),
-    );
+      expect(db.schemaVersion, 2);
+      final tables = await db
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .get();
+      expect(
+        tables.map((row) => row.read<String>('name')),
+        containsAll([
+          'accounts',
+          'transactions',
+          'transaction_splits',
+          'taxonomy_versions',
+          'taxonomy_categories',
+          'user_categories',
+          'rules',
+          'raw_messages',
+          'template_bundles',
+          'merchant_dictionary',
+          'pending_classifications',
+          'crypto_wallets',
+          'crypto_assets',
+          'notifications',
+          'app_settings',
+          'ledger_fts',
+        ]),
+      );
 
-    final counts = await db
-        .customSelect(
-          'SELECT count(*) AS total, count(*) - count(parent_id) AS roots, count(parent_id) AS leaves '
-          'FROM taxonomy_categories',
-        )
-        .getSingle();
-    expect(counts.read<int>('total'), 62);
-    expect(counts.read<int>('roots'), 15);
-    expect(counts.read<int>('leaves'), 47);
-  });
+      final counts = await db
+          .customSelect(
+            'SELECT count(*) AS total, count(*) - count(parent_id) AS roots, count(parent_id) AS leaves '
+            'FROM taxonomy_categories',
+          )
+          .getSingle();
+      expect(counts.read<int>('total'), 62);
+      expect(counts.read<int>('roots'), 15);
+      expect(counts.read<int>('leaves'), 47);
+    },
+  );
 
   test('device indexes preserve lookup order and uniqueness', () async {
     final db = AppDatabase(NativeDatabase.memory());
