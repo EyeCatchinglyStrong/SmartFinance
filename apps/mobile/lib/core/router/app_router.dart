@@ -8,6 +8,8 @@ import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/lock/lock_page.dart';
+import '../../features/transaction/presentation/manual_entry_screen.dart';
+import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/container/receipt_tape_nav.dart';
 import '../theme/receipt_tokens.dart';
 
@@ -23,6 +25,16 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
     GoRoute(
       path: '/lock',
       builder: (context, state) => const LockPage(),
+    ),
+    GoRoute(
+      path: '/ledger/new',
+      builder: (context, state) => const ManualEntryScreen(),
+    ),
+    GoRoute(
+      path: '/ledger/:id',
+      builder: (context, state) => TransactionDetailScreen(
+        transactionId: state.pathParameters['id'] ?? '',
+      ),
     ),
     GoRoute(path: '/review', redirect: (context, state) => '/dashboard/review'),
     StatefulShellRoute.indexedStack(
