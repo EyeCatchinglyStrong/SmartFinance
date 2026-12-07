@@ -50,6 +50,26 @@ void main() {
     fileName: 'receipt_budget_placeholder',
     builder: _BudgetRouteGolden.new,
   );
+  receiptGoldenTest(
+    description: 'receipt slip edge variants and 103px slip',
+    fileName: 'receipt_slip_edges',
+    builder: _slipEdgesScreen,
+  );
+  receiptGoldenTest(
+    description: 'section headers including long heading with count and trailing',
+    fileName: 'receipt_section_header',
+    builder: _sectionHeaderScreen,
+  );
+  receiptGoldenTest(
+    description: 'receipt divider styles dashed, dotted, total, and seal',
+    fileName: 'receipt_dividers',
+    builder: _dividersScreen,
+  );
+  receiptGoldenTest(
+    description: 'jalali date text formats and relative labels',
+    fileName: 'receipt_jalali_dates',
+    builder: _jalaliDatesScreen,
+  );
 }
 
 Widget _amountScreen() => ProviderScope(
@@ -283,6 +303,154 @@ Widget _badge(String label, Color color) => Container(
 
 void _noop(int _) {}
 void _noopAction() {}
+
+Widget _slipEdgesScreen() => receiptGoldenApp(
+  body: SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ReceiptSlip(edge: ReceiptEdge.none, child: Text('لبه: بدون برش')),
+          const SizedBox(height: 12),
+          const ReceiptSlip(edge: ReceiptEdge.top, child: Text('لبه: بالا')),
+          const SizedBox(height: 12),
+          const ReceiptSlip(edge: ReceiptEdge.bottom, child: Text('لبه: پایین')),
+          const SizedBox(height: 12),
+          const ReceiptSlip(edge: ReceiptEdge.both, child: Text('لبه: هر دو')),
+          const SizedBox(height: 12),
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox(
+              width: 103,
+              child: ReceiptSlip(
+                edge: ReceiptEdge.both,
+                child: Text('۱۰۳ پیکسل', textAlign: TextAlign.center),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+Widget _sectionHeaderScreen() => receiptGoldenApp(
+  body: SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: ReceiptSlip(
+        edge: ReceiptEdge.both,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SectionHeader(title: 'اطلاعات تراکنش'),
+            const SizedBox(height: 16),
+            const SectionHeader(
+              title: 'دفتر تراکنش‌ها',
+              count: '۴۲ تراکنش ثبت‌شده',
+              trailing: Text('فیلتر'),
+            ),
+            const SizedBox(height: 16),
+            const SectionHeader(
+              title: 'گزارش جامع تراکنش‌های بانکی و کیف پول‌های شخصی ماه جاری',
+              count: '۴۲ تراکنش ثبت‌شده',
+              trailing: Text('مشاهده همه'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+Widget _dividersScreen() => receiptGoldenApp(
+  body: SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: ReceiptSlip(
+        edge: ReceiptEdge.both,
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('جداکننده خط‌چین (dashed)'),
+            ReceiptDivider(style: ReceiptDividerStyle.dashed, height: 20),
+            Text('جداکننده نقطه‌چین (dotted)'),
+            ReceiptDivider(style: ReceiptDividerStyle.dotted, height: 20),
+            Text('خط جمع کل (total)'),
+            ReceiptDivider(style: ReceiptDividerStyle.total, height: 20),
+            Text('خط مهر رسمی (seal)'),
+            ReceiptDivider(style: ReceiptDividerStyle.seal, height: 20),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+Widget _jalaliDatesScreen() {
+  final nowUtc = DateTime.utc(2025, 3, 20, 20, 30);
+  DateTime clock() => nowUtc;
+  return receiptGoldenApp(
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ReceiptSlip(
+          edge: ReceiptEdge.both,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              JalaliDateText(
+                utc: nowUtc,
+                format: JalaliDateFormat.dayHeader,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: nowUtc.subtract(const Duration(seconds: 1)),
+                format: JalaliDateFormat.dayHeader,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: DateTime.utc(2025, 3, 18, 8, 0),
+                format: JalaliDateFormat.dayHeader,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: DateTime.utc(2025, 3, 20, 6, 45),
+                format: JalaliDateFormat.time,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: DateTime.utc(2025, 3, 18, 8, 0),
+                format: JalaliDateFormat.dateTime,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: DateTime.utc(2025, 3, 20, 20, 20),
+                format: JalaliDateFormat.relative,
+                clock: clock,
+              ),
+              const SizedBox(height: 8),
+              JalaliDateText(
+                utc: DateTime.utc(2025, 3, 18, 8, 0),
+                format: JalaliDateFormat.relative,
+                clock: clock,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 class _BudgetRouteGolden extends StatefulWidget {
   const _BudgetRouteGolden();

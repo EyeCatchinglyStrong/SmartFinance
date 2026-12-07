@@ -37,4 +37,36 @@ void main() {
     expect(formatDayHeader(rollover, rollover), 'امروز - ۱ فروردین');
     expect(formatTime(rollover), '۰۳:۰۰');
   });
+  test('formats full Jalali date, dateTime, and relative labels', () {
+    final nowUtc = DateTime.utc(2025, 3, 20, 20, 30); // 1404-01-01 00:00 Tehran
+    final beforeNowruz = nowUtc.subtract(const Duration(seconds: 1));
+    final olderUtc = DateTime.utc(2025, 3, 18, 8, 0);
+
+    expect(formatJalaliDate(beforeNowruz), '۳۰ اسفند ۱۴۰۳');
+    expect(formatJalaliDateTime(beforeNowruz), '۳۰ اسفند ۱۴۰۳، ۲۳:۵۹');
+    expect(formatDayHeaderFull(olderUtc, nowUtc), 'سه‌شنبه ۲۸ اسفند ۱۴۰۳');
+    expect(
+      formatRelativeDateTime(nowUtc.subtract(const Duration(seconds: 30)), nowUtc),
+      'هم‌اکنون',
+    );
+    expect(
+      formatRelativeDateTime(nowUtc.subtract(const Duration(minutes: 10)), nowUtc),
+      '۱۰ دقیقه پیش',
+    );
+    expect(
+      formatRelativeDateTime(nowUtc, nowUtc.add(const Duration(hours: 2))),
+      '۲ ساعت پیش',
+    );
+    expect(
+      formatRelativeDateTime(
+        DateTime.utc(2025, 3, 20, 19, 30),
+        DateTime.utc(2025, 3, 21, 3, 0),
+      ),
+      'دیروز ۲۳:۰۰',
+    );
+    expect(
+      formatRelativeDateTime(olderUtc, nowUtc),
+      '۲۸ اسفند ۱۴۰۳، ۱۱:۳۰',
+    );
+  });
 }

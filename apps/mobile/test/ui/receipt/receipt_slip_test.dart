@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
-import 'package:smartfinance/ui/receipt/surface/receipt_slip.dart';
+import 'package:smartfinance/ui/receipt/receipt.dart';
 
 void main() {
   testWidgets('slip keeps child within paper surface at narrow width', (
@@ -91,5 +91,60 @@ void main() {
       reason: 'stroke is clipped outside the top zigzag',
     );
     image.dispose();
+  });
+
+  test('ZigzagClipper centers remainder for 103 px width and constrains tiny heights', () {
+    const clipper = ZigzagClipper(ReceiptEdge.both);
+
+    final path103 = clipper.getClip(const Size(103, 40));
+    expect(path103.getBounds(), const Rect.fromLTRB(0, 0, 103, 40));
+    // 103 / 8 = 12 full teeth -> 96 px -> remainder 7 px -> 3.5 px inset on each edge.
+    expect(path103.contains(const Offset(3.5, 4)), isTrue);
+    expect(path103.contains(const Offset(3.5, 1)), isFalse);
+    expect(path103.contains(const Offset(7.5, 1)), isTrue);
+    expect(path103.contains(const Offset(99.5, 1)), isFalse);
+
+    // Tiny height (4 px with both edges) must constrain tear to 2 px per edge.
+    final tinyBoth = clipper.getClip(const Size(40, 4));
+    expect(tinyBoth.getBounds().top, greaterThanOrEqualTo(0));
+    expect(tinyBoth.getBounds().bottom, lessThanOrEqualTo(4));
+
+    const topClipper = ZigzagClipper(ReceiptEdge.top);
+    final tinyTop = topClipper.getClip(const Size(40, 2));
+    expect(tinyTop.getBounds().top, greaterThanOrEqualTo(0));
+    expect(tinyTop.getBounds().bottom, lessThanOrEqualTo(2));
+
+    expect(clipper.getClip(Size.zero).getBounds(), Rect.zero);
+  });
+
+  testWidgets('ReceiptSlip supports none, top, bottom, both and 103 px width', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              ReceiptSlip(edge: ReceiptEdge.none, child: Text('بدون برش')),
+              ReceiptSlip(edge: ReceiptEdge.top, child: Text('بالا')),
+              ReceiptSlip(edge: ReceiptEdge.bottom, child: Text('پایین')),
+              SizedBox(
+                width: 103,
+                child: ReceiptSlip(
+                  edge: ReceiptEdge.both,
+                  child: Text('باریک'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('بدون برش'), findsOneWidget);
+    expect(find.text('بالا'), findsOneWidget);
+    expect(find.text('پایین'), findsOneWidget);
+    expect(find.text('باریک'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

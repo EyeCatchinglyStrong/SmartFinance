@@ -36,6 +36,46 @@ String formatDayHeader(DateTime utc, DateTime nowUtc) {
   );
 }
 
+String formatDayHeaderFull(DateTime utc, DateTime nowUtc) {
+  final date = toJalali(utc);
+  return '${formatDayHeader(utc, nowUtc)} ${toPersianDigits('${date.year}')}';
+}
+
+String formatJalaliDate(DateTime utc) {
+  final date = toJalali(utc);
+  final month = FormatLabels.months[date.month - 1];
+  return toPersianDigits('${date.day} $month ${date.year}');
+}
+
+String formatJalaliDateTime(DateTime utc) =>
+    '${formatJalaliDate(utc)}، ${formatTime(utc)}';
+
+String formatRelativeDateTime(DateTime utc, DateTime nowUtc) {
+  final diff = nowUtc.difference(utc);
+  if (diff.isNegative) {
+    return formatJalaliDateTime(utc);
+  }
+  if (diff.inSeconds < 60) {
+    return 'هم‌اکنون';
+  }
+  if (diff.inMinutes < 60) {
+    return '${toPersianDigits('${diff.inMinutes}')} دقیقه پیش';
+  }
+  final local = _tehran(utc);
+  final now = _tehran(nowUtc);
+  final relativeDays = _day(local).difference(_day(now)).inDays;
+  if (relativeDays == 0 && diff.inHours < 6) {
+    return '${toPersianDigits('${diff.inHours}')} ساعت پیش';
+  }
+  if (relativeDays == 0) {
+    return '${FormatLabels.today} ${formatTime(utc)}';
+  }
+  if (relativeDays == -1) {
+    return '${FormatLabels.yesterday} ${formatTime(utc)}';
+  }
+  return formatJalaliDateTime(utc);
+}
+
 String formatTime(DateTime utc) {
   final d = _tehran(utc);
   return toPersianDigits(

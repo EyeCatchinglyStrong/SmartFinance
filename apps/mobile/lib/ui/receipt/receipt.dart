@@ -1,10 +1,15 @@
 export 'text/amount_text.dart';
+export 'text/jalali_date_text.dart';
 export 'data/bank_card_slip.dart';
 export 'data/ledger_row.dart';
 export 'text/leader_row.dart';
 export 'util/ltr_island.dart';
 export 'container/receipt_tape_nav.dart';
+export 'painters/zigzag_clipper.dart';
+export 'surface/desk_background.dart';
+export 'surface/receipt_divider.dart';
 export 'surface/receipt_slip.dart';
+export 'surface/section_header.dart';
 export 'data/receipt_stamp.dart';
 export 'action/receipt_button.dart';
 export '../../core/format/money.dart';

@@ -26,7 +26,9 @@ class LeaderRow extends StatelessWidget {
       child: label,
     );
     final valueWidget = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 160),
+      constraints: const BoxConstraints(
+        maxWidth: ReceiptTokens.leaderValueMaxWidth,
+      ),
       child: DefaultTextStyle.merge(
         style: TextStyle(
           fontWeight: emphasis ? FontWeight.bold : FontWeight.normal,
@@ -81,20 +83,31 @@ class LeaderRow extends StatelessWidget {
   }
 
   Widget _leader() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
+    padding: const EdgeInsets.symmetric(
+      horizontal: ReceiptTokens.leaderHorizontalPadding,
+    ),
     child: LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: List.generate(
-          (constraints.maxWidth / 5).floor(),
-          (_) => Expanded(
-            child: Container(
-              height: 1,
-              margin: const EdgeInsets.symmetric(horizontal: 1),
-              color: ReceiptTokens.fadedInk,
+      builder: (context, constraints) {
+        final dotCount = constraints.maxWidth.isFinite
+            ? (constraints.maxWidth / ReceiptTokens.leaderSlotWidth)
+                  .floor()
+                  .clamp(0, 500)
+            : 0;
+        return Row(
+          children: List.generate(
+            dotCount,
+            (_) => Expanded(
+              child: Container(
+                height: ReceiptTokens.leaderDotHeight,
+                margin: const EdgeInsets.symmetric(
+                  horizontal: ReceiptTokens.leaderDotGap,
+                ),
+                color: ReceiptTokens.fadedInk,
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }

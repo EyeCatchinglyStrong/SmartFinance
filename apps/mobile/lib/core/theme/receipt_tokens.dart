@@ -10,6 +10,35 @@ abstract final class ReceiptTokens {
   static const double slipBorderWidth = 1;
   static const EdgeInsets slipPadding = EdgeInsets.all(16);
 
+  // Zigzag & Decorative Geometry
+  static const double zigzagToothWidth = 8;
+  static const double zigzagToothDepth = 4;
+
+  // Dividers & Leader Geometry
+  static const double dividerThinWidth = 1;
+  static const double dividerTotalWidth = 2;
+  static const double dividerSealWidth = 3;
+  static const double dividerSealLineWidth = 1;
+  static const double dividerDashWidth = 6;
+  static const double dividerDashGap = 4;
+  static const double dividerDotWidth = 1;
+  static const double dividerDotGap = 3;
+  static const double dividerDottedOpacity = 0.55;
+  static const double leaderSlotWidth = 5;
+  static const double leaderDotHeight = 1;
+  static const double leaderDotGap = 1;
+  static const double leaderHorizontalPadding = 8;
+  static const double leaderValueMaxWidth = 160;
+
+  // Section Header Geometry
+  static const double sectionHeaderFontSize = 12;
+  static const double sectionCountFontSize = 11;
+  static const double sectionGap = 8;
+  static const EdgeInsets sectionCountPadding = EdgeInsets.symmetric(
+    horizontal: 6,
+    vertical: 2,
+  );
+
   // Stamp Inks
   static const Color green = Color(0xFF1F7A4D);
   static const Color greenTint = Color(0xFFE3EFDF);
