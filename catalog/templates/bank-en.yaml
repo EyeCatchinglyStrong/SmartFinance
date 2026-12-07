@@ -1,0 +1,44 @@
+templates:
+  - id: bank-en.account_alert.v1
+    bank_id: bank-en
+    channel: sms
+    priority: 90
+    pattern: "(?s)(?P<dir>واریز|واريز|برداشت)\\s*:\\s*[0-9۰-۹-]+\\s+[+-]?(?P<amount>[0-9۰-۹,]+)\\s*(?:ریال|ريال)\\s+مانده\\s*:\\s*(?P<balance>[0-9۰-۹,]+)\\s*(?:ریال|ريال)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "واریز": credit
+          "واريز": credit
+          "برداشت": debit
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: other
+    fixtures:
+      - sender: ENBank
+        input: "واريز: 100-200-1234567-1 \n+2,427,200ريال\nمانده:26,300,600ريال\n4/20-9:56\nمرکزآواي نوين:02162740"
+        expect:
+          amount_minor: 2427200
+          direction: credit
+          balance_after_minor: 26300600
+      - sender: ENBank
+        input: "برداشت: 100-200-1234567-1\n-1,100,000ریال\nمانده:25,200,600ریال\n4/21-13:10\nمرکزآوای نوین:02162740"
+        expect:
+          amount_minor: 1100000
+          direction: debit
+          balance_after_minor: 25200600
+      - sender: "+98200062740"
+        input: "واریز: 100-200-7654321-1\n+850,000 ریال\nمانده:14,000,000 ریال\n4/22-17:45\nمرکزآوای نوین:02162740"
+        expect:
+          amount_minor: 850000
+          direction: credit
+          balance_after_minor: 14000000
