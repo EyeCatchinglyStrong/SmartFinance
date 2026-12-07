@@ -25,6 +25,29 @@ class CryptoSync {
   final CoreApiClient _api;
   Future<bool>? _running;
 
+  Future<void> deleteWallet(String id) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      final wallet =
+          await (_db.select(_db.cryptoWallets)
+                ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
+              .getSingleOrNull();
+      if (wallet == null) return;
+      await (_db.update(
+        _db.cryptoWallets,
+      )..where((row) => row.id.equals(id))).write(
+        CryptoWalletsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          version: Value(wallet.version + 1),
+        ),
+      );
+      await (_db.delete(
+        _db.cryptoAssets,
+      )..where((row) => row.walletId.equals(id))).go();
+    });
+  }
+
   Future<bool> refresh() => _running ??= _refresh().whenComplete(() {
     _running = null;
   });

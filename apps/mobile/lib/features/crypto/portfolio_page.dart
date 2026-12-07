@@ -9,6 +9,7 @@ import '../../data/local/repositories/crypto_sync.dart';
 import '../ledger/domain/money_format.dart';
 import '../monetization/pro_upgrade_sheet.dart';
 import 'add_address_page.dart';
+import 'asset_detail_sheet.dart';
 
 class PortfolioPage extends ConsumerStatefulWidget {
   const PortfolioPage({super.key});
@@ -149,6 +150,21 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
                   for (final asset in entry.value)
                     ListTile(
                       title: Text(asset.symbol),
+                      onTap: () => showAssetDetail(
+                        context,
+                        symbol: asset.symbol,
+                        balanceRaw: asset.balanceRaw,
+                        decimals: asset.decimals,
+                        priceUsdCents: asset.priceUsdCents,
+                        change24hBp: asset.change24hBp,
+                        address: entry.key.address,
+                        removeWallet: () async {
+                          final sync = await ref.read(
+                            cryptoSyncProvider.future,
+                          );
+                          await sync.deleteWallet(entry.key.id);
+                        },
+                      ),
                       trailing: Text(
                         asset.valueIrrMinor == null
                             ? 'قیمت ناموجود'
