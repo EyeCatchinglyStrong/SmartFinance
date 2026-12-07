@@ -144,6 +144,7 @@ class LedgerTransaction {
     this.note = '',
     this.splits = const [],
     this.isInternalTransfer = false,
+    this.isExcluded = false,
     this.pairedAccountTitle,
   });
 
@@ -172,6 +173,7 @@ class LedgerTransaction {
   final String note;
   final List<LedgerSplitItem> splits;
   final bool isInternalTransfer;
+  final bool isExcluded;
   final String? pairedAccountTitle;
 
   String get sourceLabelFa => switch (source) {
@@ -227,6 +229,7 @@ class LedgerTransaction {
       note: note ?? this.note,
       splits: splits ?? this.splits,
       isInternalTransfer: isInternalTransfer,
+      isExcluded: isExcluded,
       pairedAccountTitle: pairedAccountTitle,
     );
   }

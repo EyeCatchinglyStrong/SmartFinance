@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../core/format/jalali.dart';
+import '../../data/local/repositories/crypto_sync.dart';
+import '../../data/local/repositories/review_repository.dart';
 import '../accounts/accounts_provider.dart';
+import '../ledger/data/ledger_repository.dart';
+import '../ledger/domain/ledger_models.dart';
 import 'dashboard_state.dart';
 
 /// Time source used for month selection and rollover scheduling.
@@ -113,26 +119,125 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
   );
 });
 
-final dashboardCryptoProvider = Provider<CryptoSnapshot>(
-  (ref) => const CryptoSnapshot.unavailable(),
-);
+bool get _supportsLocalDatabase => !kIsWeb && Platform.isAndroid;
 
-/// Typed seam for the review feature owner to connect.
-final dashboardReviewProvider = Provider<DashboardReviewSnapshot>(
-  (ref) => const DashboardReviewSnapshot.unavailable(),
-);
+final dashboardCryptoProvider = Provider<CryptoSnapshot>((ref) {
+  if (!_supportsLocalDatabase) return const CryptoSnapshot.unavailable();
+  return ref
+      .watch(cryptoPortfolioProvider)
+      .when(
+        loading: () => const CryptoSnapshot.loading(),
+        error: (_, _) => const CryptoSnapshot.unavailable(),
+        data: (portfolio) {
+          final assets = portfolio.values.expand((holdings) => holdings);
+          if (portfolio.keys.any((wallet) => wallet.lastSyncedAt == null) ||
+              assets.any(
+                (asset) =>
+                    asset.valueIrrMinor == null || asset.valueOverflow == 1,
+              )) {
+            return const CryptoSnapshot.unavailable();
+          }
+          final total = assets.fold(
+            BigInt.zero,
+            (sum, asset) => sum + BigInt.from(asset.valueIrrMinor!),
+          );
+          try {
+            return CryptoSnapshot.available(
+              valuationRials: _checkedRials(total),
+              freshness: assets.any((asset) => asset.isStale == 1)
+                  ? DataFreshness.stale
+                  : DataFreshness.fresh,
+            );
+          } on RangeError {
+            return const CryptoSnapshot.unavailable();
+          }
+        },
+      );
+});
 
-/// Typed month-scoped seam for the ledger owner. It stays unavailable until
-/// that owner supplies its local monthly query.
+final dashboardReviewProvider = Provider<DashboardReviewSnapshot>((ref) {
+  if (!_supportsLocalDatabase)
+    return const DashboardReviewSnapshot.unavailable();
+  return ref
+      .watch(reviewItemsProvider)
+      .when(
+        loading: () => const DashboardReviewSnapshot.loading(),
+        error: (_, _) => const DashboardReviewSnapshot.unavailable(),
+        data: (rows) {
+          try {
+            return DashboardReviewSnapshot.available(
+              count: rows.length,
+              sumRials: _checkedRials(
+                rows.fold(
+                  BigInt.zero,
+                  (sum, item) => sum + BigInt.from(item.amountMinor),
+                ),
+              ),
+            );
+          } on RangeError {
+            return const DashboardReviewSnapshot.unavailable();
+          }
+        },
+      );
+});
+
 final dashboardSpendProvider =
-    Provider.family<DashboardSpendSnapshot, JalaliMonth>(
-      (ref, month) => const DashboardSpendSnapshot.unavailable(),
-    );
+    Provider.family<DashboardSpendSnapshot, JalaliMonth>((ref, month) {
+      if (!_supportsLocalDatabase)
+        return const DashboardSpendSnapshot.unavailable();
+      final transactions = ref.watch(ledgerProvider).transactions;
+      try {
+        return aggregateMonthlySpend([
+          for (final tx in transactions)
+            if (!tx.isExcluded &&
+                !tx.isInternalTransfer &&
+                tx.direction == TransactionDirection.debit &&
+                jalaliMonthFor(tx.occurredAt) == month)
+              if (tx.splits.isEmpty)
+                DashboardSpendContribution(
+                  rootCategoryId: tx.categoryId.split('.').first,
+                  amountRial: tx.amountMinor,
+                )
+              else
+                for (final split in tx.splits)
+                  DashboardSpendContribution(
+                    rootCategoryId: split.categoryId.split('.').first,
+                    amountRial: split.amountMinor,
+                  ),
+        ]);
+      } on RangeError {
+        return const DashboardSpendSnapshot.unavailable();
+      }
+    });
 
 /// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
-final dashboardRecentProvider = Provider<DashboardRecentSnapshot>(
-  (ref) => const DashboardRecentSnapshot.unavailable(),
-);
+final dashboardRecentProvider = Provider<DashboardRecentSnapshot>((ref) {
+  if (!_supportsLocalDatabase)
+    return const DashboardRecentSnapshot.unavailable();
+  final transactions = ref.watch(ledgerProvider).transactions.toList()
+    ..sort((left, right) {
+      final time = right.occurredAt.compareTo(left.occurredAt);
+      return time == 0 ? right.id.compareTo(left.id) : time;
+    });
+  return DashboardRecentSnapshot.available(
+    totalLedgerCount: transactions.length,
+    rows: [
+      for (final tx in transactions.take(5))
+        RecentActivityRow(
+          transactionId: tx.id,
+          title: tx.merchant,
+          categoryId: tx.categoryId,
+          amountRial: tx.direction == TransactionDirection.debit
+              ? -tx.amountMinor
+              : tx.amountMinor,
+          occurredAtUtc: tx.occurredAt.toUtc(),
+          direction: tx.isInternalTransfer
+              ? RecentActivityDirection.neutral
+              : null,
+        ),
+    ],
+  );
+});
 
 final dashboardProvider = Provider<DashboardState>((ref) {
   final accounts = ref.watch(dashboardAccountsProvider);

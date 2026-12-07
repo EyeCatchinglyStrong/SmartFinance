@@ -176,7 +176,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   int _filteredSpendTotalMinor(List<LedgerTransaction> filtered) {
     var total = 0;
     for (final tx in filtered) {
-      if (tx.direction == TransactionDirection.debit && !tx.isInternalTransfer) {
+      if (tx.direction == TransactionDirection.debit && !tx.isInternalTransfer && !tx.isExcluded) {
         total += tx.amountMinor;
       }
     }

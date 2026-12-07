@@ -314,6 +314,7 @@ class LedgerStorage {
                 splits: splitItems[row.id] ?? const [],
                 isBusiness: row.isBusiness == 1,
                 isInternalTransfer: row.isInternalTransfer == 1,
+                isExcluded: row.isExcluded == 1,
               ),
             );
           }
