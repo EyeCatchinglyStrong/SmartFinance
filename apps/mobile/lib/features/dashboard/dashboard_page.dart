@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
+import '../../data/local/demo_seeder.dart';
+import '../../data/local/balances.dart' show localDatabaseProvider;
 import '../../ingestion/demo_sms.dart';
 import '../../ingestion/native_capture.dart';
 import '../ledger/domain/money_format.dart';
@@ -80,6 +82,19 @@ class DashboardPage extends ConsumerWidget {
                         }
                       },
                     ),
+                  if (AppConfig.demoMode && supportsDemoSms)
+                    TextButton.icon(icon: const Icon(Icons.restore),
+                      label: const Text('بازنشانی داده‌های آرش'),
+                      onPressed: () async {
+                        var message = 'داده‌های آرش بازنشانی شد';
+                        try {
+                          await resetDemoPersona(await ref.read(localDatabaseProvider.future));
+                        } catch (_) {
+                          message = 'بازنشانی انجام نشد';
+                        }
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(message)));
+                      }),
                   if (AppConfig.demoMode && supportsDemoSms)
                     TextButton.icon(
                       icon: const Icon(Icons.message_outlined),
