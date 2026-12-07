@@ -94,7 +94,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
     final locked =
         supportsDemoSms && ref.watch(appLockControllerProvider).isLocked;
     return MaterialApp.router(
-      title: 'اسمارت‌فایننس',
+      title: 'حسابچی',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa'),
       supportedLocales: const [Locale('fa'), Locale('en')],

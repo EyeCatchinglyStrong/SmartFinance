@@ -24,9 +24,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: SmartFinanceApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('اسمارت‌فایننس'), findsOneWidget);
+    expect(find.text('حسابچی'), findsOneWidget);
     expect(find.text('شروع به عنوان مهمان'), findsOneWidget);
-    final dir = Directionality.of(tester.element(find.text('اسمارت‌فایننس')));
+    final dir = Directionality.of(tester.element(find.text('حسابچی')));
     expect(dir, TextDirection.rtl);
   });
 }

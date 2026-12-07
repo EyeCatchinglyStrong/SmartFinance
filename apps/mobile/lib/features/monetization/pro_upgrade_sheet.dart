@@ -223,7 +223,7 @@ class _HeaderSection extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'هوش‌مالی · مدیریت یکپارچه دارایی‌ها',
+                  'حسابچی · مدیریت یکپارچه دارایی‌ها',
                   style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
                 ),
               ],

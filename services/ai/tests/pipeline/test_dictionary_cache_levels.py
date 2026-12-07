@@ -58,6 +58,7 @@ class TestDictionaryLevel:
 
         assert answers["t1"].category_id == "transport.ride_hailing"
         assert answers["t1"].level is Level.DICTIONARY
+        assert answers["t1"].model_id.startswith("dictionary-v")
         assert "t2" not in answers
 
     async def test_skips_empty_keys(self) -> None:

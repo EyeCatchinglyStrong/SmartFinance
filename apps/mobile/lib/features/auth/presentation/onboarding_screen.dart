@@ -77,7 +77,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'اسمارت‌فایننس',
+                      'حسابچی',
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w700,

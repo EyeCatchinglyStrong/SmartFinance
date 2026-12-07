@@ -1,39 +1,2454 @@
 {
   "taxonomy_version": 1,
-  "comment": "Curated starting entries. Names are written naturally; keys are derived with merchant_key() at load time. Each spelling is listed so that devices get every key.",
+  "comment": "Curated starting entries. Names are written naturally; keys are derived with merchant_key() at load time. Each spelling is listed so that devices get every key. Brand and generic-trade names only: no personal data.",
   "entries": [
-    { "names": ["اسنپ", "snapp"], "category_id": "transport.ride_hailing" },
-    { "names": ["تپسی", "tapsi"], "category_id": "transport.ride_hailing" },
-    { "names": ["مترو تهران", "شرکت بهره برداری متروی تهران"], "category_id": "transport.public" },
-    { "names": ["اتوبوسرانی تهران"], "category_id": "transport.public" },
-
-    { "names": ["اسنپ فود", "snappfood", "snapp food"], "category_id": "food.delivery" },
-    { "names": ["اسنپ مارکت", "snapp market"], "category_id": "food.groceries" },
-    { "names": ["افق کوروش"], "category_id": "food.groceries" },
-    { "names": ["هایپراستار", "hyperstar"], "category_id": "food.groceries" },
-    { "names": ["فروشگاه رفاه", "رفاه"], "category_id": "food.groceries" },
-    { "names": ["شهروند"], "category_id": "food.groceries" },
-
-    { "names": ["دیجی کالا", "digikala"], "category_id": "shopping.online" },
-    { "names": ["باسلام", "basalam"], "category_id": "shopping.online" },
-    { "names": ["ترب", "torob"], "category_id": "shopping.online" },
-
-    { "names": ["فیلیمو", "filimo"], "category_id": "entertainment.streaming" },
-    { "names": ["نماوا", "namava"], "category_id": "entertainment.streaming" },
-
-    { "names": ["همراه اول", "mci"], "category_id": "bills.mobile" },
-    { "names": ["ایرانسل", "irancell"], "category_id": "bills.mobile" },
-    { "names": ["رایتل", "rightel"], "category_id": "bills.mobile" },
-    { "names": ["شاتل", "shatel"], "category_id": "bills.internet" },
-    { "names": ["آبفا"], "category_id": "bills.utilities" },
-    { "names": ["توانیر", "شرکت توزیع نیروی برق"], "category_id": "bills.utilities" },
-    { "names": ["شرکت ملی گاز"], "category_id": "bills.utilities" },
-
-    { "names": ["علی بابا", "alibaba"], "category_id": "travel.tickets" },
-    { "names": ["فلای تودی", "flytoday"], "category_id": "travel.tickets" },
-    { "names": ["اسنپ تریپ", "snapptrip"], "category_id": "travel.lodging" },
-    { "names": ["جاباما", "jabama"], "category_id": "travel.lodging" },
-
-    { "names": ["سازمان امور مالیاتی"], "category_id": "financial.taxes" }
+    {
+      "names": [
+        "افق کوروش",
+        "ofogh kourosh"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "هایپراستار",
+        "hyperstar"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "فروشگاه رفاه",
+        "رفاه"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "شهروند"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "اسنپ مارکت",
+        "snapp market"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "جانبو",
+        "janbo"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "هفت",
+        "فروشگاه هفت"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "یاس",
+        "فروشگاه یاس"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "اتکا",
+        "فروشگاه اتکا"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "هایپرمی",
+        "hypermy"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "هایپر فامیلی"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "پروما",
+        "proma"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "اکالا",
+        "okala"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "دیلی مارکت",
+        "daily market"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "سوپرمارکت"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "میوه فروشی"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "تره بار",
+        "میدان تره بار"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "نانوایی",
+        "نان"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "قصابی",
+        "گوشت فروشی"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "لبنیات"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "کوروش",
+        "فروشگاه کوروش"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "سپه مارکت"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "ارزانسرا"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "بازار بزرگ"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "مینی مارکت"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "عمده فروشی"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "رستوران"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "چلوکبابی",
+        "کبابی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "فست فود",
+        "fastfood"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پیتزا",
+        "پیتزا فروشی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "برگر",
+        "برگرلند"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "ساندویچی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "نایب",
+        "رستوران نایب"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "شاندیز",
+        "رستوران شاندیز"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "هفت خوان"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "باباغوری"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "مک مهان"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "اس اف سی",
+        "sfc"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پدر خوب"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "ماهی سرا"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "بریانی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "دیزی سرا",
+        "سنتی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "جوجه",
+        "جوجه کباب"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "طباخی",
+        "کله پزی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "آش و حلیم"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "بوفه",
+        "تالار پذیرایی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "کافه ویونا",
+        "ویونا"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "کافی شاپ",
+        "کافه"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "تیستر",
+        "tester cafe"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "بن مانو",
+        "banmano"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "کافه بن"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شکلات",
+        "کافه شکلات"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "قهوه",
+        "قهوه فروشی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "چای خانه",
+        "سنتی سرا"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "بستنی",
+        "بستنی فروشی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "آبمیوه بستنی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شیرینی سرا",
+        "قنادی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "اسنپ فود",
+        "snappfood",
+        "snapp food"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "چیلیوری",
+        "chilivery"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "ریحون",
+        "reyhoon"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "دلینو",
+        "delino"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "زودفود",
+        "zoodfood"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "فودتاکسی",
+        "foodtaxi"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "میهن فود"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "باسکت",
+        "basket"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "اسنپ",
+        "snapp"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "تپسی",
+        "tapsi"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "ماکسیم",
+        "maxim"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "کارپینو",
+        "carpino"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "آژانس",
+        "تاکسی تلفنی"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "تاکسی"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "الوپیک",
+        "alopeyk"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "میاره",
+        "miare"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "پمپ بنزین",
+        "جایگاه سوخت"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "کارت سوخت"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "سی ان جی",
+        "cng"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "گازوئیل"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "جایگاه گاز"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "پتروپالایش"
+      ],
+      "category_id": "transport.fuel"
+    },
+    {
+      "names": [
+        "مترو تهران",
+        "شرکت بهره برداری متروی تهران"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "اتوبوسرانی تهران"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "بی آر تی",
+        "brt"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "قطار شهری"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "کارت بلیت",
+        "من کارت"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "اتوبوسرانی"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "مترو مشهد"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "مترو اصفهان"
+      ],
+      "category_id": "transport.public"
+    },
+    {
+      "names": [
+        "پارکینگ"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "عوارض آزادراه",
+        "عوارضی"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "طرح ترافیک"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "پارک حاشیه ای"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "جریمه پارک"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "عوارض شهرداری"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "ایران خودرو",
+        "irankhodro"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "سایپا",
+        "saipa"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "مکانیکی",
+        "تعمیرگاه"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "کارواش"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "اتوسرویس"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "لاستیک فروشی",
+        "لاستیک"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "باتری سازی",
+        "باطری"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "امداد خودرو"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "صافکاری",
+        "نقاشی خودرو"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "معاینه فنی"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "اگزوز",
+        "تنظیم موتور"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "یدکی",
+        "لوازم یدکی"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "دیجی کالا",
+        "digikala"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "باسلام",
+        "basalam"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "ترب",
+        "torob"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "شیپور",
+        "sheypoor"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "دیوار",
+        "divar"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "آچاره",
+        "achareh"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "ایمالز",
+        "emalls"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "بانی مد",
+        "banimode"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "مدیسه",
+        "modiseh"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "خانومی",
+        "khanoumi"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "اوکالا"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "زنبیل",
+        "zanbil"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "ال سی وایکیکی",
+        "lc waikiki"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "چرم مشهد"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "درسا",
+        "dorsa"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "کفش ملی"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "هاکوپیان",
+        "hacoupian"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "پاتن جامه"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "ریسپکت",
+        "respect"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "تن درست"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "بوتیک",
+        "پوشاک"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "کیف و کفش"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "زیورآلات",
+        "طلا فروشی"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "ساعت فروشی"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "جامه دران"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "مانتو سرا"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "تکنولایف",
+        "technolife"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "مقداد آی تی",
+        "meghdadit"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "بازار موبایل"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "پلازا",
+        "پلازا دیجیتال"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "اپل سنتر"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "لوازم جانبی"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "کامپیوتر",
+        "رایانه"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "موبایل فروشی"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "هوشمند",
+        "گجت"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "ایران رایانه"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "اسنوا",
+        "snowa"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "پاکشوما",
+        "pakshoma"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "امرسان",
+        "emersun"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ال جی",
+        "lg"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "سامسونگ",
+        "samsung"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فرش ماشینی",
+        "فرش"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "مبلمان",
+        "مبل"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "لوازم خانگی"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "چوبینه"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "بوتیا"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ظروف",
+        "بلور و چینی"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "پرده سرا"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "همراه اول",
+        "mci"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "ایرانسل",
+        "irancell"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "رایتل",
+        "rightel"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "شاتل موبایل",
+        "shatel mobile"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "سامانتل",
+        "samantel"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "شارژ تلفن همراه",
+        "شارژ مستقیم"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "بسته اینترنت همراه"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "شاتل",
+        "shatel"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "آسیاتک",
+        "asiatech"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "پارس آنلاین",
+        "parsonline"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "های وب",
+        "hiweb"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "مبین نت",
+        "mobinnet"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "صبانت",
+        "sabanet"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "فن آوا",
+        "fanava"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "داتک",
+        "datak"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "مخابرات",
+        "شرکت مخابرات"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "تی سی آی",
+        "tci"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "ایرانت",
+        "iranet"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "آبفا",
+        "شرکت آب و فاضلاب"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "توانیر",
+        "شرکت توزیع نیروی برق"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "شرکت ملی گاز",
+        "گاز"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "اداره برق",
+        "برق"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "قبض آب"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "پسماند",
+        "عوارض پسماند"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "شهرداری"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "اشتراک",
+        "تمدید اشتراک"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "سرویس ابری",
+        "هاست"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "دامنه",
+        "ثبت دامنه"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "آروان کلاد",
+        "arvancloud"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "لیارا",
+        "liara"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "پارس پک",
+        "parspack"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "فیلیمو",
+        "filimo"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "نماوا",
+        "namava"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "آپارات",
+        "aparat"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "تماشا",
+        "tamasha"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "لنز",
+        "lenz"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "شبکه نمایش خانگی"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "تیوا",
+        "tiva"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "نوا",
+        "nava"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "گیم نت"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "پلی استیشن",
+        "playstation"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "استیم",
+        "steam"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "کافه بازار",
+        "cafebazaar"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "مایکت",
+        "myket"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "گیمفای"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "خرید بازی"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "ایکس باکس",
+        "xbox"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "تیوال",
+        "tiwall"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "ایران کنسرت",
+        "iranconcert"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما تیکت",
+        "sinematiket"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما کوروش"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما آزادی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پردیس سینمایی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "تئاتر"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "نمایشگاه",
+        "برج میلاد"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "شهربازی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "استخر",
+        "مجموعه ورزشی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "باشگاه بدنسازی",
+        "باشگاه"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "علی بابا",
+        "alibaba"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "فلای تودی",
+        "flytoday"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "قاصدک24",
+        "ghasedak24"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "مستر بلیط",
+        "mrbilit"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "رجا",
+        "raja"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "راه آهن"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "ایران ایر",
+        "iranair"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "ماهان",
+        "mahan air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "آسمان",
+        "aseman"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "کیش ایر",
+        "kish air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "قشم ایر",
+        "qeshm air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "تابان",
+        "taban air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "زاگرس",
+        "zagros air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "وارش",
+        "varesh"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "سفر 724",
+        "safar724"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "اتوبوس",
+        "پایانه مسافربری"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "اسنپ تریپ",
+        "snapptrip"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "جاباما",
+        "jabama"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "اقامتگاه",
+        "بوم گردی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل پارسیان"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل هما"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "اسپیناس",
+        "espinas"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "مجتمع اقامتی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "ویلا",
+        "اجاره ویلا"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل آپارتمان"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "اجاره",
+        "اجاره بها"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "شارژ ساختمان"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "مدیریت ساختمان"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "املاک",
+        "مشاور املاک"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "ودیعه",
+        "رهن"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "لوله کشی",
+        "لوله باز کنی"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "برقکار"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "نقاشی ساختمان"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "تعمیرکار"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "سرویسکار"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "کولر",
+        "تعمیر کولر"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "آسانسور",
+        "سرویس آسانسور"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "بنایی",
+        "مصالح ساختمانی"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "داروخانه"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "داروخانه شبانه روزی"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "داروکده",
+        "darukade"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "اپوتک",
+        "apotek"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "هلال احمر",
+        "داروخانه هلال احمر"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "عطاری"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "تجهیزات پزشکی"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "بیمارستان"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "درمانگاه"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "کلینیک"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "آزمایشگاه"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "دندانپزشکی",
+        "دندانپزشک"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "مطب",
+        "ویزیت پزشک"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "رادیولوژی",
+        "سونوگرافی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "فیزیوتراپی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "پذیرش24",
+        "paziresh24"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "دکتر دکتر",
+        "doctoreto"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بینایی سنجی",
+        "عینک"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمه ایران"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه آسیا"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه پاسارگاد"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه دی"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه سامان"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه معلم"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه البرز"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه کوثر"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه رازی"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه ملت"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه پارسیان"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه تجارت نو"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "تامین اجتماعی"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه سلامت"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه شخص ثالث"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "دانشگاه"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "شهریه"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "مدرسه"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "آموزشگاه"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "سازمان سنجش"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "مهد کودک"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه آزاد"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "پیام نور"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "فیدیبو",
+        "fidibo"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "طاقچه",
+        "taaghche"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کتابراه",
+        "ketabrah"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "مکتب خونه",
+        "maktabkhooneh"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "فرادرس",
+        "faradars"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "شهر کتاب"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کتابفروشی",
+        "نشر"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "جنگل",
+        "انتشارات جنگل"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "آموزش آنلاین",
+        "دوره آموزشی"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "لوازم التحریر"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "آرایشگاه",
+        "پیرایش"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "سالن زیبایی"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "سی گل",
+        "seegol"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "فیروز",
+        "firooz"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "مای",
+        "my"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "داروگر"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "گلرنگ",
+        "golrang"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "اسنس",
+        "essence"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "لوازم آرایشی"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "حمام",
+        "سونا"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "ماساژ"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "لطیفه"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "کمیته امداد"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "محک",
+        "mahak"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "بهزیستی"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "خیریه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "نیکوکاری",
+        "موسسه خیریه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "جمعیت امام علی"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "مهرآفرین"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "گل فروشی",
+        "گل"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "هدیه",
+        "کارت هدیه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "نذورات",
+        "صدقه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "کارمزد",
+        "کارمزد تراکنش"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "شاپرک",
+        "shaparak"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "شتاب"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "خدمات بانکی"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "صدور کارت",
+        "هزینه صدور"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "حق عضویت"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "کارمزد انتقال وجه"
+      ],
+      "category_id": "financial.bank_fees"
+    },
+    {
+      "names": [
+        "قسط",
+        "اقساط"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "تسهیلات",
+        "بازپرداخت تسهیلات"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "وام"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "لیزینگ"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "اقساط خودرو"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "قرض الحسنه"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "سازمان امور مالیاتی",
+        "مالیات"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "عوارض"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "گمرک"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "جریمه راهنمایی و رانندگی",
+        "خلافی خودرو"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "پلیس راهور"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "دفترخانه",
+        "ثبت اسناد"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "هزینه دادرسی"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "نوبیتکس",
+        "nobitex"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "والکس",
+        "wallex"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "بیت پین",
+        "bitpin"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "رمزینکس",
+        "ramzinex"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "اکسیر",
+        "exir"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "تبدیل",
+        "tabdeal"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری مفید",
+        "مفید"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری آگاه",
+        "آگاه"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "صندوق سرمایه گذاری"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "بورس",
+        "فرابورس"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "سجام",
+        "sejam"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "طلا",
+        "خرید طلا"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "سکه",
+        "خرید سکه"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "خودپرداز",
+        "atm"
+      ],
+      "category_id": "cash.atm"
+    },
+    {
+      "names": [
+        "عابر بانک"
+      ],
+      "category_id": "cash.atm"
+    },
+    {
+      "names": [
+        "برداشت وجه"
+      ],
+      "category_id": "cash.atm"
+    },
+    {
+      "names": [
+        "خودپرداز برون شبکه"
+      ],
+      "category_id": "cash.atm"
+    },
+    {
+      "names": [
+        "واریز حقوق",
+        "حقوق و دستمزد"
+      ],
+      "category_id": "income.salary"
+    },
+    {
+      "names": [
+        "فیش حقوقی"
+      ],
+      "category_id": "income.salary"
+    },
+    {
+      "names": [
+        "پاداش"
+      ],
+      "category_id": "income.salary"
+    },
+    {
+      "names": [
+        "عیدی"
+      ],
+      "category_id": "income.salary"
+    },
+    {
+      "names": [
+        "اضافه کار"
+      ],
+      "category_id": "income.salary"
+    },
+    {
+      "names": [
+        "سود سپرده",
+        "سود بانکی"
+      ],
+      "category_id": "income.interest"
+    },
+    {
+      "names": [
+        "سود سهام"
+      ],
+      "category_id": "income.interest"
+    },
+    {
+      "names": [
+        "سود صندوق"
+      ],
+      "category_id": "income.interest"
+    },
+    {
+      "names": [
+        "بازگشت وجه",
+        "استرداد"
+      ],
+      "category_id": "income.refund"
+    },
+    {
+      "names": [
+        "عودت وجه"
+      ],
+      "category_id": "income.refund"
+    },
+    {
+      "names": [
+        "کنسلی",
+        "لغو سفارش"
+      ],
+      "category_id": "income.refund"
+    }
   ]
 }

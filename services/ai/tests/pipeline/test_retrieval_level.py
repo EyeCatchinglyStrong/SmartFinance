@@ -28,7 +28,12 @@ from tests.retrieval.fakes import TrigramEmbedder, unit
 
 TAXONOMY = load_taxonomy(1)
 IDENTITY = PiecewiseLinearCalibrator(((0.0, 0.0), (1.0, 1.0)))
-LENIENT = PiecewiseLinearCalibrator(((0.0, 0.0), (0.3, 0.95), (1.0, 0.95)))
+# Stands in for the real prior in the level-order test below: the trigram embedder
+# scores a true variant around 0.76 and unrelated text around 0.30, so the knee sits
+# between them. It must stay a floor, not a flat 0.95 from 0.3 up: without one, any
+# nearest neighbour at all auto-accepts, and the test then passes or fails on how
+# many names the curated seed happens to hold.
+LENIENT = PiecewiseLinearCalibrator(((0.0, 0.0), (0.60, 0.0), (0.70, 0.95), (1.0, 0.95)))
 
 
 def _prepared(

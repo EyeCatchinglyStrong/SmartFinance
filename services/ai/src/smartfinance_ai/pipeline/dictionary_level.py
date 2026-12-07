@@ -34,12 +34,21 @@ class DictionaryLevel:
             category_id = self._dictionary.lookup(item.merchant_key)
             if category_id is None:
                 continue
+            model_id = f"dictionary-v{self._dictionary.version}"
             if self._is_refund(item, category_id):
                 answers[item.item_id] = Candidate(
-                    REFUND_ID, self._refund_confidence, Level.DICTIONARY
+                    REFUND_ID,
+                    self._refund_confidence,
+                    Level.DICTIONARY,
+                    model_id=model_id,
                 )
             else:
-                answers[item.item_id] = Candidate(category_id, self._confidence, Level.DICTIONARY)
+                answers[item.item_id] = Candidate(
+                    category_id,
+                    self._confidence,
+                    Level.DICTIONARY,
+                    model_id=model_id,
+                )
         return answers
 
     def _is_refund(self, item: PreparedItem, category_id: str) -> bool:

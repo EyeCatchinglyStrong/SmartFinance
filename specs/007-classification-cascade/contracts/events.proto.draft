@@ -42,6 +42,10 @@ message DictionaryUpdated {
   int32 dictionary_version = 1;
 }
 
+// routing key: template.proposed (ai -> core)
+// The payload is smartfinance.ai.v1.TemplateProposed, sealed in
+// proto/smartfinance/ai/v1/admin.proto (018 T005), so it is not redefined here.
+
 // routing key: user.deleted (core -> ai)
 message UserDeleted {
   bytes contributor_hmac = 1;
