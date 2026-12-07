@@ -9,16 +9,14 @@ import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/receipt_theme.dart';
 import 'features/auth/data/guest_auth_service.dart';
+import 'features/lock/app_lock_controller.dart';
+import 'features/lock/lock_page.dart';
 import 'ingestion/demo_sms.dart';
 import 'ingestion/native_capture.dart';
 
 /// Root SmartFinance application widget (RTL Persian default, Receipt theme).
 class SmartFinanceApp extends ConsumerStatefulWidget {
-  const SmartFinanceApp({
-    super.key,
-    this.router,
-    this.demoMode,
-  });
+  const SmartFinanceApp({super.key, this.router, this.demoMode});
 
   final GoRouter? router;
   final bool? demoMode;
@@ -29,20 +27,28 @@ class SmartFinanceApp extends ConsumerStatefulWidget {
 
 class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
     with WidgetsBindingObserver {
+  late Future<void> _lockReady;
   StreamSubscription<dynamic>? _captureEvents;
   late final bool _isDemoMode = widget.demoMode ?? AppConfig.demoMode;
-  late final GoRouter _router = widget.router ??
+  late final GoRouter _router =
+      widget.router ??
       buildAppRouter(initialLocation: _isDemoMode ? '/dashboard' : '/');
 
   @override
   void initState() {
     super.initState();
+    _lockReady = supportsDemoSms
+        ? ref.read(appLockControllerProvider.notifier).initialize()
+        : Future.value();
     if (supportsDemoSms) {
       WidgetsBinding.instance.addObserver(this);
-      _captureEvents = ref.read(nativeCaptureProvider).capturedEvents.listen(
-        (_) => unawaited(_drainCapturedMessages()),
-        onError: (Object _) {},
-      );
+      _captureEvents = ref
+          .read(nativeCaptureProvider)
+          .capturedEvents
+          .listen(
+            (_) => unawaited(_drainCapturedMessages()),
+            onError: (Object _) {},
+          );
       unawaited(_drainCapturedMessages());
     }
     if (_isDemoMode) {
@@ -52,7 +58,12 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_drainCapturedMessages());
+    final lock = ref.read(appLockControllerProvider.notifier);
+    if (state == AppLifecycleState.paused) lock.onBackgrounded();
+    if (state == AppLifecycleState.resumed) {
+      lock.onResumed();
+      unawaited(_drainCapturedMessages());
+    }
   }
 
   Future<void> _drainCapturedMessages() async {
@@ -92,6 +103,36 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
       ],
       theme: ReceiptTheme.light(),
       routerConfig: _router,
+      builder: (context, child) {
+        if (!supportsDemoSms) return child!;
+        final locked = ref.watch(appLockControllerProvider).isLocked;
+        return FutureBuilder<void>(
+          future: _lockReady,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _lockReady = ref
+                          .read(appLockControllerProvider.notifier)
+                          .initialize();
+                    }),
+                    child: const Text('تلاش دوباره برای باز کردن قفل'),
+                  ),
+                ),
+              );
+            }
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (locked) return LockPage(onUnlocked: () {});
+            return child!;
+          },
+        );
+      },
     );
   }
 }

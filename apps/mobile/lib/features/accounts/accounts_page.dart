@@ -10,6 +10,8 @@ import '../../ui/receipt/text/amount_text.dart';
 import '../../features/monetization/pro_upgrade_sheet.dart';
 import '../../data/local/balances.dart';
 import '../../data/local/repositories/account_repository.dart';
+import '../lock/app_lock_controller.dart';
+import '../../ingestion/demo_sms.dart';
 import 'card_add_policy.dart';
 import 'accounts_provider.dart';
 
@@ -33,6 +35,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
       child: Column(
         children: [
           _AccountsHeader(state: state),
+          if (supportsDemoSms && !ref.watch(appLockControllerProvider).enabled)
+            TextButton(
+              onPressed: _setupPin,
+              child: const Text('فعال‌سازی قفل برنامه'),
+            ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -66,6 +73,61 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
+  Future<void> _setupPin() async {
+    var pin = '';
+    var confirmation = '';
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('قفل برنامه'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final first in [true, false])
+                TextField(
+                  obscureText: true,
+                  maxLength: 4,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: first ? 'رمز چهار رقمی' : 'تکرار رمز',
+                  ),
+                  onChanged: (value) => update(() {
+                    final normalized = value.replaceAllMapped(
+                      RegExp('[۰-۹٠-٩]'),
+                      (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
+                    );
+                    if (first) {
+                      pin = normalized;
+                    } else {
+                      confirmation = normalized;
+                    }
+                  }),
+                ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed:
+                  RegExp(r'^[0-9]{4}$').hasMatch(pin) && pin == confirmation
+                  ? () => Navigator.pop(context, true)
+                  : null,
+              child: const Text('فعال‌سازی'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    try {
+      await ref.read(appLockControllerProvider.notifier).enableLock(pin);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('ذخیره رمز انجام نشد')));
+    }
+  }
+
   Future<void> _handleAddCard() async {
     final current = ref.read(s07AccountsProvider);
     final decision = decideCardAdd(
@@ -94,34 +156,64 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     var digits = '';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(builder: (context, update) =>
-        AlertDialog(
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
           title: const Text('افزودن کارت'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(maxLength: 64, decoration: const InputDecoration(labelText: 'نام کارت'),
-              onChanged: (value) => alias = value.trim()),
-            TextField(maxLength: 4, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'چهار رقم آخر کارت'),
-              onChanged: (value) => update(() => digits = value.replaceAllMapped(
-                RegExp('[۰-۹٠-٩]'), (m) => (m[0]!.codeUnitAt(0) % 16).toString()))),
-          ]),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                maxLength: 64,
+                decoration: const InputDecoration(labelText: 'نام کارت'),
+                onChanged: (value) => alias = value.trim(),
+              ),
+              TextField(
+                maxLength: 4,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'چهار رقم آخر کارت',
+                ),
+                onChanged: (value) => update(
+                  () => digits = value.replaceAllMapped(
+                    RegExp('[۰-۹٠-٩]'),
+                    (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
+                  ),
+                ),
+              ),
+            ],
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
-            FilledButton(onPressed: RegExp(r'^[0-9]{4}$').hasMatch(digits)
-                ? () => Navigator.pop(context, true) : null, child: const Text('ذخیره')),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: RegExp(r'^[0-9]{4}$').hasMatch(digits)
+                  ? () => Navigator.pop(context, true)
+                  : null,
+              child: const Text('ذخیره'),
+            ),
           ],
-        )),
+        ),
+      ),
     );
     if (confirmed != true || !mounted) return;
     try {
       final db = await ref.read(localDatabaseProvider.future);
       await db.transaction(() async {
-        final count = await db.customSelect(
-          "SELECT COUNT(*) AS n FROM accounts WHERE kind='card' AND deleted_at IS NULL AND archived_at IS NULL",
-        ).getSingle();
-        if (current.isFree == true && count.read<int>('n') >= 2) throw StateError('card limit');
-        await AccountRepository(db).create(id: 'card-${DateTime.now().microsecondsSinceEpoch}',
-          kind: 'card', last4: digits, alias: alias);
+        final count = await db
+            .customSelect(
+              "SELECT COUNT(*) AS n FROM accounts WHERE kind='card' AND deleted_at IS NULL AND archived_at IS NULL",
+            )
+            .getSingle();
+        if (current.isFree == true && count.read<int>('n') >= 2)
+          throw StateError('card limit');
+        await AccountRepository(db).create(
+          id: 'card-${DateTime.now().microsecondsSinceEpoch}',
+          kind: 'card',
+          last4: digits,
+          alias: alias,
+        );
       });
     } catch (_) {
       if (mounted) _showAddUnavailable();
