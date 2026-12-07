@@ -285,6 +285,13 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 ),
               ),
               const Spacer(),
+              PopupMenuButton<String>(
+                tooltip: 'گزینه‌های دفتر تراکنش',
+                onSelected: (_) => context.push('/ledger/trash'),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'trash', child: Text('سطل زباله')),
+                ],
+              ),
               InkWell(
                 onTap: () => ProUpgradeSheet.show(
                   context,

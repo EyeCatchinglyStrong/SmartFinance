@@ -8,6 +8,7 @@ import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/crypto/portfolio_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
+import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
 import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
@@ -30,6 +31,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) => GoRouter(
     GoRoute(
       path: '/ledger/new',
       builder: (context, state) => const ManualEntryScreen(),
+    ),
+    GoRoute(
+      path: '/ledger/trash',
+      builder: (context, state) => const TrashPage(),
     ),
     GoRoute(
       path: '/ledger/:id',

@@ -9,10 +9,63 @@ import 'account_repository.dart';
 import 'split_repository.dart';
 import 'transaction_repository.dart';
 
+class TrashedTransaction {
+  const TrashedTransaction(
+    this.id,
+    this.title,
+    this.amountMinor,
+    this.deletedAt,
+  );
+
+  final String id;
+  final String title;
+  final int amountMinor;
+  final DateTime deletedAt;
+}
+
 class LedgerStorage {
   LedgerStorage(this._db);
 
   final AppDatabase _db;
+
+  Stream<List<TrashedTransaction>> watchTrash() =>
+      (_db.select(_db.transactions)
+            ..where((row) => row.deletedAt.isNotNull())
+            ..orderBy([(row) => OrderingTerm.desc(row.deletedAt)]))
+          .watch()
+          .map(
+            (rows) => [
+              for (final row in rows)
+                TrashedTransaction(
+                  row.id,
+                  row.merchantText ?? '',
+                  row.amountMinor,
+                  DateTime.fromMillisecondsSinceEpoch(
+                    row.deletedAt!,
+                    isUtc: true,
+                  ),
+                ),
+            ],
+          );
+
+  Future<void> restoreTrash(String id) => _db.transaction(() async {
+    final row =
+        await (_db.select(_db.transactions)
+              ..where((row) => row.id.equals(id) & row.deletedAt.isNotNull()))
+            .getSingleOrNull();
+    if (row == null) return;
+    final repository = TransactionRepository(_db);
+    await repository.restore(id);
+    if (row.transferGroupId != null) {
+      await repository.update(
+        id,
+        const TransactionsCompanion(
+          transferGroupId: Value(null),
+          isInternalTransfer: Value(0),
+        ),
+      );
+    }
+  });
 
   Stream<Set<String>> watchSearchMatches(String query) {
     final text = MoneyFormat.normalizeSearchText(query);
