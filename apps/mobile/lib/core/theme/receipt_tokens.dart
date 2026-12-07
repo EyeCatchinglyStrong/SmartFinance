@@ -116,4 +116,14 @@ abstract final class ReceiptTokens {
   static const double pinDotGap = 12;
   static const double keypadKeyHeight = 48;
   static const double keypadGap = 8;
+
+  // Container Geometry
+  static const double sheetTopBorderWidth = 4;
+  static const double sheetMaxHeightFraction = 0.9;
+  static const double dialogBorderWidth = 3;
+  static const double dialogMaxWidth = 400;
+  static const double topBarHeight = 72;
+  static const double topBarVerticalPadding = 6;
+  static const double containerGap = 8;
+  static const double containerSectionGap = 12;
 }
