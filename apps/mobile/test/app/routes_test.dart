@@ -6,7 +6,9 @@ import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/features/accounts/accounts_page.dart';
 import 'package:smartfinance/features/auth/presentation/login_page.dart';
 import 'package:smartfinance/features/budget/budget_placeholder_page.dart';
+import 'package:smartfinance/features/crypto/portfolio_page.dart';
 import 'package:smartfinance/features/ledger/presentation/ledger_screen.dart';
+import 'package:smartfinance/features/review/review_queue_page.dart';
 import 'package:smartfinance/features/transaction/presentation/manual_entry_screen.dart';
 import 'package:smartfinance/features/transaction/presentation/transaction_detail_screen.dart';
 import 'package:smartfinance/ui/receipt/receipt.dart';
@@ -180,7 +182,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(ReceiptSlip), findsWidgets);
+    expect(find.byType(ReviewQueuePage), findsOneWidget);
 
     final budgetRouter = buildAppRouter(initialLocation: '/budget');
     addTearDown(budgetRouter.dispose);
@@ -246,7 +248,7 @@ void main() {
     expect(find.byType(TransactionDetailScreen), findsOneWidget);
   });
 
-  testWidgets('unimplemented Crypto routes render neutral ReceiptSlip placeholders', (
+  testWidgets('Crypto /crypto mounts PortfolioPage and /crypto/add renders placeholder', (
     tester,
   ) async {
     final router = buildAppRouter(initialLocation: '/crypto');
@@ -263,7 +265,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(ReceiptSlip), findsWidgets);
+    expect(find.byType(PortfolioPage), findsOneWidget);
 
     router.go('/crypto/add');
     await tester.pumpAndSettle();

@@ -96,3 +96,53 @@ templates:
           direction: debit
           last4: "4567"
           balance_after_minor: 416510000
+
+  - id: bank-mellat.account_alert.v1
+    bank_id: bank-mellat
+    channel: sms
+    priority: 85
+    pattern: "(?s)[0-9۰-۹]{6,20}(?P<card_last>[0-9۰-۹]{4})\\s+مبلغ\\s*:\\s*(?P<amount>[0-9۰-۹,]+)(?P<dir>[+-])\\s+مانده\\s*:\\s*(?P<balance>[0-9۰-۹,]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "+": credit
+          "-": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: other
+    fixtures:
+      - sender: BankMellat
+        input: "00100112345678\nمبلغ:5,000,000+\nمانده:47,189,000\n09/16\n11:16"
+        expect:
+          amount_minor: 5000000
+          direction: credit
+          last4: "5678"
+          balance_after_minor: 47189000
+      - sender: BankMellat
+        input: "00100112345678\nمبلغ:1,250,000-\nمانده:45,939,000\n09/16\n14:20"
+        expect:
+          amount_minor: 1250000
+          direction: debit
+          last4: "5678"
+          balance_after_minor: 45939000
+      - sender: "+98200033"
+        input: "00200299884567\nمبلغ: 800,000+\nمانده: 12,000,000\n09/17\n08:05"
+        expect:
+          amount_minor: 800000
+          direction: credit
+          last4: "4567"
+          balance_after_minor: 12000000

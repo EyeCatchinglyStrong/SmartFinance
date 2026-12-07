@@ -7,11 +7,14 @@ import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
+import '../../features/crypto/portfolio_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
+import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
 import '../../features/onboarding/onboarding_controller.dart';
 import '../../features/onboarding/sms_rationale_sheet.dart';
+import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/receipt.dart';
@@ -128,12 +131,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                   GoRoute(
                     path: 'review',
                     name: 'review',
-                    builder: (context, state) => const _KitPlaceholderPage(
-                      title: 'صف بررسی',
-                      subtitle: 'تأیید و اصلاح دسته‌بندی هوشمند (S03)',
-                      routeCode: 'S03',
-                      showBack: true,
-                    ),
+                    builder: (context, state) => const ReviewQueuePage(),
                   ),
                 ],
               ),
@@ -190,6 +188,12 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     ),
                   ),
                   GoRoute(
+                    path: 'trash',
+                    name: 'ledgerTrash',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const TrashPage(),
+                  ),
+                  GoRoute(
                     path: ':id',
                     name: 'txnDetail',
                     builder: (context, state) => TransactionDetailScreen(
@@ -233,11 +237,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
               GoRoute(
                 path: '/crypto',
                 name: 'crypto',
-                builder: (context, state) => const _KitPlaceholderPage(
-                  title: 'رمزارز',
-                  subtitle: 'پورتفولیوی فقط‌خواندنی (S08)',
-                  routeCode: 'S08',
-                ),
+                builder: (context, state) => const PortfolioPage(),
                 routes: [
                   GoRoute(
                     path: 'asset/:symbol',
@@ -298,7 +298,6 @@ class _ReceiptShell extends StatelessWidget {
     ),
   );
 }
-
 class _KitPlaceholderPage extends StatelessWidget {
   const _KitPlaceholderPage({
     required this.title,

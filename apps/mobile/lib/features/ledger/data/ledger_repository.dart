@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/local/balances.dart';
+import '../../../data/local/repositories/ledger_storage.dart';
 import '../domain/ledger_models.dart';
 import '../domain/money_format.dart';
 
@@ -47,13 +51,48 @@ final ledgerProvider = NotifierProvider<LedgerNotifier, LedgerState>(
   LedgerNotifier.new,
 );
 
+final _ledgerStorageProvider = FutureProvider<LedgerStorage>((ref) async {
+  return LedgerStorage(await ref.watch(localDatabaseProvider.future));
+});
+
+final _storedTransactionsProvider = StreamProvider<List<LedgerTransaction>>((ref) async* {
+  final storage = await ref.watch(_ledgerStorageProvider.future);
+  yield* storage.watchTransactions();
+});
+
 /// Local-first ledger state seeded with Arash's demo persona (INV-3, INV-7).
 class LedgerNotifier extends Notifier<LedgerState> {
+  bool get _durable => !kIsWeb && Platform.isAndroid;
+  final _persistedIds = <String>{};
+
   @override
-  LedgerState build() => _seedArashState();
+  LedgerState build() {
+    final seed = _seedArashState();
+    if (_durable) {
+      ref.listen(_storedTransactionsProvider, (_, next) {
+        next.whenData((transactions) {
+          final samples = state.transactions.where((tx) => !_persistedIds.contains(tx.id)).toList();
+          _persistedIds
+            ..clear()
+            ..addAll(transactions.map((tx) => tx.id));
+          state = state.copyWith(transactions: [
+            ...transactions,
+            ...samples.where((tx) => !_persistedIds.contains(tx.id)),
+          ]);
+        });
+      });
+    }
+    return seed;
+  }
 
   /// Adds a single manual or ingested transaction and updates account balance.
-  void addTransaction(LedgerTransaction tx) {
+  Future<void> addTransaction(LedgerTransaction tx) async {
+    final account = state.findAccountById(tx.accountId);
+    if (_durable) {
+      if (account == null) throw StateError('Unknown ledger account.');
+      final storage = await ref.read(_ledgerStorageProvider.future);
+      await storage.saveManual(tx, account);
+    }
     final updatedAccounts = [
       for (final acc in state.accounts)
         if (acc.id == tx.accountId)
@@ -67,18 +106,18 @@ class LedgerNotifier extends Notifier<LedgerState> {
     ];
     state = state.copyWith(
       accounts: updatedAccounts,
-      transactions: [tx, ...state.transactions],
+      transactions: _durable ? state.transactions : [tx, ...state.transactions],
     );
   }
 
   /// Creates a paired internal transfer between two accounts (no impact on spend totals).
-  void addInternalTransfer({
+  Future<void> addInternalTransfer({
     required String fromAccountId,
     required String toAccountId,
     required int amountMinor,
     required DateTime occurredAt,
     String note = '',
-  }) {
+  }) async {
     final fromAcc = state.findAccountById(fromAccountId);
     final toAcc = state.findAccountById(toAccountId);
     if (fromAcc == null || toAcc == null || fromAccountId == toAccountId) {
@@ -117,6 +156,11 @@ class LedgerNotifier extends Notifier<LedgerState> {
       pairedAccountTitle: toAcc.title,
     );
 
+    if (_durable) {
+      final storage = await ref.read(_ledgerStorageProvider.future);
+      await storage.saveTransfer(outTx, fromAcc, toAcc);
+    }
+
     final updatedAccounts = [
       for (final acc in state.accounts)
         if (acc.id == fromAcc.id)
@@ -129,12 +173,17 @@ class LedgerNotifier extends Notifier<LedgerState> {
 
     state = state.copyWith(
       accounts: updatedAccounts,
-      transactions: [outTx, ...state.transactions],
+      transactions: _durable ? state.transactions : [outTx, ...state.transactions],
     );
   }
 
   /// Updates an existing transaction (category, note, business tag, splits, account).
-  void updateTransaction(LedgerTransaction updated) {
+  Future<void> updateTransaction(LedgerTransaction updated) async {
+    if (_durable && _persistedIds.contains(updated.id)) {
+      final storage = await ref.read(_ledgerStorageProvider.future);
+      await storage.update(updated);
+      return;
+    }
     state = state.copyWith(
       transactions: [
         for (final tx in state.transactions)
@@ -144,10 +193,21 @@ class LedgerNotifier extends Notifier<LedgerState> {
   }
 
   /// Removes a transaction from the active list.
-  void deleteTransaction(String id) {
+  Future<Future<void> Function()> deleteTransaction(String id) async {
+    if (_durable && _persistedIds.contains(id)) {
+      final storage = await ref.read(_ledgerStorageProvider.future);
+      return storage.delete(id);
+    }
+    final removed = state.findById(id);
     state = state.copyWith(
       transactions: state.transactions.where((tx) => tx.id != id).toList(),
     );
+    final elapsed = Stopwatch()..start();
+    return () async {
+      if (removed == null || elapsed.elapsed >= const Duration(seconds: 5) ||
+          state.findById(id) != null) return;
+      state = state.copyWith(transactions: [removed, ...state.transactions]);
+    };
   }
 
   /// Resets ledger back to Arash's initial demo state.

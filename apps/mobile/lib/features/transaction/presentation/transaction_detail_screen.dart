@@ -5,6 +5,7 @@ import '../../../core/theme/receipt_tokens.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../ledger/domain/ledger_models.dart';
 import '../../ledger/domain/money_format.dart';
+import '../split_draft.dart';
 
 /// S05: Transaction Detail, AI Provenance (INV-6), Category/Note Edit, and Integer Split Editor (INV-7).
 class TransactionDetailScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,7 @@ class _TransactionDetailScreenState
   bool? _isBusiness;
   List<LedgerSplitItem>? _splits;
   bool _initialized = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -51,40 +53,28 @@ class _TransactionDetailScreenState
     _splits = List<LedgerSplitItem>.from(tx.splits);
   }
 
-  int _splitRemainderMinor(int totalMinor) {
-    final splits = _splits ?? const [];
-    var allocated = 0;
-    for (final item in splits) {
-      allocated += item.amountMinor;
-    }
-    return totalMinor - allocated;
-  }
+  SplitDraft _splitDraft(int totalMinor) =>
+      SplitDraft(totalMinor, (_splits ?? const <LedgerSplitItem>[]).map((item) => item.amountMinor));
 
-  bool _canSaveSplits(int totalMinor) {
-    final splits = _splits ?? const [];
-    if (splits.isEmpty) return true;
-    if (splits.length < 2) return false;
-    if (splits.any((s) => s.amountMinor <= 0)) return false;
-    return _splitRemainderMinor(totalMinor) == 0;
-  }
+  bool _canSaveSplits(int totalMinor) => _splitDraft(totalMinor).canSave;
 
   void _startEqualSplit(LedgerTransaction tx) {
-    final half = tx.amountMinor ~/ 2;
-    final remainder = tx.amountMinor - (half * 2);
+    if (tx.amountMinor < 2) return;
+    final amounts = SplitDraft.equalAmounts(tx.amountMinor, 2);
     setState(() {
       _splits = [
         LedgerSplitItem(
-          id: 'split-1',
+          id: '${tx.id}-split-1',
           categoryId: _categoryId ?? tx.categoryId,
           categoryLabelFa: _categoryLabelFa ?? tx.categoryLabelFa,
-          amountMinor: half + remainder,
+          amountMinor: amounts[0],
           isBusiness: _isBusiness ?? tx.isBusiness,
         ),
         LedgerSplitItem(
-          id: 'split-2',
+          id: '${tx.id}-split-2',
           categoryId: 'other',
           categoryLabelFa: 'سایر موارد',
-          amountMinor: half,
+          amountMinor: amounts[1],
         ),
       ];
     });
@@ -161,8 +151,8 @@ class _TransactionDetailScreenState
     }
   }
 
-  void _save(LedgerTransaction tx) {
-    if (!_canSaveSplits(tx.amountMinor)) return;
+  Future<void> _save(LedgerTransaction tx) async {
+    if (_isSaving || !_canSaveSplits(tx.amountMinor)) return;
 
     final categoryChanged = _categoryId != tx.categoryId;
     final updated = tx.copyWith(
@@ -175,7 +165,8 @@ class _TransactionDetailScreenState
       confidencePercent: categoryChanged ? 100 : tx.confidencePercent,
     );
 
-    ref.read(ledgerProvider.notifier).updateTransaction(updated);
+    if (!await _persist(() => ref.read(ledgerProvider.notifier).updateTransaction(updated))) return;
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: ReceiptTokens.ink,
@@ -187,6 +178,81 @@ class _TransactionDetailScreenState
       ),
     );
     Navigator.of(context).maybePop();
+  }
+
+  Future<bool> _persist(Future<void> Function() action) async {
+    if (_isSaving) return false;
+    setState(() => _isSaving = true);
+    try {
+      await action();
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیرهٔ تغییر انجام نشد. دوباره تلاش کنید.')),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _confirmDelete(LedgerTransaction transaction) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: ReceiptTokens.paper,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        title: const Text('حذف تراکنش؟'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(transaction.merchant),
+            Text(MoneyFormat.formatTomans(transaction.amountMinor)),
+            const SizedBox(height: 12),
+            const Text('تراکنش تا ۳۰ روز در سطل زباله باقی می‌ماند. تا ۵ ثانیه می‌توانید حذف را واگرد کنید.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: ReceiptTokens.red),
+            child: const Text('حذف تراکنش'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> Function()? undo;
+    final saved = await _persist(() async {
+      undo = await ref.read(ledgerProvider.notifier).deleteTransaction(transaction.id);
+    });
+    if (!saved || !mounted) return;
+    Navigator.of(context).maybePop();
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: const Text('تراکنش به سطل زباله منتقل شد.'),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(
+        label: 'واگرد',
+        onPressed: () async {
+          try {
+            await undo?.call();
+          } catch (_) {
+            if (messenger.mounted) {
+              messenger.showSnackBar(const SnackBar(content: Text('بازگرداندن تراکنش انجام نشد.')));
+            }
+          }
+        },
+      ),
+    ));
   }
 
   @override
@@ -208,7 +274,7 @@ class _TransactionDetailScreenState
     }
 
     _initFrom(tx);
-    final remainderMinor = _splitRemainderMinor(tx.amountMinor);
+    final remainderMinor = _splitDraft(tx.amountMinor).remainderMinor;
     final splits = _splits ?? const [];
     final canSave = _canSaveSplits(tx.amountMinor);
 
@@ -231,7 +297,7 @@ class _TransactionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                       child: ElevatedButton(
-                        onPressed: canSave ? () => _save(tx) : null,
+                        onPressed: canSave && !_isSaving ? () => _save(tx) : null,
                         child: const Text(
                           'ذخیره تغییرات رسید',
                           style: TextStyle(
@@ -244,12 +310,7 @@ class _TransactionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: OutlinedButton(
-                        onPressed: () {
-                          ref
-                              .read(ledgerProvider.notifier)
-                              .deleteTransaction(tx.id);
-                          Navigator.of(context).maybePop();
-                        },
+                        onPressed: _isSaving ? null : () => _confirmDelete(tx),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: ReceiptTokens.red,
                           side: const BorderSide(
@@ -609,9 +670,9 @@ class _TransactionDetailScreenState
   Widget _buildSplitSection(
     LedgerTransaction tx,
     List<LedgerSplitItem> splits,
-    int remainderMinor,
+    BigInt remainderMinor,
   ) {
-    final isBalanced = remainderMinor == 0 && splits.length >= 2;
+    final isBalanced = remainderMinor == BigInt.zero && splits.length >= 2;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -723,7 +784,7 @@ class _TransactionDetailScreenState
                   child: Text(
                     isBalanced
                         ? '۰ تومان (تطبیق کامل)'
-                        : MoneyFormat.formatTomans(remainderMinor),
+                        : '${MoneyFormat.toPersianDigits(remainderMinor.toString())} ریال',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,

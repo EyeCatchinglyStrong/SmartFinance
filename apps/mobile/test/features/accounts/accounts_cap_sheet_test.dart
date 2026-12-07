@@ -78,7 +78,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ProUpgradeSheet), findsNothing);
-      expect(find.text('افزودن کارت فعلاً در دسترس نیست'), findsOneWidget);
+      expect(find.text('افزودن کارت'), findsOneWidget);
+      await tester.tap(find.text('انصراف'));
+      await tester.pumpAndSettle();
       expect(find.byType(BankCardSlip), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       router.dispose();

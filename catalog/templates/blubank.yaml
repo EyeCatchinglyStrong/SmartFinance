@@ -89,3 +89,129 @@ templates:
           direction: debit
           last4: "8812"
           balance_after_minor: 116100000
+
+  - id: blubank.transfer_debit.v1
+    bank_id: blubank
+    channel: sms
+    priority: 90
+    pattern: "(?s)بلو\\s+(?P<dir>برداشت) پول\\s+[^\\n]*عزیز،\\s*(?P<amount>[0-9۰-۹,]+)\\s*(?:ریال|ريال) از حساب شما پرید\\.?\\s+موجودی\\s*:\\s*(?P<balance>[0-9۰-۹,]+)\\s*(?:ریال|ريال)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: transfer_out
+    fixtures:
+      - sender: "+989000258"
+        input: "بلو\nبرداشت پول\nآرش عزیز، 1,502,000ریال از حساب شما پرید.\nموجودی: 25,061,799 ریال\n۲۳:۲۰\n۱۴۰۵.۰۹.۱۵"
+        expect:
+          amount_minor: 1502000
+          direction: debit
+          balance_after_minor: 25061799
+      - sender: "+989000258"
+        input: "بلو\nبرداشت پول\nسارا عزیز،2,450,000 ریال از حساب شما پرید.\nموجودی: 18,300,000 ریال\n۱۲:۱۰\n۱۴۰۵.۰۹.۱۶"
+        expect:
+          amount_minor: 2450000
+          direction: debit
+          balance_after_minor: 18300000
+      - sender: BluBank
+        input: "بلو\nبرداشت پول\nامید عزیز، ۵۰۰,۰۰۰ ریال از حساب شما پرید.\nموجودی: ۹,۵۰۰,۰۰۰ ریال\n۰۹:۰۵\n۱۴۰۵.۰۹.۱۷"
+        expect:
+          amount_minor: 500000
+          direction: debit
+          balance_after_minor: 9500000
+
+  - id: blubank.transfer_debit_round.v1
+    bank_id: blubank
+    channel: sms
+    priority: 89
+    pattern: "(?s)بلو\\s+(?P<dir>برداشت)[^\\n]*\\s+[^\\n]*عزیز،\\s*(?P<amount>[0-9۰-۹,]+)\\s*(?:ریال|ريال) از حساب شما پرید\\.?\\s+[^\\n]*رند[^\\n]*\\s+موجودی\\s*:\\s*(?P<balance>[0-9۰-۹,]+)\\s*(?:ریال|ريال)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: transfer_out
+    fixtures:
+      - sender: "+989000258"
+        input: "بلو\nبرداشت رُند\nآرش عزیز، 2,790,000 ریال از حساب شما پرید.\nو 10,000 ریال هم رند شد.\nموجودی: 30,724,000 ریال\n۲۱:۴۸\n۱۴۰۵.۰۹.۱۵"
+        expect:
+          amount_minor: 2790000
+          direction: debit
+          balance_after_minor: 30724000
+      - sender: "+989000258"
+        input: "بلو\nبرداشت رند\nسارا عزیز، 1,490,000ریال از حساب شما پرید.\nو 10,000 ریال هم رند شد.\nموجودی: 12,500,000 ریال\n۱۰:۱۵\n۱۴۰۵.۰۹.۱۶"
+        expect:
+          amount_minor: 1490000
+          direction: debit
+          balance_after_minor: 12500000
+      - sender: BluBank
+        input: "بلو\nبرداشت رُند\nامید عزیز، ۹۵۰,۰۰۰ ریال از حساب شما پرید.\nو ۵۰,۰۰۰ ریال هم رند شد.\nموجودی: ۸,۰۰۰,۰۰۰ ریال\n۱۹:۳۰\n۱۴۰۵.۰۹.۱۷"
+        expect:
+          amount_minor: 950000
+          direction: debit
+          balance_after_minor: 8000000
+
+  - id: blubank.transfer_credit.v1
+    bank_id: blubank
+    channel: sms
+    priority: 90
+    pattern: "(?s)بلو\\s+(?P<dir>واریز) پول\\s+[^\\n]*عزیز،\\s*(?P<amount>[0-9۰-۹,]+)\\s*ریال به حساب شما نشست\\.?\\s+موجودی:\\s*(?P<balance>[0-9۰-۹,]+)\\s*ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "واریز": credit
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: transfer_in
+    fixtures:
+      - sender: "+989000258"
+        input: "بلو\nواریز پول\nآرش عزیز،1,250,000 ریال به حساب شما نشست.\nموجودی: 32,574,799 ریال\n۲۲:۳۹\n۱۴۰۵.۰۹.۱۵"
+        expect:
+          amount_minor: 1250000
+          direction: credit
+          balance_after_minor: 32574799
+      - sender: "+989000258"
+        input: "بلو\nواریز پول\nسارا عزیز، 3,100,000ریال به حساب شما نشست.\nموجودی: 21,400,000 ریال\n۱۴:۱۵\n۱۴۰۵.۰۹.۱۶"
+        expect:
+          amount_minor: 3100000
+          direction: credit
+          balance_after_minor: 21400000
+      - sender: BluBank
+        input: "بلو\nواریز پول\nامید عزیز، ۱,۰۰۰,۰۰۰ ریال به حساب شما نشست.\nموجودی: ۱۰,۵۰۰,۰۰۰ ریال\n۱۸:۰۰\n۱۴۰۵.۰۹.۱۷"
+        expect:
+          amount_minor: 1000000
+          direction: credit
+          balance_after_minor: 10500000

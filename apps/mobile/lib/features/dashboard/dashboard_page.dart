@@ -4,7 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/theme/receipt_tokens.dart';
+import '../../data/local/repositories/classification_sync.dart';
+import '../../data/local/demo_seeder.dart';
+import '../../data/local/balances.dart' show localDatabaseProvider;
+import '../../ingestion/demo_sms.dart';
+import '../../ingestion/native_capture.dart';
+import '../auth/data/guest_auth_service.dart';
+import '../ledger/domain/money_format.dart';
 import '../../ui/receipt/receipt.dart';
 import '../onboarding/onboarding_controller.dart';
 import 'dashboard_provider.dart';
@@ -106,6 +114,169 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                           snapshot: dashboard.recent,
                           onViewAll: () => context.goNamed('ledger'),
                         ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.notifications_outlined),
+                            label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(nativeCaptureProvider)
+                                    .openNotificationAccess();
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('تنظیمات اعلان باز نشد'),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.sms_outlined),
+                            label: const Text('فعال‌سازی دریافت پیامک بانکی'),
+                            onPressed: () async {
+                              try {
+                                final enabled = await ref
+                                    .read(nativeCaptureProvider)
+                                    .enableSms();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      enabled
+                                          ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                          : 'مجوز دریافت پیامک داده نشد.',
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'فعال‌سازی دریافت پیامک انجام نشد.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.restore),
+                            label: const Text('بازنشانی داده‌های آرش'),
+                            onPressed: () async {
+                              var message = 'داده‌های آرش بازنشانی شد';
+                              try {
+                                await resetDemoPersona(
+                                  await ref.read(localDatabaseProvider.future),
+                                );
+                              } catch (_) {
+                                message = 'بازنشانی انجام نشد';
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(message)));
+                              }
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.sms_outlined),
+                            label: const Text('فعال‌سازی دریافت پیامک زنده'),
+                            onPressed: () async {
+                              final granted = await ref
+                                  .read(nativeCaptureProvider)
+                                  .enableSms();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    granted
+                                        ? 'دریافت پیامک زنده فعال شد.'
+                                        : 'مجوز دریافت پیامک داده نشد.',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.message_outlined),
+                            label: const Text('شبیه‌سازی پیامک بانکی'),
+                            onPressed: () async {
+                              try {
+                                final repository = await ref.read(
+                                  demoIngestionProvider.future,
+                                );
+                                final now = DateTime.now();
+                                final result = await repository.ingest(
+                                  id: 'demo-sms-${now.microsecondsSinceEpoch}',
+                                  sender: 'BankMellat',
+                                  body:
+                                      'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
+                                  receivedAt: now.millisecondsSinceEpoch,
+                                );
+                                if (!context.mounted) return;
+                                if (result != null) {
+                                  unawaited(_syncDemoClassification(ref));
+                                }
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      result == null
+                                          ? 'پیامک جدیدی ثبت نشد.'
+                                          : 'تراکنش آزمایشی ثبت شد.',
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'پردازش پیامک آزمایشی انجام نشد.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.history),
+                            label: const Text(
+                              'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
+                            ),
+                            onPressed: () async {
+                              try {
+                                final count = await ref
+                                    .read(nativeCaptureProvider)
+                                    .importHistory();
+                                if (!context.mounted) return;
+                                final message = count == null
+                                    ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
+                                    : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(message)));
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
                         const SizedBox(height: 24),
                         const Center(child: _ReceiptBarcode()),
                       ],
@@ -115,6 +286,18 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
         ],
       ),
     );
+  }
+}
+
+Future<void> _syncDemoClassification(WidgetRef ref) async {
+  try {
+    if (AppConfig.demoMode) {
+      await ref.read(guestAuthServiceProvider).registerGuest();
+    }
+    final sync = await ref.read(classificationSyncProvider.future);
+    await sync.runDueBatch();
+  } catch (_) {
+    // Classification can be retried from its persisted queue.
   }
 }
 

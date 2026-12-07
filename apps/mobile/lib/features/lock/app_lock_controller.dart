@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'pin_hasher.dart';
@@ -33,10 +36,39 @@ class AppLockPersistedData {
       enabled: enabled ?? this.enabled,
       pinHash: clearPinHash ? null : (pinHash ?? this.pinHash),
       failedAttempts: failedAttempts ?? this.failedAttempts,
-      cooldownUntil:
-          clearCooldown ? null : (cooldownUntil ?? this.cooldownUntil),
+      cooldownUntil: clearCooldown
+          ? null
+          : (cooldownUntil ?? this.cooldownUntil),
     );
   }
+}
+
+class SecureAppLockStore implements AppLockStore {
+  static const _storage = FlutterSecureStorage();
+  static const _key = 'sf_app_lock';
+  @override
+  Future<AppLockPersistedData> read() async {
+    final raw = await _storage.read(key: _key);
+    if (raw == null) return const AppLockPersistedData();
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    return AppLockPersistedData(
+      enabled: data['enabled'] as bool,
+      pinHash: data['hash'] as String?,
+      failedAttempts: data['failed'] as int,
+      cooldownUntil: DateTime.tryParse(data['until'] as String? ?? ''),
+    );
+  }
+
+  @override
+  Future<void> write(AppLockPersistedData data) => _storage.write(
+    key: _key,
+    value: jsonEncode({
+      'enabled': data.enabled,
+      'hash': data.pinHash,
+      'failed': data.failedAttempts,
+      'until': data.cooldownUntil?.toIso8601String(),
+    }),
+  );
 }
 
 class InMemoryAppLockStore implements AppLockStore {
@@ -81,8 +113,9 @@ class AppLockState {
       enabled: enabled ?? this.enabled,
       isLocked: isLocked ?? this.isLocked,
       failedAttempts: failedAttempts ?? this.failedAttempts,
-      cooldownUntil:
-          clearCooldown ? null : (cooldownUntil ?? this.cooldownUntil),
+      cooldownUntil: clearCooldown
+          ? null
+          : (cooldownUntil ?? this.cooldownUntil),
     );
   }
 }
@@ -93,10 +126,10 @@ class AppLockController extends StateNotifier<AppLockState> {
     required AppLockStore store,
     required PinHasher hasher,
     DateTime Function()? now,
-  })  : _store = store,
-        _hasher = hasher,
-        _now = now ?? DateTime.now,
-        super(const AppLockState());
+  }) : _store = store,
+       _hasher = hasher,
+       _now = now ?? DateTime.now,
+       super(const AppLockState());
 
   static const Duration backgroundGrace = Duration(seconds: 60);
   static const int maxAttemptsPerTier = 5;
@@ -141,12 +174,7 @@ class AppLockController extends StateNotifier<AppLockState> {
 
   Future<void> enableLock(String pin) async {
     final hash = await _hasher.hashPin(pin);
-    await _store.write(
-      AppLockPersistedData(
-        enabled: true,
-        pinHash: hash,
-      ),
-    );
+    await _store.write(AppLockPersistedData(enabled: true, pinHash: hash));
     state = const AppLockState(enabled: true, isLocked: false);
   }
 
@@ -176,9 +204,7 @@ class AppLockController extends StateNotifier<AppLockState> {
 
     final ok = await _hasher.verifyPin(pin, hash);
     if (ok) {
-      await _store.write(
-        data.copyWith(failedAttempts: 0, clearCooldown: true),
-      );
+      await _store.write(data.copyWith(failedAttempts: 0, clearCooldown: true));
       state = state.copyWith(
         isLocked: false,
         failedAttempts: 0,
@@ -190,8 +216,10 @@ class AppLockController extends StateNotifier<AppLockState> {
     final nextAttempts = state.failedAttempts + 1;
     DateTime? nextCooldown;
     if (nextAttempts % maxAttemptsPerTier == 0) {
-      final tierIndex =
-          ((nextAttempts ~/ maxAttemptsPerTier) - 1).clamp(0, cooldownTiers.length - 1);
+      final tierIndex = ((nextAttempts ~/ maxAttemptsPerTier) - 1).clamp(
+        0,
+        cooldownTiers.length - 1,
+      );
       nextCooldown = now.add(cooldownTiers[tierIndex]);
     }
     await _store.write(
@@ -211,13 +239,13 @@ class AppLockController extends StateNotifier<AppLockState> {
 }
 
 final appLockStoreProvider = Provider<AppLockStore>(
-  (ref) => InMemoryAppLockStore(),
+  (ref) => SecureAppLockStore(),
 );
 
 final appLockControllerProvider =
     StateNotifierProvider<AppLockController, AppLockState>((ref) {
-  return AppLockController(
-    store: ref.watch(appLockStoreProvider),
-    hasher: PinHasher(),
-  );
-});
+      return AppLockController(
+        store: ref.watch(appLockStoreProvider),
+        hasher: PinHasher(),
+      );
+    });
