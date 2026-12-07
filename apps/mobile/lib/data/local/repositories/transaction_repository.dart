@@ -16,27 +16,58 @@ class TransactionRepository {
     required String last4,
   }) async {
     final accountId = draft.accountId.value;
-    final fingerprint = await transactionFingerprint(
+    const windowMs = 180000;
+    final occurredAt = draft.occurredAt.value;
+    Future<String> fingerprintAt(int timestamp) => transactionFingerprint(
       accountId: accountId,
       sender: sender,
       last4: last4,
       direction: draft.direction.value,
       amountMinor: draft.amountMinor.value,
-      occurredAt: draft.occurredAt.value,
+      occurredAt: timestamp,
       referenceCode: draft.referenceCode.value,
     );
+    final fingerprints = await Future.wait([
+      fingerprintAt(occurredAt),
+      fingerprintAt(occurredAt - windowMs),
+      fingerprintAt(occurredAt + windowMs),
+    ]);
     return _db.transaction(() async {
       final existing =
-          await (_db.select(_db.transactions)..where(
-                (row) =>
-                    row.fingerprint.equals(fingerprint) &
-                    row.deletedAt.isNull(),
-              ))
+          await (_db.select(_db.transactions)
+                ..where(
+                  (row) =>
+                      row.fingerprint.isIn(fingerprints) &
+                      row.deletedAt.isNull() &
+                      row.occurredAt.isBiggerOrEqualValue(
+                        occurredAt - windowMs,
+                      ) &
+                      row.occurredAt.isSmallerOrEqualValue(
+                        occurredAt + windowMs,
+                      ),
+                )
+                ..orderBy([
+                  (row) => OrderingTerm.asc(row.capturedAt),
+                  (row) => OrderingTerm.asc(row.id),
+                ])
+                ..limit(1))
               .getSingleOrNull();
-      if (existing != null) return existing.id;
-      await _db
-          .into(_db.transactions)
-          .insert(draft.copyWith(fingerprint: Value(fingerprint)));
+      if (existing == null) {
+        await _db
+            .into(_db.transactions)
+            .insert(draft.copyWith(fingerprint: Value(fingerprints.first)));
+      } else if (existing.balanceAfterMinor == null &&
+          draft.balanceAfterMinor.value != null) {
+        await (_db.update(
+          _db.transactions,
+        )..where((row) => row.id.equals(existing.id))).write(
+          TransactionsCompanion(
+            balanceAfterMinor: draft.balanceAfterMinor,
+            updatedAt: Value(_now()),
+            version: Value(existing.version + 1),
+          ),
+        );
+      }
       if (accountId != null) {
         final account = await (_db.select(
           _db.accounts,
@@ -67,7 +98,7 @@ class TransactionRepository {
           );
         }
       }
-      return draft.id.value;
+      return existing?.id ?? draft.id.value;
     });
   }
 
