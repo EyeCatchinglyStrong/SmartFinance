@@ -125,6 +125,26 @@ class DashboardPage extends ConsumerWidget {
                     ),
                   if (AppConfig.demoMode && supportsDemoSms)
                     TextButton.icon(
+                      icon: const Icon(Icons.sms_outlined),
+                      label: const Text('فعال‌سازی دریافت پیامک زنده'),
+                      onPressed: () async {
+                        final granted = await ref
+                            .read(nativeCaptureProvider)
+                            .enableSms();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              granted
+                                  ? 'دریافت پیامک زنده فعال شد.'
+                                  : 'مجوز دریافت پیامک داده نشد.',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  if (AppConfig.demoMode && supportsDemoSms)
+                    TextButton.icon(
                       icon: const Icon(Icons.message_outlined),
                       label: const Text('شبیه‌سازی پیامک بانکی'),
                       onPressed: () async {

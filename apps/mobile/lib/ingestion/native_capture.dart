@@ -1,15 +1,23 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/config/app_config.dart';
 import '../data/local/repositories/classification_sync.dart';
 import '../data/local/repositories/ingestion_repository.dart';
+import '../features/auth/data/guest_auth_service.dart';
 import 'demo_sms.dart';
 
 final nativeCaptureProvider = Provider<NativeCapture>((ref) {
   return NativeCapture(
     () => ref.read(demoIngestionProvider.future),
-    () async =>
-        (await ref.read(classificationSyncProvider.future)).runDueBatch(),
+    () async {
+      if (AppConfig.demoMode) {
+        try {
+          await ref.read(guestAuthServiceProvider).registerGuest();
+        } catch (_) {}
+      }
+      await (await ref.read(classificationSyncProvider.future)).runDueBatch();
+    },
   );
 });
 
