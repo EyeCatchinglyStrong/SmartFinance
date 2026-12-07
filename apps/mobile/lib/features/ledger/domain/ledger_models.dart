@@ -16,6 +16,7 @@ enum TransactionSource {
 
 /// AI/local classification provenance level (INV-6).
 enum ClassificationLevel {
+  unclassified,
   userRule,
   deterministic,
   dictionary,
@@ -180,6 +181,7 @@ class LedgerTransaction {
       };
 
   String get levelShortLabel => switch (level) {
+        ClassificationLevel.unclassified => 'دسته‌بندی نشده',
         ClassificationLevel.userRule => 'L0 · قانون کاربر',
         ClassificationLevel.deterministic => 'L1 · الگوی قطعی',
         ClassificationLevel.dictionary => 'L2 · دیکشنری',

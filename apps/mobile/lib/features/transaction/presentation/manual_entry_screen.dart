@@ -23,6 +23,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   final TextEditingController _merchantController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   String? _validationError;
+  bool _isSaving = false;
 
   static const _quickCategories = [
     LedgerCategory(id: 'food', labelFa: 'خوراک', kind: 'expense'),
@@ -61,6 +62,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   }
 
   void _submit(LedgerState ledgerState) {
+    if (_isSaving) return;
     final amount = _amountMinor;
     if (amount <= 0) {
       setState(() {
@@ -90,14 +92,13 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
         return;
       }
 
-      ref.read(ledgerProvider.notifier).addInternalTransfer(
+      _save(() => ref.read(ledgerProvider.notifier).addInternalTransfer(
             fromAccountId: sourceAcc.id,
             toAccountId: destAcc.id,
             amountMinor: amount,
             occurredAt: DateTime.now(),
             note: _noteController.text.trim(),
-          );
-      Navigator.of(context).maybePop();
+          ));
       return;
     }
 
@@ -138,8 +139,24 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
       note: _noteController.text.trim(),
     );
 
-    ref.read(ledgerProvider.notifier).addTransaction(tx);
-    Navigator.of(context).maybePop();
+    _save(() => ref.read(ledgerProvider.notifier).addTransaction(tx));
+  }
+
+  Future<void> _save(Future<void> Function() action) async {
+    setState(() {
+      _isSaving = true;
+      _validationError = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.of(context).maybePop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _validationError = 'ذخیرهٔ تراکنش انجام نشد. دوباره تلاش کنید.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override

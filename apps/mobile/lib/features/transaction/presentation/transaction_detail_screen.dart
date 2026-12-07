@@ -29,6 +29,7 @@ class _TransactionDetailScreenState
   bool? _isBusiness;
   List<LedgerSplitItem>? _splits;
   bool _initialized = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -150,8 +151,8 @@ class _TransactionDetailScreenState
     }
   }
 
-  void _save(LedgerTransaction tx) {
-    if (!_canSaveSplits(tx.amountMinor)) return;
+  Future<void> _save(LedgerTransaction tx) async {
+    if (_isSaving || !_canSaveSplits(tx.amountMinor)) return;
 
     final categoryChanged = _categoryId != tx.categoryId;
     final updated = tx.copyWith(
@@ -164,7 +165,8 @@ class _TransactionDetailScreenState
       confidencePercent: categoryChanged ? 100 : tx.confidencePercent,
     );
 
-    ref.read(ledgerProvider.notifier).updateTransaction(updated);
+    if (!await _persist(() => ref.read(ledgerProvider.notifier).updateTransaction(updated))) return;
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: ReceiptTokens.ink,
@@ -176,6 +178,24 @@ class _TransactionDetailScreenState
       ),
     );
     Navigator.of(context).maybePop();
+  }
+
+  Future<bool> _persist(Future<void> Function() action) async {
+    if (_isSaving) return false;
+    setState(() => _isSaving = true);
+    try {
+      await action();
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیرهٔ تغییر انجام نشد. دوباره تلاش کنید.')),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -220,7 +240,7 @@ class _TransactionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                       child: ElevatedButton(
-                        onPressed: canSave ? () => _save(tx) : null,
+                        onPressed: canSave && !_isSaving ? () => _save(tx) : null,
                         child: const Text(
                           'ذخیره تغییرات رسید',
                           style: TextStyle(
@@ -233,11 +253,10 @@ class _TransactionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: OutlinedButton(
-                        onPressed: () {
-                          ref
-                              .read(ledgerProvider.notifier)
-                              .deleteTransaction(tx.id);
-                          Navigator.of(context).maybePop();
+                        onPressed: _isSaving ? null : () async {
+                          final saved = await _persist(() =>
+                            ref.read(ledgerProvider.notifier).deleteTransaction(tx.id));
+                          if (saved && context.mounted) Navigator.of(context).maybePop();
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: ReceiptTokens.red,
