@@ -6,6 +6,7 @@ import logging
 import signal
 
 from smartfinance_ai.config import Settings
+from smartfinance_ai.healthcheck import liveness_path
 from smartfinance_ai.induction import InMemorySkeletonStore, SkeletonStore, TemplateInducer
 from smartfinance_ai.knowledge.dictionary import DictionaryStore
 from smartfinance_ai.llm import LlmGateway
@@ -100,6 +101,7 @@ async def run_worker(settings: Settings) -> None:
             handlers,
             stop,
             prefetch=settings.worker_prefetch,
+            liveness_file=liveness_path(),
         )
     finally:
         if follower is not None:

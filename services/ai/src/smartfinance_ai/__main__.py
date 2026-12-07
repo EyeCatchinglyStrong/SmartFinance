@@ -60,6 +60,16 @@ def _cmd_worker(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_healthcheck(args: argparse.Namespace) -> int:
+    """Container probe. Prints nothing when healthy, like core's healthcheck subcommands."""
+    from smartfinance_ai.healthcheck import check_liveness, liveness_path, probe_grpc
+
+    if args.worker:
+        return 0 if check_liveness(liveness_path()) else 1
+    # Loopback, not grpc_host: that one is the bind address, and is usually 0.0.0.0.
+    return 0 if probe_grpc("127.0.0.1", get_settings().grpc_port) else 1
+
+
 def _cmd_migrate(_: argparse.Namespace) -> int:
     from smartfinance_ai.storage import Database, migrate
 
@@ -408,6 +418,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("migrate", help="apply pending schema migrations").set_defaults(
         func=_cmd_migrate
     )
+
+    hc = sub.add_parser("healthcheck", help="container probe; exit 0 when healthy, silent")
+    hc.add_argument(
+        "--worker",
+        action="store_true",
+        help="probe the worker's liveness file instead of the gRPC server",
+    )
+    hc.set_defaults(func=_cmd_healthcheck)
 
     sd = sub.add_parser(
         "seed", help="load the curated merchant dictionary and its embeddings into Postgres"

@@ -35,7 +35,7 @@ Not applicable. No user-facing screen.
 ## Phase 2: Foundational
 
 - [ ] T005 [back] Add `healthcheck` subcommands to `services/core/cmd/api/main.go` (GET `http://127.0.0.1:${HTTP_ADDR port}/healthz`, 2 s timeout, exit 0/1, silent on success) and `services/core/cmd/worker/main.go` (exit 0 if the process's internal liveness flag is set), with tests in `services/core/cmd/api/healthcheck_test.go` (contracts §3)
-- [ ] T006 [P] [ai] Add `services/ai/src/smartfinance_ai/healthcheck.py` (`python -m smartfinance_ai.healthcheck`: GET the internal `SF_AI_HEALTH_PORT`/healthz`, 2 s timeout, exit 0/1) with `services/ai/tests/test_healthcheck.py`
+- [x] T006 [P] [ai] Add `services/ai/src/smartfinance_ai/healthcheck.py` with `services/ai/tests/test_healthcheck.py`. Deviation: it is a `healthcheck` subcommand (`python -m smartfinance_ai healthcheck`), matching `migrate` / `seed` / `report`, and there is no internal HTTP health port — `ai-service` already answers the standard gRPC health protocol, so the probe is a Check call on loopback, and `ai-worker` serves nothing to call, so `--worker` reads a heartbeat file the consume loop refreshes while the AMQP connection is up. 2 s timeout, exit 0/1, silent on success.
 
 **Checkpoint**: All binaries can self-check without a shell.
 
