@@ -91,6 +91,8 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
 
   @override
   Widget build(BuildContext context) {
+    final locked =
+        supportsDemoSms && ref.watch(appLockControllerProvider).isLocked;
     return MaterialApp.router(
       title: 'اسمارت‌فایننس',
       debugShowCheckedModeBanner: false,
@@ -105,7 +107,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
       routerConfig: _router,
       builder: (context, child) {
         if (!supportsDemoSms) return child!;
-        final locked = ref.watch(appLockControllerProvider).isLocked;
+
         return FutureBuilder<void>(
           future: _lockReady,
           builder: (context, snapshot) {
