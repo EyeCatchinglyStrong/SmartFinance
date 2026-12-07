@@ -24,6 +24,15 @@ void main() {
     size: const Size(420, 1320),
   );
   receiptGoldenTest(
+    description: 'S02 Dashboard with stale crypto valuation',
+    fileName: 'dashboard_stale_crypto',
+    builder: () => const _DashboardGolden(
+      reviewCount: 3,
+      cryptoFreshness: DataFreshness.stale,
+    ),
+    size: const Size(420, 1320),
+  );
+  receiptGoldenTest(
     description: 'S02 empty Dashboard with SMS permission denied',
     fileName: 'dashboard_empty_permission_denied',
     builder: () => const _EmptyDashboardGolden(smsGranted: false),
@@ -36,9 +45,13 @@ void main() {
 }
 
 class _DashboardGolden extends StatefulWidget {
-  const _DashboardGolden({required this.reviewCount});
+  const _DashboardGolden({
+    required this.reviewCount,
+    this.cryptoFreshness = DataFreshness.fresh,
+  });
 
   final int reviewCount;
+  final DataFreshness cryptoFreshness;
 
   @override
   State<_DashboardGolden> createState() => _DashboardGoldenState();
@@ -66,7 +79,10 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
         ),
       ),
       dashboardCryptoProvider.overrideWithValue(
-        const CryptoSnapshot.available(valuationRials: 2_500_000),
+        CryptoSnapshot.available(
+          valuationRials: 2_500_000,
+          freshness: widget.cryptoFreshness,
+        ),
       ),
       dashboardReviewProvider.overrideWithValue(
         DashboardReviewSnapshot.available(

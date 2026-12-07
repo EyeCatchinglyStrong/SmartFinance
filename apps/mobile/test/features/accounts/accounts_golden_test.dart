@@ -12,6 +12,8 @@ import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 
+import '../../helpers/golden.dart';
+
 void main() {
   setUpAll(() async {
     final icons = FontLoader('MaterialIcons')
@@ -28,46 +30,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          currencySettingsProvider.overrideWithValue(
-            MemoryCurrencySettings(CurrencyMode.rial),
-          ),
-          s07NowUtcProvider.overrideWithValue(
-            () => DateTime.utc(2026, 12, 7, 6, 45),
-          ),
-          dashboardAccountsProvider.overrideWithValue(
-            AccountsSnapshot.available(
-              accounts: const [DisplayAccountBalance(balanceRials: 552500000)],
-            ),
-          ),
-          s07AccountSnapshotProvider.overrideWith(
-            (ref) => Stream.value(
-              S07AccountSnapshot(
-                isFree: true,
-                accounts: [
-                  S07AccountRecord(
-                    id: 'mellat-1',
-                    kind: S07AccountKind.bankCard,
-                    bankName: 'بانک ملت',
-                    alias: 'کارت حقوق',
-                    lastFour: '۴۵۶۷',
-                    reportedBalanceRials: 428500000,
-                    lastMessageAt: DateTime.utc(2026, 12, 7, 6, 45),
-                    isPrimary: true,
-                  ),
-                  const S07AccountRecord(
-                    id: 'blu-1',
-                    kind: S07AccountKind.bankCard,
-                    bankName: 'بلوبانک',
-                    alias: 'کارت روزمره',
-                    lastFour: '۸۸۱۲',
-                    computedBalanceRials: 124000000,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        overrides: _populatedAccountsOverrides(),
         child: SmartFinanceApp(router: router, demoMode: false),
       ),
     );
@@ -78,4 +41,96 @@ void main() {
       matchesGoldenFile('goldens/accounts_two_cards.png'),
     );
   }, tags: ['golden']);
+
+  group('S07 420x844 state goldens', () {
+    receiptGoldenTest(
+      description: 'S07 populated Accounts',
+      fileName: 'accounts_populated',
+      builder: () => const _AccountsGolden(empty: false),
+    );
+    receiptGoldenTest(
+      description: 'S07 empty Accounts',
+      fileName: 'accounts_empty',
+      builder: () => const _AccountsGolden(empty: true),
+    );
+  });
 }
+
+class _AccountsGolden extends StatefulWidget {
+  const _AccountsGolden({required this.empty});
+
+  final bool empty;
+
+  @override
+  State<_AccountsGolden> createState() => _AccountsGoldenState();
+}
+
+class _AccountsGoldenState extends State<_AccountsGolden> {
+  late final _router = buildAppRouter(initialLocation: '/accounts');
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ProviderScope(
+    overrides: widget.empty
+        ? _emptyAccountsOverrides()
+        : _populatedAccountsOverrides(),
+    child: SmartFinanceApp(router: _router, demoMode: false),
+  );
+}
+
+List<Override> _populatedAccountsOverrides() => [
+  currencySettingsProvider.overrideWithValue(
+    MemoryCurrencySettings(CurrencyMode.rial),
+  ),
+  s07NowUtcProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 6, 45)),
+  dashboardAccountsProvider.overrideWithValue(
+    AccountsSnapshot.available(
+      accounts: const [DisplayAccountBalance(balanceRials: 552500000)],
+    ),
+  ),
+  s07AccountSnapshotProvider.overrideWith(
+    (ref) => Stream.value(
+      S07AccountSnapshot(
+        isFree: true,
+        accounts: [
+          S07AccountRecord(
+            id: 'mellat-1',
+            kind: S07AccountKind.bankCard,
+            bankName: 'بانک ملت',
+            alias: 'کارت حقوق',
+            lastFour: '۴۵۶۷',
+            reportedBalanceRials: 428500000,
+            lastMessageAt: DateTime.utc(2026, 12, 7, 6, 45),
+            isPrimary: true,
+          ),
+          const S07AccountRecord(
+            id: 'blu-1',
+            kind: S07AccountKind.bankCard,
+            bankName: 'بلوبانک',
+            alias: 'کارت روزمره',
+            lastFour: '۸۸۱۲',
+            computedBalanceRials: 124000000,
+          ),
+        ],
+      ),
+    ),
+  ),
+];
+
+List<Override> _emptyAccountsOverrides() => [
+  currencySettingsProvider.overrideWithValue(
+    MemoryCurrencySettings(CurrencyMode.rial),
+  ),
+  s07NowUtcProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 6, 45)),
+  dashboardAccountsProvider.overrideWithValue(
+    AccountsSnapshot.available(accounts: const []),
+  ),
+  s07AccountSnapshotProvider.overrideWith(
+    (ref) => Stream.value(S07AccountSnapshot(isFree: true, accounts: const [])),
+  ),
+];

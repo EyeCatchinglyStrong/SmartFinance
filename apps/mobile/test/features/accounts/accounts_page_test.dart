@@ -10,6 +10,7 @@ import 'package:smartfinance/core/settings/currency_mode_provider.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
+import 'package:smartfinance/features/monetization/pro_upgrade_sheet.dart';
 import 'package:smartfinance/ui/receipt/data/bank_card_slip.dart';
 
 void main() {
@@ -138,6 +139,55 @@ void main() {
 
     expect(find.text('هنوز کارتی ثبت نشده است'), findsOneWidget);
     expect(find.text('۰ ریال'), findsNothing);
+  });
+
+  testWidgets('S07 interactions work at 390x844 for 1.0x and 1.3x scales', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3]) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
+
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      final capSnapshot = S07AccountSnapshot(
+        isFree: true,
+        accounts: _demoAccounts().accounts,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(Stream.value(capSnapshot)),
+          child: SmartFinanceApp(router: router, demoMode: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/accounts');
+
+      await tester.tap(find.byKey(const ValueKey('accounts-add-card')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProUpgradeSheet), findsOneWidget);
+
+      final dismiss = find.text('ادامه با نسخه رایگان');
+      await tester.ensureVisible(dismiss);
+      await tester.pumpAndSettle();
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProUpgradeSheet), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('accounts-back')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/dashboard');
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    }
   });
 }
 

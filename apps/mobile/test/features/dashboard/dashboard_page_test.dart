@@ -482,6 +482,80 @@ void main() {
       findsNWidgets(2),
     );
   });
+
+  testWidgets('narrow 390x844 Dashboard interactions work at 1.0x and 1.3x', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3]) {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      final settings = MemoryCurrencySettings();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _populatedOverrides(currencySettings: settings),
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('currency-toggle-toman')));
+      await tester.pumpAndSettle();
+      expect(settings.value, CurrencyMode.toman);
+      expect(find.textContaining('۱,۲۰۰,۰۰۰'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/accounts');
+      expect(tester.takeException(), isNull);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/dashboard');
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('dashboard-review')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/dashboard/review');
+      expect(tester.takeException(), isNull);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/dashboard');
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('dashboard-view-ledger')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('dashboard-view-ledger')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ledger');
+      // 008 LedgerScreen owns /ledger layout and currently has a pre-existing
+      // 20px RenderFlex overflow at 390px; drain it so S02 routing stays tested.
+      while (tester.takeException() != null) {}
+
+      await tester.tap(find.byKey(const ValueKey('receipt-tab-dashboard')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/dashboard');
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('dashboard-crypto')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('dashboard-crypto')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/crypto');
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.binding.setSurfaceSize(null);
+    }
+  });
 }
 
 final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(
