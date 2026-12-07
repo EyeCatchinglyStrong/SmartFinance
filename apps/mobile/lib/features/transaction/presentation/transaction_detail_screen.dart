@@ -5,6 +5,7 @@ import '../../../core/theme/receipt_tokens.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../ledger/domain/ledger_models.dart';
 import '../../ledger/domain/money_format.dart';
+import '../split_draft.dart';
 
 /// S05: Transaction Detail, AI Provenance (INV-6), Category/Note Edit, and Integer Split Editor (INV-7).
 class TransactionDetailScreen extends ConsumerStatefulWidget {
@@ -51,40 +52,28 @@ class _TransactionDetailScreenState
     _splits = List<LedgerSplitItem>.from(tx.splits);
   }
 
-  int _splitRemainderMinor(int totalMinor) {
-    final splits = _splits ?? const [];
-    var allocated = 0;
-    for (final item in splits) {
-      allocated += item.amountMinor;
-    }
-    return totalMinor - allocated;
-  }
+  SplitDraft _splitDraft(int totalMinor) =>
+      SplitDraft(totalMinor, (_splits ?? const <LedgerSplitItem>[]).map((item) => item.amountMinor));
 
-  bool _canSaveSplits(int totalMinor) {
-    final splits = _splits ?? const [];
-    if (splits.isEmpty) return true;
-    if (splits.length < 2) return false;
-    if (splits.any((s) => s.amountMinor <= 0)) return false;
-    return _splitRemainderMinor(totalMinor) == 0;
-  }
+  bool _canSaveSplits(int totalMinor) => _splitDraft(totalMinor).canSave;
 
   void _startEqualSplit(LedgerTransaction tx) {
-    final half = tx.amountMinor ~/ 2;
-    final remainder = tx.amountMinor - (half * 2);
+    if (tx.amountMinor < 2) return;
+    final amounts = SplitDraft.equalAmounts(tx.amountMinor, 2);
     setState(() {
       _splits = [
         LedgerSplitItem(
-          id: 'split-1',
+          id: '${tx.id}-split-1',
           categoryId: _categoryId ?? tx.categoryId,
           categoryLabelFa: _categoryLabelFa ?? tx.categoryLabelFa,
-          amountMinor: half + remainder,
+          amountMinor: amounts[0],
           isBusiness: _isBusiness ?? tx.isBusiness,
         ),
         LedgerSplitItem(
-          id: 'split-2',
+          id: '${tx.id}-split-2',
           categoryId: 'other',
           categoryLabelFa: 'سایر موارد',
-          amountMinor: half,
+          amountMinor: amounts[1],
         ),
       ];
     });
@@ -208,7 +197,7 @@ class _TransactionDetailScreenState
     }
 
     _initFrom(tx);
-    final remainderMinor = _splitRemainderMinor(tx.amountMinor);
+    final remainderMinor = _splitDraft(tx.amountMinor).remainderMinor;
     final splits = _splits ?? const [];
     final canSave = _canSaveSplits(tx.amountMinor);
 
@@ -609,9 +598,9 @@ class _TransactionDetailScreenState
   Widget _buildSplitSection(
     LedgerTransaction tx,
     List<LedgerSplitItem> splits,
-    int remainderMinor,
+    BigInt remainderMinor,
   ) {
-    final isBalanced = remainderMinor == 0 && splits.length >= 2;
+    final isBalanced = remainderMinor == BigInt.zero && splits.length >= 2;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -723,7 +712,7 @@ class _TransactionDetailScreenState
                   child: Text(
                     isBalanced
                         ? '۰ تومان (تطبیق کامل)'
-                        : MoneyFormat.formatTomans(remainderMinor),
+                        : '${MoneyFormat.toPersianDigits(remainderMinor.toString())} ریال',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
