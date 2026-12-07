@@ -193,15 +193,21 @@ class LedgerNotifier extends Notifier<LedgerState> {
   }
 
   /// Removes a transaction from the active list.
-  Future<void> deleteTransaction(String id) async {
+  Future<Future<void> Function()> deleteTransaction(String id) async {
     if (_durable && _persistedIds.contains(id)) {
       final storage = await ref.read(_ledgerStorageProvider.future);
-      await storage.delete(id);
-      return;
+      return storage.delete(id);
     }
+    final removed = state.findById(id);
     state = state.copyWith(
       transactions: state.transactions.where((tx) => tx.id != id).toList(),
     );
+    final elapsed = Stopwatch()..start();
+    return () async {
+      if (removed == null || elapsed.elapsed >= const Duration(seconds: 5) ||
+          state.findById(id) != null) return;
+      state = state.copyWith(transactions: [removed, ...state.transactions]);
+    };
   }
 
   /// Resets ledger back to Arash's initial demo state.

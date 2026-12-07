@@ -197,26 +197,77 @@ class LedgerStorage {
         ]);
       });
 
-  Future<void> delete(String id) => _db.transaction(() async {
-    final current = await (_db.select(
-      _db.transactions,
-    )..where((row) => row.id.equals(id))).getSingleOrNull();
-    final group = current?.transferGroupId;
-    final repository = TransactionRepository(_db);
-    if (group == null) {
-      await repository.softDelete(id);
-      return;
-    }
-    final pair =
-        await (_db.select(_db.transactions)..where(
-              (row) =>
-                  row.transferGroupId.equals(group) & row.deletedAt.isNull(),
-            ))
-            .get();
-    for (final row in pair) {
-      await repository.softDelete(row.id);
-    }
-  });
+  Future<Future<void> Function()> delete(String id) =>
+      _db.transaction(() async {
+        final current =
+            await (_db.select(_db.transactions)
+                  ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
+                .getSingleOrNull();
+        if (current == null) return () async {};
+        final group = current.transferGroupId;
+        final repository = TransactionRepository(_db);
+        final counterpart = group == null
+            ? null
+            : await (_db.select(_db.transactions)..where(
+                    (row) =>
+                        row.id.equals(id).not() &
+                        row.transferGroupId.equals(group) &
+                        row.deletedAt.isNull(),
+                  ))
+                  .getSingleOrNull();
+        if (counterpart != null) {
+          await repository.update(
+            counterpart.id,
+            const TransactionsCompanion(
+              transferGroupId: Value(null),
+              isInternalTransfer: Value(0),
+            ),
+          );
+        }
+        await repository.softDelete(id);
+        final elapsed = Stopwatch()..start();
+        return () => _db.transaction(() async {
+          if (elapsed.elapsed >= const Duration(seconds: 5)) return;
+          final deleted =
+              await (_db.select(_db.transactions)..where(
+                    (row) =>
+                        row.id.equals(id) &
+                        row.deletedAt.isNotNull() &
+                        row.version.equals(current.version + 1),
+                  ))
+                  .getSingleOrNull();
+          if (deleted == null) return;
+          final canRelink =
+              counterpart != null &&
+              await (_db.select(_db.transactions)..where(
+                        (row) =>
+                            row.id.equals(counterpart.id) &
+                            row.deletedAt.isNull() &
+                            row.version.equals(counterpart.version + 1) &
+                            row.transferGroupId.isNull(),
+                      ))
+                      .getSingleOrNull() !=
+                  null;
+          await repository.restore(id);
+          if (canRelink) {
+            await repository.update(
+              counterpart!.id,
+              TransactionsCompanion(
+                transferGroupId: Value(group),
+                isInternalTransfer: const Value(1),
+              ),
+            );
+          } else if (group != null) {
+            await repository.update(
+              id,
+              const TransactionsCompanion(
+                transferGroupId: Value(null),
+                isInternalTransfer: Value(0),
+              ),
+            );
+          }
+        });
+      });
 
   Stream<List<LedgerTransaction>> watchTransactions() {
     final transactions = _db.transactions;
