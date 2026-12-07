@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/balances.dart';
 import '../../data/local/repositories/crypto_repository.dart';
+import 'qr_scan.dart';
 
 class AddAddressPage extends ConsumerStatefulWidget {
   const AddAddressPage({super.key});
@@ -104,6 +105,42 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
           enabled: !_saving,
           maxLength: 64,
           decoration: const InputDecoration(labelText: 'نام کیف پول'),
+        ),
+        TextButton.icon(
+          onPressed: _saving
+              ? null
+              : () async {
+                  final start = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('اسکن آدرس کیف پول'),
+                      content: const Text(
+                        'با دوربین یا عکس QR فقط آدرس عمومی کیف پول را وارد کنید.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('انصراف'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('ادامه'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (start != true || !context.mounted) return;
+                  final result = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(builder: (_) => const WalletQrScanner()),
+                  );
+                  if (mounted && result != null)
+                    setState(() {
+                      _address.text = result;
+                      _error = null;
+                    });
+                },
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('اسکن کد QR'),
         ),
         const SizedBox(height: 16),
         FilledButton(
