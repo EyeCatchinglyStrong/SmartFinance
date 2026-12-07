@@ -20,12 +20,15 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
 
   Future<void> _act(
     ReviewItem item,
-    Future<void> Function(ReviewRepository) action,
-  ) async {
+    Future<void> Function(ReviewRepository) action, {
+    bool offerUndo = false,
+  }) async {
     if (_busy.contains(item.id)) return;
     setState(() => _busy.add(item.id));
     try {
-      await action(await ref.read(reviewRepositoryProvider.future));
+      final repository = await ref.read(reviewRepositoryProvider.future);
+      await action(repository);
+      if (offerUndo && mounted) _showUndo(repository);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -37,6 +40,56 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
     } finally {
       if (mounted) setState(() => _busy.remove(item.id));
     }
+  }
+
+  void _showUndo(ReviewRepository repository) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('تصمیم ثبت شد.'),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'واگرد',
+          onPressed: () async {
+            await repository.undoLastResolution();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmAll(Iterable<String> ids) async {
+    final repository = await ref.read(reviewRepositoryProvider.future);
+    final count = await repository.confirmAll(ids);
+    if (count > 0 && mounted) _showUndo(repository);
+  }
+
+  Future<void> _feedbackConsent() async {
+    final repository = await ref.read(reviewRepositoryProvider.future);
+    final enabled = await repository.feedbackConsent();
+    if (!mounted) return;
+    final choice = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('بازخورد دسته‌بندی'),
+        content: const Text(
+          'با فعال‌کردن این گزینه، اصلاح دسته و نام پاک‌سازی‌شدهٔ پذیرنده برای بهبود پیشنهادها ارسال می‌شود.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('غیرفعال'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('فعال'),
+          ),
+        ],
+      ),
+    );
+    if (choice != null && choice != enabled)
+      await repository.setFeedbackConsent(choice);
   }
 
   Future<void> _choose(ReviewItem item) async {
@@ -74,8 +127,34 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
               const <ReviewCategory>[])
         category.id: category.label,
     };
+    final confirmable =
+        items.valueOrNull
+            ?.where(
+              (item) =>
+                  item.categoryId != null &&
+                  item.amountMinor > 0 &&
+                  !_busy.contains(item.id),
+            )
+            .map((item) => item.id)
+            .toList() ??
+        const <String>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('صف بررسی')),
+      appBar: AppBar(
+        title: const Text('صف بررسی'),
+        actions: [
+          TextButton(
+            onPressed: confirmable.isEmpty
+                ? null
+                : () => _confirmAll(confirmable),
+            child: const Text('تأیید همهٔ پیشنهادها'),
+          ),
+          IconButton(
+            tooltip: 'تنظیم بازخورد',
+            onPressed: items.hasValue ? _feedbackConsent : null,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
       body: items.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -130,6 +209,7 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                     await _act(
                       item,
                       (repository) => repository.confirm(item.id),
+                      offerUndo: true,
                     );
                   } else {
                     await _choose(item);
@@ -170,6 +250,7 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                               : () => _act(
                                   item,
                                   (repository) => repository.confirm(item.id),
+                                  offerUndo: true,
                                 ),
                           child: const Text('تأیید'),
                         ),
@@ -185,6 +266,7 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                               : () => _act(
                                   item,
                                   (repository) => repository.exclude(item.id),
+                                  offerUndo: true,
                                 ),
                           child: const Text('نادیده گرفتن'),
                         ),

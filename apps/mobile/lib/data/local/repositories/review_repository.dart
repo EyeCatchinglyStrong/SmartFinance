@@ -66,38 +66,97 @@ class ReviewRepository {
   final AppDatabase _db;
   final CoreApiClient? _api;
 
-  Stream<List<ReviewItem>> watchItems() => TransactionRepository(_db)
-      .watchLedger(status: 'needs_review')
-      .map(
-        (rows) => [
-          for (final row in rows)
-            ReviewItem(
-              id: row.id,
-              merchant: row.merchantText ?? '',
-              amountMinor: row.amountMinor,
-              level: row.classLevel,
-              categoryId: row.categoryId,
-              confidence: row.confidence,
-            ),
-        ],
-      );
+  Stream<List<ReviewItem>> watchItems() =>
+      TransactionRepository(_db)
+          .watchLedger(status: 'needs_review')
+          .map(
+            (rows) => [
+              for (final row in rows)
+                ReviewItem(
+                  id: row.id,
+                  merchant: row.merchantText ?? '',
+                  amountMinor: row.amountMinor,
+                  level: row.classLevel,
+                  categoryId: row.categoryId,
+                  confidence: row.confidence,
+                ),
+            ],
+          );
 
   Future<List<ReviewCategory>> categories() async => [
     for (final category in await CategoryRepository(_db).taxonomy())
       ReviewCategory(category.id, category.labelFa),
   ];
 
-  Future<void> confirm(String id) => TransactionRepository(
-    _db,
-  ).update(id, const TransactionsCompanion(status: Value('confirmed')));
+  Future<int> confirm(String id) => _resolve([id], exclude: false);
 
-  Future<void> exclude(String id) => TransactionRepository(_db).update(
-    id,
-    const TransactionsCompanion(
-      isExcluded: Value(1),
-      status: Value('confirmed'),
-    ),
-  );
+  Future<int> exclude(String id) => _resolve([id], exclude: true);
+
+  Future<int> confirmAll(Iterable<String> ids) => _resolve(ids, exclude: false);
+
+  Future<bool> feedbackConsent() =>
+      SettingsRepository(_db).cloudFeedbackConsent();
+
+  Future<void> setFeedbackConsent(bool consent) =>
+      SettingsRepository(_db).setCloudFeedbackConsent(consent);
+
+  Future<void> Function()? _lastUndo;
+
+  Future<int> _resolve(Iterable<String> ids, {required bool exclude}) async {
+    final selected = ids.toSet();
+    if (selected.isEmpty) return 0;
+    final rows = await _db.transaction(() async {
+      final original =
+          await (_db.select(_db.transactions)..where(
+                (row) =>
+                    row.id.isIn(selected) &
+                    row.status.equals('needs_review') &
+                    row.deletedAt.isNull() &
+                    row.amountMinor.isBiggerThanValue(0) &
+                    (exclude
+                        ? const Constant(true)
+                        : row.categoryId.isNotNull()),
+              ))
+              .get();
+      final repository = TransactionRepository(_db);
+      for (final row in original) {
+        await repository.update(
+          row.id,
+          TransactionsCompanion(
+            isExcluded: exclude ? const Value(1) : const Value.absent(),
+            status: const Value('confirmed'),
+          ),
+        );
+      }
+      return original;
+    });
+    if (rows.isEmpty) return 0;
+    _lastUndo = () => _db.transaction(() async {
+      for (final previous in rows) {
+        await (_db.update(_db.transactions)..where(
+              (row) =>
+                  row.id.equals(previous.id) &
+                  row.deletedAt.isNull() &
+                  row.version.equals(previous.version + 1),
+            ))
+            .write(
+              TransactionsCompanion(
+                status: Value(previous.status),
+                isExcluded: Value(previous.isExcluded),
+                updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+                version: Value(previous.version + 2),
+              ),
+            );
+      }
+    });
+    return rows.length;
+  }
+
+  Future<void> undoLastResolution() async {
+    final undo = _lastUndo;
+    _lastUndo = null;
+    if (undo != null) await undo();
+  }
 
   Future<void> changeCategory(
     String id,
@@ -139,9 +198,8 @@ class ReviewRepository {
 
       final key = current.merchantKey;
       if (key == null || key.isEmpty) return null;
-      await RuleRepository(
-        _db,
-      ).upsertFromCorrection(key, categoryId, id: ruleId);
+      await RuleRepository(_db)
+          .upsertFromCorrection(key, categoryId, id: ruleId);
       final related =
           await (_db.select(_db.transactions)..where(
                 (row) =>
