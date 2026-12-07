@@ -38,11 +38,12 @@ void main() {
 
     final counts = await db
         .customSelect(
-          'SELECT count(*) AS total, count(parent_id) AS leaves '
+          'SELECT count(*) AS total, count(*) - count(parent_id) AS roots, count(parent_id) AS leaves '
           'FROM taxonomy_categories',
         )
         .getSingle();
     expect(counts.read<int>('total'), 62);
+    expect(counts.read<int>('roots'), 15);
     expect(counts.read<int>('leaves'), 47);
   });
 
@@ -78,6 +79,21 @@ void main() {
         'unique rules(merchant_key)wheredeleted_atisnullandis_active=1',
         'unique crypto_wallets(chain,network,address)wheredeleted_atisnull',
       ]),
+    );
+    expect(
+      signatures,
+      anyOf(
+        contains(
+          'unique accounts(is_primary)whereis_primary=1anddeleted_atisnull',
+        ),
+        contains(
+          'unique accounts(is_primary)wheredeleted_atisnullandis_primary=1',
+        ),
+      ),
+    );
+    expect(
+      signatures,
+      contains('unique template_bundles(is_active)whereis_active=1'),
     );
   });
 
