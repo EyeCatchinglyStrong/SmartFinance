@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 import '../fingerprint.dart';
+import 'transfer_matcher.dart';
 
 class TransactionRepository {
   TransactionRepository(this._db, {int Function()? now})
@@ -56,6 +57,15 @@ class TransactionRepository {
         await _db
             .into(_db.transactions)
             .insert(draft.copyWith(fingerprint: Value(fingerprints.first)));
+        if (accountId != null && draft.transferGroupId.value == null) {
+          await TransferMatcher(_db).match(
+            id: draft.id.value,
+            accountId: accountId,
+            type: draft.type.value,
+            amountMinor: draft.amountMinor.value,
+            occurredAt: occurredAt,
+          );
+        }
       } else if (existing.balanceAfterMinor == null &&
           draft.balanceAfterMinor.value != null) {
         await (_db.update(
