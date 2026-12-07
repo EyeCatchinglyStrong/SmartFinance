@@ -1,0 +1,44 @@
+bundle_version: 1
+taxonomy_version: 1
+banks:
+  - bank_id: bank-mellat
+    label_fa: بانک ملت
+    senders:
+      - BankMellat
+      - "+98200033"
+    packages:
+      - com.pmb.mobile
+    bins:
+      - "610433"
+      - "991975"
+  - bank_id: blubank
+    label_fa: بلوبانک
+    senders:
+      - BluBank
+      - "+989000258"
+    packages:
+      - com.samanpr.blu
+    bins:
+      - "621986"
+  - bank_id: bank-melli
+    label_fa: بانک ملی
+    senders:
+      - BankMelli
+      - "+983000941"
+    packages:
+      - com.bmi.bam
+    bins:
+      - "603799"
+  - bank_id: bank-saman
+    label_fa: بانک سامان
+    senders:
+      - SamanBank
+      - "+9820000"
+    packages:
+      - ir.samanpr.mobibank
+    bins:
+      - "621986"
+name_markers:
+  - "به نام"
+  - "از طرف"
+  - "بنام"

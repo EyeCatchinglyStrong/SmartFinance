@@ -24,6 +24,22 @@ func registerEnTranslations(trans ut.Translator) {
 		"service-unavailable":        "Service Unavailable",
 		"service-unavailable-detail": "External provider services are temporarily unavailable. Please try again later.",
 
+		// Auth & OTP problem slugs (005/T009)
+		"captcha-required":                 "Verification Required",
+		"captcha-required-detail":          "Please complete the verification challenge and try again.",
+		"captcha-invalid":                  "Invalid Verification Challenge",
+		"captcha-invalid-detail":           "The verification solution is invalid or expired.",
+		"otp-invalid":                      "Incorrect Verification Code",
+		"otp-invalid-detail":               "The entered verification code is incorrect.",
+		"otp-expired":                      "Verification Code Expired",
+		"otp-expired-detail":               "The verification code has expired or been invalidated. Request a new code.",
+		"otp-delivery-unavailable":         "Code Delivery Unavailable",
+		"otp-delivery-unavailable-detail":  "Unable to send the code via this channel right now. Please try the alternative channel.",
+		"device-already-registered":        "Device Already Registered",
+		"device-already-registered-detail": "This device public key is already registered.",
+		"nonce-invalid":                    "Invalid Registration Nonce",
+		"nonce-invalid-detail":             "The device registration nonce is invalid or expired.",
+
 		// Money errors
 		"money_non_integer":        "Amount must be an integer in Rials.",
 		"money_currency_mismatch":  "Currency mismatch.",

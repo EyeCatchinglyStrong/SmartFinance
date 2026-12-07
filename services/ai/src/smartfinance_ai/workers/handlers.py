@@ -11,6 +11,8 @@ derived from the input, so consumers drop the duplicate.
 """
 
 import asyncio
+import base64
+import binascii
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict
@@ -195,11 +197,33 @@ class Handlers:
         return [caused_by(event, CLASSIFY_JOB_COMPLETED, data)]
 
     async def _feedback(self, event: CloudEvent) -> list[CloudEvent]:
-        _require(event.data, "merchant_text", "to", "contributor_hmac")
+        data = event.data
+        merchant_text = data.get("merchant_text") or data.get("merchantText")
+        to_category = data.get("to") or data.get("to_category_id") or data.get("toCategoryId")
+        contributor = data.get("contributor_hmac") or data.get("contributorHmac")
+        missing = [
+            name
+            for name, value in (
+                ("merchant_text", merchant_text),
+                ("to", to_category),
+                ("contributor_hmac", contributor),
+            )
+            if not value
+        ]
+        if missing:
+            raise InvalidEventError(f"missing fields: {', '.join(missing)}")
+        contributor_str = str(contributor)
+        if not all(c in "0123456789abcdefABCDEF" for c in contributor_str):
+            try:
+                decoded = base64.b64decode(contributor_str, validate=True)
+            except (binascii.Error, ValueError):
+                decoded = b""
+            if 16 <= len(decoded) <= 64:
+                contributor_str = decoded.hex()
         feedback = Feedback(
-            merchant_text=str(event.data["merchant_text"]),
-            to_category=str(event.data["to"]),
-            contributor=str(event.data["contributor_hmac"]),
+            merchant_text=str(merchant_text),
+            to_category=str(to_category),
+            contributor=contributor_str,
         )
         result = await asyncio.to_thread(self._aggregator.submit, feedback)
         logger.info("feedback processed", extra={"outcome": str(result.outcome)})

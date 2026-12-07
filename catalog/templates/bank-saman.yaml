@@ -1,0 +1,45 @@
+templates:
+  - id: bank-saman.purchase.v1
+    bank_id: bank-saman
+    channel: sms
+    priority: 100
+    pattern: "بانک سامان\\s+(?P<dir>خرید)\\s+(?P<amount>[0-9,]+)\\s+ریال\\s+کارت\\s+(?P<card_last>[0-9]{4})\\s+فروشگاه\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "خرید": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: SamanBank
+        input: "بانک سامان خرید 950,000 ریال کارت 7741 فروشگاه پلتفرم طاقچه"
+        expect:
+          amount_minor: 950000
+          direction: debit
+          last4: "7741"
+      - sender: SamanBank
+        input: "بانک سامان خرید 1,800,000 ریال کارت 7741 فروشگاه جایگاه سوخت نیایش"
+        expect:
+          amount_minor: 1800000
+          direction: debit
+          last4: "7741"
+      - sender: SamanBank
+        input: "بانک سامان خرید 6,800,000 ریال کارت 7741 فروشگاه کتابفروشی شهر کتاب"
+        expect:
+          amount_minor: 6800000
+          direction: debit
+          last4: "7741"

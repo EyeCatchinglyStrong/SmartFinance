@@ -162,6 +162,31 @@ class TestFeedback:
         assert components.dictionary.lookup(key) == "food.cafe"
         assert components.dictionary.entry(key).source is EntrySource.PROMOTED  # type: ignore[union-attr]
 
+    async def test_accepts_core_camel_case_feedback_payload(self) -> None:
+        import base64
+
+        handlers, components, _ = _rig()
+        for n in range(5):
+            hmac_b64 = base64.b64encode(bytes.fromhex(_who(50 + n))).decode()
+            event = _event(
+                "feedback.submitted",
+                {
+                    "merchantKey": "foroshgah-bahar",
+                    "merchantText": "فروشگاه بهار",
+                    "toCategoryId": "food.groceries",
+                    "contributorHmac": hmac_b64,
+                    "taxonomyVersion": 1,
+                },
+                event_id=f"f-camel-{n}",
+            )
+            outputs = await handlers.outputs_of(event)
+            if n < 4:
+                assert outputs == []
+            else:
+                assert len(outputs) == 1
+                assert outputs[0].type == DICTIONARY_UPDATED
+        assert components.dictionary.lookup(merchant_key("فروشگاه بهار")) == "food.groceries"
+
     async def test_redelivery_re_announces_an_unconfirmed_change(self) -> None:
         handlers, _, _ = _rig()
         event = self._vote(0)
