@@ -19,9 +19,12 @@ from smartfinance_ai.normalization import merchant_key
 MINIMUM_NAMES = 500
 
 
-def _seed() -> dict[str, object]:
+def _entries() -> list[dict[str, str]]:
     resource = resources.files("smartfinance_ai.knowledge") / "data" / "merchant_seed_v1.json"
-    return json.loads(resource.read_text(encoding="utf-8"))
+    payload: dict[str, object] = json.loads(resource.read_text(encoding="utf-8"))
+    entries = payload["entries"]
+    assert isinstance(entries, list)
+    return entries
 
 
 def _dictionary() -> MerchantDictionary:
@@ -38,10 +41,8 @@ def test_seed_holds_at_least_the_spec_floor() -> None:
 
 def test_every_seed_category_is_a_taxonomy_leaf() -> None:
     taxonomy = load_taxonomy(1)
-    entries = _seed()["entries"]
-    assert isinstance(entries, list)
 
-    unknown = {e["category_id"] for e in entries if e["category_id"] not in taxonomy}
+    unknown = {e["category_id"] for e in _entries() if e["category_id"] not in taxonomy}
 
     assert unknown == set()
 
