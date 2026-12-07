@@ -143,7 +143,9 @@ class OnboardingController extends StateNotifier<OnboardingState> {
   Future<CaptureMode> refreshFromOs() async {
     final snap = await _permissions.readCurrent();
     final mode = deriveCaptureMode(snap);
-    final completedAt = state.completedAt;
+    if (!mounted) return mode;
+    final completedAt =
+        state.completedAt ?? (await _store.read()).completedAt;
     await _store.write(
       OnboardingPersistedState(
         completedAt: completedAt,

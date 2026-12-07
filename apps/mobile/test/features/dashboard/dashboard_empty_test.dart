@@ -475,6 +475,45 @@ void main() {
       expect(find.text('بررسی و اعطای دسترسی به پیامک‌ها'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'mounting DashboardPage preserves pre-populated OnboardingStore completedAt',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      addTearDown(router.dispose);
+      final completedAt = DateTime.utc(2026, 12, 2, 8, 15);
+      final store = InMemoryOnboardingStore();
+      await store.write(
+        OnboardingPersistedState(
+          completedAt: completedAt,
+          captureMode: CaptureMode.manual,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          ..._readyEmptyOverrides(
+            gateway: _FakePermissionGateway(smsGranted: false),
+          ),
+          onboardingStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(onboardingControllerProvider).completedAt,
+        completedAt,
+      );
+      expect((await store.read()).completedAt, completedAt);
+    },
+  );
 }
 
 List<Override> _readyEmptyOverrides({
