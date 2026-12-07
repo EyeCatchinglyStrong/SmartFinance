@@ -69,4 +69,64 @@ void main() {
       '۲۸ اسفند ۱۴۰۳، ۱۱:۳۰',
     );
   });
+
+  group('jalaliToUtc and calendar helpers', () {
+    test('converts 1404-01-01 00:00 Tehran to DateTime.utc(2025, 3, 20, 20, 30)', () {
+      final utc = jalaliToUtc(1404, 1, 1, hour: 0, minute: 0);
+      expect(utc.isUtc, isTrue);
+      expect(utc, DateTime.utc(2025, 3, 20, 20, 30));
+    });
+
+    test('converts leap 1403-12-30 and round-trips jalali-vectors.json', () {
+      final leapEnd = jalaliToUtc(1403, 12, 30, hour: 23, minute: 59);
+      expect(leapEnd, DateTime.utc(2025, 3, 20, 20, 29));
+      expect((toJalali(leapEnd).year, toJalali(leapEnd).month, toJalali(leapEnd).day), (1403, 12, 30));
+
+      final vectors = (jsonDecode(
+        File('../../testdata/jalali-vectors.json').readAsStringSync(),
+      ) as List).cast<Map<String, dynamic>>();
+      for (final vector in vectors) {
+        final original = DateTime.parse(vector['utc'] as String).toUtc();
+        final tehran = original.add(const Duration(hours: 3, minutes: 30));
+        final roundTripped = jalaliToUtc(
+          vector['year'] as int,
+          vector['month'] as int,
+          vector['day'] as int,
+          hour: tehran.hour,
+          minute: tehran.minute,
+        );
+        expect(roundTripped, DateTime.utc(original.year, original.month, original.day, original.hour, original.minute));
+      }
+    });
+
+    test('rejects impossible Jalali dates and times instead of normalizing', () {
+      expect(() => jalaliToUtc(1404, 12, 30), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 12, 30), throwsArgumentError);
+      expect(() => jalaliToUtc(1404, 0, 1), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 13, 1), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 7, 31), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 0), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 32), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 1, hour: -1), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 1, hour: 24), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 1, minute: -1), throwsRangeError);
+      expect(() => jalaliToUtc(1404, 1, 1, minute: 60), throwsRangeError);
+      expect(() => jalaliToUtc(5000, 1, 1), throwsArgumentError);
+    });
+
+    test('computes monthLength and Saturday-first weekday index', () {
+      expect(jalaliMonthLength(1403, 12), 30);
+      expect(jalaliMonthLength(1404, 12), 29);
+      expect(jalaliMonthLength(1404, 1), 31);
+      expect(jalaliMonthLength(1404, 7), 30);
+      expect(() => jalaliMonthLength(1404, 0), throwsRangeError);
+      expect(() => jalaliMonthLength(1404, 13), throwsRangeError);
+
+      // 1403-12-28 is Tuesday (Sat=0, Sun=1, Mon=2, Tue=3).
+      expect(jalaliWeekday(1403, 12, 28), 3);
+      // 1404-01-01 is Friday (6).
+      expect(jalaliWeekday(1404, 1, 1), 6);
+      expect(() => jalaliWeekday(1404, 12, 30), throwsRangeError);
+    });
+  });
 }
