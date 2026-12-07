@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+import "google/protobuf/timestamp.proto";
+import "smartfinance/ai/v1/types.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// Structure-only samples of bank messages no device template matched, submitted by
+// core-api on behalf of consenting devices. Devices never call this service (INV-4).
+//
+// Nothing here carries message values: the device replaces every value with a typed
+// placeholder before the skeleton leaves it (INV-1, INV-2), and the service rejects a
+// skeleton that still holds digits or other value-shaped text.
+service TemplateInductionService {
+  // Accepts a batch of skeletons, deduplicating by skeleton_hash. Repeating the call
+  // with the same skeletons changes nothing and reports them as duplicates.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  no skeletons, more than 20, or a skeleton with no bank_id,
+  //                     sender_id, skeleton_text, contributor_hmac or skeleton_hash
+  rpc SubmitSkeletons(SubmitSkeletonsRequest) returns (SubmitSkeletonsResponse);
+
+  // Representative skeletons for one cluster, for the admin A02 parser studio. A cluster
+  // is only visible once at least k distinct contributors reached it, so a sample never
+  // identifies one device.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  no cluster_id, or limit above 10
+  //   NOT_FOUND         no cluster with this id, or it is below the k threshold
+  rpc ListClusterSamples(ListClusterSamplesRequest) returns (ListClusterSamplesResponse);
+
+  // Closes a proposal and mutes its cluster for mute_days, so the same shape does not
+  // come back immediately. Repeating the call changes nothing.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT  no proposal_id, or mute_days outside 1..365
+  //   NOT_FOUND         no open proposal with this id
+  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse);
+}
+
+// One unmatched message reduced to its structure on the device.
+message Skeleton {
+  string bank_id = 1;
+  // Short code or alphanumeric sender. Never a personal phone number.
+  string sender_id = 2;
+  // Message text with every value replaced by a typed placeholder on the device.
+  string skeleton_text = 3;
+  // HMAC(device_id) computed by core-api. The raw device id never reaches this service.
+  bytes contributor_hmac = 4;
+  int32 bundle_version = 5;
+  // SHA-256 of skeleton_text, for dedupe.
+  string skeleton_hash = 6;
+}
+
+message SubmitSkeletonsRequest {
+  // At most 20 per call.
+  repeated Skeleton skeletons = 1;
+}
+
+message SubmitSkeletonsResponse {
+  int32 accepted = 1;
+  // Rejected because the skeleton still held value-shaped text.
+  int32 rejected_pii = 2;
+  int32 duplicates = 3;
+}
+
+message ListClusterSamplesRequest {
+  string cluster_id = 1;
+  // At most 10. Zero means the service default.
+  int32 limit = 2;
+}
+
+message ClusterSample {
+  string skeleton_text = 1;
+  // Distinct contributors that reached this skeleton.
+  int32 device_count = 2;
+}
+
+message ListClusterSamplesResponse {
+  repeated ClusterSample samples = 1;
+}
+
+message RejectProposalRequest {
+  string proposal_id = 1;
+  string reason = 2;
+  // 1..365.
+  int32 mute_days = 3;
+}
+
+message RejectProposalResponse {}
+
+// How a prediction or proposal was produced (INV-6). Confidence is in basis points, so
+// no float crosses the wire.
+message Provenance {
+  Level level = 1;
+  // Names the LLM or, for LEVEL_RETRIEVAL, the embedding model with its revision.
+  string model_id = 2;
+  // Set only for LEVEL_LLM.
+  string prompt_version = 3;
+  // 0..10000.
+  int32 calibrated_confidence_bp = 4;
+}
+
+// Payload of the template.proposed event, published by the AI service outbox (ai -> core,
+// architecture §10.3). It lives in this package because both sides already generate it.
+message TemplateProposed {
+  string proposal_id = 1;
+  string cluster_id = 2;
+  string bank_id = 3;
+  // Empty for a new template rather than a revision of an existing one.
+  string base_template_id = 4;
+  // RE2 syntax, so the device-side engine can run it without backtracking.
+  string proposed_pattern = 5;
+  // Full template YAML, including synthetic fixtures.
+  string proposed_yaml = 6;
+  int32 cluster_devices = 7;
+  Provenance provenance = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// Aggregate quality metrics for the admin A03 dashboard. Responses are aggregates over
+// all users and hold no per-user financial content (INV-9).
+service QualityService {
+  // Errors:
+  //   INVALID_ARGUMENT  window is QUALITY_WINDOW_UNSPECIFIED
+  rpc GetQualityStats(GetQualityStatsRequest) returns (GetQualityStatsResponse);
+}
+
+enum QualityWindow {
+  QUALITY_WINDOW_UNSPECIFIED = 0;
+  QUALITY_WINDOW_24H = 1;
+  QUALITY_WINDOW_7D = 2;
+  QUALITY_WINDOW_30D = 3;
+}
+
+message GetQualityStatsRequest {
+  QualityWindow window = 1;
+}
+
+// Share of predictions the cascade resolved at one level, in basis points.
+message LevelShare {
+  Level level = 1;
+  int32 share_bp = 2;
+}
+
+// Share of predictions whose calibrated confidence fell in [min_bp, max_bp).
+message ConfidenceBucket {
+  int32 min_bp = 1;
+  int32 max_bp = 2;
+  int32 share_bp = 3;
+}
+
+message GetQualityStatsResponse {
+  // False when a gate in the quality report is failing.
+  bool healthy = 1;
+  int32 calibrated_accuracy_bp = 2;
+  int32 p95_latency_ms = 3;
+  // Share resolved without reaching the LLM.
+  int32 offline_resolved_bp = 4;
+  // Integer cents. Never a float (INV-7).
+  int64 llm_cost_usd_cents = 5;
+  int32 llm_share_bp = 6;
+  repeated LevelShare levels = 7;
+  repeated ConfidenceBucket buckets = 8;
+  int64 predictions_total = 9;
+  google.protobuf.Timestamp generated_at = 10;
+}
