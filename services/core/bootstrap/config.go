@@ -28,6 +28,7 @@ type Config struct {
 	FeedbackHMACKey    string
 	JWTSigningKeyFile  string
 	DemoSmokeToken     string
+	OTPProvider        string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -68,6 +69,7 @@ func LoadConfig() (*Config, error) {
 		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
 		JWTSigningKeyFile:      strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE")),
 		DemoSmokeToken:         strings.TrimSpace(os.Getenv("DEMO_SMOKE_TOKEN")),
+		OTPProvider:            strings.ToLower(strings.TrimSpace(getEnvOrDefault("OTP_PROVIDER", "fake"))),
 	}
 
 	return cfg, nil

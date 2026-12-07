@@ -7,6 +7,8 @@ abstract final class ReceiptTokens {
   static const Color ink = Color(0xFF1E1E1A);
   static const Color fadedInk = Color(0xFF5E5D53);
   static const Color desk = Color(0xFF2A2926);
+  static const double slipBorderWidth = 1;
+  static const EdgeInsets slipPadding = EdgeInsets.all(16);
 
   // Stamp Inks
   static const Color green = Color(0xFF1F7A4D);
