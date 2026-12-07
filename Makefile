@@ -46,8 +46,15 @@ core-format-check: ## Check gofmt -s formatting of services/core (generated code
 core-lint: ## Run golangci-lint on services/core
 	@cd services/core && golangci-lint run $(CORE_LINT_ARGS)
 
-mobile-lint: ## Check mobile design tokens and analyze Flutter source
+.PHONY: mobile-drift-schema
+mobile-drift-schema: ## Export the device schema and generate migration verification helpers
+	@cd apps/mobile && mkdir -p drift_schemas test/generated_migrations
+	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v1.json
+	@cd apps/mobile && dart run drift_dev schema generate drift_schemas test/generated_migrations
+
+mobile-lint: ## Check mobile design tokens and database access, then analyze Flutter source
 	@bash scripts/check-design-tokens.sh
+	@bash scripts/check-table-access.sh
 	@cd apps/mobile && $(FLUTTER) analyze
 
 core-test: ## Run core service tests with race detector
