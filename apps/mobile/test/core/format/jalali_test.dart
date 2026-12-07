@@ -13,6 +13,10 @@ void main() {
       formatDayHeader(after.subtract(const Duration(seconds: 1)), after),
       'دیروز - ۳۰ اسفند',
     );
+    expect(
+      formatDayHeader(DateTime.utc(2025, 3, 18, 8, 0), after),
+      'سه‌شنبه ۲۸ اسفند',
+    );
     expect(formatTime(DateTime.utc(2025, 3, 20, 6, 45)), '۱۰:۱۵');
   });
   test('matches independent 30-day leap Esfand and Farvardin table', () {
