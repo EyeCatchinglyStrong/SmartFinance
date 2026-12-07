@@ -74,4 +74,29 @@ abstract final class ReceiptTokens {
 
   // Radius (strictly sharp 0px corners)
   static const double radiusZero = 0.0;
+
+  // Action Control Geometry & Colors
+  static const Color transparent = Color(0x00000000);
+  static const double buttonHeightMedium = 48;
+  static const double buttonHeightBar = 56;
+  static const double minTouchTarget = 48;
+  static const double actionBorderWidth = 2;
+  static const double actionThinBorderWidth = 1;
+  static const double actionControlBorderWidth = 1.5;
+  static const double actionSpinnerSize = 18;
+  static const double actionSpinnerStrokeWidth = 2;
+  static const double actionIconSize = 18;
+  static const double iconButtonIconSize = 20;
+  static const double actionIconGap = 8;
+  static const double actionControlGap = 8;
+  static const double actionRowHorizontalPadding = 12;
+  static const double actionRowVerticalPadding = 8;
+  static const double chipHorizontalPadding = 12;
+  static const double chipVerticalPadding = 8;
+  static const double chipIconSize = 16;
+  static const double chipIconGap = 6;
+  static const double segmentHorizontalPadding = 8;
+  static const double segmentVerticalPadding = 8;
+  static const double segmentIconSize = 16;
+  static const double segmentIconGap = 4;
 }
