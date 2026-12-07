@@ -9,6 +9,8 @@ import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/receipt_theme.dart';
 import 'features/auth/data/guest_auth_service.dart';
+import 'ingestion/demo_sms.dart';
+import 'ingestion/native_capture.dart';
 
 /// Root SmartFinance application widget (RTL Persian default, Receipt theme).
 class SmartFinanceApp extends ConsumerStatefulWidget {
@@ -25,7 +27,9 @@ class SmartFinanceApp extends ConsumerStatefulWidget {
   ConsumerState<SmartFinanceApp> createState() => _SmartFinanceAppState();
 }
 
-class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp> {
+class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
+    with WidgetsBindingObserver {
+  StreamSubscription<dynamic>? _captureEvents;
   late final bool _isDemoMode = widget.demoMode ?? AppConfig.demoMode;
   late final GoRouter _router = widget.router ??
       buildAppRouter(initialLocation: _isDemoMode ? '/dashboard' : '/');
@@ -33,9 +37,37 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp> {
   @override
   void initState() {
     super.initState();
+    if (supportsDemoSms) {
+      WidgetsBinding.instance.addObserver(this);
+      _captureEvents = ref.read(nativeCaptureProvider).capturedEvents.listen(
+        (_) => unawaited(_drainCapturedMessages()),
+        onError: (Object _) {},
+      );
+      unawaited(_drainCapturedMessages());
+    }
     if (_isDemoMode) {
       unawaited(_bootstrapDemoSession());
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_drainCapturedMessages());
+  }
+
+  Future<void> _drainCapturedMessages() async {
+    try {
+      await ref.read(nativeCaptureProvider).drain();
+    } catch (_) {
+      // Failed items remain in the encrypted inbox for the next foreground drain.
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_captureEvents?.cancel());
+    super.dispose();
   }
 
   Future<void> _bootstrapDemoSession() async {

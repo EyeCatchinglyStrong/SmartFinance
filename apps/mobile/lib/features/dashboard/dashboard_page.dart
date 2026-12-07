@@ -8,6 +8,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
 import '../../ingestion/demo_sms.dart';
+import '../../ingestion/native_capture.dart';
 import '../../ui/receipt/receipt.dart';
 import 'dashboard_provider.dart';
 import 'dashboard_spending_section.dart';
@@ -57,6 +58,27 @@ class DashboardPage extends ConsumerWidget {
                     snapshot: dashboard.recent,
                     onViewAll: () => context.goNamed('ledger'),
                   ),
+                  if (supportsDemoSms && !AppConfig.demoMode)
+                    TextButton.icon(
+                      icon: const Icon(Icons.sms_outlined),
+                      label: const Text('فعال‌سازی دریافت پیامک بانکی'),
+                      onPressed: () async {
+                        try {
+                          final enabled = await ref.read(nativeCaptureProvider).enableSms();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(enabled
+                                ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                : 'مجوز دریافت پیامک داده نشد.'),
+                          ));
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('فعال‌سازی دریافت پیامک انجام نشد.')),
+                          );
+                        }
+                      },
+                    ),
                   if (AppConfig.demoMode && supportsDemoSms)
                     TextButton.icon(
                       icon: const Icon(Icons.message_outlined),

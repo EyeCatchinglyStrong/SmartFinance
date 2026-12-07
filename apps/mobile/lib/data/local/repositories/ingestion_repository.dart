@@ -39,10 +39,18 @@ class IngestionRepository {
   final SmsScrubber _scrubber;
   final TransactionClassifier _classifier;
 
+  List<String> get smsSenders => [
+    for (final bank in _banks) ...(bank['senders'] as List).cast<String>(),
+  ];
+
   String? _bank(String sender, String channel) {
     final field = channel == 'sms' ? 'senders' : 'packages';
     for (final bank in _banks) {
-      if ((bank[field] as List).contains(sender))
+      if ((bank[field] as List).cast<String>().any(
+        (entry) => channel == 'sms'
+            ? entry.trim().toLowerCase() == sender.trim().toLowerCase()
+            : entry == sender,
+      ))
         return bank['bank_id'] as String;
     }
     return null;
