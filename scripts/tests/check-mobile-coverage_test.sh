@@ -184,5 +184,34 @@ else
   bad "unrelated Flutter source should be ignored (status=$status): $output"
 fi
 
+# 9. Leading ./ prefixes in lcov SF paths normalize cleanly
+cat > "$fixture/dot_slash.lcov" <<'LCOV'
+SF:./lib/ui/receipt/surface/receipt_slip.dart
+LF:10
+LH:9
+end_of_record
+SF:./apps/mobile/lib/core/format/digits.dart
+LF:10
+LH:8
+end_of_record
+LCOV
+run_checker --lcov "$fixture/dot_slash.lcov"
+if [[ $status -eq 0 ]] && grep -Fq '17/20' <<< "$output"; then
+  ok
+else
+  bad "leading ./ paths in lcov should normalize cleanly (status=$status): $output"
+fi
+
+# 10. Missing --root directory fails clearly
+set +e
+missing_root_output="$(bash "$checker" --root "$fixture/does-not-exist" 2>&1)"
+missing_root_status=$?
+set -e
+if [[ $missing_root_status -ne 0 ]] && grep -Fq 'root directory not found' <<< "$missing_root_output"; then
+  ok
+else
+  bad "missing --root directory should fail clearly (status=$missing_root_status): $missing_root_output"
+fi
+
 echo "mobile coverage checker fixture tests: $pass passed, $fail failed"
 [[ $fail -eq 0 ]]

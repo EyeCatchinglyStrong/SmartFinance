@@ -69,7 +69,9 @@ class ReceiptIconButton extends StatelessWidget {
                       PositionedDirectional(
                         top: 4,
                         start: 4,
-                        child: IgnorePointer(child: badge!),
+                        child: ExcludeSemantics(
+                          child: IgnorePointer(child: badge!),
+                        ),
                       ),
                   ],
                 ),

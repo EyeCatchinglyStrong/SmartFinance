@@ -81,6 +81,7 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
   final accounts = <DisplayAccountBalance>[];
   DateTime? latestBankMessageAt;
   var balancesKnown = true;
+  var hasArchivedAccounts = false;
   for (final record in snapshot.requireValue.accounts) {
     final messageAt = record.lastMessageAt;
     if (record.kind != S07AccountKind.cash &&
@@ -90,7 +91,10 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
       latestBankMessageAt = messageAt;
     }
 
-    if (record.isArchived) continue;
+    if (record.isArchived) {
+      hasArchivedAccounts = true;
+      continue;
+    }
     final balance = selectDisplayBalance(
       reported: record.reportedBalanceRials,
       computed: record.computedBalanceRials,
@@ -110,6 +114,7 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
   return AccountsSnapshot.available(
     accounts: accounts,
     latestBankMessageAt: latestBankMessageAt,
+    hasArchivedAccounts: hasArchivedAccounts,
   );
 });
 
@@ -165,8 +170,7 @@ bool _isDashboardKnownEmpty({
   required DashboardSpendSnapshot spend,
   required DashboardRecentSnapshot recent,
 }) =>
-    accounts.status == DashboardSectionStatus.ready &&
-    accounts.accounts.isEmpty &&
+    accounts.isKnownEmpty &&
     crypto.isKnownEmpty &&
     review.status == DashboardSectionStatus.ready &&
     review.count == 0 &&

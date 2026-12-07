@@ -30,28 +30,27 @@ class SkeletonSlip extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: headerText,
-    child: SkeletonPulseHost(
-      child: ReceiptSlip(
-        edge: edge,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _HeaderSection(headerText: headerText),
-            if (showSummary) ...[
-              const SizedBox(height: ReceiptTokens.containerSectionGap),
-              const _SummarySkeletonCard(),
-            ],
+  Widget build(BuildContext context) => SkeletonPulseHost(
+    child: ReceiptSlip(
+      edge: edge,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _HeaderSection(headerText: headerText),
+          if (showSummary) ...[
             const SizedBox(height: ReceiptTokens.containerSectionGap),
-            const _GroupHeaderSkeleton(),
+            const _SummarySkeletonCard(),
+          ],
+          const SizedBox(height: ReceiptTokens.containerSectionGap),
+          const _GroupHeaderSkeleton(),
+          if (rowCount > 0) ...[
             const SizedBox(height: ReceiptTokens.containerGap),
             _RowsFrame(rowCount: rowCount),
-            const SizedBox(height: ReceiptTokens.containerSectionGap),
-            _FooterSection(footerText: footerText),
           ],
-        ),
+          const SizedBox(height: ReceiptTokens.containerSectionGap),
+          _FooterSection(footerText: footerText),
+        ],
       ),
     ),
   );

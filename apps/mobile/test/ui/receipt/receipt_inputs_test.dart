@@ -533,6 +533,49 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(queries, ['']);
     });
+
+    testWidgets(
+      'cancels pending debounce timer when disabled before duration elapses',
+      (tester) async {
+        final queries = <String>[];
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          _testApp(
+            SizedBox(
+              width: 340,
+              child: SearchField(
+                controller: controller,
+                enabled: true,
+                onChanged: queries.add,
+              ),
+            ),
+          ),
+        );
+
+        await tester.enterText(find.byType(TextField), 'کافه');
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(queries, isEmpty);
+
+        // Disable while debounce timer is pending.
+        await tester.pumpWidget(
+          _testApp(
+            SizedBox(
+              width: 340,
+              child: SearchField(
+                controller: controller,
+                enabled: false,
+                onChanged: queries.add,
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(queries, isEmpty);
+      },
+    );
   });
 
   group('NumericKeypad', () {
@@ -555,10 +598,6 @@ void main() {
 
         expect(find.text('۰۰۰'), findsOneWidget);
         expect(find.byIcon(Icons.fingerprint), findsNothing);
-        expect(
-          tester.getSize(find.text('۰۰۰').first).height,
-          greaterThanOrEqualTo(0),
-        );
 
         await tester.tap(find.text('۱'));
         await tester.tap(find.text('۰۰۰'));
@@ -665,6 +704,25 @@ void main() {
         expect(node.getSemanticsData().hasFlag(SemanticsFlag.isHidden), isFalse);
         // Must never leak synthetic PIN digits like 7, 8, 9, 0.
         expect(node.label, isNot(contains('۷۸۹۰')));
+
+        // Error text remains exposed to screen readers when error is active.
+        await tester.pumpWidget(
+          _testApp(
+            const PinDots(
+              length: 4,
+              filled: 4,
+              error: true,
+              errorText: 'رمز عبور نادرست است',
+            ),
+          ),
+        );
+        final errorNode = tester.getSemantics(find.byType(PinDots));
+        expect(errorNode.label, contains('خطا'));
+        expect(errorNode.label, contains('رمز عبور نادرست است'));
+        expect(
+          errorNode.label.indexOf('رمز عبور نادرست است'),
+          equals(errorNode.label.lastIndexOf('رمز عبور نادرست است')),
+        );
 
         semantics.dispose();
       },

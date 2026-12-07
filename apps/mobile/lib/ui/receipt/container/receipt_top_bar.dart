@@ -22,24 +22,26 @@ class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(ReceiptTokens.topBarHeight);
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: ReceiptTokens.topBarHeight),
-      padding: const EdgeInsets.symmetric(
-        horizontal: ReceiptTokens.containerSectionGap,
-        vertical: ReceiptTokens.topBarVerticalPadding,
-      ),
-      decoration: const BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border(
-          bottom: BorderSide(
-            color: ReceiptTokens.ink,
-            width: ReceiptTokens.dividerThinWidth,
+  Widget build(BuildContext context) => ColoredBox(
+    color: ReceiptTokens.paper,
+    child: SafeArea(
+      bottom: false,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: ReceiptTokens.topBarHeight),
+        padding: const EdgeInsets.symmetric(
+          horizontal: ReceiptTokens.containerSectionGap,
+          vertical: ReceiptTokens.topBarVerticalPadding,
+        ),
+        decoration: const BoxDecoration(
+          color: ReceiptTokens.paper,
+          border: Border(
+            bottom: BorderSide(
+              color: ReceiptTokens.ink,
+              width: ReceiptTokens.dividerThinWidth,
+            ),
           ),
         ),
-      ),
-      child: Row(
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (leading != null) ...[
@@ -90,6 +92,7 @@ class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ],
         ],
+      ),
       ),
     ),
   );

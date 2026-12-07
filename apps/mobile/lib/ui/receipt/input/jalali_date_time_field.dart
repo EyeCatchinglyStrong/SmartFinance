@@ -142,7 +142,7 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
     final displayText =
         '${formatDayHeaderFull(widget.value, nowUtc)} • ${formatTime(widget.value)}';
 
-    final borderColor = !widget.enabled
+    final borderColor = !interactive
         ? ReceiptTokens.fadedInk.withValues(alpha: 0.4)
         : hasError
         ? ReceiptTokens.red
@@ -156,7 +156,7 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
         ? ReceiptTokens.inputFocusedBorderWidth
         : ReceiptTokens.inputBorderWidth;
 
-    final backgroundColor = !widget.enabled
+    final backgroundColor = !interactive
         ? ReceiptTokens.ink.withValues(alpha: 0.04)
         : hasError
         ? ReceiptTokens.redTint.withValues(alpha: 0.25)
@@ -164,13 +164,13 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
         ? ReceiptTokens.softYellow.withValues(alpha: 0.25)
         : ReceiptTokens.paper;
 
-    final labelColor = widget.enabled
+    final labelColor = interactive
         ? ReceiptTokens.ink
         : ReceiptTokens.fadedInk.withValues(alpha: 0.65);
-    final textColor = widget.enabled
+    final textColor = interactive
         ? ReceiptTokens.ink
         : ReceiptTokens.fadedInk;
-    final iconColor = widget.enabled
+    final iconColor = interactive
         ? ReceiptTokens.fadedInk
         : ReceiptTokens.fadedInk.withValues(alpha: 0.55);
 

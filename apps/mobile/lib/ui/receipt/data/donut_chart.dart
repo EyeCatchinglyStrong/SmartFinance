@@ -194,7 +194,7 @@ _ComputedDonut _computeSlices(List<DonutSegment> segments) {
 
     final percentBig =
         (valueBig * BigInt.from(100) + total ~/ BigInt.two) ~/ total;
-    final color = _inkColor(segment.$3);
+    final color = segment.$3.color;
 
     painterSlices.add(
       DonutArcSlice(
@@ -215,12 +215,3 @@ _ComputedDonut _computeSlices(List<DonutSegment> segments) {
     legendEntries: List.unmodifiable(legendEntries),
   );
 }
-
-Color _inkColor(ReceiptInk ink) => switch (ink) {
-  ReceiptInk.green => ReceiptTokens.green,
-  ReceiptInk.teal => ReceiptTokens.teal,
-  ReceiptInk.amber => ReceiptTokens.amber,
-  ReceiptInk.purple => ReceiptTokens.purple,
-  ReceiptInk.blue => ReceiptTokens.blue,
-  ReceiptInk.red => ReceiptTokens.red,
-};

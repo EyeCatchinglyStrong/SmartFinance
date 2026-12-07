@@ -631,7 +631,7 @@ void main() {
       expect(bellSize.width, greaterThanOrEqualTo(48));
       expect(bellSize.height, greaterThanOrEqualTo(48));
 
-    await tester.tap(find.byTooltip('منو'));
+      await tester.tap(find.byTooltip('منو'));
       await tester.tap(find.byTooltip('اعلان‌ها'));
       expect(backTaps, 1);
       expect(bellTaps, 1);
@@ -679,6 +679,47 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'paints paper background across top safe-area inset on desk Scaffold',
+      (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              padding: EdgeInsets.only(top: 24),
+            ),
+            child: receiptGoldenHome(
+              home: const Scaffold(
+                backgroundColor: ReceiptTokens.desk,
+                appBar: ReceiptTopBar(title: 'دفتر'),
+                body: SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+
+        final paperBackdrop = tester.widget<ColoredBox>(
+          find
+              .descendant(
+                of: find.byType(ReceiptTopBar),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        );
+        expect(paperBackdrop.color, ReceiptTokens.paper);
+        expect(
+          find.ancestor(
+            of: find.descendant(
+              of: find.byType(ReceiptTopBar),
+              matching: find.byType(SafeArea),
+            ),
+            matching: find.byWidget(paperBackdrop),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('ReceiptSheet & ConfirmDialog edge cases', () {

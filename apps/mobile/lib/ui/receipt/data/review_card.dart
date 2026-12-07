@@ -64,7 +64,7 @@ class ReviewCard extends StatelessWidget {
         fontWeight: FontWeight.bold,
       ),
     );
-    final merchantLabel = _isLatinOnly(merchant)
+    final merchantLabel = isLatinOnlyText(merchant)
         ? LtrIsland(child: merchantText)
         : merchantText;
 
@@ -218,7 +218,8 @@ class ReviewCard extends StatelessWidget {
               const SizedBox(height: 8),
             ?secondaryAction,
             if (auxiliaryActions.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              if (primaryAction != null || secondaryAction != null)
+                const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -388,7 +389,3 @@ void _drawDashedSegment(Canvas canvas, Offset start, Offset end, Paint paint) {
     canvas.drawLine(start + dir * dist, start + dir * segEnd, paint);
   }
 }
-
-bool _isLatinOnly(String value) =>
-    RegExp('[A-Za-z]').hasMatch(value) &&
-    !RegExp('[\\u0600-\\u06FF]').hasMatch(value);

@@ -301,10 +301,6 @@ void main() {
           ),
         );
 
-        expect(
-          tester.getSize(find.text('خرید کالا').first).height,
-          greaterThanOrEqualTo(0),
-        );
         final optionFinder = find.bySemanticsLabel('خرید کالا');
         expect(tester.getSize(optionFinder).height, greaterThanOrEqualTo(48));
 
@@ -320,6 +316,57 @@ void main() {
         expect(quickConfirmed, 1);
         expect(tester.takeException(), isNull);
         semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'uses single 12px gap when only auxiliaryActions is provided',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currencySettingsProvider.overrideWithValue(
+                MemoryCurrencySettings(CurrencyMode.rial),
+              ),
+            ],
+            child: receiptGoldenHome(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: ReviewCard(
+                    merchant: 'کافه نمونه',
+                    subtitle: 'بانک ملت • ۱۰:۱۵',
+                    amountMinor: -150000,
+                    direction: AmountDirection.debit,
+                    suggestionTitle: 'پیشنهاد هوش مصنوعی',
+                    auxiliaryActions: [
+                      ReceiptButton(
+                        label: 'تفکیک اقلام',
+                        variant: ReceiptButtonVariant.ghost,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final suggestionBox = find.descendant(
+          of: find.byType(ReviewCard),
+          matching: find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == ReceiptTokens.softYellow,
+          ),
+        );
+        final auxWrap = find.descendant(
+          of: find.byType(ReviewCard),
+          matching: find.byType(Wrap),
+        );
+        final gap =
+            tester.getTopLeft(auxWrap).dy -
+            tester.getBottomLeft(suggestionBox).dy;
+        expect(gap, closeTo(12.0, 0.01));
       },
     );
   });

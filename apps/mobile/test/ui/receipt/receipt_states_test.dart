@@ -171,6 +171,37 @@ void main() {
       expect(find.byType(SkeletonRow), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'SkeletonSlip omits rows frame when rowCount is 0 and avoids duplicate header semantics',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(420, 844),
+              disableAnimations: true,
+            ),
+            child: receiptGoldenHome(
+              home: const Scaffold(
+                body: SingleChildScrollView(
+                  child: SkeletonSlip(rowCount: 0),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(SkeletonRow), findsNothing);
+        expect(
+          find.bySemanticsLabel('در حال بارگذاری داده‌های مالی...'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      },
+    );
   });
 
   group('EmptySlip', () {

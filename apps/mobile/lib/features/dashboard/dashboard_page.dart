@@ -21,16 +21,23 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage>
     with WidgetsBindingObserver {
+  bool _permissionCheckComplete = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(
-      Future<void>.microtask(() async {
-        if (!mounted) return;
-        await ref.read(onboardingControllerProvider.notifier).refreshFromOs();
-      }),
-    );
+    unawaited(_refreshPermissions());
+  }
+
+  Future<void> _refreshPermissions() async {
+    try {
+      await ref.read(onboardingControllerProvider.notifier).refreshFromOs();
+    } finally {
+      if (mounted && !_permissionCheckComplete) {
+        setState(() => _permissionCheckComplete = true);
+      }
+    }
   }
 
   @override
@@ -42,9 +49,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      unawaited(
-        ref.read(onboardingControllerProvider.notifier).refreshFromOs(),
-      );
+      unawaited(_refreshPermissions());
     }
   }
 
@@ -70,9 +75,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                   ? EmptySlip.dashboard(
                       key: const ValueKey('dashboard-empty-slip'),
                       onAddTransaction: () => context.pushNamed('manualEntry'),
-                      onGrantPermission: smsGranted
-                          ? null
-                          : () => context.pushNamed('smsRationale'),
+                      onGrantPermission: (_permissionCheckComplete && !smsGranted)
+                          ? () => context.pushNamed('smsRationale')
+                          : null,
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

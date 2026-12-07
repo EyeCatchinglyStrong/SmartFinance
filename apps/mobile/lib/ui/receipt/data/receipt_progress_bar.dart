@@ -30,7 +30,7 @@ class ReceiptProgressBar extends StatelessWidget {
     final isEmpty = computed.isEmpty;
     final isOverLimit = computed.isOverLimit;
 
-    final fillColor = isOverLimit ? ReceiptTokens.red : _inkColor(ink);
+    final fillColor = isOverLimit ? ReceiptTokens.red : ink.color;
     final borderColor = isEmpty
         ? ReceiptTokens.fadedInk
         : (isOverLimit ? ReceiptTokens.red : ReceiptTokens.ink);
@@ -41,17 +41,31 @@ class ReceiptProgressBar extends StatelessWidget {
     final percentText = isEmpty
         ? '—'
         : isOverLimit
-        ? '${toPersianDigits('${computed.percentInt}')}٪ (تخطی از سقف)'
-        : '${toPersianDigits('${computed.percentInt}')}٪';
+        ? '${computed.percentFa}٪ (تخطی از سقف)'
+        : '${computed.percentFa}٪';
 
     final semanticStatus = isEmpty
         ? 'بدون سقف'
         : isOverLimit
-        ? '${toPersianDigits('${computed.percentInt}')}٪، تخطی از سقف'
-        : '${toPersianDigits('${computed.percentInt}')}٪';
+        ? '${computed.percentFa}٪، تخطی از سقف'
+        : '${computed.percentFa}٪';
     final semanticLabel = label == null
         ? semanticStatus
         : '$label: $semanticStatus';
+
+    final percentLabel = ExcludeSemantics(
+      child: Text(
+        percentText,
+        style: TextStyle(
+          color: isEmpty
+              ? ReceiptTokens.fadedInk
+              : (isOverLimit ? ReceiptTokens.redText : ReceiptTokens.ink),
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
 
     return Semantics(
       container: true,
@@ -77,42 +91,14 @@ class ReceiptProgressBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                ExcludeSemantics(
-                  child: Text(
-                    percentText,
-                    style: TextStyle(
-                      color: isEmpty
-                          ? ReceiptTokens.fadedInk
-                          : (isOverLimit
-                                ? ReceiptTokens.redText
-                                : ReceiptTokens.ink),
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
+                percentLabel,
               ],
             ),
             const SizedBox(height: 4),
           ] else ...[
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: ExcludeSemantics(
-                child: Text(
-                  percentText,
-                  style: TextStyle(
-                    color: isEmpty
-                        ? ReceiptTokens.fadedInk
-                        : (isOverLimit
-                              ? ReceiptTokens.redText
-                              : ReceiptTokens.ink),
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
+              child: percentLabel,
             ),
             const SizedBox(height: 4),
           ],
@@ -141,31 +127,31 @@ class ReceiptProgressBar extends StatelessWidget {
 typedef _ComputedFraction = ({
   bool isEmpty,
   bool isOverLimit,
-  int percentInt,
+  String percentFa,
   double fillRatio,
 });
 
 _ComputedFraction _computeFraction(int numerator, int denominator) {
   final denBig = BigInt.from(denominator);
   if (denBig <= BigInt.zero) {
-    return (isEmpty: true, isOverLimit: false, percentInt: 0, fillRatio: 0.0);
+    return (isEmpty: true, isOverLimit: false, percentFa: '۰', fillRatio: 0.0);
   }
 
   final numBig = BigInt.from(numerator);
   if (numBig <= BigInt.zero) {
-    return (isEmpty: false, isOverLimit: false, percentInt: 0, fillRatio: 0.0);
+    return (isEmpty: false, isOverLimit: false, percentFa: '۰', fillRatio: 0.0);
   }
 
   final isOverLimit = numBig > denBig;
   final percentBig =
       (numBig * BigInt.from(100) + denBig ~/ BigInt.two) ~/ denBig;
-  final percentInt = percentBig.toInt();
+  final percentFa = toPersianDigits(percentBig.toString());
 
   if (isOverLimit) {
     return (
       isEmpty: false,
       isOverLimit: true,
-      percentInt: percentInt,
+      percentFa: percentFa,
       fillRatio: 1.0,
     );
   }
@@ -178,16 +164,7 @@ _ComputedFraction _computeFraction(int numerator, int denominator) {
   return (
     isEmpty: false,
     isOverLimit: false,
-    percentInt: percentInt,
+    percentFa: percentFa,
     fillRatio: scaled / precision,
   );
 }
-
-Color _inkColor(ReceiptInk ink) => switch (ink) {
-  ReceiptInk.green => ReceiptTokens.green,
-  ReceiptInk.teal => ReceiptTokens.teal,
-  ReceiptInk.amber => ReceiptTokens.amber,
-  ReceiptInk.purple => ReceiptTokens.purple,
-  ReceiptInk.blue => ReceiptTokens.blue,
-  ReceiptInk.red => ReceiptTokens.red,
-};

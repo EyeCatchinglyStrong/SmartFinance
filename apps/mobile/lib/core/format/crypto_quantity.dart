@@ -1,5 +1,9 @@
 import 'digits.dart';
 
+final RegExp _asciiDigitsPattern = RegExp(r'^[0-9]+$');
+final RegExp _leadingZerosPattern = RegExp(r'^0+');
+final RegExp _nonZeroDigitPattern = RegExp(r'[1-9]');
+
 /// Formats a raw base-10 crypto quantity [balanceRaw] with [decimals] precision
 /// using string arithmetic only and Persian digits.
 String formatCryptoQuantity(
@@ -7,7 +11,7 @@ String formatCryptoQuantity(
   int decimals, {
   int maxFraction = 8,
 }) {
-  if (!RegExp(r'^[0-9]+$').hasMatch(balanceRaw)) {
+  if (!_asciiDigitsPattern.hasMatch(balanceRaw)) {
     throw ArgumentError.value(
       balanceRaw,
       'balanceRaw',
@@ -17,7 +21,7 @@ String formatCryptoQuantity(
   RangeError.checkNotNegative(decimals, 'decimals');
   RangeError.checkNotNegative(maxFraction, 'maxFraction');
 
-  final normalized = balanceRaw.replaceFirst(RegExp(r'^0+'), '');
+  final normalized = balanceRaw.replaceFirst(_leadingZerosPattern, '');
   if (normalized.isEmpty) {
     return toPersianDigits('0');
   }
@@ -34,7 +38,7 @@ String formatCryptoQuantity(
       ? rawFraction.substring(0, maxFraction)
       : rawFraction;
 
-  if (RegExp(r'[1-9]').hasMatch(fraction)) {
+  if (_nonZeroDigitPattern.hasMatch(fraction)) {
     return toPersianDigits('$whole.$fraction');
   }
   if (whole != '0') {

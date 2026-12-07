@@ -26,6 +26,7 @@ class AccountsSnapshot {
     this.accounts = const [],
     this.latestBankMessageAt,
     this.freshness = DataFreshness.fresh,
+    this.hasArchivedAccounts = false,
   });
 
   const AccountsSnapshot.unavailable({DateTime? latestBankMessageAt})
@@ -41,17 +42,25 @@ class AccountsSnapshot {
     required List<DisplayAccountBalance> accounts,
     DateTime? latestBankMessageAt,
     DataFreshness freshness = DataFreshness.fresh,
+    bool hasArchivedAccounts = false,
   }) : this._(
          status: DashboardSectionStatus.ready,
          accounts: List.unmodifiable(accounts),
          latestBankMessageAt: latestBankMessageAt,
          freshness: freshness,
+         hasArchivedAccounts: hasArchivedAccounts,
        );
 
   final DashboardSectionStatus status;
   final List<DisplayAccountBalance> accounts;
   final DateTime? latestBankMessageAt;
   final DataFreshness freshness;
+  final bool hasArchivedAccounts;
+
+  bool get isKnownEmpty =>
+      status == DashboardSectionStatus.ready &&
+      accounts.isEmpty &&
+      !hasArchivedAccounts;
 }
 
 /// Portfolio valuation exposed to the dashboard without wallet data.

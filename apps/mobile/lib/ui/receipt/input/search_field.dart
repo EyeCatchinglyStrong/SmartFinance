@@ -67,6 +67,10 @@ class _SearchFieldState extends State<SearchField> {
       );
       _focusNode.addListener(_handleFocusChange);
     }
+    if (!widget.enabled && oldWidget.enabled) {
+      _debounceTimer?.cancel();
+      _debounceTimer = null;
+    }
   }
 
   @override
@@ -94,9 +98,14 @@ class _SearchFieldState extends State<SearchField> {
   }
 
   void _handleTextChanged(String value) {
+    if (!widget.enabled) {
+      _debounceTimer?.cancel();
+      _debounceTimer = null;
+      return;
+    }
     _debounceTimer?.cancel();
     _debounceTimer = Timer(widget.debounceDuration, () {
-      if (!mounted) return;
+      if (!mounted || !widget.enabled) return;
       widget.onChanged(value);
     });
     _handleControllerSync();

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/router/app_router.dart';
+import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 import 'package:smartfinance/features/onboarding/onboarding_controller.dart';
@@ -55,6 +56,27 @@ void main() {
       expect(find.byType(EmptySlip), findsOneWidget);
       expect(find.text('در انتظار اولین پیامک بانکی'), findsOneWidget);
       expect(find.text('ثبت دستی اولین تراکنش'), findsOneWidget);
+      expect(find.text('بررسی و اعطای دسترسی به پیامک‌ها'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'does not flicker permission CTA on frame 1 before OS check finishes when SMS is granted',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      addTearDown(router.dispose);
+      final gateway = _FakePermissionGateway(smsGranted: true);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _readyEmptyOverrides(gateway: gateway),
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      expect(find.byType(EmptySlip), findsOneWidget);
+      expect(find.text('بررسی و اعطای دسترسی به پیامک‌ها'), findsNothing);
+
+      await tester.pumpAndSettle();
       expect(find.text('بررسی و اعطای دسترسی به پیامک‌ها'), findsNothing);
     },
   );
@@ -257,6 +279,71 @@ void main() {
 
       expect(find.byType(EmptySlip), findsNothing);
       expect(find.text('تراکنش‌های اخیر'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'archived-only accounts with zero transactions do not render EmptySlip',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currencySettingsProvider.overrideWithValue(
+              MemoryCurrencySettings(CurrencyMode.rial),
+            ),
+            permissionGatewayProvider.overrideWithValue(
+              _FakePermissionGateway(smsGranted: false),
+            ),
+            s07AccountSnapshotProvider.overrideWith(
+              (ref) => Stream.value(
+                S07AccountSnapshot(
+                  accounts: const [
+                    S07AccountRecord(
+                      id: 'arch-1',
+                      kind: S07AccountKind.bankCard,
+                      bankName: 'بانک ملت',
+                      alias: 'کارت قدیمی',
+                      lastFour: '۱۲۳۴',
+                      reportedBalanceRials: 0,
+                      isArchived: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            dashboardCryptoProvider.overrideWithValue(
+              const CryptoSnapshot.empty(),
+            ),
+            dashboardReviewProvider.overrideWithValue(
+              const DashboardReviewSnapshot.available(count: 0, sumRials: 0),
+            ),
+            dashboardCurrentMonthProvider.overrideWithValue(
+              const JalaliMonth(1405, 9),
+            ),
+            dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
+              DashboardSpendSnapshot.available(
+                totalSpendRial: 0,
+                categories: const [],
+              ),
+            ),
+            dashboardRecentProvider.overrideWithValue(
+              DashboardRecentSnapshot.available(
+                rows: const [],
+                totalLedgerCount: 0,
+              ),
+            ),
+          ],
+          child: SmartFinanceApp(router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmptySlip), findsNothing);
+      expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
+      expect(find.text('حساب‌های بانکی'), findsOneWidget);
     },
   );
 

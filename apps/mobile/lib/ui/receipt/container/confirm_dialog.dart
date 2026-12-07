@@ -38,6 +38,17 @@ class ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor = destructive ? ReceiptTokens.red : ReceiptTokens.ink;
     final hasSummary = summaryRows.isNotEmpty || summary != null;
+    final titleHeader = Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: ReceiptTokens.ink,
+        ),
+      ),
+    );
 
     return Dialog(
       backgroundColor: ReceiptTokens.paper,
@@ -61,7 +72,7 @@ class ConfirmDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (destructive) ...[
+                if (destructive)
                   Row(
                     children: [
                       const Icon(
@@ -70,34 +81,11 @@ class ConfirmDialog extends StatelessWidget {
                         color: ReceiptTokens.red,
                       ),
                       const SizedBox(width: ReceiptTokens.containerGap),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: ReceiptTokens.ink,
-                            ),
-                          ),
-                        ),
-                      ),
+                      Expanded(child: titleHeader),
                     ],
-                  ),
-                ] else ...[
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: ReceiptTokens.ink,
-                      ),
-                    ),
-                  ),
-                ],
+                  )
+                else
+                  titleHeader,
                 const SizedBox(height: ReceiptTokens.containerGap),
                 Text(
                   body,

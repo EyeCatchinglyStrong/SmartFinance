@@ -184,6 +184,27 @@ void main() {
       expect(data.hasFlag(SemanticsFlag.isEnabled), isFalse);
       semantics.dispose();
     });
+
+    testWidgets('excludes text-bearing badge from icon button semantics', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _testApp(
+          ReceiptIconButton(
+            icon: Icons.notifications_outlined,
+            semanticLabel: 'اعلان‌ها',
+            badge: const Text('۳'),
+            onPressed: _noop,
+          ),
+        ),
+      );
+
+      final node = tester.getSemantics(find.byType(ReceiptIconButton));
+      expect(node.label, 'اعلان‌ها');
+      expect(find.bySemanticsLabel('۳'), findsNothing);
+      semantics.dispose();
+    });
   });
 
   group('SegmentedToggle', () {
@@ -251,10 +272,6 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(
-        tester.getSize(find.text('ریال')).height,
-        greaterThanOrEqualTo(0),
-      );
       expect(
         tester
             .getSize(find.byType(SegmentedToggle<_CurrencyChoice>))

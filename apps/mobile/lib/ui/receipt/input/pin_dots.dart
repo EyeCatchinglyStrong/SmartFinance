@@ -74,11 +74,11 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
       container: true,
       label: semanticLabel,
       value: '$clampedFilled/${widget.length}',
-      child: ExcludeSemantics(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedBuilder(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: AnimatedBuilder(
               animation: _shakeController,
               builder: (context, child) {
                 final t = _shakeController.value;
@@ -117,22 +117,22 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
                 ),
               ),
             ),
-            if (widget.error &&
-                widget.errorText != null &&
-                widget.errorText!.isNotEmpty) ...[
-              const SizedBox(height: ReceiptTokens.inputLabelGap),
-              Text(
-                widget.errorText!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: ReceiptTokens.redText,
-                ),
+          ),
+          if (widget.error &&
+              widget.errorText != null &&
+              widget.errorText!.isNotEmpty) ...[
+            const SizedBox(height: ReceiptTokens.inputLabelGap),
+            Text(
+              widget.errorText!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: ReceiptTokens.redText,
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

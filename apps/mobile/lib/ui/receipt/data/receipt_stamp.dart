@@ -2,7 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
 
-enum ReceiptInk { green, teal, amber, purple, blue, red }
+enum ReceiptInk {
+  green,
+  teal,
+  amber,
+  purple,
+  blue,
+  red;
+
+  /// Primary ink color for borders, strokes, and chart fills.
+  Color get color => _stampColors[this]!.ink;
+}
 
 typedef _StampColors = ({Color ink, Color tint, Color text});
 
@@ -51,7 +61,7 @@ class ReceiptStamp extends StatelessWidget {
   final ReceiptInk ink;
   final double rotation;
 
-  Color get color => _stampColors[ink]!.ink;
+  Color get color => ink.color;
 
   @override
   Widget build(BuildContext context) => Semantics(

@@ -16,6 +16,10 @@ while (($#)); do
         usage
         exit 2
       fi
+      if [[ ! -d "$2" ]]; then
+        echo "mobile coverage gate: root directory not found: $2" >&2
+        exit 2
+      fi
       repo_root="$(cd "$2" && pwd)"
       shift 2
       ;;
@@ -133,6 +137,7 @@ awk '
   function normalize_sf(raw,    p, pos) {
     p = raw
     gsub(/\\/, "/", p)
+    while (sub(/^\.\//, "", p)) {}
     pos = index(p, "/apps/mobile/lib/")
     if (pos > 0) {
       p = substr(p, pos + length("/apps/mobile/"))

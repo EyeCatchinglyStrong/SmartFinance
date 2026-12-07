@@ -35,7 +35,7 @@ class LedgerRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
-    final merchantLabel = _isLatinOnly(merchant)
+    final merchantLabel = isLatinOnlyText(merchant)
         ? LtrIsland(child: merchantText)
         : merchantText;
 
@@ -95,7 +95,3 @@ class LedgerRow extends StatelessWidget {
     return InkWell(onTap: onTap, child: body);
   }
 }
-
-bool _isLatinOnly(String value) =>
-    RegExp('[A-Za-z]').hasMatch(value) &&
-    !RegExp('[\\u0600-\\u06FF]').hasMatch(value);

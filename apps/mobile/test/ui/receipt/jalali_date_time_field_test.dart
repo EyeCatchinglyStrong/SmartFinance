@@ -1,8 +1,11 @@
+import 'dart:ui' show SemanticsFlag;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/theme/receipt_theme.dart';
+import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/receipt.dart';
 
 import '../../helpers/golden.dart';
@@ -470,6 +473,77 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    testWidgets(
+      'applies disabled styling and semantics when onChanged is null',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        setMobileViewport(tester);
+
+        await tester.pumpWidget(
+          _testApp(
+            SizedBox(
+              width: 340,
+              child: JalaliDateTimeField(
+                label: 'تاریخ غیرفعال',
+                value: initialUtc,
+                min: minUtc,
+                max: maxUtc,
+                enabled: true,
+                onChanged: null,
+                clock: () => initialUtc,
+              ),
+            ),
+          ),
+        );
+
+        final ink = tester.widget<Ink>(
+          find.descendant(
+            of: find.byType(JalaliDateTimeField),
+            matching: find.byType(Ink),
+          ),
+        );
+        final decoration = ink.decoration! as BoxDecoration;
+        expect(decoration.color, ReceiptTokens.ink.withValues(alpha: 0.04));
+        expect(
+          decoration.border!.top.color,
+          ReceiptTokens.fadedInk.withValues(alpha: 0.4),
+        );
+
+        final labelText = tester.widget<Text>(find.text('تاریخ غیرفعال'));
+        expect(
+          labelText.style?.color,
+          ReceiptTokens.fadedInk.withValues(alpha: 0.65),
+        );
+
+        final dateText = tester.widget<Text>(
+          find.textContaining('۲۸ اسفند ۱۴۰۳'),
+        );
+        expect(dateText.style?.color, ReceiptTokens.fadedInk);
+
+        final icon = tester.widget<Icon>(
+          find.byIcon(Icons.calendar_today_outlined),
+        );
+        expect(icon.color, ReceiptTokens.fadedInk.withValues(alpha: 0.55));
+
+        final semNode = tester
+            .getSemantics(
+              find.descendant(
+                of: find.byType(JalaliDateTimeField),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .getSemanticsData();
+        expect(semNode.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(semNode.hasFlag(SemanticsFlag.isEnabled), isFalse);
+
+        await tester.tap(find.byType(JalaliDateTimeField));
+        await tester.pumpAndSettle();
+        expect(find.byType(ReceiptSheet), findsNothing);
+
+        semantics.dispose();
+      },
+    );
   });
 
   group('Goldens', () {
