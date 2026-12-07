@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 
+import 'fts.dart';
 import 'tables/device_tables.dart';
 
 part 'app_database.g.dart';
@@ -30,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,7 +72,13 @@ class AppDatabase extends _$AppDatabase {
             ],
           );
         }
+        await createLedgerSearchIndex(this);
       });
+    },
+    onUpgrade: (_, from, to) async {
+      if (from < 2 && to >= 2) {
+        await transaction(() => createLedgerSearchIndex(this));
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
