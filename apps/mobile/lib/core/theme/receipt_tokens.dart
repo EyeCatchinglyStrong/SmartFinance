@@ -99,4 +99,21 @@ abstract final class ReceiptTokens {
   static const double segmentVerticalPadding = 8;
   static const double segmentIconSize = 16;
   static const double segmentIconGap = 4;
+
+  // Input Control Geometry
+  static const double inputBorderWidth = 1.5;
+  static const double inputFocusedBorderWidth = 2;
+  static const double inputErrorBorderWidth = 2;
+  static const double inputHorizontalPadding = 12;
+  static const double inputVerticalPadding = 10;
+  static const double inputLabelGap = 6;
+  static const double inputHelperGap = 4;
+  static const double inputAdornmentGap = 8;
+  static const double otpBoxWidth = 48;
+  static const double otpBoxHeight = 52;
+  static const double otpBoxGap = 8;
+  static const double pinDotSize = 14;
+  static const double pinDotGap = 12;
+  static const double keypadKeyHeight = 48;
+  static const double keypadGap = 8;
 }

@@ -4,6 +4,20 @@ import 'receipt_tokens.dart';
 
 /// Builds the Receipt Design System ThemeData (0px corners, warm paper, carbon ink).
 abstract final class ReceiptTheme {
+  /// Monospace LTR text style for wallet addresses, hashes, OTP codes, and tokens.
+  static TextStyle monoStyle({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+  }) => TextStyle(
+    fontFamily: ReceiptTokens.fontFamilyMono,
+    fontFamilyFallback: const [ReceiptTokens.fontFamilySans],
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
   static ThemeData light() {
     const colorScheme = ColorScheme.light(
       primary: ReceiptTokens.ink,
