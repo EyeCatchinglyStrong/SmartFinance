@@ -54,6 +54,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     if (!mounted) return;
     setState(() {
       _isSearchingAi = false;
+      if (_searchController.text.trim() != query) return;
       if (result != null) {
         _smartFilter = result;
         _searchStatusNotice = null;
@@ -99,6 +100,13 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       // Smart search structured filter
       final smart = _smartFilter;
       if (smart != null) {
+        if (smart.merchants.isNotEmpty &&
+            !smart.merchants.any(
+              (merchant) => MoneyFormat.normalizeSearchText(tx.merchant)
+                  .contains(MoneyFormat.normalizeSearchText(merchant)),
+            )) {
+          return false;
+        }
         if (smart.direction != null && tx.direction != smart.direction) {
           return false;
         }
@@ -300,10 +308,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                   child: TextField(
                     controller: _searchController,
                     onChanged: (_) => setState(() {
-                      if (_smartFilter != null &&
-                          _searchController.text.trim().isEmpty) {
-                        _smartFilter = null;
-                      }
+                      _smartFilter = null;
+                      _searchStatusNotice = null;
                     }),
                     onSubmitted: (_) => _runSmartSearch(),
                     style: const TextStyle(
