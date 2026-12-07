@@ -63,6 +63,18 @@ class DashboardPage extends ConsumerWidget {
                   ),
                   if (supportsDemoSms && !AppConfig.demoMode)
                     TextButton.icon(
+                      icon: const Icon(Icons.notifications_outlined),
+                      label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
+                      onPressed: () async {
+                        try {
+                          await ref.read(nativeCaptureProvider).openNotificationAccess();
+                        } catch (_) {
+                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('تنظیمات اعلان باز نشد')));
+                        }
+                      }),
+                  if (supportsDemoSms && !AppConfig.demoMode)
+                    TextButton.icon(
                       icon: const Icon(Icons.sms_outlined),
                       label: const Text('فعال‌سازی دریافت پیامک بانکی'),
                       onPressed: () async {

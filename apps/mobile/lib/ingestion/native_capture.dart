@@ -27,6 +27,14 @@ class NativeCapture {
 
   Stream<dynamic> get capturedEvents => _events.receiveBroadcastStream();
 
+  Future<void> openNotificationAccess() async {
+    final ingestion = await _ingestion();
+    await _methods.invokeMethod<void>('updateAllowList', {
+      'senders': ingestion.smsSenders, 'packages': ingestion.notificationPackages,
+    });
+    await _methods.invokeMethod<void>('openNotificationAccess');
+  }
+
   Future<bool> enableSms() async {
     final ingestion = await _ingestion();
     final granted =

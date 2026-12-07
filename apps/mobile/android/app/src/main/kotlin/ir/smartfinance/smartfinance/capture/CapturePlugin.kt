@@ -29,6 +29,20 @@ internal class CapturePlugin(private val context: Context, messenger: BinaryMess
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "openNotificationAccess") {
+            val activity = context as? Activity
+            if (activity == null) {
+                result.error("NO_ACTIVITY", "Settings require an activity", null)
+                return
+            }
+            try {
+                activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                result.success(null)
+            } catch (_: android.content.ActivityNotFoundException) {
+                result.error("NO_SETTINGS", "Notification access settings unavailable", null)
+            }
+            return
+        }
         if (call.method == "requestSmsPermission" || call.method == "requestSmsHistoryPermission") {
             val activity = context as? Activity
             if (activity == null) {
