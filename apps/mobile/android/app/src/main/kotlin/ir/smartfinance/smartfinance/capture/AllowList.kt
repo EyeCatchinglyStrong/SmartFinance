@@ -7,7 +7,10 @@ internal class AllowList(context: Context) {
     private val preferences = context.getSharedPreferences("capture_allow_list", Context.MODE_PRIVATE)
 
     fun allowsSms(sender: String): Boolean =
-        normalize(sender) in preferences.getStringSet("senders", emptySet()).orEmpty()
+        normalize(sender) in smsSenders()
+
+    fun smsSenders(): Set<String> =
+        preferences.getStringSet("senders", emptySet()).orEmpty().toSet()
 
     fun allowsNotification(packageName: String): Boolean =
         packageName in preferences.getStringSet("packages", emptySet()).orEmpty()

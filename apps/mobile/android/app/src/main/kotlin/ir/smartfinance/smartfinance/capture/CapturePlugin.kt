@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.provider.Telephony
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -28,23 +29,28 @@ internal class CapturePlugin(private val context: Context, messenger: BinaryMess
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method == "requestSmsPermission") {
+        if (call.method == "requestSmsPermission" || call.method == "requestSmsHistoryPermission") {
             val activity = context as? Activity
             if (activity == null) {
                 result.success(false)
                 return
             }
-            if (activity.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) {
+            val permission = if (call.method == "requestSmsHistoryPermission") {
+                Manifest.permission.READ_SMS
+            } else {
+                Manifest.permission.RECEIVE_SMS
+            }
+            if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
                 result.success(true)
             } else if (permissionResult == null) {
                 permissionResult = result
-                activity.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), REQUEST_SMS)
+                activity.requestPermissions(arrayOf(permission), REQUEST_SMS)
             } else {
                 result.success(false)
             }
             return
         }
-        if (call.method !in setOf("drainInbox", "ack", "inboxStats", "updateAllowList")) {
+        if (call.method !in setOf("drainInbox", "ack", "inboxStats", "updateAllowList", "readSmsInbox")) {
             result.notImplemented()
             return
         }
@@ -57,6 +63,7 @@ internal class CapturePlugin(private val context: Context, messenger: BinaryMess
                         null
                     }
                     "inboxStats" -> NativeInbox(context).use { it.stats() }
+                    "readSmsInbox" -> readSmsInbox(call)
                     else -> {
                         AllowList(context).update(
                             call.argument<List<String>>("senders").orEmpty(),
@@ -70,6 +77,42 @@ internal class CapturePlugin(private val context: Context, messenger: BinaryMess
                 main.post { result.error("capture_failed", "Capture operation failed.", null) }
             }
         }
+    }
+
+    private fun readSmsInbox(call: MethodCall): Map<String, Any?> {
+        check(context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED)
+        val senders = AllowList(context).smsSenders().toList()
+        val after = call.argument<Number>("afterId")?.toLong() ?: 0L
+        if (senders.isEmpty()) return mapOf("items" to emptyList<Any>(), "lastId" to after)
+        val earliest = System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000
+        val since = (call.argument<Number>("sinceMillis")?.toLong() ?: earliest).coerceAtLeast(earliest)
+        val limit = (call.argument<Int>("limit") ?: 50).coerceIn(1, 100)
+        val placeholders = senders.joinToString(",") { "?" }
+        val rows = mutableListOf<Map<String, Any>>()
+        var lastId = after
+        var scanned = 0
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf("_id", "address", "date", "body"),
+            "_id > ? AND date >= ? AND lower(address) IN ($placeholders)",
+            (listOf(after.toString(), since.toString()) + senders).toTypedArray(),
+            "_id ASC",
+        )?.use { cursor ->
+            while (scanned < limit && cursor.moveToNext()) {
+                scanned++
+                lastId = cursor.getLong(0)
+                val body = cursor.getString(3).orEmpty()
+                if (body.isNotEmpty() && body.length <= 4096) {
+                    rows.add(mapOf(
+                        "id" to lastId,
+                        "sender" to cursor.getString(1),
+                        "receivedAt" to cursor.getLong(2),
+                        "body" to body,
+                    ))
+                }
+            }
+        } ?: error("SMS inbox query unavailable")
+        return mapOf("items" to rows, "lastId" to lastId, "hasMore" to (scanned == limit))
     }
 
     fun onPermissionsResult(requestCode: Int, grantResults: IntArray) {
