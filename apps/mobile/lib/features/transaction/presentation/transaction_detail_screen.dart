@@ -198,6 +198,63 @@ class _TransactionDetailScreenState
     }
   }
 
+  Future<void> _confirmDelete(LedgerTransaction transaction) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: ReceiptTokens.paper,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        title: const Text('حذف تراکنش؟'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(transaction.merchant),
+            Text(MoneyFormat.formatTomans(transaction.amountMinor)),
+            const SizedBox(height: 12),
+            const Text('تراکنش تا ۳۰ روز در سطل زباله باقی می‌ماند. تا ۵ ثانیه می‌توانید حذف را واگرد کنید.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: ReceiptTokens.red),
+            child: const Text('حذف تراکنش'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> Function()? undo;
+    final saved = await _persist(() async {
+      undo = await ref.read(ledgerProvider.notifier).deleteTransaction(transaction.id);
+    });
+    if (!saved || !mounted) return;
+    Navigator.of(context).maybePop();
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: const Text('تراکنش به سطل زباله منتقل شد.'),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(
+        label: 'واگرد',
+        onPressed: () async {
+          try {
+            await undo?.call();
+          } catch (_) {
+            if (messenger.mounted) {
+              messenger.showSnackBar(const SnackBar(content: Text('بازگرداندن تراکنش انجام نشد.')));
+            }
+          }
+        },
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ledgerState = ref.watch(ledgerProvider);
@@ -253,11 +310,7 @@ class _TransactionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: OutlinedButton(
-                        onPressed: _isSaving ? null : () async {
-                          final saved = await _persist(() =>
-                            ref.read(ledgerProvider.notifier).deleteTransaction(tx.id));
-                          if (saved && context.mounted) Navigator.of(context).maybePop();
-                        },
+                        onPressed: _isSaving ? null : () => _confirmDelete(tx),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: ReceiptTokens.red,
                           side: const BorderSide(
