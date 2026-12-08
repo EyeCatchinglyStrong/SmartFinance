@@ -291,7 +291,6 @@ class _TransactionDetailScreenState
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     _buildVoucherHeader(tx),
-                    _buildProvenanceBox(tx),
                     _buildEditableProperties(tx, ledgerState.categories),
                     _buildSplitSection(tx, splits, remainderMinor),
                     Padding(
@@ -464,52 +463,6 @@ class _TransactionDetailScreenState
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// INV-6 AI Provenance Box + INV-1 Privacy Guarantee.
-  Widget _buildProvenanceBox(LedgerTransaction tx) {
-    final confidenceFa =
-        MoneyFormat.toPersianDigits(tx.confidencePercent.toString());
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: ReceiptTokens.blueTint,
-        border: Border(
-          bottom: BorderSide(color: ReceiptTokens.ink, width: 1.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'شفافیت دسته‌بندی هوشمند (Provenance)',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: ReceiptTokens.blueText,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'سطح ${tx.levelShortLabel} • اطمینان $confidenceFa٪ • مدل ${tx.modelId} (${tx.promptVersion})',
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: ReceiptTokens.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'حریم خصوصی: متن خام پیامک روی حافظه امن دستگاه باقی مانده است',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: ReceiptTokens.greenText,
-            ),
           ),
         ],
       ),
