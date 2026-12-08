@@ -63,4 +63,25 @@ void main() {
     expect(await ctrlNotif.refreshFromOs(), CaptureMode.full);
     expect(ctrlNotif.state.captureMode, CaptureMode.full);
   });
+
+  test('refreshFromOs preserves persisted completedAt when uninitialized',
+      () async {
+    final completedAt = DateTime.utc(2026, 12, 1, 9, 30);
+    final store = InMemoryOnboardingStore();
+    await store.write(
+      OnboardingPersistedState(
+        completedAt: completedAt,
+        captureMode: CaptureMode.manual,
+      ),
+    );
+    final ctrl = OnboardingController(
+      permissions: _FakePermissionGateway(sms: true, notification: false),
+      store: store,
+    );
+
+    expect(await ctrl.refreshFromOs(), CaptureMode.full);
+    expect(ctrl.state.completedAt, completedAt);
+    expect(ctrl.state.isCompleted, isTrue);
+    expect((await store.read()).completedAt, completedAt);
+  });
 }

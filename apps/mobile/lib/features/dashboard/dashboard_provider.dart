@@ -87,6 +87,7 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
   final accounts = <DisplayAccountBalance>[];
   DateTime? latestBankMessageAt;
   var balancesKnown = true;
+  var hasArchivedAccounts = false;
   for (final record in snapshot.requireValue.accounts) {
     final messageAt = record.lastMessageAt;
     if (record.kind != S07AccountKind.cash &&
@@ -96,7 +97,10 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
       latestBankMessageAt = messageAt;
     }
 
-    if (record.isArchived) continue;
+    if (record.isArchived) {
+      hasArchivedAccounts = true;
+      continue;
+    }
     final balance = selectDisplayBalance(
       reported: record.reportedBalanceRials,
       computed: record.computedBalanceRials,
@@ -116,6 +120,7 @@ final dashboardAccountsProvider = Provider<AccountsSnapshot>((ref) {
   return AccountsSnapshot.available(
     accounts: accounts,
     latestBankMessageAt: latestBankMessageAt,
+    hasArchivedAccounts: hasArchivedAccounts,
   );
 });
 
@@ -253,8 +258,34 @@ final dashboardProvider = Provider<DashboardState>((ref) {
     spend: spend,
     review: review,
     recent: recent,
+    isKnownEmpty: _isDashboardKnownEmpty(
+      accounts: accounts,
+      crypto: crypto,
+      review: review,
+      spend: spend,
+      recent: recent,
+    ),
   );
 });
+
+bool _isDashboardKnownEmpty({
+  required AccountsSnapshot accounts,
+  required CryptoSnapshot crypto,
+  required DashboardReviewSnapshot review,
+  required DashboardSpendSnapshot spend,
+  required DashboardRecentSnapshot recent,
+}) =>
+    accounts.isKnownEmpty &&
+    crypto.isKnownEmpty &&
+    review.status == DashboardSectionStatus.ready &&
+    review.count == 0 &&
+    (review.sumRials ?? 0) == 0 &&
+    spend.status == DashboardSectionStatus.ready &&
+    spend.totalSpendRial == 0 &&
+    spend.categories.isEmpty &&
+    recent.status == DashboardSectionStatus.ready &&
+    recent.rows.isEmpty &&
+    recent.totalLedgerCount == 0;
 
 /// Aggregates already split, root-category contributions from the ledger.
 /// Deleted, manually excluded, and transfer rows never contribute to spend.

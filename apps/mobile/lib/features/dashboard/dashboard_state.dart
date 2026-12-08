@@ -26,6 +26,7 @@ class AccountsSnapshot {
     this.accounts = const [],
     this.latestBankMessageAt,
     this.freshness = DataFreshness.fresh,
+    this.hasArchivedAccounts = false,
   });
 
   const AccountsSnapshot.unavailable({DateTime? latestBankMessageAt})
@@ -41,17 +42,25 @@ class AccountsSnapshot {
     required List<DisplayAccountBalance> accounts,
     DateTime? latestBankMessageAt,
     DataFreshness freshness = DataFreshness.fresh,
+    bool hasArchivedAccounts = false,
   }) : this._(
          status: DashboardSectionStatus.ready,
          accounts: List.unmodifiable(accounts),
          latestBankMessageAt: latestBankMessageAt,
          freshness: freshness,
+         hasArchivedAccounts: hasArchivedAccounts,
        );
 
   final DashboardSectionStatus status;
   final List<DisplayAccountBalance> accounts;
   final DateTime? latestBankMessageAt;
   final DataFreshness freshness;
+  final bool hasArchivedAccounts;
+
+  bool get isKnownEmpty =>
+      status == DashboardSectionStatus.ready &&
+      accounts.isEmpty &&
+      !hasArchivedAccounts;
 }
 
 /// Portfolio valuation exposed to the dashboard without wallet data.
@@ -59,6 +68,7 @@ class CryptoSnapshot {
   const CryptoSnapshot._({
     required this.status,
     this.valuationRials,
+    this.assetCount,
     this.freshness = DataFreshness.fresh,
   });
 
@@ -68,18 +78,35 @@ class CryptoSnapshot {
   const CryptoSnapshot.loading()
     : this._(status: DashboardSectionStatus.loading);
 
-  const CryptoSnapshot.available({
-    required int valuationRials,
+  const CryptoSnapshot.empty({
     DataFreshness freshness = DataFreshness.fresh,
   }) : this._(
          status: DashboardSectionStatus.ready,
+         valuationRials: 0,
+         assetCount: 0,
+         freshness: freshness,
+       );
+
+  const CryptoSnapshot.available({
+    required int valuationRials,
+    DataFreshness freshness = DataFreshness.fresh,
+    int? assetCount,
+  }) : this._(
+         status: DashboardSectionStatus.ready,
          valuationRials: valuationRials,
+         assetCount: assetCount,
          freshness: freshness,
        );
 
   final DashboardSectionStatus status;
   final int? valuationRials;
+  final int? assetCount;
   final DataFreshness freshness;
+
+  bool get isKnownEmpty =>
+      status == DashboardSectionStatus.ready &&
+      assetCount == 0 &&
+      (valuationRials ?? 0) == 0;
 }
 
 class NetWorthState {
@@ -289,10 +316,12 @@ class DashboardState {
     required this.spend,
     required this.review,
     required this.recent,
+    this.isKnownEmpty = false,
   });
 
   final NetWorthState netWorth;
   final DashboardSpendSnapshot spend;
   final DashboardReviewSnapshot review;
   final DashboardRecentSnapshot recent;
+  final bool isKnownEmpty;
 }

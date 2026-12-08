@@ -21,7 +21,7 @@ void main() {
       isNull,
     );
 
-    // Not onboarded -> /
+    // Not onboarded -> /, except onboarding & auth entry routes
     expect(
       computeAppRedirect(
         currentPath: '/dashboard',
@@ -33,6 +33,30 @@ void main() {
     expect(
       computeAppRedirect(
         currentPath: '/',
+        onboardingCompleted: false,
+        isLocked: false,
+      ),
+      isNull,
+    );
+    expect(
+      computeAppRedirect(
+        currentPath: '/login',
+        onboardingCompleted: false,
+        isLocked: false,
+      ),
+      isNull,
+    );
+    expect(
+      computeAppRedirect(
+        currentPath: '/auth',
+        onboardingCompleted: false,
+        isLocked: false,
+      ),
+      isNull,
+    );
+    expect(
+      computeAppRedirect(
+        currentPath: '/onboarding/sms-rationale',
         onboardingCompleted: false,
         isLocked: false,
       ),

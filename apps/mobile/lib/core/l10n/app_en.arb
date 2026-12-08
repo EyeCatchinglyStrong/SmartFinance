@@ -74,5 +74,14 @@
   "accountsLastFourSemantics": "Card ending in {lastFour}",
   "@accountsCardCount": { "placeholders": { "count": { "type": "String" } } },
   "@accountsLastMessage": { "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } } },
-  "@accountsLastFourSemantics": { "placeholders": { "lastFour": { "type": "String" } } }
+  "@accountsLastFourSemantics": { "placeholders": { "lastFour": { "type": "String" } } },
+  "notif_review_needed_title": "Transactions needing review",
+  "notif_review_needed_body": "{count} new transactions received that require confirmation or categorization.",
+  "@notif_review_needed_body": { "placeholders": { "count": { "type": "String" } } },
+  "notif_income_received_title": "Salary deposit SMS processed",
+  "notif_income_received_body": "A deposit of {amount} was recorded and your balance was updated.",
+  "@notif_income_received_body": { "placeholders": { "amount": { "type": "String" } } },
+  "notif_template_updated_title": "Bank SMS templates updated",
+  "notif_template_updated_body": "Bank SMS templates updated (version {version})",
+  "@notif_template_updated_body": { "placeholders": { "version": { "type": "String" } } }
 }

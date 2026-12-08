@@ -10,6 +10,35 @@ abstract final class ReceiptTokens {
   static const double slipBorderWidth = 1;
   static const EdgeInsets slipPadding = EdgeInsets.all(16);
 
+  // Zigzag & Decorative Geometry
+  static const double zigzagToothWidth = 8;
+  static const double zigzagToothDepth = 4;
+
+  // Dividers & Leader Geometry
+  static const double dividerThinWidth = 1;
+  static const double dividerTotalWidth = 2;
+  static const double dividerSealWidth = 3;
+  static const double dividerSealLineWidth = 1;
+  static const double dividerDashWidth = 6;
+  static const double dividerDashGap = 4;
+  static const double dividerDotWidth = 1;
+  static const double dividerDotGap = 3;
+  static const double dividerDottedOpacity = 0.55;
+  static const double leaderSlotWidth = 5;
+  static const double leaderDotHeight = 1;
+  static const double leaderDotGap = 1;
+  static const double leaderHorizontalPadding = 8;
+  static const double leaderValueMaxWidth = 160;
+
+  // Section Header Geometry
+  static const double sectionHeaderFontSize = 12;
+  static const double sectionCountFontSize = 11;
+  static const double sectionGap = 8;
+  static const EdgeInsets sectionCountPadding = EdgeInsets.symmetric(
+    horizontal: 6,
+    vertical: 2,
+  );
+
   // Stamp Inks
   static const Color green = Color(0xFF1F7A4D);
   static const Color greenTint = Color(0xFFE3EFDF);
@@ -45,4 +74,56 @@ abstract final class ReceiptTokens {
 
   // Radius (strictly sharp 0px corners)
   static const double radiusZero = 0.0;
+
+  // Action Control Geometry & Colors
+  static const Color transparent = Color(0x00000000);
+  static const double buttonHeightMedium = 48;
+  static const double buttonHeightBar = 56;
+  static const double minTouchTarget = 48;
+  static const double actionBorderWidth = 2;
+  static const double actionThinBorderWidth = 1;
+  static const double actionControlBorderWidth = 1.5;
+  static const double actionSpinnerSize = 18;
+  static const double actionSpinnerStrokeWidth = 2;
+  static const double actionIconSize = 18;
+  static const double iconButtonIconSize = 20;
+  static const double actionIconGap = 8;
+  static const double actionControlGap = 8;
+  static const double actionRowHorizontalPadding = 12;
+  static const double actionRowVerticalPadding = 8;
+  static const double chipHorizontalPadding = 12;
+  static const double chipVerticalPadding = 8;
+  static const double chipIconSize = 16;
+  static const double chipIconGap = 6;
+  static const double segmentHorizontalPadding = 8;
+  static const double segmentVerticalPadding = 8;
+  static const double segmentIconSize = 16;
+  static const double segmentIconGap = 4;
+
+  // Input Control Geometry
+  static const double inputBorderWidth = 1.5;
+  static const double inputFocusedBorderWidth = 2;
+  static const double inputErrorBorderWidth = 2;
+  static const double inputHorizontalPadding = 12;
+  static const double inputVerticalPadding = 10;
+  static const double inputLabelGap = 6;
+  static const double inputHelperGap = 4;
+  static const double inputAdornmentGap = 8;
+  static const double otpBoxWidth = 48;
+  static const double otpBoxHeight = 52;
+  static const double otpBoxGap = 8;
+  static const double pinDotSize = 14;
+  static const double pinDotGap = 12;
+  static const double keypadKeyHeight = 48;
+  static const double keypadGap = 8;
+
+  // Container Geometry
+  static const double sheetTopBorderWidth = 4;
+  static const double sheetMaxHeightFraction = 0.9;
+  static const double dialogBorderWidth = 3;
+  static const double dialogMaxWidth = 400;
+  static const double topBarHeight = 72;
+  static const double topBarVerticalPadding = 6;
+  static const double containerGap = 8;
+  static const double containerSectionGap = 12;
 }

@@ -118,6 +118,7 @@ class OnboardingController extends StateNotifier<OnboardingState> {
 
   Future<void> initialize() async {
     final persisted = await _store.read();
+    if (!mounted) return;
     state = OnboardingState(
       completedAt: persisted.completedAt,
       captureMode: persisted.captureMode,
@@ -142,7 +143,9 @@ class OnboardingController extends StateNotifier<OnboardingState> {
   Future<CaptureMode> refreshFromOs() async {
     final snap = await _permissions.readCurrent();
     final mode = deriveCaptureMode(snap);
-    final completedAt = state.completedAt;
+    if (!mounted) return mode;
+    final completedAt =
+        state.completedAt ?? (await _store.read()).completedAt;
     await _store.write(
       OnboardingPersistedState(
         completedAt: completedAt,
@@ -150,6 +153,7 @@ class OnboardingController extends StateNotifier<OnboardingState> {
         permissions: snap,
       ),
     );
+    if (!mounted) return mode;
     state = OnboardingState(
       completedAt: completedAt,
       captureMode: mode,
@@ -168,6 +172,7 @@ class OnboardingController extends StateNotifier<OnboardingState> {
         permissions: snap,
       ),
     );
+    if (!mounted) return mode;
     state = OnboardingState(
       completedAt: completedAt,
       captureMode: mode,

@@ -57,62 +57,68 @@ class AmountText extends ConsumerWidget {
       sign: sign,
       withUnit: showCurrency,
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: fullAmount, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final fullWidth = painter.width;
-        painter.dispose();
-        final shrunkPx = switch (size) {
-          AmountSize.display => 18.0,
-          AmountSize.l => 14.0,
-          AmountSize.m => 12.0,
-          AmountSize.s => 10.0,
-        };
-        final shrunkStyle = style.copyWith(fontSize: shrunkPx);
-        final shrunkPainter = TextPainter(
-          text: TextSpan(text: fullAmount, style: shrunkStyle),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final shrunkWidth = shrunkPainter.width;
-        shrunkPainter.dispose();
-        final reduceSize = fullWidth > constraints.maxWidth;
-        final wrapUnit =
-            showCurrency && reduceSize && shrunkWidth > constraints.maxWidth;
-        final effectiveStyle = reduceSize ? shrunkStyle : style;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerEnd,
-              child: Text(
-                formatMoney(
-                  minor,
-                  mode: mode,
-                  sign: sign,
-                  withUnit: showCurrency && !wrapUnit,
+    return Semantics(
+      container: true,
+      label: fullAmount,
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final painter = TextPainter(
+              text: TextSpan(text: fullAmount, style: style),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            final fullWidth = painter.width;
+            painter.dispose();
+            final shrunkPx = switch (size) {
+              AmountSize.display => 18.0,
+              AmountSize.l => 14.0,
+              AmountSize.m => 12.0,
+              AmountSize.s => 10.0,
+            };
+            final shrunkStyle = style.copyWith(fontSize: shrunkPx);
+            final shrunkPainter = TextPainter(
+              text: TextSpan(text: fullAmount, style: shrunkStyle),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            final shrunkWidth = shrunkPainter.width;
+            shrunkPainter.dispose();
+            final reduceSize = fullWidth > constraints.maxWidth;
+            final wrapUnit =
+                showCurrency && reduceSize && shrunkWidth > constraints.maxWidth;
+            final effectiveStyle = reduceSize ? shrunkStyle : style;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    formatMoney(
+                      minor,
+                      mode: mode,
+                      sign: sign,
+                      withUnit: showCurrency && !wrapUnit,
+                    ),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: effectiveStyle,
+                  ),
                 ),
-                maxLines: 1,
-                softWrap: false,
-                style: effectiveStyle,
-              ),
-            ),
-            if (wrapUnit)
-              Text(
-                mode == CurrencyMode.rial ? 'ریال' : 'تومان',
-                style: effectiveStyle.copyWith(fontSize: shrunkPx * .8),
-              ),
-          ],
-        );
-      },
+                if (wrapUnit)
+                  Text(
+                    mode == CurrencyMode.rial ? 'ریال' : 'تومان',
+                    style: effectiveStyle.copyWith(fontSize: shrunkPx * .8),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }

@@ -14,20 +14,62 @@ import '../../ingestion/native_capture.dart';
 import '../auth/data/guest_auth_service.dart';
 import '../ledger/domain/money_format.dart';
 import '../../ui/receipt/receipt.dart';
+import '../onboarding/onboarding_controller.dart';
 import 'dashboard_provider.dart';
 import 'dashboard_spending_section.dart';
 import 'dashboard_state.dart';
 
 /// S02 dashboard assembled from independently available local read models.
-class DashboardPage extends ConsumerWidget {
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage>
+    with WidgetsBindingObserver {
+  bool _permissionCheckComplete = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshPermissions());
+  }
+
+  Future<void> _refreshPermissions() async {
+    try {
+      await ref.read(onboardingControllerProvider.notifier).refreshFromOs();
+    } finally {
+      if (mounted && !_permissionCheckComplete) {
+        setState(() => _permissionCheckComplete = true);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(_refreshPermissions());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
     final currency = ref.watch(currencyModeProvider);
     final accounts = ref.watch(dashboardAccountsProvider);
     final crypto = ref.watch(dashboardCryptoProvider);
+    final smsGranted = ref.watch(
+      onboardingControllerProvider.select((s) => s.permissions.smsGranted),
+    );
 
     return ColoredBox(
       color: ReceiptTokens.paper,
@@ -37,183 +79,208 @@ class DashboardPage extends ConsumerWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _NetWorthCard(
-                    state: dashboard.netWorth,
-                    accountsStatus: accounts.status,
-                    cryptoStatus: crypto.status,
-                    currency: currency,
-                  ),
-                  const SizedBox(height: 16),
-                  if (dashboard.review.status != DashboardSectionStatus.ready ||
-                      (dashboard.review.count ?? 0) > 0)
-                    _ReviewBanner(snapshot: dashboard.review),
-                  if (dashboard.review.status != DashboardSectionStatus.ready ||
-                      (dashboard.review.count ?? 0) > 0)
-                    const SizedBox(height: 16),
-                  DashboardSpendingSection(
-                    snapshot: dashboard.spend,
-                    categoryLabel: _categoryLabel,
-                  ),
-                  const SizedBox(height: 16),
-                  _RecentActivity(
-                    snapshot: dashboard.recent,
-                    onViewAll: () => context.goNamed('ledger'),
-                  ),
-                  if (supportsDemoSms && !AppConfig.demoMode)
-                    TextButton.icon(
-                      icon: const Icon(Icons.notifications_outlined),
-                      label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
-                      onPressed: () async {
-                        try {
-                          await ref.read(nativeCaptureProvider).openNotificationAccess();
-                        } catch (_) {
-                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('تنظیمات اعلان باز نشد')));
-                        }
-                      }),
-                  if (supportsDemoSms && !AppConfig.demoMode)
-                    TextButton.icon(
-                      icon: const Icon(Icons.sms_outlined),
-                      label: const Text('فعال‌سازی دریافت پیامک بانکی'),
-                      onPressed: () async {
-                        try {
-                          final enabled = await ref
-                              .read(nativeCaptureProvider)
-                              .enableSms();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                enabled
-                                    ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
-                                    : 'مجوز دریافت پیامک داده نشد.',
-                              ),
-                            ),
-                          );
-                        } catch (_) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'فعال‌سازی دریافت پیامک انجام نشد.',
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  if (AppConfig.demoMode && supportsDemoSms)
-                    TextButton.icon(
-                      icon: const Icon(Icons.restore),
-                      label: const Text('بازنشانی داده‌های آرش'),
-                      onPressed: () async {
-                        var message = 'داده‌های آرش بازنشانی شد';
-                        try {
-                          await resetDemoPersona(
-                            await ref.read(localDatabaseProvider.future),
-                          );
-                        } catch (_) {
-                          message = 'بازنشانی انجام نشد';
-                        }
-                        if (context.mounted)
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text(message)));
-                      },
-                    ),
-                  if (AppConfig.demoMode && supportsDemoSms)
-                    TextButton.icon(
-                      icon: const Icon(Icons.sms_outlined),
-                      label: const Text('فعال‌سازی دریافت پیامک زنده'),
-                      onPressed: () async {
-                        final granted = await ref
-                            .read(nativeCaptureProvider)
-                            .enableSms();
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              granted
-                                  ? 'دریافت پیامک زنده فعال شد.'
-                                  : 'مجوز دریافت پیامک داده نشد.',
-                            ),
+              child: dashboard.isKnownEmpty
+                  ? EmptySlip.dashboard(
+                      key: const ValueKey('dashboard-empty-slip'),
+                      onAddTransaction: () => context.pushNamed('manualEntry'),
+                      onGrantPermission: (_permissionCheckComplete && !smsGranted)
+                          ? () => context.pushNamed('smsRationale')
+                          : null,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _NetWorthCard(
+                          state: dashboard.netWorth,
+                          accountsStatus: accounts.status,
+                          cryptoStatus: crypto.status,
+                          currency: currency,
+                        ),
+                        const SizedBox(height: 16),
+                        if (dashboard.review.status !=
+                                DashboardSectionStatus.ready ||
+                            (dashboard.review.count ?? 0) > 0)
+                          _ReviewBanner(snapshot: dashboard.review),
+                        if (dashboard.review.status !=
+                                DashboardSectionStatus.ready ||
+                            (dashboard.review.count ?? 0) > 0)
+                          const SizedBox(height: 16),
+                        DashboardSpendingSection(
+                          snapshot: dashboard.spend,
+                          categoryLabel: _categoryLabel,
+                        ),
+                        const SizedBox(height: 16),
+                        _RecentActivity(
+                          snapshot: dashboard.recent,
+                          onViewAll: () => context.goNamed('ledger'),
+                        ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.notifications_outlined),
+                            label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(nativeCaptureProvider)
+                                    .openNotificationAccess();
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('تنظیمات اعلان باز نشد'),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  if (AppConfig.demoMode && supportsDemoSms)
-                    TextButton.icon(
-                      icon: const Icon(Icons.message_outlined),
-                      label: const Text('شبیه‌سازی پیامک بانکی'),
-                      onPressed: () async {
-                        try {
-                          final repository = await ref.read(
-                            demoIngestionProvider.future,
-                          );
-                          final now = DateTime.now();
-                          final result = await repository.ingest(
-                            id: 'demo-sms-${now.microsecondsSinceEpoch}',
-                            sender: 'BankMellat',
-                            body: 'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
-                            receivedAt: now.millisecondsSinceEpoch,
-                          );
-                          if (!context.mounted) return;
-                          if (result != null)
-                            unawaited(_syncDemoClassification(ref));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                result == null
-                                    ? 'پیامک جدیدی ثبت نشد.'
-                                    : 'تراکنش آزمایشی ثبت شد.',
-                              ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.sms_outlined),
+                            label: const Text('فعال‌سازی دریافت پیامک بانکی'),
+                            onPressed: () async {
+                              try {
+                                final enabled = await ref
+                                    .read(nativeCaptureProvider)
+                                    .enableSms();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      enabled
+                                          ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                          : 'مجوز دریافت پیامک داده نشد.',
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'فعال‌سازی دریافت پیامک انجام نشد.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.restore),
+                            label: const Text('بازنشانی داده‌های آرش'),
+                            onPressed: () async {
+                              var message = 'داده‌های آرش بازنشانی شد';
+                              try {
+                                await resetDemoPersona(
+                                  await ref.read(localDatabaseProvider.future),
+                                );
+                              } catch (_) {
+                                message = 'بازنشانی انجام نشد';
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(message)));
+                              }
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.sms_outlined),
+                            label: const Text('فعال‌سازی دریافت پیامک زنده'),
+                            onPressed: () async {
+                              final granted = await ref
+                                  .read(nativeCaptureProvider)
+                                  .enableSms();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    granted
+                                        ? 'دریافت پیامک زنده فعال شد.'
+                                        : 'مجوز دریافت پیامک داده نشد.',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        if (AppConfig.demoMode && supportsDemoSms)
+                          TextButton.icon(
+                            icon: const Icon(Icons.message_outlined),
+                            label: const Text('شبیه‌سازی پیامک بانکی'),
+                            onPressed: () async {
+                              try {
+                                final repository = await ref.read(
+                                  demoIngestionProvider.future,
+                                );
+                                final now = DateTime.now();
+                                final result = await repository.ingest(
+                                  id: 'demo-sms-${now.microsecondsSinceEpoch}',
+                                  sender: 'BankMellat',
+                                  body:
+                                      'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
+                                  receivedAt: now.millisecondsSinceEpoch,
+                                );
+                                if (!context.mounted) return;
+                                if (result != null) {
+                                  unawaited(_syncDemoClassification(ref));
+                                }
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      result == null
+                                          ? 'پیامک جدیدی ثبت نشد.'
+                                          : 'تراکنش آزمایشی ثبت شد.',
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'پردازش پیامک آزمایشی انجام نشد.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        if (supportsDemoSms && !AppConfig.demoMode)
+                          TextButton.icon(
+                            icon: const Icon(Icons.history),
+                            label: const Text(
+                              'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
                             ),
-                          );
-                        } catch (_) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('پردازش پیامک آزمایشی انجام نشد.'),
-                            ),
-                          );
-                        }
-                      },
+                            onPressed: () async {
+                              try {
+                                final count = await ref
+                                    .read(nativeCaptureProvider)
+                                    .importHistory();
+                                if (!context.mounted) return;
+                                final message = count == null
+                                    ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
+                                    : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(message)));
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        const SizedBox(height: 24),
+                        const Center(child: _ReceiptBarcode()),
+                      ],
                     ),
-                  if (supportsDemoSms && !AppConfig.demoMode)
-                    TextButton.icon(
-                      icon: const Icon(Icons.history),
-                      label: const Text(
-                        'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
-                      ),
-                      onPressed: () async {
-                        try {
-                          final count = await ref
-                              .read(nativeCaptureProvider)
-                              .importHistory();
-                          if (!context.mounted) return;
-                          final message = count == null
-                              ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
-                              : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text(message)));
-                        } catch (_) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  const SizedBox(height: 24),
-                  const Center(child: _ReceiptBarcode()),
-                ],
-              ),
             ),
           ),
         ],

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '../painters/zigzag_clipper.dart';
 
-enum ReceiptEdge { none, top, bottom, both }
+export '../painters/zigzag_clipper.dart' show ReceiptEdge;
 
 enum ReceiptSlipPadding { standard }
 
@@ -20,7 +21,7 @@ class ReceiptSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clipper = _SlipClipper(edge);
+    final clipper = ZigzagClipper(edge);
     return ClipPath(
       clipper: clipper,
       child: CustomPaint(
@@ -39,10 +40,11 @@ class ReceiptSlip extends StatelessWidget {
 
 class _SlipOutlinePainter extends CustomPainter {
   const _SlipOutlinePainter(this.clipper);
-  final _SlipClipper clipper;
+  final ZigzagClipper clipper;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     canvas.drawPath(
       clipper.getClip(size),
       Paint()
@@ -54,52 +56,7 @@ class _SlipOutlinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SlipOutlinePainter oldDelegate) =>
-      oldDelegate.clipper.edge != clipper.edge;
-}
-
-class _SlipClipper extends CustomClipper<Path> {
-  const _SlipClipper(this.edge);
-  final ReceiptEdge edge;
-
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-    final top = edge == ReceiptEdge.top || edge == ReceiptEdge.both;
-    final bottom = edge == ReceiptEdge.bottom || edge == ReceiptEdge.both;
-    if (top) {
-      path.moveTo(0, 4);
-      final count = (size.width / 8).floor();
-      final inset = (size.width - count * 8) / 2;
-      path.lineTo(inset, 4);
-      for (var i = 0; i < count; i++) {
-        final x = inset + i * 8;
-        path.lineTo(x + 4, 0);
-        path.lineTo(x + 8, 4);
-      }
-      path.lineTo(size.width, 4);
-    } else {
-      path.moveTo(0, 0);
-      path.lineTo(size.width, 0);
-    }
-    if (bottom) {
-      path.lineTo(size.width, size.height - 4);
-      final count = (size.width / 8).floor();
-      final inset = (size.width - count * 8) / 2;
-      path.lineTo(inset + count * 8, size.height - 4);
-      for (var i = count - 1; i >= 0; i--) {
-        final x = inset + i * 8;
-        path.lineTo(x + 4, size.height);
-        path.lineTo(x, size.height - 4);
-      }
-      path.lineTo(0, size.height - 4);
-    } else {
-      path.lineTo(size.width, size.height);
-      path.lineTo(0, size.height);
-    }
-    return path..close();
-  }
-
-  @override
-  bool shouldReclip(covariant _SlipClipper oldClipper) =>
-      oldClipper.edge != edge;
+      oldDelegate.clipper.edge != clipper.edge ||
+      oldDelegate.clipper.toothWidth != clipper.toothWidth ||
+      oldDelegate.clipper.toothDepth != clipper.toothDepth;
 }

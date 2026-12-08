@@ -11,7 +11,13 @@ String? computeAppRedirect({
   if (isLocked) {
     return currentPath == '/lock' ? null : '/lock';
   }
-  if (!onboardingCompleted && currentPath != '/' && currentPath != '/login') {
+  const onboardingAllowedPaths = {
+    '/',
+    '/login',
+    '/auth',
+    '/onboarding/sms-rationale',
+  };
+  if (!onboardingCompleted && !onboardingAllowedPaths.contains(currentPath)) {
     return '/';
   }
   return null;
