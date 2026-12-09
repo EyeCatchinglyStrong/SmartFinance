@@ -138,8 +138,9 @@ services:
     restart: "no"
     command: ["migrate"]
     environment:
-      # Owner role (sf_ai) so the migration can create objects in the ai schema.
-      SF_AI_POSTGRES_DSN: postgresql://sf_ai:${SF_AI_PASSWORD}@postgres:5432/smartfinance
+      # Owner role (sf_ai) so the migration can create objects in the ai schema. The
+      # service itself runs as sf_ai_app (x-ai-env) and refuses a login that can run DDL.
+      SF_AI_MIGRATE_POSTGRES_DSN: postgresql://sf_ai:${SF_AI_PASSWORD}@postgres:5432/smartfinance
     networks: [backend]
     depends_on:
       postgres: {condition: service_healthy}

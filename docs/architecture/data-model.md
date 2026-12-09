@@ -450,7 +450,7 @@ erDiagram
 
 Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cache_ttl_s`), not Postgres. LLM spend is tracked by a daily token budget.
 
-**Roles ⚠ change**: the AI service uses one DSN (`SF_AI_POSTGRES_DSN`). It must split into an owner DSN for migrations (`sf_ai`) and a runtime DSN (`sf_ai_app`, DML only), per §1 and research R4 of spec 003.
+**Roles**: migrations run on `SF_AI_MIGRATE_POSTGRES_DSN` (owner `sf_ai`); the service runs on `SF_AI_POSTGRES_DSN` (`sf_ai_app`, DML only) and refuses to start if that login can run DDL (`SF_AI_REQUIRE_DML_ONLY_ROLE`, default on), per §1 and research R4 of spec 003.
 
 The `ai` schema holds **no** user ID, device ID, phone, or exact amount (only scrubbed merchant text and an amount bucket).
 

@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     # Durable stores. Unset means in-memory: fine locally, but nothing survives a
     # restart and replicas do not share what they learn.
     postgres_dsn: SecretStr | None = None
+    # Owner login (role sf_ai) for `migrate` only. The service itself runs on
+    # postgres_dsn, the DML-only role sf_ai_app (FR-040, data-model §1).
+    migrate_postgres_dsn: SecretStr | None = None
+    # Refuse to start when postgres_dsn could change the schema. Turn off only for a
+    # throwaway database that has a single login.
+    require_dml_only_role: bool = True
     redis_url: SecretStr | None = None
     # How often ai-api picks up dictionary changes made by the worker.
     dictionary_refresh_s: float = Field(default=5.0, gt=0.0)

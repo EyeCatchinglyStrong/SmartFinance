@@ -21,7 +21,7 @@ from smartfinance_ai.learning.feedback import Conflict, PromotionRecord
 from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate, Tally
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
-from smartfinance_ai.storage.database import Database
+from smartfinance_ai.storage.database import Database, assert_dml_only
 
 logger = logging.getLogger(__name__)
 
@@ -493,9 +493,17 @@ class Storage:
         self.database.close()
 
 
-def open_storage(dsn: str, taxonomy: Taxonomy) -> Storage:
+def open_storage(dsn: str, taxonomy: Taxonomy, *, require_dml_only: bool = False) -> Storage:
+    """Open the pool. ``require_dml_only`` refuses a login that could change the schema:
+    the service asks for it, tools that run as the owner do not."""
     database = Database(dsn)
     database.open()
+    if require_dml_only:
+        try:
+            assert_dml_only(database)
+        except Exception:
+            database.close()
+            raise
     return Storage(
         database,
         PostgresDictionary(database, taxonomy),
