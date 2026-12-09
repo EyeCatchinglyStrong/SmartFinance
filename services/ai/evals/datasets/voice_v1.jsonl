@@ -1,0 +1,20 @@
+{"id": "v01", "said": "۱۲۰ اسنپ", "expect": "r-snapp-new", "tag": "terse", "split": "tune"}
+{"id": "v02", "said": "صد و بیست تومن اسنپ", "expect": "r-snapp-new", "tag": "terse", "split": "holdout"}
+{"id": "v03", "said": "دیروز یه چیزی حدود صد و بیست هزار تومان اسنپ شدم، همون رو بزن اسنپ", "expect": "r-snapp-new", "tag": "loose", "split": "holdout"}
+{"id": "v04", "said": "اون قبض اینترنت شاتل رو دسته بندی کن", "expect": "r-shatel", "tag": "no_amount", "split": "holdout"}
+{"id": "v05", "said": "۹۸ تپسی", "expect": "r-tapsi", "tag": "terse", "split": "tune"}
+{"id": "v06", "said": "دیروز نود و هشت تومن تپسی گرفتم", "expect": "r-tapsi", "tag": "loose", "split": "holdout"}
+{"id": "v07", "said": "۲ میلیون و ۳۵۰ دیجی کالا", "expect": "r-digikala", "tag": "terse", "split": "holdout"}
+{"id": "v08", "said": "اون خریدی که از دیجی کالا کردم رو بزن دیجی کالا", "expect": "r-digikala", "tag": "no_amount", "split": "holdout"}
+{"id": "v09", "said": "۸۵ کافه", "expect": "r-cafe", "tag": "terse", "split": "tune"}
+{"id": "v10", "said": "صد و پنجاه بنزین زدم", "expect": "r-fuel", "tag": "loose", "split": "holdout"}
+{"id": "v11", "said": "اون ۵۰ تومنی شارژ ایرانسل بود", "expect": "r-mobile", "tag": "loose", "split": "holdout"}
+{"id": "v12", "said": "چهل و پنج میلیون اجاره", "expect": "r-rent", "tag": "terse", "split": "holdout"}
+{"id": "v13", "said": "اسام گرفتم صد و بیست", "expect": "r-snapp-new", "tag": "misheard", "split": "holdout"}
+{"id": "v14", "said": "قبض شاطل هفتصد و نود", "expect": "r-shatel", "tag": "misheard", "split": "holdout"}
+{"id": "v15", "said": "اون ۴۸۷ هایپر استار رو بزن خرید خونه", "expect": "r-grocery", "tag": "relabel_ai", "split": "holdout"}
+{"id": "v16", "said": "۱۱۵ اسنپ", "expect": "r-snapp-old", "tag": "relabel_user", "split": "holdout"}
+{"id": "v17", "said": "۸۰۰ هزار تومان هتل اسنپ تریپ", "expect": "none", "tag": "absent", "split": "holdout"}
+{"id": "v18", "said": "پایتخت فرانسه کجاست", "expect": "none", "tag": "out_of_scope", "split": "holdout"}
+{"id": "v19", "said": "سلام", "expect": "none", "tag": "out_of_scope", "split": "tune"}
+{"id": "v20", "said": "نود و دو میلیون حقوق", "expect": "none", "tag": "credit_row", "split": "holdout"}

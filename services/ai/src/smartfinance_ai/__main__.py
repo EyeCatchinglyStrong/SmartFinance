@@ -193,6 +193,38 @@ def _cmd_eval_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval_voice(args: argparse.Namespace) -> int:
+    """Voice labelling on loose Persian phrases. Transcripts, not audio: this measures
+    which row gets picked, not speech recognition."""
+    import asyncio
+
+    from smartfinance_ai.evals.voice import (
+        evaluate_voice,
+        load_voice_cases,
+        load_voice_ledger,
+    )
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.voice is None:
+        print(
+            "voice labelling is not configured: set SF_AI_STT_* or the LLM gateway", file=sys.stderr
+        )
+        return 1
+    cases = [c for c in load_voice_cases(args.dataset) if c.split == args.split]
+    candidates, now = load_voice_ledger(args.ledger)
+    report = asyncio.run(evaluate_voice(components.voice, cases, candidates, now))
+    print(report.to_markdown())
+    if report.misses:
+        print(f"\nmisses: {', '.join(report.misses)}")
+    if report.picked_right_row < args.min_accuracy:
+        print(f"GATE FAILED: right row first {report.picked_right_row:.3f}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_eval_rag(args: argparse.Namespace) -> int:
     from smartfinance_ai.evals.rag import evaluate_retrieval, load_help_cases
     from smartfinance_ai.rag import load_articles
@@ -439,6 +471,13 @@ def build_parser() -> argparse.ArgumentParser:
     er.add_argument("--split", choices=("tune", "holdout"), default="holdout")
     er.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
     er.set_defaults(func=_cmd_eval_rag)
+
+    ev = sub.add_parser("eval-voice", help="voice labelling on loose Persian phrases")
+    ev.add_argument("--dataset", type=Path, default=Path("evals/datasets/voice_v1.jsonl"))
+    ev.add_argument("--ledger", type=Path, default=Path("evals/datasets/voice_ledger_v1.json"))
+    ev.add_argument("--split", choices=("tune", "holdout"), default="holdout")
+    ev.add_argument("--min-accuracy", type=float, default=0.0, help="exit 1 if below")
+    ev.set_defaults(func=_cmd_eval_voice)
 
     ask = sub.add_parser("ask", help="ask the help assistant a question (demo, debugging)")
     ask.add_argument("question")
