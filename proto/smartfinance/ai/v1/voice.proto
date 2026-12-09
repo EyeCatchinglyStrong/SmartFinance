@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package smartfinance.ai.v1;
+
+import "google/protobuf/timestamp.proto";
+import "smartfinance/ai/v1/types.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/ai/v1;aiv1";
+
+// Turns a spoken Persian phrase into a proposal to label a transaction the user
+// already has (feature 022, ADR-0015). Nothing is created and nothing is written:
+// the response is a proposal the device shows for confirmation.
+//
+// Privacy: the device sends audio and a short list of candidate rows through
+// core-api; devices never call this service (INV-4). Raw SMS text never reaches it
+// (INV-1). Candidate rows are scrubbed on the device (INV-2), are used only for the
+// length of the request, and are neither logged nor stored.
+//
+// ADR-0002 keeps exact amounts out of classification requests. Voice labelling is
+// the deliberate exception recorded in ADR-0015: the user starts it, the amounts are
+// what makes "the hundred-and-twenty-ish one" resolvable, and the user confirms
+// before anything is written.
+service VoiceLabelService {
+  // Errors:
+  //   INVALID_ARGUMENT     no audio and no transcript, audio over the size limit,
+  //                        more than 25 candidates, duplicate row_id, or a
+  //                        candidate amount that is not positive
+  //   FAILED_PRECONDITION  taxonomy_version unknown to the service
+  //   UNAVAILABLE          speech recognition is not configured or is unreachable
+  //
+  // Degradation is not an error: when the LLM is down or over budget, the response
+  // comes back from the deterministic matcher with LEVEL_NONE or LEVEL_DICTIONARY.
+  rpc ResolveVoiceLabel(ResolveVoiceLabelRequest) returns (ResolveVoiceLabelResponse);
+}
+
+// Who last set a transaction's label. The resolver prefers rows nobody has labelled
+// and never silently replaces one the user set themselves.
+enum LabelSource {
+  LABEL_SOURCE_UNSPECIFIED = 0;
+  // Nobody has labelled it: no merchant, or the fallback category.
+  LABEL_SOURCE_NONE = 1;
+  // A prediction labelled it (any cascade level).
+  LABEL_SOURCE_AI = 2;
+  // The user labelled it by hand, or corrected a prediction.
+  LABEL_SOURCE_USER = 3;
+}
+
+// What the resolver concluded.
+enum VoiceOutcome {
+  VOICE_OUTCOME_UNSPECIFIED = 0;
+  // Exactly one proposal; show it for confirmation.
+  VOICE_OUTCOME_MATCHED = 1;
+  // Two or more rows fit equally well; the user picks.
+  VOICE_OUTCOME_AMBIGUOUS = 2;
+  // The phrase was understood but no candidate row fits it.
+  VOICE_OUTCOME_NOT_FOUND = 3;
+  // Nothing usable was heard: empty transcript, or no merchant and no amount.
+  VOICE_OUTCOME_NOT_UNDERSTOOD = 4;
+}
+
+message VoiceAudio {
+  // Encoded audio, at most 1 MiB (about 30 seconds). Not stored.
+  bytes content = 1;
+  // IANA media type: audio/mp4, audio/mpeg, audio/ogg, audio/wav, audio/webm.
+  string mime_type = 2;
+  // BCP 47 tag of the expected speech, e.g. "fa-IR". Empty means Persian.
+  string locale = 3;
+}
+
+// One transaction the device offers as a candidate. Scrubbed on the device: no raw
+// message text, no account or card number, no IBAN, no counterparty person name.
+message CandidateTransaction {
+  // Opaque device-side id, echoed back on a proposal. Unique per request.
+  string row_id = 1;
+  // Minor units, Rials (INV-7). Always positive; direction carries the sign.
+  int64 amount_minor = 2;
+  // ISO 4217, e.g. "IRR".
+  string currency = 3;
+  Direction direction = 4;
+  // When the money moved, as the device recorded it.
+  google.protobuf.Timestamp occurred_at = 5;
+  // Merchant or counterparty text to show the user. Empty when unlabelled.
+  string merchant_display = 6;
+  // Current global taxonomy id. Empty or the fallback id when unlabelled.
+  string category_id = 7;
+  LabelSource label_source = 8;
+  // Short description the device already shows for this row, scrubbed: the parsed
+  // template's own words, never the raw message. This is what lets a phrase with no
+  // amount ("اون قبض اینترنت شاتل رو دسته‌بندی کن") find its row, because an unlabelled
+  // row otherwise says nothing about which merchant it is. Empty when the device has none.
+  string note = 9;
+}
+
+message ResolveVoiceLabelRequest {
+  // Audio to recognize, or a transcript the device already has (typed, or recognized
+  // on the device). A transcript skips recognition.
+  oneof input {
+    VoiceAudio audio = 1;
+    string transcript = 2;
+  }
+  // At most 25 rows, the device's own shortlist. Order is not significant.
+  repeated CandidateTransaction candidates = 3;
+  // Taxonomy version the device can display. Proposals only use ids from it.
+  int32 taxonomy_version = 4;
+  // Correlation id for logs and traces.
+  string request_id = 5;
+  // The device's clock, so that "دیروز" and "هفته پیش" resolve against the user's
+  // day rather than the server's.
+  google.protobuf.Timestamp now = 6;
+}
+
+message VoiceLabelProposal {
+  // Echoes a candidate's row_id.
+  string row_id = 1;
+  // Normalized merchant key, so the device can cache the resolution.
+  string merchant_key = 2;
+  // What to show and store as the merchant, in Persian.
+  string merchant_display_fa = 3;
+  // Global taxonomy id to store. Empty when the phrase named a merchant the
+  // catalog does not know and no category could be resolved.
+  string category_id = 4;
+  // Calibrated: 0.9 means right about 90% of the time.
+  float confidence = 5;
+  // True when this row's label was set by the user. The device asks twice.
+  bool replaces_user_label = 6;
+  // One short Persian sentence saying why this row, for the confirmation sheet.
+  string reason_fa = 7;
+}
+
+message ResolveVoiceLabelResponse {
+  // What was recognized, scrubbed. Shown back to the user.
+  string transcript = 1;
+  VoiceOutcome outcome = 2;
+  // One proposal when matched, several when ambiguous, none otherwise.
+  // Best first.
+  repeated VoiceLabelProposal proposals = 3;
+  // The amount heard in the phrase, in minor units (INV-7). Absent when the phrase
+  // named no amount.
+  optional int64 spoken_amount_minor = 4;
+  // The merchant words heard in the phrase, before resolution. Empty when none.
+  string spoken_merchant_text = 5;
+  // Provenance (INV-6). level says what resolved the row: LEVEL_LLM, or
+  // LEVEL_DICTIONARY / LEVEL_NONE when the deterministic matcher answered.
+  Level level = 6;
+  // Speech recognition model with its revision. Empty when a transcript was sent.
+  string stt_model_id = 7;
+  // The resolver's model, and the prompt version when level is LEVEL_LLM.
+  string model_id = 8;
+  string prompt_version = 9;
+}
