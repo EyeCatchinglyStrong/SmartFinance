@@ -50,7 +50,7 @@ eval-search: model   ## semantic vs keyword search on labeled queries, held-out 
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
 
 eval-voice:          ## voice labelling: which row a loose Persian phrase picks, gated
-	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-voice --min-accuracy 0.75
+	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-voice --min-accuracy 0.85
 
 eval-rag: model      ## help assistant retrieval on labeled questions, held-out split, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-rag --min-hit-at-3 0.8

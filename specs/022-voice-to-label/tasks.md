@@ -91,7 +91,8 @@ and the `c29` mockup is superseded by the UI rework rather than waiting for appr
 - [x] T033 [front] Data layer only: `CoreApiClient.resolveVoiceLabel` (multipart) and `VoiceLabelRepository`, which picks at most 25 scrubbed rows, maps the answer back onto local rows, and falls back to the on-device parser and matcher when core-api cannot answer
 - [ ] T031 [front] Rebuild the capture and confirmation UI against the reworked design, once there is one. The data layer it calls (T033) is done; what is missing is the screen
 - [ ] T034 [ai] Cover a real audio round trip in CI. `tests/integration/test_stt.py` (`make test-stt`) does it against the real provider, but it needs a recording and a key, so nothing in CI proves recognition still works
-- [ ] T032 [ai] Raise the `eval-voice` gate as the misses close: phrases with no amount (nothing in a bare unlabelled row says which merchant it is), and a phrase naming a merchant no row plausibly is
+- [ ] T032 [ai] Raise the `eval-voice` gate as the misses close: phrases with no amount (nothing in a bare unlabelled row says which merchant it is), and a phrase naming a merchant no row plausibly is. **2026-12-09:** the gate is now 0.85 (holdout 92.3%, tune 100% after T035). Still open: v08, a phrase with no amount whose only two candidates share the same note
+- [x] T035 [ai] No-op guard in `voice/resolver.py`: when an amount was heard, a proposal that would write the merchant a row already carries gives way to the best-ranked row in the amount window that the label would change, and such rows are dropped from the alternatives; the exact-amount pointer still wins. Prompt `voice_label` 1.3.0 says the same. Fixes v01–v03 («۱۲۰ اسنپ» picked the row already labelled اسنپ)
 
 ## Dependencies
 
@@ -101,4 +102,4 @@ and the `c29` mockup is superseded by the UI rework rather than waiting for appr
 - T013 before T015. T014 before T016.
 - T017 … T019 last.
 - T020 → T021 → (T022 … T026) → T027 → T028. T021 before T030. T029 after T026.
-- T030 before T033 before T031. T032 after T029. T034 after T030.
+- T030 before T033 before T031. T032 after T029. T034 after T030. T035 before raising the T032 gate.

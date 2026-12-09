@@ -211,6 +211,30 @@ class VoiceLabelResolver:
         ]
         return hits[0] if len(hits) == 1 else None
 
+    def _already_says(self, row: Candidate, merchant: MerchantResolution) -> bool:
+        return bool(
+            merchant.merchant_key
+            and row.merchant_display
+            and self._merchants.resolve(row.merchant_display).merchant_key == merchant.merchant_key
+        )
+
+    def _is_no_op(
+        self, row: Candidate, parsed: ParsedUtterance, merchant: MerchantResolution
+    ) -> bool:
+        """Labelling this row with the spoken merchant would change nothing.
+
+        Only judged when an amount was heard: then the shortlist is the amount window and
+        every row in it is a real alternative. Without an amount the shortlist is the
+        whole recent window, and overruling the model there would be a blind guess.
+        """
+        return parsed.amount_minor is not None and self._already_says(row, merchant)
+
+    def _first_change(
+        self, shortlist: Sequence[Candidate], merchant: MerchantResolution
+    ) -> Candidate | None:
+        """The best-ranked row in the amount window that the label would actually change."""
+        return next((c for c in shortlist if not self._already_says(c, merchant)), None)
+
     def _scrub(self, transcript: str) -> str:
         redacted = redact(transcript[:MAX_TRANSCRIPT_CHARS])
         for kind, count in redacted.counts().items():
@@ -309,10 +333,16 @@ class VoiceLabelResolver:
         refs: list[str] = answer["_refs"]
         by_ref = dict(zip(refs, shortlist, strict=False))
         picked = by_ref.get(str(answer.get("ref", NONE_REF)))
-        if exact is not None and (picked is None or picked.row_id != exact.row_id):
-            # The phrase named this row's amount and its merchant; that outranks a guess.
-            picked = exact
-            answer = {**answer, "reason_fa": self._exact_reason(exact)}
+        if exact is not None:
+            if picked is None or picked.row_id != exact.row_id:
+                # The phrase named this row's amount and its merchant; that outranks a guess.
+                picked = exact
+                answer = {**answer, "reason_fa": self._exact_reason(exact)}
+        elif picked is not None and self._is_no_op(picked, parsed, merchant):
+            instead = self._first_change(shortlist, merchant)
+            if instead is not None:
+                picked = instead
+                answer = {**answer, "reason_fa": self._reason(instead, parsed)}
         if picked is None:
             return VoiceLabelResult(
                 transcript=transcript,
@@ -329,7 +359,11 @@ class VoiceLabelResolver:
         rows = [picked]
         for ref in answer.get("alternatives") or []:
             other = by_ref.get(str(ref))
-            if other is not None and other.row_id != picked.row_id:
+            if (
+                other is not None
+                and other.row_id not in {r.row_id for r in rows}
+                and not self._is_no_op(other, parsed, merchant)
+            ):
                 rows.append(other)
         proposals = tuple(
             self._proposal(row, merchant, answer, confidence if i == 0 else confidence / 2)

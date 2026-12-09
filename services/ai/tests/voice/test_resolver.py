@@ -119,12 +119,69 @@ class TestWorkedExample:
         assert provider.requests, "the model was asked"
 
     async def test_choosing_a_row_the_user_labelled_is_flagged(self) -> None:
+        # The user labelled the 115,000 row as something else; saying اسنپ would change it.
+        rows = [
+            row("new", 1_235_000),
+            row("old", 1_150_000, label=LabelSource.USER, merchant="تپسی"),
+        ]
         gateway, _ = _gateway(_answer("r1", merchant="اسنپ"))
 
-        result = await _resolver(gateway).resolve(candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ")
+        result = await _resolver(gateway).resolve(candidates=rows, now=NOW, transcript="۱۲۰ اسنپ")
 
         assert result.proposals[0].row_id == "old"
         assert result.proposals[0].replaces_user_label
+
+
+class TestNoOpGuard:
+    """A proposal that would write the label a row already carries changes nothing.
+
+    The eval caught the model doing this: for «۱۲۰ اسنپ» it picked the row the user had
+    already labelled اسنپ (115,000) over the unlabelled 123,500 row the phrase was about.
+    """
+
+    async def test_a_row_already_carrying_the_spoken_merchant_gives_way(self) -> None:
+        gateway, _ = _gateway(_answer("r1", merchant="اسنپ"))  # r1 is "old", already اسنپ
+
+        result = await _resolver(gateway).resolve(candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ")
+
+        assert result.outcome is VoiceOutcome.MATCHED
+        assert [p.row_id for p in result.proposals] == ["new"]
+        assert not result.proposals[0].replaces_user_label
+        assert result.level == "llm", "the model was still asked; provenance says so"
+
+    async def test_a_no_op_alternative_is_dropped_too(self) -> None:
+        gateway, _ = _gateway(_answer("r0", merchant="اسنپ", alternatives=["r1"]))
+
+        result = await _resolver(gateway).resolve(candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ")
+
+        assert [p.row_id for p in result.proposals] == ["new"]
+        assert result.outcome is VoiceOutcome.MATCHED
+
+    async def test_the_exact_pointer_still_wins(self) -> None:
+        # «۱۱۵ اسنپ» names the labelled row outright: the user may be fixing its category.
+        gateway, _ = _gateway(_answer("r1", merchant="اسنپ"))
+
+        result = await _resolver(gateway).resolve(candidates=ROWS, now=NOW, transcript="۱۱۵ اسنپ")
+
+        assert result.proposals[0].row_id == "old"
+
+    async def test_with_no_other_row_in_reach_the_pick_stands(self) -> None:
+        rows = [row("old", 1_150_000, label=LabelSource.USER, merchant="اسنپ")]
+        gateway, _ = _gateway(_answer("r0", merchant="اسنپ"))
+
+        result = await _resolver(gateway).resolve(candidates=rows, now=NOW, transcript="۱۲۰ اسنپ")
+
+        assert [p.row_id for p in result.proposals] == ["old"]
+
+    async def test_without_a_spoken_amount_the_model_is_not_second_guessed(self) -> None:
+        # With no amount the shortlist is the whole window; swapping would be a blind guess.
+        gateway, _ = _gateway(_answer("r1", merchant="اسنپ"))
+
+        result = await _resolver(gateway).resolve(
+            candidates=ROWS, now=NOW, transcript="اون اسنپ رو بزن اسنپ"
+        )
+
+        assert [p.row_id for p in result.proposals] == ["old"]
 
 
 class TestExactPointer:
@@ -201,12 +258,15 @@ class TestWhatReachesTheModel:
 
 class TestOutcomes:
     async def test_alternatives_make_it_ambiguous(self) -> None:
+        # Two unlabelled rows either side of what was said: the user picks.
+        rows = [row("new", 1_235_000), row("near", 1_170_000, days_ago=4)]
         gateway, _ = _gateway(_answer("r0", alternatives=["r1"], merchant="اسنپ"))
 
-        result = await _resolver(gateway).resolve(candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ")
+        result = await _resolver(gateway).resolve(candidates=rows, now=NOW, transcript="۱۲۰ اسنپ")
 
         assert result.outcome is VoiceOutcome.AMBIGUOUS
-        assert [p.row_id for p in result.proposals] == ["new", "old"]
+        # The shortlist is ranked closest first, so r0 is the 117,000 row.
+        assert [p.row_id for p in result.proposals] == ["near", "new"]
 
     async def test_the_model_saying_none_is_not_found(self) -> None:
         gateway, _ = _gateway(_answer("none"))
@@ -266,7 +326,7 @@ class TestProvenance:
 
         assert result.stt_model_id == "whisper-test"
         assert result.model_id == "llm-test"
-        assert result.prompt_version == "voice_label@1.2.0"
+        assert result.prompt_version == "voice_label@1.3.0"
         assert result.level == "llm"
 
     async def test_the_merchant_vocabulary_is_sent_to_the_recognizer(self) -> None:

@@ -1,5 +1,5 @@
 id = "voice_label"
-version = "1.2.0"
+version = "1.3.0"
 description = "Pick which already-recorded transaction a spoken Persian phrase means, and what to label it."
 
 system = """
@@ -34,6 +34,10 @@ How to choose:
   land on a grocery bill, even if the amount is nearer. "note" is evidence of what a row
   is: a phrase naming an internet bill belongs on a row whose note says قبض اینترنت, even
   when the phrase gives no amount at all.
+- A row whose "merchant" already is the merchant the phrase names has nothing left to
+  label. "۱۲۰ اسنپ" next to an unlabelled 123,500 row and a 115,000 row that already says
+  اسنپ means the unlabelled row, because the user wants a row that does not carry that
+  label yet. The exact-amount pointer above is the one exception.
 - Use "alternatives" when two or more rows genuinely fit equally well. The user picks.
 - Answer "none" as the ref when nothing fits. Saying nothing is better than a wrong row.
 

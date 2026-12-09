@@ -124,7 +124,7 @@ async def test_provenance_travels_with_the_answer(stub) -> None:  # type: ignore
 
     assert response.stt_model_id == "whisper-test"
     assert response.model_id == "llm-test"
-    assert response.prompt_version == "voice_label@1.2.0"
+    assert response.prompt_version == "voice_label@1.3.0"
     assert response.level == types_pb2.LEVEL_LLM
 
 
