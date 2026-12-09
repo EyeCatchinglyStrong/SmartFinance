@@ -44,6 +44,10 @@ type InterpretMerchant struct {
 	MerchantKey   string  `json:"merchant_key"`
 	DisplayNameFA string  `json:"display_name_fa"`
 	Score         float64 `json:"score"`
+	// CategoryID is the catalog's category for this merchant. Feature 022 labels a
+	// transaction with it, so it must come from the merchant match itself and not from
+	// Filter.CategoryIDs, which answers a different question (category phrases).
+	CategoryID string `json:"category_id,omitempty"`
 }
 
 // InterpretFilter matches openapi InterpretResponse.filter.
@@ -129,6 +133,7 @@ func (u *InterpretUseCase) Execute(ctx context.Context, req InterpretRequest) (*
 			MerchantKey:   m.MerchantKey,
 			DisplayNameFA: m.Text,
 			Score:         float64(m.ScorePermille) / 1000.0,
+			CategoryID:    m.CategoryID,
 		})
 		if m.ScorePermille > topScore {
 			topScore = m.ScorePermille

@@ -594,6 +594,61 @@ paths:
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '503': {$ref: '#/components/responses/Problem'}
 
+  /v1/voice/label:
+    post:
+      tags: [search]
+      operationId: resolveVoiceLabel
+      summary: |
+        Resolve a spoken Persian phrase to one of the caller's own transactions, as a
+        proposal to label it. Nothing is created and nothing is written: the device
+        writes locally after the user confirms (INV-3). Audio and the candidate rows
+        are used for this request only and are neither logged nor stored; the raw
+        message text never leaves the device (INV-1) and the candidates are scrubbed on
+        it (INV-2). Reaches the AI service only through this endpoint (INV-4, ADR-0015).
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [request]
+              properties:
+                audio:
+                  type: string
+                  format: binary
+                  description: |
+                    Recorded speech, at most 1 MiB (about 30 seconds). One of audio or
+                    request.transcript is required. Media type must be one of audio/mp4,
+                    audio/mpeg, audio/ogg, audio/wav, audio/webm.
+                request: {$ref: '#/components/schemas/VoiceLabelRequest'}
+            encoding:
+              request: {contentType: application/json}
+      responses:
+        '200':
+          description: What was heard, and the row or rows it means
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoiceLabelResponse'}
+              examples:
+                snapp:
+                  value:
+                    transcript: 'صد و بیست اسنپ'
+                    outcome: matched
+                    spoken_amount_minor: '1200000'
+                    spoken_merchant_text: 'اسنپ'
+                    proposals:
+                      - {row_id: '0b9f1c3e-0000-4000-8000-000000000001', merchant_key: 'اسنپ', merchant_display_fa: 'اسنپ', category_id: transport.ride_hailing, confidence: 0.93, replaces_user_label: false, reason_fa: 'نزدیک‌ترین تراکنش بدون برچسب به ۱۲۰ هزار تومان، سه روز پیش'}
+                    level: llm
+                    stt_model_id: 'groq.whisper-large-v3'
+                    model_id: 'gpt-4o-mini'
+                    prompt_version: 'voice_label@1.2.0'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/ValidationProblem'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Problem'}
+
   /v1/crypto/balances:
     post:
       tags: [crypto]
@@ -1928,6 +1983,84 @@ components:
               aliases: {type: array, items: {type: string}}
               removed: {type: boolean}
 
+    VoiceLabelRequest:
+      type: object
+      required: [candidates, taxonomy_version]
+      additionalProperties: false
+      properties:
+        transcript:
+          type: string
+          maxLength: 300
+          description: 'A phrase the device already has as text. Sent instead of audio.'
+        locale: {type: string, enum: [fa, en], default: fa}
+        candidates:
+          type: array
+          maxItems: 25
+          description: |
+            The device's own shortlist, scrubbed; no raw message text, no account or card
+            number, no IBAN, no person name. Order is not significant.
+          items: {$ref: '#/components/schemas/VoiceCandidate'}
+        taxonomy_version: {type: integer}
+        now:
+          type: string
+          format: date-time
+          description: "The device's clock, so «دیروز» resolves against the user's day."
+
+    VoiceCandidate:
+      type: object
+      required: [row_id, amount_minor, currency, occurred_at, label_source]
+      additionalProperties: false
+      properties:
+        row_id: {type: string, maxLength: 64, description: 'Opaque device-side id, echoed back on a proposal.'}
+        amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+        currency: {$ref: '#/components/schemas/CurrencyCode'}
+        direction: {type: string, enum: [debit, credit]}
+        occurred_at: {type: string, format: date-time}
+        merchant_display: {type: string, maxLength: 120, description: 'Empty when the row is unlabelled.'}
+        category_id: {type: string, maxLength: 64}
+        note:
+          type: string
+          maxLength: 120
+          description: |
+            Short description the device already shows, from the parsed template rather
+            than the raw message. Often the only clue an unlabelled row carries.
+        label_source:
+          type: string
+          enum: [none, ai, user]
+          description: "Who last set this row's label. A row the user labelled is never replaced silently."
+
+    VoiceLabelResponse:
+      type: object
+      required: [transcript, outcome, proposals]
+      properties:
+        transcript: {type: string, description: 'What was recognized, scrubbed.'}
+        outcome:
+          type: string
+          enum: [matched, ambiguous, not_found, not_understood]
+        proposals:
+          type: array
+          description: 'One when matched, several when ambiguous, none otherwise. Best first.'
+          items:
+            type: object
+            required: [row_id]
+            properties:
+              row_id: {type: string}
+              merchant_key: {type: string}
+              merchant_display_fa: {type: string}
+              category_id: {type: string}
+              confidence: {type: number, minimum: 0, maximum: 1}
+              replaces_user_label: {type: boolean}
+              reason_fa: {type: string}
+        spoken_amount_minor: {$ref: '#/components/schemas/MinorUnits'}
+        spoken_merchant_text: {type: string}
+        level:
+          type: string
+          enum: [llm, dictionary, retrieval, none]
+          description: 'Provenance (INV-6): what resolved the row.'
+        stt_model_id: {type: string, description: 'Speech recognition model and revision. Empty when a transcript was sent.'}
+        model_id: {type: string}
+        prompt_version: {type: string}
+
     InterpretRequest:
       type: object
       required: [query, locale, today_jalali, taxonomy_version]
@@ -1950,7 +2083,13 @@ components:
               type: array
               items:
                 type: object
-                properties: {merchant_key: {type: string}, display_name_fa: {type: string}, score: {type: number}}
+                properties:
+                  merchant_key: {type: string}
+                  display_name_fa: {type: string}
+                  score: {type: number}
+                  # Category the catalog holds for this merchant, for labelling a transaction (022).
+                  # Empty when the match came from a name index with no category behind it.
+                  category_id: {type: string}
             direction: {type: string, enum: [debit, credit, '']}
             jalali_from: {type: string}
             jalali_to: {type: string}

@@ -27,6 +27,8 @@ type AIClientOptions struct {
 	ClassifyTimeout time.Duration
 	// KnowledgeTimeout overrides KnowledgeTimeout.
 	KnowledgeTimeout time.Duration
+	// VoiceTimeout overrides VoiceTimeout.
+	VoiceTimeout time.Duration
 	// MaxConsecutiveFailures and OpenTimeout tune the breaker (5 and 30 s).
 	MaxConsecutiveFailures uint32
 	OpenTimeout            time.Duration
@@ -39,31 +41,38 @@ type AIClientOptions struct {
 // ports.AIClassifier and ports.AIKnowledge interfaces. One breaker guards every
 // call: the services share a process, so they fail together.
 type AIClient struct {
-	classifier aiv1.ClassifierServiceClient
-	knowledge  aiv1.KnowledgeServiceClient
-	breaker    *Breaker
-	clsTimeout time.Duration
-	knTimeout  time.Duration
+	classifier   aiv1.ClassifierServiceClient
+	knowledge    aiv1.KnowledgeServiceClient
+	voice        aiv1.VoiceLabelServiceClient
+	breaker      *Breaker
+	clsTimeout   time.Duration
+	knTimeout    time.Duration
+	voiceTimeout time.Duration
 }
 
 var (
 	_ ports.AIClassifier = (*AIClient)(nil)
 	_ ports.AIKnowledge  = (*AIClient)(nil)
+	_ ports.AIVoiceLabel = (*AIClient)(nil)
 )
 
 // NewAIClient builds an AIClient on the connection of c, so it shares the
 // request-id and traceparent propagation and the transport settings.
 func NewAIClient(c *Client, opts AIClientOptions) *AIClient {
-	cls, kn := opts.ClassifyTimeout, opts.KnowledgeTimeout
+	cls, kn, vc := opts.ClassifyTimeout, opts.KnowledgeTimeout, opts.VoiceTimeout
 	if cls <= 0 {
 		cls = ClassifyTimeout
 	}
 	if kn <= 0 {
 		kn = KnowledgeTimeout
 	}
+	if vc <= 0 {
+		vc = VoiceTimeout
+	}
 	return &AIClient{
 		classifier: aiv1.NewClassifierServiceClient(c.Conn()),
 		knowledge:  aiv1.NewKnowledgeServiceClient(c.Conn()),
+		voice:      aiv1.NewVoiceLabelServiceClient(c.Conn()),
 		breaker: NewBreaker(BreakerConfig{
 			Name:                   "ai",
 			MaxConsecutiveFailures: opts.MaxConsecutiveFailures,
@@ -71,8 +80,9 @@ func NewAIClient(c *Client, opts AIClientOptions) *AIClient {
 			IsFailure:              isServiceFailure,
 			OnStateChange:          opts.OnStateChange,
 		}),
-		clsTimeout: cls,
-		knTimeout:  kn,
+		clsTimeout:   cls,
+		knTimeout:    kn,
+		voiceTimeout: vc,
 	}
 }
 

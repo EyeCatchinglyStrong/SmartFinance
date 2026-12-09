@@ -35,6 +35,7 @@ type RouterConfig struct {
 	ClassifyCtrl         *v1.ClassifyController
 	FeedbackCtrl         *v1.FeedbackController
 	SearchCtrl           *v1.SearchController
+	VoiceCtrl            *v1.VoiceController
 	Metrics              *observability.Registry
 	CatalogCtrl          *v1.CatalogController
 	DictionaryCtrl       *v1.CatalogDictionaryController
@@ -55,7 +56,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	r.Use(middleware.Localization())
 	r.Use(middleware.AccessLog())
 	r.Use(middleware.Recovery())
-	r.Use(middleware.MaxBodyBytes(middleware.DefaultMaxBodyBytes))
+	// Voice labelling carries a recording, so it gets a larger bound than the
+	// default; every other route keeps the 1 MiB limit.
+	r.Use(middleware.MaxBodyBytesWithOverrides(middleware.DefaultMaxBodyBytes, map[string]int64{
+		"/v1/voice/label": v1.VoiceMaxBodyBytes,
+	}))
 
 	// NoRoute and NoMethod RFC 7807 problem handlers
 	r.NoRoute(func(c *gin.Context) {
@@ -139,7 +144,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	}
 
 	// Classification endpoints (007)
-	if cfg.ClassifyCtrl != nil || cfg.FeedbackCtrl != nil || cfg.SearchCtrl != nil {
+	if cfg.ClassifyCtrl != nil || cfg.FeedbackCtrl != nil || cfg.SearchCtrl != nil || cfg.VoiceCtrl != nil {
 		g := r.Group("/v1", userAuth...)
 		if cfg.ClassifyCtrl != nil {
 			g.POST("/classify", cfg.ClassifyCtrl.Classify)
@@ -149,6 +154,9 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		}
 		if cfg.SearchCtrl != nil {
 			g.POST("/search/interpret", cfg.SearchCtrl.Interpret)
+		}
+		if cfg.VoiceCtrl != nil {
+			g.POST("/voice/label", cfg.VoiceCtrl.Label)
 		}
 	}
 
