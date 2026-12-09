@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
@@ -582,6 +585,7 @@ class InterpretMerchantMatchDto {
     required this.merchantKey,
     this.displayNameFa,
     required this.score,
+    this.categoryId = '',
   });
 
   factory InterpretMerchantMatchDto.fromJson(Map<String, dynamic> json) {
@@ -589,12 +593,17 @@ class InterpretMerchantMatchDto {
       merchantKey: json['merchant_key'] as String,
       displayNameFa: json['display_name_fa'] as String?,
       score: (json['score'] as num?)?.toDouble() ?? 0.0,
+      categoryId: json['category_id'] as String? ?? '',
     );
   }
 
   final String merchantKey;
   final String? displayNameFa;
   final double score;
+
+  /// The catalog's category for this merchant (022). Empty when the match came
+  /// from a name index with no category behind it.
+  final String categoryId;
 }
 
 class InterpretFilterDto {
@@ -819,6 +828,178 @@ class CryptoPricesResponse {
 
 // ---------------------------------------------------------------------------
 // CoreApiClient (INV-4: single ingress via core-api; INV-7: int64 minor units)
+
+// ---------------------------------------------------------------------------
+// Voice label DTOs (022)
+// ---------------------------------------------------------------------------
+
+/// One of the caller's own rows, offered as a row the phrase might be about.
+///
+/// Scrubbed before it is built: no raw message text, no account or card number,
+/// no IBAN, no person name (INV-1, INV-2). Money travels as a decimal string so
+/// nothing parses it as a float (INV-7).
+class VoiceCandidateDto {
+  const VoiceCandidateDto({
+    required this.rowId,
+    required this.amountMinor,
+    required this.currency,
+    required this.occurredAt,
+    required this.labelSource,
+    this.direction = '',
+    this.merchantDisplay = '',
+    this.categoryId = '',
+    this.note = '',
+  });
+
+  final String rowId;
+  final int amountMinor;
+  final String currency;
+  final DateTime occurredAt;
+
+  /// `none`, `ai` or `user`: who last set this row's label.
+  final String labelSource;
+  final String direction;
+  final String merchantDisplay;
+  final String categoryId;
+  final String note;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'row_id': rowId,
+        'amount_minor': amountMinor.toString(),
+        'currency': currency,
+        'occurred_at': occurredAt.toUtc().toIso8601String(),
+        'label_source': labelSource,
+        if (direction.isNotEmpty) 'direction': direction,
+        if (merchantDisplay.isNotEmpty) 'merchant_display': merchantDisplay,
+        if (categoryId.isNotEmpty) 'category_id': categoryId,
+        if (note.isNotEmpty) 'note': note,
+      };
+}
+
+/// The JSON part of a voice-label request. The recording travels beside it as a
+/// separate multipart part, so it is not a field here.
+class VoiceLabelRequest {
+  const VoiceLabelRequest({
+    required this.candidates,
+    required this.taxonomyVersion,
+    this.transcript = '',
+    this.locale = 'fa',
+    this.now,
+  });
+
+  final List<VoiceCandidateDto> candidates;
+  final int taxonomyVersion;
+
+  /// A phrase the device already has as text. Sent instead of audio.
+  final String transcript;
+  final String locale;
+
+  /// The device's clock, so «دیروز» resolves against the user's own day.
+  final DateTime? now;
+
+  Map<String, Object> toJson() => <String, Object>{
+        'candidates': candidates.map((c) => c.toJson()).toList(),
+        'taxonomy_version': taxonomyVersion,
+        'locale': locale,
+        if (transcript.isNotEmpty) 'transcript': transcript,
+        if (now != null) 'now': now!.toIso8601String(),
+      };
+}
+
+/// A recording to transcribe.
+class VoiceAudioUpload {
+  const VoiceAudioUpload({
+    required this.bytes,
+    required this.mimeType,
+    this.filename = 'phrase.m4a',
+  });
+
+  final List<int> bytes;
+  final String mimeType;
+  final String filename;
+}
+
+/// One row the server proposes, with the label it would put on it.
+class VoiceProposalDto {
+  const VoiceProposalDto({
+    required this.rowId,
+    this.merchantKey = '',
+    this.merchantDisplayFa = '',
+    this.categoryId = '',
+    this.confidence = 0,
+    this.replacesUserLabel = false,
+    this.reasonFa = '',
+  });
+
+  factory VoiceProposalDto.fromJson(Map<String, dynamic> json) {
+    return VoiceProposalDto(
+      rowId: json['row_id'] as String? ?? '',
+      merchantKey: json['merchant_key'] as String? ?? '',
+      merchantDisplayFa: json['merchant_display_fa'] as String? ?? '',
+      categoryId: json['category_id'] as String? ?? '',
+      confidence: (json['confidence'] as num? ?? 0).toDouble(),
+      replacesUserLabel: json['replaces_user_label'] as bool? ?? false,
+      reasonFa: json['reason_fa'] as String? ?? '',
+    );
+  }
+
+  final String rowId;
+  final String merchantKey;
+  final String merchantDisplayFa;
+  final String categoryId;
+
+  /// 0..1. A ranking and display value only; never money.
+  final double confidence;
+  final bool replacesUserLabel;
+  final String reasonFa;
+}
+
+/// What the server heard, and the row or rows it means.
+class VoiceLabelResponse {
+  const VoiceLabelResponse({
+    required this.transcript,
+    required this.outcome,
+    required this.proposals,
+    this.spokenAmountMinor,
+    this.spokenMerchantText = '',
+    this.level = '',
+    this.sttModelId = '',
+    this.modelId = '',
+    this.promptVersion = '',
+  });
+
+  factory VoiceLabelResponse.fromJson(Map<String, dynamic> json) {
+    return VoiceLabelResponse(
+      transcript: json['transcript'] as String? ?? '',
+      outcome: json['outcome'] as String? ?? 'not_understood',
+      proposals: (json['proposals'] as List<dynamic>? ?? <dynamic>[])
+          .map((e) => VoiceProposalDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      spokenAmountMinor: _parseNullableMinorUnits(json['spoken_amount_minor']),
+      spokenMerchantText: json['spoken_merchant_text'] as String? ?? '',
+      level: json['level'] as String? ?? '',
+      sttModelId: json['stt_model_id'] as String? ?? '',
+      modelId: json['model_id'] as String? ?? '',
+      promptVersion: json['prompt_version'] as String? ?? '',
+    );
+  }
+
+  /// `matched`, `ambiguous`, `not_found` or `not_understood`.
+  final String outcome;
+  final String transcript;
+  final List<VoiceProposalDto> proposals;
+
+  /// The amount heard in the phrase, or null when it named none.
+  final int? spokenAmountMinor;
+  final String spokenMerchantText;
+
+  /// Provenance (INV-6).
+  final String level;
+  final String sttModelId;
+  final String modelId;
+  final String promptVersion;
+}
+
 // ---------------------------------------------------------------------------
 
 /// Typed HTTP client for SmartFinance core-api demo and MVP endpoints.
@@ -981,6 +1162,49 @@ class CoreApiClient {
       data: request.toJson(),
     );
     return InterpretResponse.fromJson(resp.data!);
+  }
+
+  /// Asks core-api which of [request.candidates] the phrase is about.
+  ///
+  /// Nothing is written by this call: the answer is a proposal, and the row is
+  /// relabelled locally only once the user confirms (INV-3). The AI service is
+  /// reached only through core-api (INV-4).
+  Future<VoiceLabelResponse> resolveVoiceLabel(
+    VoiceLabelRequest request, {
+    VoiceAudioUpload? audio,
+  }) async {
+    final form = FormData();
+    // The JSON part carries its own content type: the server parses it as
+    // VoiceLabelRequest, not as a form field.
+    form.files.add(
+      MapEntry(
+        'request',
+        MultipartFile.fromString(
+          jsonEncode(request.toJson()),
+          contentType: MediaType('application', 'json'),
+        ),
+      ),
+    );
+    if (audio != null) {
+      final type = audio.mimeType.split('/');
+      form.files.add(
+        MapEntry(
+          'audio',
+          MultipartFile.fromBytes(
+            audio.bytes,
+            filename: audio.filename,
+            contentType: type.length == 2
+                ? MediaType(type.first, type.last)
+                : MediaType('audio', 'mp4'),
+          ),
+        ),
+      );
+    }
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/voice/label',
+      data: form,
+    );
+    return VoiceLabelResponse.fromJson(resp.data!);
   }
 
   Future<CryptoBalancesResponse> getCryptoBalances(
