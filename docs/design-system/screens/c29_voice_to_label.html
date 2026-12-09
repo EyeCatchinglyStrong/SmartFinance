@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>برچسب‌گذاری با صدا (۰۲۲)</title>
+  <link rel="stylesheet" href="../fonts/fonts.css"/>
+  <style>
+* { box-sizing: border-box; font-family: "IBM Plex Sans Arabic", sans-serif; font-feature-settings: "tnum" 1; border-radius: 0 !important; margin: 0; padding: 0; }
+body { background: #2A2926; color: #1E1E1A; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 24px 12px; gap: 18px; }
+.slip { width: 100%; max-width: 400px; background: #F3F1EA; border: 2px solid #1E1E1A; padding: 18px 16px 22px; }
+.hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1E1E1A; padding-bottom: 10px; margin-bottom: 14px; }
+.hdr h1 { font-size: 18px; font-weight: 700; line-height: 26px; }
+.sub { font-size: 11px; color: #5E5D53; margin-top: 2px; }
+.stamp { border: 2px solid #1E1E1A; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+.stamp-purple { border-color: #6A3FA0; color: #6A3FA0; background: #ECE4F4; }
+.stamp-green { border-color: #1F7A4D; color: #1F7A4D; background: #E3F2EA; }
+.stamp-red { border-color: #B3261E; color: #B3261E; background: #FBE9E8; }
+.stamp-amber { border-color: #A8480A; color: #A8480A; background: #FDF0E4; }
+.stamp-blue { border-color: #2A3F9E; color: #2A3F9E; background: #E8ECF8; }
+.box { border: 1.5px solid #1E1E1A; padding: 10px 12px; margin-bottom: 10px; background: #F7F6F0; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(30,30,26,0.25); font-size: 12px; }
+.row:last-child { border-bottom: none; }
+.lbl { font-size: 11px; color: #5E5D53; font-weight: 600; margin-bottom: 4px; display: block; }
+.val { font-weight: 700; }
+.btn { width: 100%; padding: 10px 12px; font-size: 13px; font-weight: 700; text-align: center; border: 2px solid #1E1E1A; cursor: pointer; display: block; }
+.btn-primary { background: #1E1E1A; color: #F3F1EA; }
+.btn-danger { background: #B3261E; color: #F3F1EA; border-color: #B3261E; }
+.btn-ghost { background: #F3F1EA; color: #1E1E1A; margin-top: 8px; }
+.alert-err { border: 1.5px solid #B3261E; background: #FBE9E8; color: #B3261E; padding: 8px 10px; font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+.alert-warn { border: 1.5px solid #A8480A; background: #FDF0E4; color: #A8480A; padding: 8px 10px; font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+.search { display: flex; align-items: center; border: 1.5px solid #1E1E1A; background: #F7F6F0; padding: 7px 10px; gap: 8px; margin-bottom: 10px; }
+.search .ph { flex: 1; font-size: 12px; color: #5E5D53; }
+.mic { border: 1.5px solid #1E1E1A; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: #F3F1EA; }
+.mic-live { background: #1E1E1A; }
+.mic-off { border-color: #5E5D53; background: #EAE6DA; }
+.wave { display: flex; align-items: flex-end; gap: 3px; height: 26px; justify-content: center; margin: 10px 0 6px; }
+.wave span { width: 4px; background: #1E1E1A; }
+.heard { font-size: 20px; font-weight: 700; text-align: center; letter-spacing: 1px; }
+.txrow { display: flex; justify-content: space-between; align-items: flex-start; border: 1.5px solid #1E1E1A; background: #F7F6F0; padding: 9px 11px; margin-bottom: 8px; }
+.txrow.pick { border-width: 2px; background: #FFFFFF; }
+.txrow .who { font-size: 13px; font-weight: 700; }
+.txrow .amt { font-size: 14px; font-weight: 700; font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+.caption { font-size: 10px; color: #5E5D53; margin-top: 3px; }
+.arrow { text-align: center; font-size: 14px; font-weight: 700; margin: 4px 0 8px; }
+.pair { display: flex; gap: 8px; }
+.pair .btn { margin: 0; }
+.barcode { height: 22px; width: 180px; margin: 14px auto 0; background: repeating-linear-gradient(90deg,#1E1E1A 0 2px,transparent 2px 4px,#1E1E1A 4px 5px,transparent 5px 8px); }
+.plate { width: 100%; max-width: 400px; color: #F3F1EA; font-size: 11px; font-weight: 700; border-bottom: 1px dashed rgba(243,241,234,0.4); padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <p class="plate">حالت ۱ — نوار جستجوی S04: میکروفون آماده / در حال شنیدن / غیرفعال</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>تراکنش‌ها</h1><p class="sub">همه حساب‌ها · آذر ۱۴۰۵</p></div><span class="stamp">S04</span></div>
+
+    <span class="lbl">آماده</span>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5E5D53" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+      <span class="ph">جستجو، یا بگویید «۱۲۰ اسنپ»</span>
+      <span class="mic">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E1E1A" stroke-width="2"><rect x="9" y="2" width="6" height="12"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+      </span>
+    </div>
+
+    <span class="lbl">در حال شنیدن</span>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5E5D53" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+      <span class="ph">بگویید مبلغ و نام فروشنده…</span>
+      <span class="mic mic-live">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F3F1EA" stroke-width="2"><rect x="9" y="2" width="6" height="12"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+      </span>
+    </div>
+
+    <span class="lbl">غیرفعال — مدل گفتار فارسی روی این دستگاه نصب نیست</span>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5E5D53" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+      <span class="ph">جستجو در تراکنش‌ها</span>
+      <span class="mic mic-off">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E5D53" stroke-width="2"><rect x="9" y="2" width="6" height="12"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/><path d="M3 3l18 18"/></svg>
+      </span>
+    </div>
+    <p class="sub">صدا از دستگاه بیرون نمی‌رود. اگر مدل روی دستگاه نباشد، میکروفون خاموش می‌ماند و می‌توانید تایپ کنید.</p>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۲ — در حال شنیدن</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>برچسب با صدا</h1><p class="sub">پردازش روی همین دستگاه</p></div><span class="stamp stamp-blue">در حال شنیدن</span></div>
+    <div class="box" style="text-align:center;">
+      <div class="wave">
+        <span style="height:8px"></span><span style="height:18px"></span><span style="height:26px"></span><span style="height:14px"></span><span style="height:22px"></span><span style="height:10px"></span><span style="height:17px"></span>
+      </div>
+      <p class="sub">مبلغ و نام فروشنده را بگویید، مثل «۱۲۰ اسنپ»</p>
+    </div>
+    <button class="btn btn-ghost">انصراف</button>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۳ — یک تراکنش پیدا شد</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>برچسب با صدا</h1><p class="sub">شنیده شد</p></div><span class="stamp stamp-green">آماده ثبت</span></div>
+
+    <div class="box">
+      <p class="heard">«۱۲۰ اسنپ»</p>
+      <div class="row"><span class="sub">مبلغ گفته‌شده</span><span class="val">۱۲۰,۰۰۰ تومان</span></div>
+      <div class="row"><span class="sub">فروشنده</span><span class="val">اسنپ · حمل‌ونقل</span></div>
+    </div>
+
+    <div class="arrow">↓ روی این تراکنش ثبت می‌شود</div>
+
+    <div class="txrow pick">
+      <div>
+        <p class="who">بدون نام فروشنده</p>
+        <p class="caption">بلوبانک •••• ۸۸۱۲ · ۳ روز پیش · ۰۷:۵۵</p>
+        <p class="caption">دسته‌بندی‌نشده · اطمینان ۴۱٪</p>
+      </div>
+      <span class="amt">۱۲۳,۵۰۰-</span>
+    </div>
+    <p class="sub" style="margin-bottom:10px;">نزدیک‌ترین تراکنش بی‌برچسب به مبلغی که گفتید. مبلغ، حساب و تاریخ تغییر نمی‌کند.</p>
+
+    <div class="pair">
+      <button class="btn btn-primary">ثبت برچسب</button>
+      <button class="btn btn-ghost" style="margin:0;">تراکنش دیگر</button>
+    </div>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۴ — دو تراکنش به یک اندازه نزدیک‌اند</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>برچسب با صدا</h1><p class="sub">«۱۲۰ اسنپ» · ۱۲۰,۰۰۰ تومان</p></div><span class="stamp stamp-amber">کدام یکی؟</span></div>
+    <p class="sub" style="margin-bottom:10px;">دو تراکنش به یک اندازه به مبلغ گفته‌شده نزدیک‌اند. یکی را انتخاب کنید؛ تا انتخاب نکنید چیزی ثبت نمی‌شود.</p>
+
+    <div class="txrow">
+      <div>
+        <p class="who">بدون نام فروشنده</p>
+        <p class="caption">بلوبانک •••• ۸۸۱۲ · دیروز · ۲۰:۱۰</p>
+      </div>
+      <span class="amt">۱۲۱,۰۰۰-</span>
+    </div>
+    <div class="txrow">
+      <div>
+        <p class="who">بدون نام فروشنده</p>
+        <p class="caption">کارت حقوق •••• ۴۵۶۷ · ۵ روز پیش · ۰۹:۳۰</p>
+      </div>
+      <span class="amt">۱۱۹,۰۰۰-</span>
+    </div>
+    <button class="btn btn-ghost">انصراف</button>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۵ — برچسب قبلی خودِ کاربر جایگزین می‌شود</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>برچسب با صدا</h1><p class="sub">«۱۲۰ اسنپ» · ۱۲۰,۰۰۰ تومان</p></div><span class="stamp stamp-red">جایگزینی</span></div>
+    <div class="alert-warn">این تراکنش را قبلاً خودتان برچسب زده‌اید. ثبت دوباره، برچسب شما را جایگزین می‌کند.</div>
+
+    <div class="txrow pick">
+      <div>
+        <p class="who">کافه ونوس</p>
+        <p class="caption">بلوبانک •••• ۸۸۱۲ · ۲ روز پیش · ۱۷:۴۵</p>
+        <p class="caption">کافه · برچسب شما</p>
+      </div>
+      <span class="amt">۱۲۱,۰۰۰-</span>
+    </div>
+
+    <div class="box">
+      <div class="row"><span class="sub">از</span><span class="val">کافه ونوس · کافه</span></div>
+      <div class="row"><span class="sub">به</span><span class="val">اسنپ · حمل‌ونقل</span></div>
+    </div>
+
+    <button class="btn btn-danger">بله، جایگزین کن</button>
+    <button class="btn btn-ghost">نگه داشتن برچسب فعلی</button>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۶ — تراکنشی با این مبلغ پیدا نشد</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>برچسب با صدا</h1><p class="sub">شنیده شد</p></div><span class="stamp">پیدا نشد</span></div>
+    <div class="box">
+      <p class="heard">«۱۲۰ اسنپ»</p>
+      <div class="row"><span class="sub">مبلغ گفته‌شده</span><span class="val">۱۲۰,۰۰۰ تومان</span></div>
+    </div>
+    <div class="box" style="text-align:center; padding:18px 14px;">
+      <p style="font-size:14px; font-weight:700; margin-bottom:6px;">تراکنشی نزدیک به این مبلغ نبود</p>
+      <p class="sub">در ۹۰ روز گذشته چیزی با مبلغی نزدیک به ۱۲۰,۰۰۰ تومان ثبت نشده است.</p>
+    </div>
+    <button class="btn btn-primary">جستجوی «اسنپ» در تراکنش‌ها</button>
+    <button class="btn btn-ghost">بگذار دوباره بگویم</button>
+    <div class="barcode"></div>
+  </main>
+
+  <p class="plate">حالت ۷ — ثبت شد (نوار پایین با بازگردانی)</p>
+  <main class="slip">
+    <div class="hdr"><div><h1>تراکنش‌ها</h1><p class="sub">برچسب ثبت شد</p></div><span class="stamp stamp-green">ثبت شد</span></div>
+    <div class="txrow">
+      <div>
+        <p class="who">اسنپ</p>
+        <p class="caption">بلوبانک •••• ۸۸۱۲ · ۳ روز پیش · ۰۷:۵۵</p>
+        <p class="caption">حمل‌ونقل · ثبت دستی</p>
+      </div>
+      <span class="amt">۱۲۳,۵۰۰-</span>
+    </div>
+    <div class="box" style="display:flex; justify-content:space-between; align-items:center; background:#1E1E1A; color:#F3F1EA; border-color:#1E1E1A;">
+      <span style="font-size:12px; font-weight:600;">«اسنپ» روی این تراکنش ثبت شد</span>
+      <span style="font-size:12px; font-weight:700; text-decoration:underline;">بازگردانی</span>
+    </div>
+    <div class="barcode"></div>
+  </main>
+
+</body>
+</html>
