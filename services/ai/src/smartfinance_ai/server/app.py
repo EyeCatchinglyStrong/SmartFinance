@@ -14,7 +14,12 @@ from dataclasses import dataclass
 import grpc
 from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 
-from smartfinance.ai.v1 import classifier_pb2_grpc, diagnostics_pb2_grpc, knowledge_pb2_grpc
+from smartfinance.ai.v1 import (
+    classifier_pb2_grpc,
+    diagnostics_pb2_grpc,
+    knowledge_pb2_grpc,
+    voice_pb2_grpc,
+)
 from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import (
@@ -72,8 +77,12 @@ from smartfinance_ai.server.services import (
     DiagnosticsService,
     KnowledgeAdminService,
     KnowledgeService,
+    VoiceLabelService,
 )
 from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
+from smartfinance_ai.voice.merchants import CatalogMerchantResolver
+from smartfinance_ai.voice.resolver import VoiceLabelResolver
+from smartfinance_ai.voice.transcribe import OpenAICompatTranscriber, vocabulary_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +93,7 @@ SERVICE_NAMES = (
     "smartfinance.ai.v1.DiagnosticsService",
     "smartfinance.ai.v1.KnowledgeService",
     "smartfinance.ai.v1.KnowledgeAdminService",
+    "smartfinance.ai.v1.VoiceLabelService",
 )
 
 
@@ -97,6 +107,7 @@ class Components:
     storage: Storage | None = None
     search: SemanticSearch | None = None
     assistant: HelpAssistant | None = None
+    voice: VoiceLabelResolver | None = None
     runtime: RuntimeConfig | None = None
     # Flushed only by `serve` and `worker`, so offline runs such as evals write nothing.
     call_log: CallLog | None = None
@@ -251,6 +262,7 @@ def build_components(
             load_articles(),
             min_score=settings.assistant_min_score,
         )
+    voice = build_voice_resolver(settings, taxonomy, dictionary, search, gateway)
     runtime = None
     if settings.runtime_config_file is not None:
         runtime = RuntimeConfig(
@@ -271,8 +283,53 @@ def build_components(
         storage=storage,
         search=search,
         assistant=assistant,
+        voice=voice,
         runtime=runtime,
         call_log=call_log,
+    )
+
+
+def build_voice_resolver(
+    settings: Settings,
+    taxonomy: Taxonomy,
+    dictionary: MerchantDictionary,
+    search: SemanticSearch | None,
+    gateway: LlmGateway,
+) -> VoiceLabelResolver | None:
+    """Voice labelling (ADR-0015), or None when no recognition endpoint is configured.
+
+    The endpoint defaults to the LLM gateway's: in this deployment one gateway serves
+    both. The recognition vocabulary is the public merchant seed, the same list that
+    feeds cascade levels L2 and L3, so it carries no user data.
+    """
+    base_url = settings.stt_base_url or settings.llm_base_url
+    if not base_url or not settings.stt_model:
+        logger.warning("no speech recognition endpoint configured; voice labelling is off")
+        return None
+    key = settings.stt_api_key or settings.llm_api_key
+    transcriber = OpenAICompatTranscriber(
+        base_url,
+        key.get_secret_value() if key else "",
+        settings.stt_model,
+        fallback_model=settings.stt_fallback_model,
+        timeout_s=settings.stt_timeout_s,
+    )
+    vocabulary = ""
+    if settings.stt_vocabulary_chars:
+        names = [name for name, _ in seed_pairs(taxonomy.version)]
+        vocabulary = vocabulary_prompt(names, settings.stt_vocabulary_chars)
+    # Its own gateway, for its own timeout: see Settings.voice_llm_timeout_s.
+    voice_gateway = None
+    if gateway.enabled:
+        voice_gateway = build_gateway(
+            settings.model_copy(update={"llm_timeout_s": settings.voice_llm_timeout_s})
+        )
+    return VoiceLabelResolver(
+        taxonomy,
+        CatalogMerchantResolver(dictionary, search),
+        transcriber=transcriber,
+        gateway=voice_gateway,
+        vocabulary=vocabulary,
     )
 
 
@@ -319,6 +376,9 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
     )
     knowledge_pb2_grpc.add_KnowledgeAdminServiceServicer_to_server(
         KnowledgeAdminService(components.aggregator), server
+    )
+    voice_pb2_grpc.add_VoiceLabelServiceServicer_to_server(
+        VoiceLabelService(components.voice, components.dictionary), server
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)

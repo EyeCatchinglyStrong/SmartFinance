@@ -1,0 +1,432 @@
+"""Spoken phrase → a proposal to label one transaction (feature 022, ADR-0015).
+
+The order of work: recognize the audio, scrub the transcript, read it literally,
+shortlist the user's rows, then ask the LLM which row the phrase means. The LLM is what
+makes a loose phrase work — "دیروز یه چیزی حدود صد و بیست اسنپ شدم" names no row and no
+exact amount — and the deterministic matcher is what answers when the LLM is down, over
+budget, or returns something unusable.
+
+Safety properties:
+- Candidate rows are the device's own, scrubbed on the device, used for this request
+  only: nothing here stores or logs them (INV-1, INV-3).
+- The answer schema restricts the chosen row to an enum of this request's refs and the
+  category to taxonomy ids, so the model cannot invent either. Answers are re-validated.
+- Refs are request-local (``r0``, ``r1``, …); device row ids never reach the model.
+- The transcript goes through the PII gate before it reaches a prompt (INV-2).
+- Nothing is written. The result is a proposal, and one that replaces a label the user
+  set themselves says so (INV-6 provenance travels with it).
+"""
+
+import json
+import logging
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
+
+from smartfinance_ai.knowledge import Taxonomy
+from smartfinance_ai.llm import CompletionRequest, LlmGateway, LlmUnavailableError, Message
+from smartfinance_ai.observability.metrics import PII_GATE_HITS
+from smartfinance_ai.privacy import redact
+from smartfinance_ai.prompts import load_prompt
+from smartfinance_ai.voice import matcher
+from smartfinance_ai.voice.merchants import CatalogMerchantResolver, MerchantResolution
+from smartfinance_ai.voice.transcribe import (
+    DEFAULT_LOCALE,
+    SttError,
+    Transcriber,
+    vocabulary_prompt,
+)
+from smartfinance_ai.voice.types import (
+    Candidate,
+    LabelSource,
+    Proposal,
+    VoiceLabelResult,
+    VoiceOutcome,
+)
+from smartfinance_ai.voice.utterance import RIALS_PER_TOMAN, ParsedUtterance, parse
+
+logger = logging.getLogger(__name__)
+
+MAX_CANDIDATES = 25
+MAX_TRANSCRIPT_CHARS = 300
+# How many rows the LLM is shown. The shortlist is already ranked.
+LLM_CANDIDATES = 12
+# A proposal from the deterministic matcher alone is a guess about a loose phrase.
+DETERMINISTIC_CONFIDENCE = 0.55
+NONE_REF = "none"
+
+
+class VoiceLabelError(ValueError):
+    """The request cannot be answered at all. The caller reports INVALID_ARGUMENT."""
+
+
+def _ref(index: int) -> str:
+    return f"r{index}"
+
+
+def _answer_schema(refs: Sequence[str], category_ids: Sequence[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "ref": {"type": "string", "enum": [*refs, NONE_REF]},
+            "alternatives": {"type": "array", "items": {"type": "string", "enum": list(refs)}},
+            "merchant": {"type": "string"},
+            "category_id": {"type": "string", "enum": ["", *category_ids]},
+            "confidence": {"type": "number"},
+            "reason_fa": {"type": "string"},
+        },
+        # Strict structured output requires every property to be required; optional
+        # answers are expressed as an empty string or an empty list, not as an absent
+        # key. A schema that leaves a property out of "required" does not come back as
+        # a 400 from the gateway, it hangs until the timeout.
+        "required": [
+            "ref",
+            "alternatives",
+            "merchant",
+            "category_id",
+            "confidence",
+            "reason_fa",
+        ],
+        "additionalProperties": False,
+    }
+
+
+def _as_toman(amount_minor: int) -> int:
+    """Minor units are Rials; people speak and read Toman (INV-7: integers only)."""
+    return amount_minor // RIALS_PER_TOMAN
+
+
+class VoiceLabelResolver:
+    def __init__(
+        self,
+        taxonomy: Taxonomy,
+        merchants: CatalogMerchantResolver,
+        *,
+        transcriber: Transcriber | None = None,
+        gateway: LlmGateway | None = None,
+        vocabulary: str = "",
+        prompt_major: int = 1,
+    ) -> None:
+        self._taxonomy = taxonomy
+        self._merchants = merchants
+        self._transcriber = transcriber
+        self._gateway = gateway
+        self._vocabulary = vocabulary
+        self._prompt = load_prompt("voice_label", prompt_major)
+        self._category_ids = [c.id for c in taxonomy]
+
+    @property
+    def stt_available(self) -> bool:
+        return self._transcriber is not None
+
+    async def resolve(
+        self,
+        *,
+        candidates: Sequence[Candidate],
+        now: datetime,
+        audio: bytes | None = None,
+        mime_type: str = "",
+        locale: str = DEFAULT_LOCALE,
+        transcript: str = "",
+    ) -> VoiceLabelResult:
+        self._validate(candidates, audio, transcript)
+
+        stt_model_id = ""
+        if not transcript:
+            if self._transcriber is None:
+                raise SttError("speech recognition is not configured")
+            heard = await self._transcriber.transcribe(
+                audio or b"",
+                mime_type,
+                locale=locale,
+                vocabulary=self._vocabulary or vocabulary_prompt([]),
+            )
+            transcript, stt_model_id = heard.text, heard.model_id
+
+        clean = self._scrub(transcript)
+        parsed = parse(clean)
+        if not parsed.usable:
+            return VoiceLabelResult(
+                transcript=clean, outcome=VoiceOutcome.NOT_UNDERSTOOD, stt_model_id=stt_model_id
+            )
+
+        merchant = self._merchants.resolve(parsed.merchant_text)
+        shortlist = self._shortlist(candidates, parsed, now)
+        if not shortlist:
+            return VoiceLabelResult(
+                transcript=clean,
+                outcome=VoiceOutcome.NOT_FOUND,
+                spoken_amount_minor=parsed.amount_minor,
+                spoken_merchant_text=parsed.merchant_text,
+                stt_model_id=stt_model_id,
+            )
+
+        exact = self._exact_pointer(parsed, merchant, shortlist)
+        chosen = await self._ask_llm(clean, parsed, shortlist, now)
+        if chosen is None:
+            return self._deterministic(clean, parsed, merchant, shortlist, stt_model_id, exact)
+        return self._from_llm(clean, parsed, merchant, shortlist, chosen, stt_model_id, exact)
+
+    # ---------------------------------------------------------------- input
+
+    def _validate(
+        self, candidates: Sequence[Candidate], audio: bytes | None, transcript: str
+    ) -> None:
+        if not audio and not transcript.strip():
+            raise VoiceLabelError("send audio or a transcript")
+        if len(candidates) > MAX_CANDIDATES:
+            raise VoiceLabelError(f"at most {MAX_CANDIDATES} candidates, got {len(candidates)}")
+        seen: set[str] = set()
+        for c in candidates:
+            if not c.row_id:
+                raise VoiceLabelError("every candidate needs a row_id")
+            if c.row_id in seen:
+                raise VoiceLabelError(f"duplicate row_id {c.row_id!r}")
+            if c.amount_minor <= 0:
+                raise VoiceLabelError(f"candidate {c.row_id!r} has a non-positive amount")
+            seen.add(c.row_id)
+
+    def _exact_pointer(
+        self,
+        parsed: ParsedUtterance,
+        merchant: MerchantResolution,
+        shortlist: Sequence[Candidate],
+    ) -> Candidate | None:
+        """The one row the phrase names outright, if there is one.
+
+        Someone who says "۱۱۵ اسنپ" when exactly one row is 115,000 Toman *and already
+        says اسنپ* means that row, even though it is labelled and the ranking would
+        otherwise prefer an unlabelled neighbour. Nothing is written either way: this
+        only decides which row the sheet offers, and it still asks twice for a label the
+        user set themselves.
+        """
+        if parsed.amount_minor is None or not merchant.merchant_key:
+            return None
+        hits = [
+            c
+            for c in shortlist
+            if c.amount_minor == parsed.amount_minor
+            and c.merchant_display
+            and self._merchants.resolve(c.merchant_display).merchant_key == merchant.merchant_key
+        ]
+        return hits[0] if len(hits) == 1 else None
+
+    def _scrub(self, transcript: str) -> str:
+        redacted = redact(transcript[:MAX_TRANSCRIPT_CHARS])
+        for kind, count in redacted.counts().items():
+            PII_GATE_HITS.labels(kind).inc(count)
+        return redacted.text.strip()
+
+    def _shortlist(
+        self, candidates: Sequence[Candidate], parsed: ParsedUtterance, now: datetime
+    ) -> list[Candidate]:
+        """Rows worth showing the model: the amount window when an amount was heard,
+        otherwise the day window, most recent first.
+
+        A day word narrows the window, but only while that leaves something. "دیروز" said
+        about a transaction two days old is the kind of slip the feature exists to absorb:
+        the row comes back in the shortlist with its ``days_ago``, and the model weighs it.
+        """
+        if parsed.amount_minor is not None:
+            found = matcher.match(
+                candidates,
+                amount_minor=parsed.amount_minor,
+                now=now,
+                days_back_from=parsed.days_back_from,
+                days_back_to=parsed.days_back_to,
+            )
+            if found or parsed.days_back_to is None:
+                return found
+            return matcher.match(candidates, amount_minor=parsed.amount_minor, now=now)
+        window = matcher.eligible(
+            candidates,
+            amount_minor=None,
+            now=now,
+            days_back_from=parsed.days_back_from,
+            days_back_to=parsed.days_back_to,
+        )
+        return sorted(window, key=lambda c: -c.occurred_at.timestamp())
+
+    # ---------------------------------------------------------------- llm
+
+    async def _ask_llm(
+        self,
+        transcript: str,
+        parsed: ParsedUtterance,
+        shortlist: Sequence[Candidate],
+        now: datetime,
+    ) -> dict[str, Any] | None:
+        if self._gateway is None:
+            return None
+        shown = list(shortlist[:LLM_CANDIDATES])
+        refs = [_ref(i) for i in range(len(shown))]
+        rows = [
+            {
+                "ref": ref,
+                "amount_toman": _as_toman(c.amount_minor),
+                "days_ago": max((now - c.occurred_at).days, 0),
+                "merchant": c.merchant_display,
+                "note": self._scrub(c.note) if c.note else "",
+                "category": c.category_id,
+                "labelled_by": str(c.label_source),
+            }
+            for ref, c in zip(refs, shown, strict=True)
+        ]
+        system = self._prompt.system.format(categories=", ".join(self._category_ids))
+        user = self._prompt.user.format(
+            said=json.dumps(transcript, ensure_ascii=False),
+            heard_amount=(
+                "null" if parsed.amount_minor is None else _as_toman(parsed.amount_minor)
+            ),
+            candidates=json.dumps(rows, ensure_ascii=False, indent=1),
+        )
+        request = CompletionRequest(
+            messages=(Message("system", system), Message("user", user)),
+            json_schema=_answer_schema(refs, self._category_ids),
+            schema_name="voice_label",
+            max_output_tokens=200,
+        )
+        try:
+            result = await self._gateway.complete(request)
+        except LlmUnavailableError:
+            logger.info("voice labelling fell back to the deterministic matcher")
+            return None
+        answer = dict(result.data)
+        answer["_refs"] = refs
+        answer["_model_id"] = result.model_id
+        return answer
+
+    def _from_llm(
+        self,
+        transcript: str,
+        parsed: ParsedUtterance,
+        merchant: MerchantResolution,
+        shortlist: Sequence[Candidate],
+        answer: dict[str, Any],
+        stt_model_id: str,
+        exact: Candidate | None = None,
+    ) -> VoiceLabelResult:
+        refs: list[str] = answer["_refs"]
+        by_ref = dict(zip(refs, shortlist, strict=False))
+        picked = by_ref.get(str(answer.get("ref", NONE_REF)))
+        if exact is not None and (picked is None or picked.row_id != exact.row_id):
+            # The phrase named this row's amount and its merchant; that outranks a guess.
+            picked = exact
+            answer = {**answer, "reason_fa": self._exact_reason(exact)}
+        if picked is None:
+            return VoiceLabelResult(
+                transcript=transcript,
+                outcome=VoiceOutcome.NOT_FOUND,
+                spoken_amount_minor=parsed.amount_minor,
+                spoken_merchant_text=parsed.merchant_text,
+                level="llm",
+                stt_model_id=stt_model_id,
+                model_id=answer["_model_id"],
+                prompt_version=self._prompt.ref,
+            )
+
+        confidence = self._confidence(answer.get("confidence"))
+        rows = [picked]
+        for ref in answer.get("alternatives") or []:
+            other = by_ref.get(str(ref))
+            if other is not None and other.row_id != picked.row_id:
+                rows.append(other)
+        proposals = tuple(
+            self._proposal(row, merchant, answer, confidence if i == 0 else confidence / 2)
+            for i, row in enumerate(rows)
+        )
+        outcome = VoiceOutcome.AMBIGUOUS if len(proposals) > 1 else VoiceOutcome.MATCHED
+        return VoiceLabelResult(
+            transcript=transcript,
+            outcome=outcome,
+            proposals=proposals,
+            spoken_amount_minor=parsed.amount_minor,
+            spoken_merchant_text=parsed.merchant_text,
+            level="llm",
+            stt_model_id=stt_model_id,
+            model_id=answer["_model_id"],
+            prompt_version=self._prompt.ref,
+        )
+
+    def _proposal(
+        self,
+        row: Candidate,
+        merchant: MerchantResolution,
+        answer: dict[str, Any],
+        confidence: float,
+    ) -> Proposal:
+        spoken_name = str(answer.get("merchant") or "").strip()
+        category_id = str(answer.get("category_id") or "").strip()
+        if category_id and category_id not in self._taxonomy:
+            category_id = ""
+        return Proposal(
+            row_id=row.row_id,
+            merchant_key=merchant.merchant_key,
+            merchant_display_fa=merchant.display_name_fa or spoken_name,
+            category_id=merchant.category_id or category_id,
+            confidence=confidence,
+            replaces_user_label=row.label_source is LabelSource.USER,
+            reason_fa=str(answer.get("reason_fa") or "").strip(),
+        )
+
+    @staticmethod
+    def _confidence(raw: object) -> float:
+        try:
+            value = float(raw)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return DETERMINISTIC_CONFIDENCE
+        return min(max(value, 0.0), 1.0)
+
+    # ---------------------------------------------------------------- fallback
+
+    def _deterministic(
+        self,
+        transcript: str,
+        parsed: ParsedUtterance,
+        merchant: MerchantResolution,
+        shortlist: Sequence[Candidate],
+        stt_model_id: str,
+        exact: Candidate | None = None,
+    ) -> VoiceLabelResult:
+        """No LLM: the ranked matcher answers, and says when it cannot tell two rows apart."""
+        if parsed.amount_minor is None:
+            return VoiceLabelResult(
+                transcript=transcript,
+                outcome=VoiceOutcome.NOT_FOUND,
+                spoken_merchant_text=parsed.merchant_text,
+                level="none",
+                stt_model_id=stt_model_id,
+            )
+        if exact is not None:
+            rows, tied = [exact], False
+            answer = {"merchant": merchant.display_name_fa, "reason_fa": self._exact_reason(exact)}
+        else:
+            tied = matcher.is_ambiguous(shortlist, parsed.amount_minor)
+            rows = list(shortlist[:2]) if tied else [shortlist[0]]
+            answer = {
+                "merchant": merchant.display_name_fa,
+                "reason_fa": self._reason(shortlist[0], parsed),
+            }
+        proposals = tuple(
+            self._proposal(row, merchant, answer, DETERMINISTIC_CONFIDENCE) for row in rows
+        )
+        return VoiceLabelResult(
+            transcript=transcript,
+            outcome=VoiceOutcome.AMBIGUOUS if tied else VoiceOutcome.MATCHED,
+            proposals=proposals,
+            spoken_amount_minor=parsed.amount_minor,
+            spoken_merchant_text=parsed.merchant_text,
+            level="dictionary" if merchant.source == "dictionary" else "none",
+            stt_model_id=stt_model_id,
+        )
+
+    @staticmethod
+    def _exact_reason(row: Candidate) -> str:
+        toman = f"{_as_toman(row.amount_minor):,}".replace(",", "٬")
+        return f"مبلغ و نام گفته‌شده دقیقاً با این تراکنش می‌خواند: {toman} تومان"
+
+    @staticmethod
+    def _reason(row: Candidate, parsed: ParsedUtterance) -> str:
+        toman = f"{_as_toman(row.amount_minor):,}".replace(",", "٬")
+        state = "بدون برچسب" if row.label_source is LabelSource.NONE else "برچسب‌خورده"
+        return f"نزدیک‌ترین تراکنش {state} به مبلغ گفته‌شده: {toman} تومان"
