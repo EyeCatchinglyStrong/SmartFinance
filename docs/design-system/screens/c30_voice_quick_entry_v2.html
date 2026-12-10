@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - ثبت سریع صوتی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+</head>
+<body>
+<div class="app noNav">
+  <!-- Dimmed S02 dashboard -->
+  <div class="ghostbg">
+    <div class="top">
+      <span class="logo"><span class="avatar sq" style="width:32px;height:32px;border-radius:10px">ح</span> حسابچی</span>
+      <span class="ibtn"><i data-i="bell"></i></span>
+    </div>
+    <div class="hero">
+      <span class="lbl">موجودی کل</span>
+      <div class="num"><span class="big">۱۴۸٬۵۲۰٬۰۰۰</span><span class="unit">تومان</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3>ثبت سریع با صدا</h3>
+      <a class="ibtn" href="s02_dashboard_v2.html" style="width:32px;height:32px"><i data-i="x"></i></a>
+    </div>
+
+    <!-- Recognized transcript pill -->
+    <div class="card soft" style="margin-bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 12px">
+      <span class="ic primary sm" style="background:var(--primary);color:#fff"><i data-i="mic"></i></span>
+      <div style="flex:1">
+        <b style="font-size:12.5px;color:var(--primary)">«۸۵ تومن کافه با کارت نمونه ۱ دیروز»</b>
+        <small class="hint" style="display:block">پردازش گفتار روی گوشی · بدون ارسال صدا</small>
+      </div>
+    </div>
+
+    <!-- Editable amount -->
+    <div class="card center" style="margin-bottom:12px;padding:12px">
+      <small class="hint">مبلغ تشخیص داده‌شده (قابل ویرایش)</small>
+      <div class="num" style="font-size:28px;font-weight:700;color:var(--ink);margin-top:2px">−۸۵٬۰۰۰ <small style="font-size:12px;color:var(--faint)">تومان</small></div>
+      <div style="margin-top:8px;display:flex;justify-content:center;gap:6px">
+        <span class="badge b-red">خرج</span>
+        <span class="badge b-primary">✦ تشخیص خودکار</span>
+      </div>
+    </div>
+
+    <!-- Editable parsed fields pre-filling S06 -->
+    <div class="card" style="margin-bottom:14px;padding:4px 14px">
+      <div class="row">
+        <span class="ic orange sm"><i data-i="food"></i></span>
+        <div class="t"><small>فروشگاه و دسته‌بندی</small><b>کافه · کافه و رستوران</b></div>
+        <i data-i="left" class="chev"></i>
+      </div>
+      <div class="row">
+        <span class="ic primary sm"><i data-i="card"></i></span>
+        <div class="t"><small>حساب پرداختی</small><b>بانک نمونه ۱ · <span class="mono">●●●● ۲۲۱۸</span></b></div>
+        <i data-i="left" class="chev"></i>
+      </div>
+      <div class="row">
+        <span class="ic teal sm"><i data-i="calendar"></i></span>
+        <div class="t"><small>تاریخ</small><b>دیروز · ۱۷ آذر ۱۴۰۳</b></div>
+        <i data-i="left" class="chev"></i>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn soft" href="s06_manual_entry_v2.html"><i data-i="edit"></i> ویرایش کامل</a>
+      <a class="btn primary" href="s04_ledger_history_v2.html"><i data-i="check"></i> ثبت</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

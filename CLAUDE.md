@@ -54,8 +54,9 @@ disagree, `AGENTS.md` and `.specify/memory/constitution.md` win.
   (not `<type>/sprint<N>/...`, which was a past mistake, see `.learnings/LEARNINGS.md`).
 - **Commits:** Conventional Commits with scope `core|ai|app|proto|spec|docs|ci`. The body
   explains why. Write commit messages in plain English, never caveman style.
-- **Mockups:** offline only. Use `../fonts/fonts.css` and inline SVG, no CDN fonts or
-  icons, RTL `lang="fa"`, 0px corners, and Receipt tokens only (no page-local colors).
+- **Mockups:** offline only. Use `../fonts/fonts.css` and inline SVG (`_v2.js`), no CDN fonts or
+  icons, RTL `lang="fa"`, and Calm money v2 tokens (`_v2.css` per ADR-0016; Receipt v1 0px
+  tokens preserved in v1 files) with no page-local colors.
   Persian copy should be natural, with no `INV-*` or developer jargon on screen.
 - **AI service:** reached only through `core-api` over gRPC. Never design a mobile→AI path.
 

@@ -5,13 +5,11 @@ This guide governs SmartFinance's local-first design workflow, screen mockup aut
 ## Non-Negotiable Rules
 
 1. **Design Before Implementation:** Every user-facing screen, modal, or flow must have an approved standalone HTML + PNG mockup in `docs/design-system/screens/` before its `[front]` implementation begins.
-2. **Receipt Design System:** Every screen must strictly follow the **Receipt Design System** (`Ink Receipt System`):
-   - Desk background (`#2A2926`)
-   - Thermal receipt paper (`#F3F1EA`)
-   - Sharp 0px corners (`border-radius: 0 !important`)
-   - Dotted leader lines (`.leader-line`)
-   - Semantic ink stamps (`stamp-green`, `stamp-teal`, `stamp-amber`, `stamp-red`, `stamp-blue`, `stamp-purple`)
-   - Bottom thermal barcode
+2. **Design System (Calm money v2 / Receipt v1):** Per **ADR-0016**, new mockups and v2 screens follow **Calm money v2** (`docs/design-system/screens/_v2.css`), while Receipt v1 mockups (`#2A2926` desk, `#F3F1EA` paper, 0px corners) remain preserved:
+   - Soft canvas (`#F4F5FA`), white rounded cards (`#FFFFFF`, `16px`–`22px` radii, soft elevation shadows)
+   - Indigo primary (`#4F46E5`), pill buttons/chips (`999px`), floating bottom nav with central mic FAB
+   - Semantic soft-tinted badges (`green-50`, `red-50`, `amber-50`, `teal-50`, `purple-50`, `primary-50`)
+   - Tabular Persian numerals (`font-variant-numeric: tabular-nums`) and Toman display formatting (`int64` Rials in storage)
 3. **100% Offline & Independent:**
    - Use embedded local fonts (`docs/design-system/fonts/fonts.css` with IBM Plex Sans Arabic). Zero external network requests during rendering.
    - Use crisp inline SVGs for all icons. Zero external web-font dependencies.

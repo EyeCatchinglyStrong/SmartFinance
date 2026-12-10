@@ -91,3 +91,18 @@ This document tracks the official design status and human designer approvals for
 | **c27** | Skeleton Upload Consent | Mobile opt-in toggle under c07 for anonymous format skeletons (018) | [`c27_skeleton_consent.png`](screens/c27_skeleton_consent.png)<br>[`c27_skeleton_consent.html`](screens/c27_skeleton_consent.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-21 |
 | **c28** | Admin Login Error States | Desktop A01 401, 423 lockout, 429 rate-limit, and password-change states (018) | [`c28_admin_login_states.png`](screens/c28_admin_login_states.png)<br>[`c28_admin_login_states.html`](screens/c28_admin_login_states.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-11-21 |
 
+---
+
+## Calm money v2 Approval Register (ADR-0016)
+
+All 57 Calm money v2 screens (`*_v2.html` + `*_v2.png`) under `docs/design-system/screens/` using [`_v2.css`](screens/_v2.css) and [`_v2.js`](screens/_v2.js):
+
+| Group | Screen IDs | Local Assets | Approval Status | Approved By | Approval Date |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Main Mobile (16)** | **S01–S16** | `screens/s01_*_v2.{html,png}` … `screens/s16_*_v2.{html,png}` | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **Modals & Sheets (10)** | **M01–M10** | `screens/m01_*_v2.{html,png}` … `screens/m10_*_v2.{html,png}` | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **Desktop Admin (3)** | **A01–A03** | `screens/a01_*_v2.{html,png}` … `screens/a03_*_v2.{html,png}` | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **States & Components (26)** | **c01–c28** | `screens/c01_*_v2.{html,png}` … `screens/c28_*_v2.{html,png}` | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **c29 (022 Voice-to-Label)** | **c29** | [`c29_voice_to_label_v2.png`](screens/c29_voice_to_label_v2.png)<br>[`c29_voice_to_label_v2.html`](screens/c29_voice_to_label_v2.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **c30 (023 Voice Quick Entry)** | **c30** | [`c30_voice_quick_entry_v2.png`](screens/c30_voice_quick_entry_v2.png)<br>[`c30_voice_quick_entry_v2.html`](screens/c30_voice_quick_entry_v2.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+
