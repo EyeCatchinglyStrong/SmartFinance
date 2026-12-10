@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/jalali.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../../features/accounts/accounts_provider.dart';
 import '../text/amount_text.dart';
@@ -181,37 +183,54 @@ class BankCardSlip extends ConsumerWidget {
     required int? balanceRials,
     required DateTime? lastMessageAt,
     required DateTime? nowUtc,
-  }) => Container(
-    key: key,
-    decoration: BoxDecoration(
-      color: ReceiptTokens.paper,
-      border: Border.all(color: ReceiptTokens.ink, width: 2),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showTopStripe) Container(height: 4, color: accentColor),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+  }) => Builder(
+    builder: (context) {
+      final isV2 = context.isCalmV2;
+      return Container(
+        key: key,
+        decoration: isV2
+            ? BoxDecoration(
+                color: CalmTokens.card,
+                borderRadius: BorderRadius.circular(CalmTokens.radius),
+                boxShadow: CalmTokens.cardShadow,
+              )
+            : BoxDecoration(
+                color: ReceiptTokens.paper,
+                border: Border.all(color: ReceiptTokens.ink, width: 2),
+              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showTopStripe && !isV2)
+              Container(height: 4, color: accentColor),
+            Padding(
+              padding: EdgeInsets.all(isV2 ? 14 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    color: accentColor,
-                    child: Text(
-                      monogram,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: ReceiptTokens.paper,
-                        fontWeight: FontWeight.bold,
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: isV2
+                            ? BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(
+                                  CalmTokens.radiusSm,
+                                ),
+                              )
+                            : BoxDecoration(color: accentColor),
+                        child: Text(
+                          monogram,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: isV2 ? accentColor : ReceiptTokens.paper,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -342,6 +361,8 @@ class BankCardSlip extends ConsumerWidget {
         ),
       ],
     ),
+  );
+    },
   );
 }
 

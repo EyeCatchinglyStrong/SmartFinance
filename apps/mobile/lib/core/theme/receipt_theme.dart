@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_design_system.dart';
 import 'receipt_tokens.dart';
 
 /// Builds the Receipt Design System ThemeData (0px corners, warm paper, carbon ink).
@@ -36,6 +37,7 @@ abstract final class ReceiptTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: ReceiptTokens.paper,
       fontFamily: ReceiptTokens.fontFamilySans,
+      extensions: const [AppDesignExtension.receiptV1],
       appBarTheme: const AppBarTheme(
         backgroundColor: ReceiptTokens.paper,
         foregroundColor: ReceiptTokens.ink,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format/digits.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../painters/progress_painter.dart';
 import 'receipt_stamp.dart';
@@ -8,7 +10,7 @@ import 'receipt_stamp.dart';
 /// Positional integer fraction `(numerator, denominator)` for [ReceiptProgressBar].
 typedef ReceiptFraction = (int numerator, int denominator);
 
-/// Receipt-styled budget / allocation progress bar using exact BigInt arithmetic.
+/// Receipt-styled (v1) or rounded pill (v2) budget / allocation progress bar.
 class ReceiptProgressBar extends StatelessWidget {
   const ReceiptProgressBar({
     super.key,
@@ -25,18 +27,27 @@ class ReceiptProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final (numerator, denominator) = fraction;
     final computed = _computeFraction(numerator, denominator);
     final isEmpty = computed.isEmpty;
     final isOverLimit = computed.isOverLimit;
 
-    final fillColor = isOverLimit ? ReceiptTokens.red : ink.color;
+    final fillColor = isV2
+        ? (isOverLimit
+              ? CalmTokens.red
+              : ink == ReceiptInk.blue
+              ? CalmTokens.primary
+              : ink.color)
+        : (isOverLimit ? ReceiptTokens.red : ink.color);
     final borderColor = isEmpty
         ? ReceiptTokens.fadedInk
         : (isOverLimit ? ReceiptTokens.red : ReceiptTokens.ink);
-    final trackColor = isEmpty
-        ? ReceiptTokens.paper
-        : ReceiptTokens.ink.withValues(alpha: 0.06);
+    final trackColor = isV2
+        ? CalmTokens.segBg
+        : (isEmpty
+              ? ReceiptTokens.paper
+              : ReceiptTokens.ink.withValues(alpha: 0.06));
 
     final percentText = isEmpty
         ? '—'
@@ -103,20 +114,40 @@ class ReceiptProgressBar extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           ExcludeSemantics(
-            child: SizedBox(
-              height: height,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: ProgressPainter(
-                  fillRatio: computed.fillRatio,
-                  fillColor: fillColor,
-                  borderColor: borderColor,
-                  trackColor: trackColor,
-                  textDirection: Directionality.of(context),
-                  isEmpty: isEmpty,
-                ),
-              ),
-            ),
+            child: isV2
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+                    child: Container(
+                      height: height < 8 ? height : 8,
+                      color: trackColor,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FractionallySizedBox(
+                        widthFactor: computed.fillRatio.clamp(0.0, 1.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: fillColor,
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusPill,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : SizedBox(
+                    height: height,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: ProgressPainter(
+                        fillRatio: computed.fillRatio,
+                        fillColor: fillColor,
+                        borderColor: borderColor,
+                        trackColor: trackColor,
+                        textDirection: Directionality.of(context),
+                        isEmpty: isEmpty,
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

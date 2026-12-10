@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Option descriptor for [SegmentedToggle].
@@ -15,7 +17,7 @@ class SegmentedOption<T> {
   final IconData? icon;
 }
 
-/// Controlled sharp-bordered segmented selector supporting 2 or 3 options.
+/// Controlled sharp-bordered (v1) or pill (v2) segmented selector.
 class SegmentedToggle<T> extends StatelessWidget {
   const SegmentedToggle({
     super.key,
@@ -30,18 +32,25 @@ class SegmentedToggle<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final enabled = onChanged != null;
     final outerBorderColor = enabled
         ? ReceiptTokens.ink
         : ReceiptTokens.fadedInk.withValues(alpha: 0.45);
 
     return Container(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: outerBorderColor,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
-      ),
+      padding: isV2 ? const EdgeInsets.all(3) : EdgeInsets.zero,
+      decoration: isV2
+          ? BoxDecoration(
+              color: CalmTokens.segBg,
+              borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+            )
+          : BoxDecoration(
+              border: Border.all(
+                color: outerBorderColor,
+                width: ReceiptTokens.actionBorderWidth,
+              ),
+            ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,7 +61,7 @@ class SegmentedToggle<T> extends StatelessWidget {
                   option: options[index],
                   selected: options[index].value == value,
                   enabled: enabled,
-                  showTrailingDivider: index < options.length - 1,
+                  showTrailingDivider: !isV2 && index < options.length - 1,
                   dividerColor: outerBorderColor,
                   onTap: enabled
                       ? () {
@@ -89,17 +98,27 @@ class _SegmentItem<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = switch ((enabled, selected)) {
-      (true, true) => ReceiptTokens.ink,
-      (false, true) => ReceiptTokens.fadedInk.withValues(alpha: 0.35),
-      (_, false) => ReceiptTokens.paper,
-    };
-    final foregroundColor = switch ((enabled, selected)) {
-      (true, true) => ReceiptTokens.paper,
-      (true, false) => ReceiptTokens.ink,
-      (false, true) => ReceiptTokens.paper,
-      (false, false) => ReceiptTokens.fadedInk.withValues(alpha: 0.55),
-    };
+    final isV2 = context.isCalmV2;
+    final backgroundColor = isV2
+        ? (selected ? CalmTokens.card : ReceiptTokens.transparent)
+        : switch ((enabled, selected)) {
+            (true, true) => ReceiptTokens.ink,
+            (false, true) => ReceiptTokens.fadedInk.withValues(alpha: 0.35),
+            (_, false) => ReceiptTokens.paper,
+          };
+    final foregroundColor = isV2
+        ? switch ((enabled, selected)) {
+            (true, true) => CalmTokens.ink,
+            (true, false) => CalmTokens.muted,
+            (false, true) => CalmTokens.muted,
+            (false, false) => CalmTokens.faint,
+          }
+        : switch ((enabled, selected)) {
+            (true, true) => ReceiptTokens.paper,
+            (true, false) => ReceiptTokens.ink,
+            (false, true) => ReceiptTokens.paper,
+            (false, false) => ReceiptTokens.fadedInk.withValues(alpha: 0.55),
+          };
 
     return Semantics(
       container: true,
@@ -110,19 +129,31 @@ class _SegmentItem<T> extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         clipBehavior: Clip.hardEdge,
+        borderRadius: isV2
+            ? BorderRadius.circular(CalmTokens.radiusPill)
+            : BorderRadius.zero,
         child: Ink(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            border: showTrailingDivider
-                ? BorderDirectional(
-                    end: BorderSide(
-                      color: dividerColor,
-                      width: ReceiptTokens.actionThinBorderWidth,
-                    ),
-                  )
-                : null,
-          ),
+          decoration: isV2
+              ? BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+                  boxShadow: selected ? CalmTokens.cardShadow : null,
+                )
+              : BoxDecoration(
+                  color: backgroundColor,
+                  border: showTrailingDivider
+                      ? BorderDirectional(
+                          end: BorderSide(
+                            color: dividerColor,
+                            width: ReceiptTokens.actionThinBorderWidth,
+                          ),
+                        )
+                      : null,
+                ),
           child: InkWell(
+            borderRadius: isV2
+                ? BorderRadius.circular(CalmTokens.radiusPill)
+                : BorderRadius.zero,
             onTap: onTap,
             overlayColor: WidgetStatePropertyAll(
               (selected ? ReceiptTokens.paper : ReceiptTokens.ink).withValues(

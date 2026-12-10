@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_theme.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
@@ -168,10 +170,21 @@ class _ReceiptTextFieldState extends State<ReceiptTextField> {
             constraints: const BoxConstraints(
               minHeight: ReceiptTokens.minTouchTarget,
             ),
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              border: Border.all(color: borderColor, width: borderWidth),
-            ),
+            decoration: context.isCalmV2
+                ? BoxDecoration(
+                    color: CalmTokens.card,
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                    border: widget.error != null
+                        ? Border.all(color: CalmTokens.red, width: 1.5)
+                        : _focusNode.hasFocus
+                        ? Border.all(color: CalmTokens.primary, width: 2)
+                        : null,
+                    boxShadow: CalmTokens.cardShadow,
+                  )
+                : BoxDecoration(
+                    color: backgroundColor,
+                    border: Border.all(color: borderColor, width: borderWidth),
+                  ),
             padding: const EdgeInsets.symmetric(
               horizontal: ReceiptTokens.inputHorizontalPadding,
             ),

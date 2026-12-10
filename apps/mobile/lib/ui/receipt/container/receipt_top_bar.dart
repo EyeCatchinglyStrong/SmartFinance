@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
-/// Receipt-styled top bar with optional leading slot, title/subtitle, and
-/// trailing action slots. Business logic for actions remains in feature owners.
+/// Receipt-styled (v1) or Calm-styled (v2) top bar.
 class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
   const ReceiptTopBar({
     super.key,
@@ -22,50 +23,56 @@ class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(ReceiptTokens.topBarHeight);
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: ReceiptTokens.paper,
-    child: SafeArea(
-      bottom: false,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: ReceiptTokens.topBarHeight),
-        padding: const EdgeInsets.symmetric(
-          horizontal: ReceiptTokens.containerSectionGap,
-          vertical: ReceiptTokens.topBarVerticalPadding,
-        ),
-        decoration: const BoxDecoration(
-          color: ReceiptTokens.paper,
-          border: Border(
-            bottom: BorderSide(
-              color: ReceiptTokens.ink,
-              width: ReceiptTokens.dividerThinWidth,
-            ),
+  Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
+    return ColoredBox(
+      color: isV2 ? CalmTokens.bg : ReceiptTokens.paper,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: ReceiptTokens.topBarHeight,
           ),
-        ),
-        child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (leading != null) ...[
-            leading!,
-            const SizedBox(width: ReceiptTokens.containerGap),
-          ],
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ReceiptTokens.containerSectionGap,
+            vertical: ReceiptTokens.topBarVerticalPadding,
+          ),
+          decoration: BoxDecoration(
+            color: isV2 ? CalmTokens.bg : ReceiptTokens.paper,
+            border: isV2
+                ? null
+                : const Border(
+                    bottom: BorderSide(
                       color: ReceiptTokens.ink,
+                      width: ReceiptTokens.dividerThinWidth,
                     ),
                   ),
-                ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: ReceiptTokens.containerGap),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isV2 ? 16 : 18,
+                          fontWeight: FontWeight.w700,
+                          color: isV2 ? CalmTokens.ink : ReceiptTokens.ink,
+                        ),
+                      ),
+                    ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
@@ -96,4 +103,5 @@ class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     ),
   );
+  }
 }

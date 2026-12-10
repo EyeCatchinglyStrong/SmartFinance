@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/app_design_system.dart';
+import 'core/theme/calm_theme.dart';
 import 'core/theme/receipt_theme.dart';
 import 'features/auth/data/guest_auth_service.dart';
 import 'features/lock/app_lock_controller.dart';
@@ -14,12 +16,18 @@ import 'features/lock/lock_page.dart';
 import 'ingestion/demo_sms.dart';
 import 'ingestion/native_capture.dart';
 
-/// Root SmartFinance application widget (RTL Persian default, Receipt theme).
+/// Root SmartFinance application widget (RTL Persian default, Receipt v1 or Calm money v2).
 class SmartFinanceApp extends ConsumerStatefulWidget {
-  const SmartFinanceApp({super.key, this.router, this.demoMode});
+  const SmartFinanceApp({
+    super.key,
+    this.router,
+    this.demoMode,
+    this.designVersion,
+  });
 
   final GoRouter? router;
   final bool? demoMode;
+  final AppDesignVersion? designVersion;
 
   @override
   ConsumerState<SmartFinanceApp> createState() => _SmartFinanceAppState();
@@ -93,6 +101,8 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
   Widget build(BuildContext context) {
     final locked =
         supportsDemoSms && ref.watch(appLockControllerProvider).isLocked;
+    final designVersion =
+        widget.designVersion ?? ref.watch(designVersionProvider);
     return MaterialApp.router(
       title: 'حسابچی',
       debugShowCheckedModeBanner: false,
@@ -103,7 +113,9 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ReceiptTheme.light(),
+      theme: designVersion == AppDesignVersion.calmV2
+          ? CalmTheme.light()
+          : ReceiptTheme.light(),
       routerConfig: _router,
       builder: (context, child) {
         if (!supportsDemoSms) return child!;

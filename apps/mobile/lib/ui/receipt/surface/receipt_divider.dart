@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Receipt divider variants specified in docs/design-system/DESIGN.md.
 enum ReceiptDividerStyle { dashed, dotted, total, seal }
 
-/// Horizontal ink rule rendered in one of the four receipt divider styles.
+/// Horizontal ink rule rendered in one of the four receipt divider styles (or clean 1px line in v2).
 class ReceiptDivider extends StatelessWidget {
   const ReceiptDivider({
     super.key,
@@ -25,6 +27,16 @@ class ReceiptDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      return ExcludeSemantics(
+        child: Container(
+          height: height ?? 1,
+          width: double.infinity,
+          color: CalmTokens.line,
+        ),
+      );
+    }
+
     final effectiveHeight = height ?? _strokeHeight;
     return ExcludeSemantics(
       child: SizedBox(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../text/amount_text.dart';
 import '../util/ltr_island.dart';
@@ -54,12 +56,13 @@ class ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final merchantText = Text(
       merchant,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: ReceiptTokens.ink,
+      style: TextStyle(
+        color: isV2 ? CalmTokens.ink : ReceiptTokens.ink,
         fontSize: 16,
         fontWeight: FontWeight.bold,
       ),
@@ -69,14 +72,20 @@ class ReviewCard extends StatelessWidget {
         : merchantText;
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
-      ),
+      padding: EdgeInsets.all(isV2 ? 16 : 12),
+      decoration: isV2
+          ? BoxDecoration(
+              color: CalmTokens.card,
+              borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
+              boxShadow: CalmTokens.cardShadow,
+            )
+          : BoxDecoration(
+              color: ReceiptTokens.paper,
+              border: Border.all(
+                color: ReceiptTokens.ink,
+                width: ReceiptTokens.actionBorderWidth,
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
