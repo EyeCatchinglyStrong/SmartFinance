@@ -818,6 +818,463 @@ class CryptoPricesResponse {
 }
 
 // ---------------------------------------------------------------------------
+// Cloud Sync & Dashboard Summary DTOs (016)
+// ---------------------------------------------------------------------------
+
+class SyncStatusDto {
+  const SyncStatusDto({
+    required this.hasReplica,
+    required this.recordCount,
+    this.lastPushAt,
+    required this.syncingDevices30d,
+    required this.serverCursor,
+  });
+
+  factory SyncStatusDto.fromJson(Map<String, dynamic> json) => SyncStatusDto(
+    hasReplica: json['has_replica'] as bool,
+    recordCount: (json['record_count'] as num).toInt(),
+    lastPushAt: json['last_push_at'] == null
+        ? null
+        : DateTime.parse(json['last_push_at'] as String),
+    syncingDevices30d: (json['syncing_devices_30d'] as num).toInt(),
+    serverCursor: json['server_cursor'] as String,
+  );
+
+  final bool hasReplica;
+  final int recordCount;
+  final DateTime? lastPushAt;
+  final int syncingDevices30d;
+  final String serverCursor;
+}
+
+class SyncRecordDto {
+  const SyncRecordDto({
+    required this.table,
+    required this.id,
+    required this.version,
+    required this.updatedAt,
+    this.deletedAt,
+    this.serverSeq,
+    required this.fields,
+  });
+
+  factory SyncRecordDto.fromJson(Map<String, dynamic> json) => SyncRecordDto(
+    table: json['table'] as String,
+    id: json['id'] as String,
+    version: (json['version'] as num).toInt(),
+    updatedAt: DateTime.parse(json['updated_at'] as String),
+    deletedAt: json['deleted_at'] == null
+        ? null
+        : DateTime.parse(json['deleted_at'] as String),
+    serverSeq: json['server_seq'] as String?,
+    fields: Map<String, Object?>.from(json['fields'] as Map),
+  );
+
+  final String table;
+  final String id;
+  final int version;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String? serverSeq;
+  final Map<String, Object?> fields;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'table': table,
+    'id': id,
+    'version': version,
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+    'deleted_at': deletedAt?.toUtc().toIso8601String(),
+    'fields': fields,
+  };
+}
+
+class SyncPushRequest {
+  const SyncPushRequest({required this.deviceId, required this.records});
+
+  final String deviceId;
+  final List<SyncRecordDto> records;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'device_id': deviceId,
+    'records': records.map((r) => r.toJson()).toList(),
+  };
+}
+
+class SyncPushItemResultDto {
+  const SyncPushItemResultDto({
+    required this.id,
+    required this.status,
+    required this.serverSeq,
+  });
+
+  factory SyncPushItemResultDto.fromJson(Map<String, dynamic> json) =>
+      SyncPushItemResultDto(
+        id: json['id'] as String,
+        status: json['status'] as String,
+        serverSeq: json['server_seq'] as String,
+      );
+
+  final String id;
+  final String status;
+  final String serverSeq;
+}
+
+class SyncPushResponse {
+  const SyncPushResponse({required this.results, required this.serverCursor});
+
+  factory SyncPushResponse.fromJson(Map<String, dynamic> json) =>
+      SyncPushResponse(
+        results: (json['results'] as List<dynamic>)
+            .map((e) => SyncPushItemResultDto.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        serverCursor: json['server_cursor'] as String,
+      );
+
+  final List<SyncPushItemResultDto> results;
+  final String serverCursor;
+}
+
+class SyncPullResponse {
+  const SyncPullResponse({
+    required this.records,
+    required this.nextCursor,
+    required this.hasMore,
+  });
+
+  factory SyncPullResponse.fromJson(Map<String, dynamic> json) =>
+      SyncPullResponse(
+        records: (json['records'] as List<dynamic>)
+            .map((e) => SyncRecordDto.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        nextCursor: json['next_cursor'] as String,
+        hasMore: json['has_more'] as bool,
+      );
+
+  final List<SyncRecordDto> records;
+  final String nextCursor;
+  final bool hasMore;
+}
+
+class DashboardSummaryCategoryDto {
+  const DashboardSummaryCategoryDto({
+    required this.categoryId,
+    required this.expenseMinor,
+    required this.count,
+  });
+
+  factory DashboardSummaryCategoryDto.fromJson(Map<String, dynamic> json) =>
+      DashboardSummaryCategoryDto(
+        categoryId: json['category_id'] as String,
+        expenseMinor: _parseMinorUnits(json['expense_minor']),
+        count: (json['count'] as num).toInt(),
+      );
+
+  final String categoryId;
+  final int expenseMinor;
+  final int count;
+}
+
+class DashboardSummaryDto {
+  const DashboardSummaryDto({
+    required this.month,
+    required this.currency,
+    required this.incomeMinor,
+    required this.expenseMinor,
+    required this.categories,
+  });
+
+  factory DashboardSummaryDto.fromJson(Map<String, dynamic> json) =>
+      DashboardSummaryDto(
+        month: (json['month'] as num).toInt(),
+        currency: json['currency'] as String,
+        incomeMinor: _parseMinorUnits(json['income_minor']),
+        expenseMinor: _parseMinorUnits(json['expense_minor']),
+        categories: (json['categories'] as List<dynamic>)
+            .map(
+              (e) => DashboardSummaryCategoryDto.fromJson(
+                e as Map<String, dynamic>,
+              ),
+            )
+            .toList(),
+      );
+
+  final int month;
+  final String currency;
+  final int incomeMinor;
+  final int expenseMinor;
+  final List<DashboardSummaryCategoryDto> categories;
+}
+
+// ---------------------------------------------------------------------------
+// Shared Spaces & Bill Splitting DTOs (013)
+// ---------------------------------------------------------------------------
+
+class SpaceSummaryDto {
+  const SpaceSummaryDto({
+    required this.id,
+    required this.name,
+    required this.memberCount,
+    required this.myBalanceMinor,
+    required this.totalSpentMinor,
+    required this.updatedAt,
+  });
+
+  factory SpaceSummaryDto.fromJson(Map<String, dynamic> json) =>
+      SpaceSummaryDto(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        memberCount: (json['member_count'] as num).toInt(),
+        myBalanceMinor: _parseMinorUnits(json['my_balance_minor']),
+        totalSpentMinor: _parseMinorUnits(json['total_spent_minor']),
+        updatedAt: DateTime.parse(json['updated_at'] as String),
+      );
+
+  final String id;
+  final String name;
+  final int memberCount;
+  final int myBalanceMinor;
+  final int totalSpentMinor;
+  final DateTime updatedAt;
+}
+
+class SpaceListDto {
+  const SpaceListDto({required this.totalBalanceMinor, required this.spaces});
+
+  factory SpaceListDto.fromJson(Map<String, dynamic> json) => SpaceListDto(
+    totalBalanceMinor: _parseMinorUnits(json['total_balance_minor']),
+    spaces: (json['spaces'] as List<dynamic>)
+        .map((e) => SpaceSummaryDto.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+
+  final int totalBalanceMinor;
+  final List<SpaceSummaryDto> spaces;
+}
+
+class CreateSpaceRequest {
+  const CreateSpaceRequest({required this.name, required this.myNickname});
+
+  final String name;
+  final String myNickname;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'my_nickname': myNickname,
+  };
+}
+
+class JoinSpaceRequest {
+  const JoinSpaceRequest({
+    required this.inviteCode,
+    required this.nickname,
+    this.claimMemberId,
+  });
+
+  final String inviteCode;
+  final String nickname;
+  final String? claimMemberId;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'invite_code': inviteCode,
+    'nickname': nickname,
+    'claim_member_id': ?claimMemberId,
+  };
+}
+
+class SpaceMemberDto {
+  const SpaceMemberDto({
+    required this.id,
+    required this.nickname,
+    required this.role,
+    required this.kind,
+    required this.balanceMinor,
+  });
+
+  factory SpaceMemberDto.fromJson(Map<String, dynamic> json) => SpaceMemberDto(
+    id: json['id'] as String,
+    nickname: json['nickname'] as String,
+    role: json['role'] as String,
+    kind: json['kind'] as String,
+    balanceMinor: _parseMinorUnits(json['balance_minor']),
+  );
+
+  final String id;
+  final String nickname;
+  final String role;
+  final String kind;
+  final int balanceMinor;
+}
+
+class SpaceDetailDto {
+  const SpaceDetailDto({
+    required this.id,
+    required this.name,
+    required this.myMemberId,
+    required this.myRole,
+    required this.inviteCode,
+    required this.inviteExpiresAt,
+    required this.currency,
+    required this.totalSpentMinor,
+    required this.members,
+  });
+
+  factory SpaceDetailDto.fromJson(Map<String, dynamic> json) => SpaceDetailDto(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    myMemberId: json['my_member_id'] as String,
+    myRole: json['my_role'] as String,
+    inviteCode: json['invite_code'] as String,
+    inviteExpiresAt: DateTime.parse(json['invite_expires_at'] as String),
+    currency: json['currency'] as String,
+    totalSpentMinor: _parseMinorUnits(json['total_spent_minor']),
+    members: (json['members'] as List<dynamic>)
+        .map((e) => SpaceMemberDto.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+
+  final String id;
+  final String name;
+  final String myMemberId;
+  final String myRole;
+  final String inviteCode;
+  final DateTime inviteExpiresAt;
+  final String currency;
+  final int totalSpentMinor;
+  final List<SpaceMemberDto> members;
+}
+
+class SettlementTransferDto {
+  const SettlementTransferDto({
+    required this.fromMemberId,
+    required this.toMemberId,
+    required this.amountMinor,
+  });
+
+  factory SettlementTransferDto.fromJson(Map<String, dynamic> json) =>
+      SettlementTransferDto(
+        fromMemberId: json['from_member_id'] as String,
+        toMemberId: json['to_member_id'] as String,
+        amountMinor: _parseMinorUnits(json['amount_minor']),
+      );
+
+  final String fromMemberId;
+  final String toMemberId;
+  final int amountMinor;
+}
+
+class SettlementPlanDto {
+  const SettlementPlanDto({required this.transfers});
+
+  factory SettlementPlanDto.fromJson(Map<String, dynamic> json) =>
+      SettlementPlanDto(
+        transfers: (json['transfers'] as List<dynamic>)
+            .map((e) => SettlementTransferDto.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+
+  final List<SettlementTransferDto> transfers;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Portal DTOs (018)
+// ---------------------------------------------------------------------------
+
+class AdminLoginRequest {
+  const AdminLoginRequest({
+    required this.email,
+    required this.password,
+    required this.totp,
+  });
+
+  final String email;
+  final String password;
+  final String totp;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'email': email,
+    'password': password,
+    'totp': totp,
+  };
+}
+
+class AdminSessionDto {
+  const AdminSessionDto({
+    required this.accessToken,
+    required this.expiresIn,
+    required this.mustChangePassword,
+  });
+
+  factory AdminSessionDto.fromJson(Map<String, dynamic> json) =>
+      AdminSessionDto(
+        accessToken: json['access_token'] as String,
+        expiresIn: (json['expires_in'] as num).toInt(),
+        mustChangePassword: json['must_change_password'] as bool,
+      );
+
+  final String accessToken;
+  final int expiresIn;
+  final bool mustChangePassword;
+}
+
+class AdminTemplateSummaryDto {
+  const AdminTemplateSummaryDto({
+    required this.templateId,
+    required this.bankId,
+    required this.version,
+    required this.matchRateBp,
+    required this.fixturesPassing,
+    required this.openProposals,
+    required this.needsReview,
+  });
+
+  factory AdminTemplateSummaryDto.fromJson(Map<String, dynamic> json) =>
+      AdminTemplateSummaryDto(
+        templateId: json['template_id'] as String,
+        bankId: json['bank_id'] as String,
+        version: json['version'] as String,
+        matchRateBp: (json['match_rate_bp'] as num).toInt(),
+        fixturesPassing: (json['fixtures_passing'] as num).toInt(),
+        openProposals: (json['open_proposals'] as num).toInt(),
+        needsReview: json['needs_review'] as bool,
+      );
+
+  final String templateId;
+  final String bankId;
+  final String version;
+  final int matchRateBp;
+  final int fixturesPassing;
+  final int openProposals;
+  final bool needsReview;
+}
+
+class AdminTemplateListDto {
+  const AdminTemplateListDto({
+    required this.bundleVersion,
+    required this.bundleSha256,
+    required this.keyId,
+    required this.templates,
+  });
+
+  factory AdminTemplateListDto.fromJson(Map<String, dynamic> json) =>
+      AdminTemplateListDto(
+        bundleVersion: (json['bundle_version'] as num).toInt(),
+        bundleSha256: json['bundle_sha256'] as String,
+        keyId: json['key_id'] as String,
+        templates: (json['templates'] as List<dynamic>)
+            .map(
+              (e) =>
+                  AdminTemplateSummaryDto.fromJson(e as Map<String, dynamic>),
+            )
+            .toList(),
+      );
+
+  final int bundleVersion;
+  final String bundleSha256;
+  final String keyId;
+  final List<AdminTemplateSummaryDto> templates;
+}
+
+// ---------------------------------------------------------------------------
 // CoreApiClient (INV-4: single ingress via core-api; INV-7: int64 minor units)
 // ---------------------------------------------------------------------------
 
@@ -1009,6 +1466,150 @@ class CoreApiClient {
       cacheStaleHeader:
           resp.headers.value('x-cache-stale')?.toLowerCase() == 'true',
     );
+  }
+
+  // 017 Privacy & Crypto-Shredding
+  Future<void> deleteMe() async {
+    await _dio.delete<void>('/v1/me');
+  }
+
+  Future<void> deleteMyDevice({bool deleteLinkedUser = false}) async {
+    await _dio.delete<void>(
+      '/v1/devices/me',
+      queryParameters: <String, Object>{
+        'delete_linked_user': deleteLinkedUser,
+      },
+    );
+  }
+
+  // 016 Cloud Sync & Dashboard Summary
+  Future<SyncStatusDto> getSyncStatus() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/sync/status');
+    return SyncStatusDto.fromJson(resp.data!);
+  }
+
+  Future<SyncPushResponse> syncPush(
+    SyncPushRequest request, {
+    required String idempotencyKey,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/sync/push',
+      data: request.toJson(),
+      options: Options(
+        headers: <String, Object>{'Idempotency-Key': idempotencyKey},
+      ),
+    );
+    return SyncPushResponse.fromJson(resp.data!);
+  }
+
+  Future<SyncPullResponse> syncPull({required String cursor, int? limit}) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/sync/pull',
+      queryParameters: <String, Object>{
+        'cursor': cursor,
+        'limit': ?limit,
+      },
+    );
+    return SyncPullResponse.fromJson(resp.data!);
+  }
+
+  Future<void> deleteSyncReplica() async {
+    await _dio.delete<void>('/v1/sync/replica');
+  }
+
+  Future<DashboardSummaryDto> getDashboardSummary(int month) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/dashboard/summary',
+      queryParameters: <String, Object>{'month': month},
+    );
+    return DashboardSummaryDto.fromJson(resp.data!);
+  }
+
+  // 013 Shared Spaces & Bill Splitting
+  Future<SpaceListDto> listSpaces() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/spaces');
+    return SpaceListDto.fromJson(resp.data!);
+  }
+
+  Future<SpaceDetailDto> createSpace(
+    CreateSpaceRequest request, {
+    required String idempotencyKey,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/spaces',
+      data: request.toJson(),
+      options: Options(
+        headers: <String, Object>{'Idempotency-Key': idempotencyKey},
+      ),
+    );
+    return SpaceDetailDto.fromJson(resp.data!);
+  }
+
+  Future<SpaceDetailDto> joinSpace(JoinSpaceRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/spaces/join',
+      data: request.toJson(),
+    );
+    return SpaceDetailDto.fromJson(resp.data!);
+  }
+
+  Future<SpaceDetailDto> getSpace(String spaceId) async {
+    final resp = await _dio.get<Map<String, dynamic>>('/v1/spaces/$spaceId');
+    return SpaceDetailDto.fromJson(resp.data!);
+  }
+
+  Future<void> deleteSpace(String spaceId) async {
+    await _dio.delete<void>('/v1/spaces/$spaceId');
+  }
+
+  Future<SettlementPlanDto> getSettlementPlan(String spaceId) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/v1/spaces/$spaceId/settlement-plan',
+    );
+    return SettlementPlanDto.fromJson(resp.data!);
+  }
+
+  Future<Map<String, dynamic>> confirmSettlement(
+    String spaceId,
+    String settlementId,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/spaces/$spaceId/settlements/$settlementId:confirm',
+    );
+    return resp.data!;
+  }
+
+  // 018 Admin Portal & Skeleton Telemetry
+  Future<AdminSessionDto> adminLogin(AdminLoginRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/admin/v1/auth/login',
+      data: request.toJson(),
+    );
+    return AdminSessionDto.fromJson(resp.data!);
+  }
+
+  Future<AdminSessionDto> adminRefresh() async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/admin/v1/auth/refresh',
+    );
+    return AdminSessionDto.fromJson(resp.data!);
+  }
+
+  Future<void> adminLogout() async {
+    await _dio.post<void>('/admin/v1/auth/logout');
+  }
+
+  Future<AdminTemplateListDto> adminListTemplates() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/admin/v1/templates');
+    return AdminTemplateListDto.fromJson(resp.data!);
+  }
+
+  Future<int> submitSkeletons(List<Map<String, Object?>> items) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/v1/catalog/skeletons',
+      data: <String, Object>{'items': items},
+    );
+    return (resp.data!['accepted'] as num).toInt();
   }
 }
 

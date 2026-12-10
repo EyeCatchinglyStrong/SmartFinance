@@ -35,7 +35,7 @@ description: "Task list for 013-shared-spaces"
 - [x] T002 [P] [design] Create `c15_app_menu.{html,png}`: sheet from the S02 top bar listing «فضاهای اشتراکی», «گزارش‌ها و خروجی», «تنظیمات و امنیت», «ممیزی حریم خصوصی»; catalog row Pending (shared by 013, 014, 015, 017)
 - [x] T003 [P] [back] Write `testdata/split-allocation-vectors.json` (≥ 60 cases: equal/percent/exact, 1 Rial over 3, 20 members, zero weights, max int64-safe totals) with expected shares (FR-011, SC-002)
 - [x] T004 [back] Merge `contracts/openapi-spaces.yaml` into `services/core/api/openapi.yaml` (if not already merged by the planning PR), run `oasdiff breaking` against `main` (0 breaking), and lint with Redocly/Spectral in CI
-- [ ] T005 [devops] Regenerate the Dart client (`apps/mobile/packages/smartfinance_api`) for the `spaces` tag via `make generate`; extend `check-generated`
+- [x] T005 [devops] Regenerate the Dart client (`apps/mobile/packages/smartfinance_api`) for the `spaces` tag via `make generate`; extend `check-generated`
 - [x] T006 [back] Write migration test, then add `services/core/migrations/0000NN_core_spaces.{up,down}.sql` per data-model (tables, partial unique owner index, deferred Σ-shares constraint trigger, cursor index, grants for `sf_core_app`); update `docs/architecture/data-model.md` §3 + core ERD
 
 ---
