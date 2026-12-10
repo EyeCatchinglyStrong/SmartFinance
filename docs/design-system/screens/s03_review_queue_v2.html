@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - صف بازبینی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.app{padding-bottom:104px}
+.prog{display:flex;gap:6px;margin:-4px 0 14px;direction:rtl}.prog i{flex:1;height:4px;border-radius:9px;background:#DADCEB}.prog i.on{background:var(--primary)}
+.ai{background:var(--primary-50);border-radius:14px;padding:10px 12px;margin-top:12px}
+.ai .h{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--primary);font-weight:700}
+.ai b.cat{display:block;font-size:14px;margin-top:4px}
+.ai small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.qa{display:flex;gap:8px;margin-top:12px}
+.qa .btn{height:40px;font-size:12px}
+.sub{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--faint)}
+.sub a{color:var(--muted);font-weight:600}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head .big{font-size:20px;font-weight:700;text-align:left;direction:ltr}
+.head .big small{font-size:10px;font-weight:500;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s02_dashboard_v2.html"><i data-i="right"></i></a>
+    <h1 style="text-align:center">بررسی تراکنش‌ها</h1>
+    <span class="chip primary num">۳ مورد</span>
+  </div>
+  <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <p class="hint" style="margin:0 4px 12px;font-size:11px">تراکنش‌هایی که اطمینان هوش مصنوعی برایشان کمتر از ۸۰٪ است.</p>
+
+  <!-- item 1 -->
+  <div class="card">
+    <div class="head">
+      <span class="ic pink"><i data-i="cart"></i></span>
+      <div style="flex:1"><b style="font-size:14px">هایپرمارکت نمونه</b><small class="hint" style="display:block">بانک نمونه ۱ · ۱۰:۱۵ · کارت ●●●● ۴۵۱۲</small></div>
+      <div class="big num">−۶۳۵٬۰۰۰<br><small>تومان</small></div>
+    </div>
+    <div class="ai">
+      <div class="h"><span class="sparkle"><i data-i="sparkles" style="width:13px;height:13px"></i> پیشنهاد هوش مصنوعی</span><span class="badge b-amber">اطمینان ۶۵٪</span></div>
+      <b class="cat">خرید روزمره و سوپرمارکت</b>
+      <small>بر اساس نام فروشگاه پیشنهاد شده</small>
+    </div>
+    <div class="qa">
+      <button class="btn green"><i data-i="check"></i>تأیید دسته‌بندی</button>
+      <a class="btn soft" href="m01_category_picker_modal_v2.html"><i data-i="tag"></i>تغییر دسته</a>
+    </div>
+    <div class="sub"><a href="s05_transaction_detail_split_v2.html">تفکیک اقلام (Split)</a><span>•</span><a>نادیده گرفتن</a></div>
+  </div>
+
+  <!-- item 2 -->
+  <div class="card" style="margin-top:12px">
+    <div class="head">
+      <span class="ic teal"><i data-i="swap"></i></span>
+      <div style="flex:1"><b style="font-size:14px">انتقال کارت به کارت <span class="badge b-amber" style="margin-inline-start:4px">P2P</span></b><small class="hint" style="display:block">شخص ●●●● · بانک نمونه ۳ · دیروز ۱۸:۳۰</small></div>
+      <div class="big num">−۱٬۵۰۰٬۰۰۰<br><small>تومان</small></div>
+    </div>
+    <div class="ai">
+      <div class="h"><span class="sparkle"><i data-i="sparkles" style="width:13px;height:13px"></i> نامشخص / انتقال شخصی</span><span class="badge b-amber">اطمینان ۵۰٪</span></div>
+      <small style="color:var(--ink-2);font-size:10.5px">مقصد واقعی این انتقال رو با یک لمس مشخص کن:</small>
+      <div class="chips" style="margin-top:8px"><span class="chip">قرض و بدهی</span><span class="chip">خرید کالا</span><span class="chip">هدیه و خانواده</span></div>
+    </div>
+    <a class="btn soft" href="m01_category_picker_modal_v2.html" style="height:40px;margin-top:12px;font-size:12px"><i data-i="grid"></i>انتخاب از سایر دسته‌ها</a>
+  </div>
+
+  <!-- item 3 -->
+  <div class="card" style="margin-top:12px">
+    <div class="head">
+      <span class="ic amber"><i data-i="coin"></i></span>
+      <div style="flex:1"><b style="font-size:14px">کارمزد شبکه ترون <span class="badge b-teal" style="margin-inline-start:4px">کارمزد رمزارز</span></b><small class="hint" style="display:block">کیف‌پول داخلی · ۱ ساعت پیش</small></div>
+      <div class="big num">−۱۲۰٬۰۰۰<br><small>تومان</small></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:12px">
+      <div style="flex:1"><small class="hint" style="display:block">دسته‌بندی</small><b style="font-size:12.5px">کارمزد و خدمات مالی</b><small style="display:block;font-size:10px;color:var(--teal);font-weight:600">اطمینان ۷۵٪ · شناسایی قرارداد هوشمند</small></div>
+      <button class="btn green sm"><i data-i="check"></i>تأیید سریع</button>
+    </div>
+  </div>
+
+  <a class="btn primary cta" href="s02_dashboard_v2.html"><i data-i="check"></i>تأیید همه پیشنهادها (۳ مورد)</a>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

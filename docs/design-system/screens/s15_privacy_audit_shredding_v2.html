@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - حریم خصوصی و امحای اطلاعات (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.scrub-box{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.8;color:var(--ink-2)}
+.scrub-box.out{background:var(--primary-50);color:var(--ink)}
+.pill-red{display:inline-block;background:var(--red-50);color:var(--red-d);padding:0 6px;border-radius:6px;font-weight:700;font-size:11px}
+.pill-pri{display:inline-block;background:var(--primary-100);color:var(--primary-d);padding:0 6px;border-radius:6px;font-weight:700;font-size:11px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-num{font-size:24px;font-weight:700;line-height:1.2;color:var(--ink)}
+.danger-card{border:1.5px solid #FECACA;background:#FFFBFB}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:12px}
+.kv+.kv{border-top:1px solid var(--line)}
+.kv span{color:var(--muted)}
+.kv b{font-weight:700;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top center">
+    <a class="ibtn" href="s14_settings_security_v2.html" title="بازگشت به تنظیمات"><i data-i="right"></i></a>
+    <h1>حریم خصوصی</h1>
+    <span style="width:36px;flex:none"></span>
+  </div>
+
+  <div class="stack">
+    <!-- Green Assurance Card (Figma S15) -->
+    <div class="card green center" style="padding:20px 16px">
+      <div class="ic lg" style="margin:0 auto 10px;background:#fff;color:var(--green);box-shadow:var(--sh)">
+        <i data-i="shieldcheck"></i>
+      </div>
+      <div style="font-size:16px;font-weight:700;color:var(--green-d);margin-bottom:4px">همه‌چی امنه</div>
+      <p style="font-size:11.5px;color:var(--green-d);opacity:.9;line-height:1.7">
+        <b class="num">۱٬۳۴۸</b> پیامک روی گوشیت پردازش شده<br/>
+        و هیچ‌کدوم از گوشیت بیرون نرفته
+      </p>
+    </div>
+
+    <!-- Live Scrubber Preview (Figma S15 + v1 content) -->
+    <div class="card">
+      <div class="card-h" style="margin-bottom:8px">
+        <h2>قبل از ارسال چی پاک می‌شه؟</h2>
+        <span class="badge b-primary">فیلتر دومرحله‌ای</span>
+      </div>
+
+      <small class="hint" style="display:block;margin-bottom:4px">روی گوشی</small>
+      <div class="scrub-box">
+        خرید از فروشگاه نمونه با کارت <span class="pill-red num">●●●● ۳۶۱۸</span> به نام <span class="pill-red">سارا</span>
+      </div>
+
+      <div class="center" style="margin:6px 0;color:var(--faint)">
+        <i data-i="down" style="width:16px;height:16px"></i>
+      </div>
+
+      <small class="hint" style="display:block;margin-bottom:4px">چیزی که به سرور می‌رسه</small>
+      <div class="scrub-box out">
+        خرید از فروشگاه نمونه با کارت <span class="pill-pri">کارت</span> به نام <span class="pill-pri">اسم</span>
+      </div>
+    </div>
+
+    <!-- Scrubbed Counters (Figma S15) -->
+    <div class="stat-grid">
+      <div class="card center" style="padding:14px 10px">
+        <div class="stat-num num">۳۱۲</div>
+        <small class="hint">شماره کارت پاک شد</small>
+      </div>
+      <div class="card center" style="padding:14px 10px">
+        <div class="stat-num num">۸۹</div>
+        <small class="hint">اسم پاک شد</small>
+      </div>
+    </div>
+
+    <!-- Local Vault Status & Backup Export (v1 content) -->
+    <div class="card">
+      <div class="card-h" style="margin-bottom:6px">
+        <h2>مخزن رمزنگاری‌شده روی گوشی</h2>
+        <span class="badge b-green">AES-256</span>
+      </div>
+      <div class="kv"><span>تعداد تراکنش‌های ذخیره شده</span><b class="num">۴۲ تراکنش</b></div>
+      <div class="kv"><span>حجم دیتابیس روی حافظه گوشی</span><b class="num">۲.۴ مگابایت</b></div>
+      <div class="kv"><span>الگوهای بانکی آفلاین</span><b class="num">۱۸ الگوی معتبر</b></div>
+      <button class="btn soft sm" style="width:100%;margin-top:10px;height:38px;font-size:12px">
+        <i data-i="download"></i>
+        <span>دانلود نسخه پشتیبان محلی (JSON)</span>
+      </button>
+    </div>
+
+    <!-- Crypto-Shred Danger Zone (Figma S15 + v1) -->
+    <div class="card danger-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--red-d)">
+        <i data-i="alert" style="width:18px;height:18px;flex:none"></i>
+        <b style="font-size:13.5px">پاک کردن همیشگی</b>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);line-height:1.75;margin-bottom:12px">
+        کلید رمزنگاری از بین می‌ره و داده‌هات دیگه برای هیچ‌کس قابل خوندن نیست. ردیف‌های سرور هم حذف می‌شن. این کار برگشت نداره.
+      </p>
+      <a class="btn danger" href="m02_crypto_shred_dialog_v2.html">
+        <i data-i="trash"></i>
+        <span>همه‌چی رو برای همیشه پاک کن</span>
+      </a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

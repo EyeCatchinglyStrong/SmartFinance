@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - اعلان‌ها و هشدارهای مالی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.app{min-height:860px;overflow:hidden}
+.notif-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0}
+.notif-item+.notif-item{border-top:1px solid var(--line)}
+.notif-item .t{flex:1;min-width:0}
+.notif-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px}
+.notif-head b{font-size:13px;font-weight:700;color:var(--ink)}
+.notif-head small{font-size:10px;color:var(--faint);flex:none}
+.notif-desc{font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <!-- Dimmed underlying dashboard -->
+  <div class="ghostbg" style="opacity:.55">
+    <div class="top">
+      <span class="logo"><span class="avatar sq" style="width:32px;height:32px;border-radius:10px">ح</span> حسابچی</span>
+      <span class="ibtn"><i data-i="bell"></i><span class="dot"></span></span>
+    </div>
+    <div class="hero">
+      <span class="lbl">موجودی کل</span>
+      <div class="num"><span class="big">۱۴۸٬۵۲۰٬۰۰۰</span><span class="unit">تومان</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet" style="max-height:88%;display:flex;flex-direction:column;padding-bottom:20px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="ic amber sm"><i data-i="bell"></i></span>
+        <h3 style="margin:0">اعلان‌ها و هشدارهای مالی</h3>
+      </div>
+      <a class="ibtn" href="s02_dashboard_v2.html" title="بستن" style="background:var(--bg);box-shadow:none"><i data-i="x"></i></a>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)">
+      <small class="hint num">۴ پیام جدید ثبت شده است</small>
+      <span class="link" style="color:var(--red);cursor:pointer">پاک کردن همه</span>
+    </div>
+
+    <div style="overflow-y:auto;flex:1">
+      <a class="notif-item" href="s10_budget_limits_v2.html">
+        <span class="ic amber sm" style="margin-top:2px"><i data-i="alert"></i></span>
+        <div class="t">
+          <div class="notif-head"><b>هشدار سقف بودجه ماهانه</b><small class="num">۱۰ دقیقه پیش</small></div>
+          <p class="notif-desc">هزینه‌های دسته <b>کافه و رستوران</b> به <b class="num" style="color:var(--amber-d)">۸۲٪</b> سقف بودجه رسیده است (<span class="num">۴۱۰٬۰۰۰</span> از <span class="num">۵۰۰٬۰۰۰</span> تومان).</p>
+          <span class="badge b-amber">مشاهده بودجه</span>
+        </div>
+      </a>
+
+      <a class="notif-item" href="s03_review_queue_v2.html">
+        <span class="ic teal sm" style="margin-top:2px"><i data-i="sparkles"></i></span>
+        <div class="t">
+          <div class="notif-head"><b>تراکنش‌های نیازمند بازبینی</b><small class="num">۱ ساعت پیش</small></div>
+          <p class="notif-desc"><span class="num">۳</span> تراکنش جدید از بانک نمونه ۱ و ۲ دریافت شد که نیازمند تأیید یا تعیین دسته‌بندی هستند.</p>
+          <span class="badge b-teal">بررسی صف بازبینی</span>
+        </div>
+      </a>
+
+      <a class="notif-item" href="s05_transaction_detail_split_v2.html">
+        <span class="ic green sm" style="margin-top:2px"><i data-i="check"></i></span>
+        <div class="t">
+          <div class="notif-head"><b>پیامک واریز حقوق پردازش شد</b><small class="num">امروز ۱۰:۳۰</small></div>
+          <p class="notif-desc">واریز مبلغ <b class="num" style="color:var(--green-d)">۳٬۵۰۰٬۰۰۰ تومان</b> به حساب ثبت شد و موجودی به‌روزرسانی گردید.</p>
+          <span class="badge b-green">مشاهده جزئیات تراکنش</span>
+        </div>
+      </a>
+
+      <a class="notif-item" href="s14_settings_security_v2.html">
+        <span class="ic primary sm" style="margin-top:2px"><i data-i="cloud"></i></span>
+        <div class="t">
+          <div class="notif-head"><b>پشتیبان‌گیری رمزنگاری‌شده کامل شد</b><small class="num">دیروز ۱۸:۰۰</small></div>
+          <p class="notif-desc">نسخه رمزگذاری‌شده سرتاسری با موفقیت در مخزن ابری همگام‌سازی شد.</p>
+          <span class="badge b-primary">تنظیمات امنیت</span>
+        </div>
+      </a>
+    </div>
+
+    <a class="btn primary" href="s02_dashboard_v2.html" style="margin-top:12px">بستن و بازگشت به داشبورد</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - انتخابگر تاریخ و زمان شمسی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px;padding-bottom:0}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;background:#F6F7FB;border-radius:14px;padding:8px 10px;margin:10px 0}
+  .cal-nav{width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;color:var(--ink-2)}
+  .cal-nav i{width:16px;height:16px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .cal-dow{font-size:11px;font-weight:700;color:var(--faint);padding:6px 0}
+  .cal-dow.fri{color:var(--red)}
+  .day{height:34px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink)}
+  .day.fri{color:var(--red)}
+  .day.muted{color:var(--faint);opacity:.45}
+  .day.mid{background:var(--primary-50);color:var(--primary);border-radius:8px}
+  .day.mid.fri{color:var(--red)}
+  .day.edge{background:var(--primary);color:#fff;font-weight:700;box-shadow:0 4px 10px rgba(79,70,229,.3)}
+  .time-row{display:flex;align-items:center;justify-content:space-between;background:#F6F7FB;border-radius:14px;padding:10px 14px;margin-top:12px}
+  .tpill{background:#fff;box-shadow:var(--sh);border-radius:10px;padding:4px 10px;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.6">
+    <div class="top">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>تراکنش‌ها</h1>
+      <a class="ibtn primary"><i data-i="calendar"></i></a>
+    </div>
+    <div class="card">
+      <div class="row"><span class="ic orange"><i data-i="food"></i></span><div class="t"><b>اسنپ‌فود</b><small>خوراک · بانک سامان</small></div><span class="amt out num">−۴۸۵٬۰۰۰</span></div>
+      <div class="row"><span class="ic green"><i data-i="briefcase"></i></span><div class="t"><b>حقوق آذر</b><small>درآمد · بانک ملت</small></div><span class="amt in num">+۳۸٬۸۰۰٬۰۰۰</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px">
+      <div>
+        <h3>انتخاب بازه زمانی شمسی</h3>
+        <p class="hint">فیلتر تراکنش‌ها بر اساس تقویم خورشیدی و ساعت دقیق</p>
+      </div>
+      <a class="ibtn" href="s04_ledger_history_v2.html" style="box-shadow:none;background:#F3F4F6"><i data-i="x"></i></a>
+    </div>
+
+    <div class="chips" style="margin-bottom:4px">
+      <span class="chip">امروز</span>
+      <span class="chip">دیروز</span>
+      <span class="chip on">این ماه (آبان)</span>
+      <span class="chip">۳۰ روز اخیر</span>
+      <span class="chip">ماه گذشته</span>
+    </div>
+
+    <div class="cal-head">
+      <span class="cal-nav"><i data-i="right"></i></span>
+      <div style="text-align:center">
+        <b style="font-size:13.5px;display:block">آبان ۱۴۰۵</b>
+        <small class="hint">جمادی‌الاول ۱۴۴۸ · نوامبر ۲۰۲۶</small>
+      </div>
+      <span class="cal-nav"><i data-i="left"></i></span>
+    </div>
+
+    <div class="cal-grid">
+      <span class="cal-dow">ش</span>
+      <span class="cal-dow">ی</span>
+      <span class="cal-dow">د</span>
+      <span class="cal-dow">س</span>
+      <span class="cal-dow">چ</span>
+      <span class="cal-dow">پ</span>
+      <span class="cal-dow fri">ج</span>
+
+      <span class="day num">۱</span><span class="day num">۲</span><span class="day num">۳</span><span class="day num">۴</span><span class="day num">۵</span><span class="day num">۶</span><span class="day num fri">۷</span>
+      <span class="day num">۸</span><span class="day num">۹</span><span class="day num">۱۰</span><span class="day num">۱۱</span><span class="day num">۱۲</span><span class="day num">۱۳</span><span class="day num fri">۱۴</span>
+      <span class="day num edge">۱۵</span><span class="day num mid">۱۶</span><span class="day num mid">۱۷</span><span class="day num mid">۱۸</span><span class="day num mid">۱۹</span><span class="day num mid">۲۰</span><span class="day num mid fri">۲۱</span>
+      <span class="day num edge">۲۲</span><span class="day num">۲۳</span><span class="day num">۲۴</span><span class="day num">۲۵</span><span class="day num">۲۶</span><span class="day num">۲۷</span><span class="day num fri">۲۸</span>
+      <span class="day num">۲۹</span><span class="day num">۳۰</span><span class="day num muted">۱</span><span class="day num muted">۲</span><span class="day num muted">۳</span><span class="day num muted">۴</span><span class="day num muted">۵</span>
+    </div>
+
+    <div class="time-row">
+      <div>
+        <b style="font-size:12px;display:block">ساعت و دقیقه فیلتر</b>
+        <small class="hint">محدوده پایان روز تا ساعت انتخابی</small>
+      </div>
+      <div class="num" style="display:flex;align-items:center;gap:6px;direction:ltr">
+        <span class="tpill">۲۳</span>
+        <b>:</b>
+        <span class="tpill">۵۹</span>
+      </div>
+    </div>
+
+    <div class="card soft" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin:10px 0 14px">
+      <span class="hint" style="color:var(--primary)">بازه انتخابی</span>
+      <b class="num" style="font-size:12px;color:var(--primary)">۱۵ تا ۲۲ آبان ۱۴۰۵ (۸ روز)</b>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn primary" href="s04_ledger_history_v2.html"><i data-i="check"></i> تأیید و اعمال بازه زمانی</a>
+      <a class="btn ghost" href="s04_ledger_history_v2.html" style="flex:.38">انصراف</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

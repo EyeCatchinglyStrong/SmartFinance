@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - تأیید حذف تراکنش (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px}
+  .kv{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12px}
+  .kv+.kv{border-top:1px solid var(--line)}
+  .kv span:first-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.55">
+    <div class="top">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>جزئیات تراکنش</h1>
+      <a class="ibtn"><i data-i="trash"></i></a>
+    </div>
+    <div class="hero">
+      <span class="lbl">اسنپ‌فود · سفارش ناهار</span>
+      <div class="num" style="margin-top:4px"><span class="big">−۲۸۴٬۰۰۰</span><span class="unit">تومان</span></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><span class="ic orange"><i data-i="food"></i></span><div class="t"><b>خوراک و رستوران</b><small>بانک سامان · ●●●● ۴۵۱۲</small></div></div>
+      <div class="row"><span class="ic primary"><i data-i="clock"></i></span><div class="t"><b>امروز ساعت ۱۳:۴۵</b><small>تأیید شده از پیامک</small></div></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="dialog" style="box-shadow:0 20px 50px rgba(0,0,0,.22)">
+    <span class="ic lg red" style="margin:0 auto 12px"><i data-i="trash"></i></span>
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">آیا از حذف این تراکنش اطمینان دارید؟</h3>
+    <p style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:14px">حذف این تراکنش روی گزارش ماهانه و مانده محاسبه‌شده کارت تأثیر می‌گذارد.</p>
+
+    <div style="background:#F6F7FB;border-radius:14px;padding:4px 14px;text-align:right;margin-bottom:14px">
+      <div class="kv"><span>عنوان تراکنش</span><b>اسنپ‌فود (سفارش ناهار)</b></div>
+      <div class="kv"><span>مبلغ کسرشده</span><b class="amt neg num">−۲۸۴٬۰۰۰ تومان</b></div>
+      <div class="kv"><span>حساب مبدا</span><b class="num">بانک سامان (●●●● ۴۵۱۲)</b></div>
+      <div class="kv"><span>تاریخ ثبت</span><b class="num" style="color:var(--muted)">امروز، ۱۳:۴۵</b></div>
+    </div>
+
+    <div style="text-align:right;font-size:11px;color:var(--muted);margin-bottom:16px;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <i data-i="refresh" style="width:14px;height:14px;color:var(--teal);flex:none"></i>
+        <span>تراکنش به سطل زباله می‌رود و تا ۳۰ روز قابل بازیابی است.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <i data-i="info" style="width:14px;height:14px;color:var(--amber);flex:none"></i>
+        <span>پس از ۳۰ روز، این رکورد برای همیشه از گوشی پاک می‌شود.</span>
+      </div>
+    </div>
+
+    <div class="stack" style="gap:8px">
+      <a class="btn dangerSolid" href="s04_ledger_history_v2.html"><i data-i="trash"></i> بله، تراکنش حذف شود</a>
+      <a class="btn ghost" href="s05_transaction_detail_split_v2.html" style="margin-top:6px">انصراف و حفظ تراکنش</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

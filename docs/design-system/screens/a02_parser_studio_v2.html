@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>درگاه مدیریت - استودیو الگوها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.side .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
+.side .sub{font-size:10.5px;color:var(--faint);margin:0 2px 22px}
+.side .foot{position:absolute;bottom:22px;inset-inline:16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.ph h1{font-size:22px;font-weight:700}.ph p{font-size:12px;color:var(--muted);margin-top:2px}
+.pcard{padding:20px}
+.code{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:12px;line-height:1.9;background:#F6F7FB;border-radius:12px;padding:14px 16px;white-space:pre-wrap;unicode-bidi:plaintext}
+.code.dark{background:var(--dark);color:#E6E8F2}
+.lab{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px;display:block}
+.in{height:46px;border-radius:12px;background:#F6F7FB;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.in.err{box-shadow:inset 0 0 0 1.5px var(--red);background:var(--red-50)}
+.in.focus{box-shadow:inset 0 0 0 2px var(--primary);background:#fff}
+.kpi .k{font-size:11.5px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:700;margin:4px 0 2px}
+.kpi .s{font-size:11px;color:var(--faint)}
+.bar{height:10px;border-radius:9px;background:#EEF0F7;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--primary)}
+.logo-row{display:flex;align-items:center;gap:10px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app desk">
+  <aside class="side">
+    <div class="brand"><span class="avatar sq" style="width:34px;height:34px;border-radius:11px">ح</span> حسابچی</div>
+    <div class="sub">درگاه مدیریت · بدون دسترسی به داده کاربران</div>
+    <a class="on" href="a02_parser_studio_v2.html"><i data-i="code"></i> استودیو الگوها</a>
+    <a class="" href="c25_template_editor_v2.html"><i data-i="edit"></i> ویرایشگر الگو</a>
+    <a class="" href="a03_metrics_dashboard_v2.html"><i data-i="activity"></i> متریک‌ها</a>
+    <a class="" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> انتشار نسخه</a>
+    <div class="foot"><span class="avatar sm">SM</span><span>کارشناس الگو<br><small class="hint">catalog_publisher</small></span></div>
+  </aside>
+  <div class="main">
+    <div class="ph"><div><h1>استودیو توسعه و اعتبارسنجی الگوهای بانکی</h1><p>نسخه مخزن الگوها: ۱.۴.۲ · امضای دیجیتال Ed25519</p></div>
+      <div style="display:flex;gap:10px"><a class="btn sm" href="a03_metrics_dashboard_v2.html"><i data-i="chart"></i> داشبورد کیفیت</a><a class="btn sm primary" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> انتشار بسته جدید</a></div></div>
+    <div class="card-h"><h2>الگوهای فعال بانک‌ها</h2><span style="display:flex;gap:10px;align-items:center"><span class="badge b-primary">۱۸ الگوی فعال</span><a class="btn sm soft" href="c25_template_editor_v2.html"><i data-i="plus"></i> افزودن الگوی بانک جدید</a></span></div>
+    <div class="grid g4" style="margin-bottom:22px">
+      <div class="card"><div style="display:flex;justify-content:space-between"><span class="ic teal"><i data-i="bank"></i></span><span class="badge b-green">فعال</span></div><b style="display:block;margin-top:10px">بانک سامان</b><small class="hint">نسخه ۲.۱</small><div class="bar" style="margin:10px 0 6px"><i style="width:99.8%"></i></div><div style="display:flex;justify-content:space-between;font-size:11px"><span class="num">تطبیق موفق: ۹۹٫۸٪</span><span class="num" style="color:var(--green-d)">۴۸ تست سبز</span></div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between"><span class="ic pink"><i data-i="bank"></i></span><span class="badge b-green">فعال</span></div><b style="display:block;margin-top:10px">بانک ملت</b><small class="hint">نسخه ۱.۹</small><div class="bar" style="margin:10px 0 6px"><i style="width:99.4%"></i></div><div style="display:flex;justify-content:space-between;font-size:11px"><span class="num">تطبیق موفق: ۹۹٫۴٪</span><span class="num" style="color:var(--green-d)">۳۶ تست سبز</span></div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between"><span class="ic primary"><i data-i="bank"></i></span><span class="badge b-green">فعال</span></div><b style="display:block;margin-top:10px">بلوبانک</b><small class="hint">نسخه ۱.۴</small><div class="bar" style="margin:10px 0 6px"><i style="width:100%"></i></div><div style="display:flex;justify-content:space-between;font-size:11px"><span class="num">تطبیق موفق: ۱۰۰٪</span><span class="num" style="color:var(--green-d)">۲۴ تست سبز</span></div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between"><span class="ic amber"><i data-i="bank"></i></span><span class="badge b-amber">نیازمند بازبینی</span></div><b style="display:block;margin-top:10px">بانک صادرات</b><small class="hint">۳ اسکلت ناشناخته</small><div class="bar" style="margin:10px 0 6px"><i style="width:88.2%;background:var(--amber)"></i></div><div style="display:flex;justify-content:space-between;font-size:11px"><span class="num">تطبیق: ۸۸٫۲٪</span><span class="num" style="color:var(--amber-d)">۳ اسکلت</span></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div class="card pcard">
+        <div class="card-h"><h2>الگوی بانک سامان: برداشت و خرید</h2><span class="mono hint">saman_debit_v2</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">فرمت پیامک: برداشت از کارت با ذکر مانده و نام پذیرنده</p>
+        <div class="card-h" style="margin-top:6px"><h2 style="font-size:12px">تفاوت عبارت باقاعده (Regex Diff)</h2><span class="chip primary"><i data-i="sparkles"></i> پیشنهاد هوش مصنوعی با استناد به تست‌ها</span></div>
+        <div class="code" style="background:var(--red-50);color:var(--red-d);margin-bottom:8px">- ^بانک سامان:\s*برداشت\s+(?P&lt;amount&gt;[\d,]+)\s*ریال\s*از\s*کارت\s*(?P&lt;card&gt;\d+).*</div>
+        <div class="code" style="background:var(--green-50);color:var(--green-d);margin-bottom:14px">+ ^بانک سامان:\s*برداشت\s+(?P&lt;amount&gt;[\d,]+)\s*(?:ریال|تومان)?\s*از\s*کارت\s*(?P&lt;card&gt;[^\s]+)\s*(?:در\s*(?P&lt;merchant&gt;[^.]+))?.*</div>
+        <a class="btn primary" href="c25_template_editor_v2.html"><i data-i="play"></i> اجرای تست‌های محلی</a>
+      </div>
+      <div class="card pcard">
+        <div class="card-h"><h2>نمونه اسکلت‌های پالایش‌شده ارسالی کاربران</h2><span class="badge">INV-1 &amp; INV-2</span></div>
+        <div class="row"><span class="ic green sm"><i data-i="check"></i></span><div class="t"><b style="font-size:12px">بانک سامان: برداشت [مبلغ] ریال از کارت [کارت] در اسنپ‌فود مانده: [مانده]</b></div><span class="badge b-green">منطبق</span></div>
+        <div class="row"><span class="ic green sm"><i data-i="check"></i></span><div class="t"><b style="font-size:12px">بانک سامان: برداشت [مبلغ] از کارت [کارت] در هایپراستار مانده: [مانده]</b></div><span class="badge b-green">منطبق</span></div>
+        <div class="row"><span class="ic green sm"><i data-i="check"></i></span><div class="t"><b style="font-size:12px">بانک سامان: برداشت اینترنتی [مبلغ] ریال از کارت [کارت]</b></div><span class="badge b-green">منطبق</span></div>
+        <div class="card green" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px"><span><b class="num">نتایج آزمون پیوسته: ۴۸ از ۴۸ تست رگرسیون با موفقیت پاس شد.</b></span><span class="mono hint">SHA256: 8f2c…410b</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

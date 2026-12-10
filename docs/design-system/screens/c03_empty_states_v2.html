@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - وضعیت‌های خالی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s02_dashboard_v2.html"><i data-i="right"></i></a>
+    <h1>وضعیت‌های خالی</h1>
+    <span class="badge b-primary">UI Kit</span>
+  </div>
+
+  <div class="stack">
+    <!-- 1. Dashboard Empty State -->
+    <section class="card empty">
+      <div class="card-h" style="margin-bottom:14px">
+        <span class="badge">S02_EMPTY</span>
+        <h2>داشبورد اصلی</h2>
+      </div>
+      <span class="ic lg primary"><i data-i="mail"></i></span>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:6px">در انتظار اولین پیامک بانکی</h3>
+      <p class="hint" style="max-width:290px;margin:0 auto 16px;line-height:1.7">
+        به محض دریافت پیامک تراکنش، محاسبات مالی و دسته‌بندی به‌صورت کاملاً محلی روی همین گوشی انجام می‌شه.
+      </p>
+      <div class="stack" style="gap:8px">
+        <a class="btn primary" href="s02_dashboard_v2.html"><i data-i="plus"></i> ثبت دستی اولین تراکنش</a>
+        <a class="btn soft" href="s01_splash_permissions_v2.html"><i data-i="shieldcheck"></i> بررسی و اعطای دسترسی به پیامک‌ها</a>
+      </div>
+    </section>
+
+    <!-- 2. Ledger Filter Empty State -->
+    <section class="card empty">
+      <div class="card-h" style="margin-bottom:14px">
+        <span class="badge">S04_FILTER_EMPTY</span>
+        <h2>دفتر کل تراکنش‌ها</h2>
+      </div>
+      <span class="ic lg amber"><i data-i="search"></i></span>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:6px">هیچ تراکنشی مطابق فیلتر یافت نشد</h3>
+      <p class="hint" style="max-width:270px;margin:0 auto 14px;line-height:1.7">
+        بازه تاریخی یا دسته‌بندی انتخاب‌شده فاقد تراکنش ثبت‌شده است.
+      </p>
+      <a class="btn soft" href="s04_ledger_history_v2.html"><i data-i="filter"></i> حذف فیلترها و مشاهده همه</a>
+    </section>
+
+    <!-- 3. Review Queue Clean State -->
+    <section class="card green empty">
+      <div class="card-h" style="margin-bottom:12px">
+        <span class="badge b-green">S03_EMPTY</span>
+        <h2>صف بازبینی هوش مصنوعی</h2>
+      </div>
+      <span class="ic lg green" style="background:#fff"><i data-i="check"></i></span>
+      <div style="margin-bottom:8px">
+        <span class="badge b-green" style="height:26px;padding:0 12px;font-size:11px"><i data-i="check"></i> صف بررسی خالی است</span>
+      </div>
+      <p style="font-size:12px;color:var(--green-d);max-width:290px;margin:0 auto;line-height:1.7">
+        تمام پیش‌بینی‌های دسته‌بندی با اطمینان بالا ثبت شده‌اند و هیچ تراکنش مشکوکی برای بررسی دستی وجود ندارد.
+      </p>
+    </section>
+
+    <!-- 4. Bank Cards Empty State -->
+    <section class="card empty">
+      <div class="card-h" style="margin-bottom:14px">
+        <span class="badge">S07_EMPTY</span>
+        <h2>حساب‌ها و کارت‌ها</h2>
+      </div>
+      <span class="ic lg primary"><i data-i="card"></i></span>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:6px">هنوز کارت بانکی ثبت نشده است</h3>
+      <p class="hint" style="max-width:280px;margin:0 auto 14px;line-height:1.7">
+        کارت‌های بانکی خود را اضافه کنید تا پیامک‌های دریافتی به تفکیک کارت‌ها مرتب شوند.
+      </p>
+      <a class="btn primary" href="s07_accounts_cards_v2.html"><i data-i="plus"></i> افزودن کارت بانکی جدید</a>
+    </section>
+
+    <!-- 5. Crypto Portfolio Empty State -->
+    <section class="card empty">
+      <div class="card-h" style="margin-bottom:14px">
+        <span class="badge">S08_EMPTY</span>
+        <h2>سبد رمزارز (فقط‌خواندنی)</h2>
+      </div>
+      <span class="ic lg teal"><i data-i="wallet"></i></span>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:6px">کیف‌پولی به سبد اضافه نشده است</h3>
+      <p class="hint" style="max-width:280px;margin:0 auto 14px;line-height:1.7">
+        آدرس عمومی بلاک‌چین را وارد کنید؛ هیچ کلید خصوصی ذخیره نمی‌شود.
+      </p>
+      <a class="btn soft" href="s09_add_crypto_address_v2.html"><i data-i="plus"></i> افزودن آدرس عمومی رمزارز</a>
+    </section>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

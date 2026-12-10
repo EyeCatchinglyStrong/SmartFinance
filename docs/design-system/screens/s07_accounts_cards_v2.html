@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - حساب‌ها و کارت‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .cards{display:flex;gap:10px;margin:0 -16px;padding:0 16px;overflow:hidden}
+  .bcard{flex:none;width:300px;border-radius:var(--r-lg);padding:16px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#4F46E5,#6D5BF0);box-shadow:var(--sh-lg)}
+  .bcard.b2{background:linear-gradient(135deg,#0E9AA7,#14B8A6);box-shadow:0 10px 30px rgba(14,154,167,.25)}
+  .bcard::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;border:20px solid rgba(255,255,255,.08);left:-40px;bottom:-60px}
+  .bcard>*{position:relative}
+  .bcard .pan{font-size:17px;font-weight:700;letter-spacing:2px;direction:ltr;text-align:right;margin:18px 0 14px}
+  .dots{display:flex;justify-content:center;gap:5px;margin:10px 0 4px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:#D1D5DB}.dots i.on{width:18px;background:var(--primary)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s02_dashboard_v2.html"><i data-i="right"></i></a>
+    <h1>کارت‌ها و حساب‌ها</h1>
+    <a class="ibtn primary" href="m09_add_card_modal_v2.html"><i data-i="plus"></i></a>
+  </div>
+
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div>
+      <div class="hint">مجموع مانده تخمینی بانک‌ها</div>
+      <div class="num" style="font-size:24px;font-weight:700;line-height:1.3">۴٬۸۳۵٬۰۰۰ <small style="font-size:11px;font-weight:500;color:var(--faint)">تومان</small></div>
+    </div>
+    <span class="chip primary"><i data-i="eyeoff"></i> پنهان‌سازی</span>
+  </div>
+
+  <div class="cards">
+    <div class="bcard">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:700;font-size:13px">بانک سامان</span>
+        <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">اصلی</span>
+      </div>
+      <div class="pan num">●●●● ●●●● ●●●● ۴۵۱۲</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <span style="font-size:10px;opacity:.85">خریدهای روزمره و سوپرمارکت<br/>آخرین پیامک: امروز ۱۰:۱۵</span>
+        <span style="text-align:left"><span style="font-size:10px;opacity:.8;display:block">آخرین مانده اعلامی</span><b class="num" style="font-size:18px">۱٬۴۲۰٬۰۰۰</b></span>
+      </div>
+    </div>
+    <div class="bcard b2">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:13px">بانک ملت</span><span class="badge" style="background:rgba(255,255,255,.2);color:#fff">حساب حقوق</span></div>
+      <div class="pan num">●●●● ●●●● ●●●● ۸۹۲۰</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end"><span style="font-size:10px;opacity:.85">حساب واریز حقوق و پس‌انداز</span><b class="num" style="font-size:18px">۲٬۸۹۰٬۰۰۰</b></div>
+    </div>
+  </div>
+  <div class="dots"><i class="on"></i><i></i><i></i></div>
+
+  <div class="sec">کارت‌های شناسایی‌شده از پیامک · ۳ کارت</div>
+  <div class="card" style="padding:4px 14px">
+    <div class="row">
+      <span class="ic primary"><i data-i="card"></i></span>
+      <div class="t"><b>بانک سامان · ●●●● ۴۵۱۲</b><small>خریدهای روزمره · آخرین پیامک امروز ۱۰:۱۵</small></div>
+      <span class="tg on"></span>
+    </div>
+    <div class="row">
+      <span class="ic teal"><i data-i="card"></i></span>
+      <div class="t"><b>بانک ملت · ●●●● ۸۹۲۰</b><small>حساب اصلی · دیروز ۱۶:۳۰</small></div>
+      <span class="tg on"></span>
+    </div>
+    <div class="row">
+      <span class="ic purple"><i data-i="card"></i></span>
+      <div class="t"><b>بلوبانک (سامان) · ●●●● ۷۸۲۱</b><small>خریدهای اینترنتی · ۲ روز پیش</small></div>
+      <span class="tg dis"></span>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <a class="link" href="m09_add_card_modal_v2.html"><i data-i="edit"></i> ویرایش نام</a>
+      <a class="link" href="s04_ledger_history_v2.html">گردش کارت <i data-i="left"></i></a>
+    </div>
+  </div>
+
+  <div class="sec">کیف پول‌های نقدی و آفلاین</div>
+  <div class="card">
+    <div class="row" style="padding:0">
+      <span class="ic amber"><i data-i="wallet"></i></span>
+      <div class="t"><b>نقدی</b><small>موجودی فیزیکی در دسترس</small></div>
+      <div class="end"><b class="num amt">۱۲۰٬۰۰۰</b><div><span class="link">تنظیم موجودی</span></div></div>
+    </div>
+  </div>
+
+  <div class="card soft" style="margin-top:14px;display:flex;gap:10px;align-items:flex-start;font-size:11px;color:var(--ink-2)">
+    <span class="ic primary sm"><i data-i="shieldcheck"></i></span>
+    <span><b>تضمین امنیت آفلاین:</b> کارت‌ها فقط بر اساس سرشماره پیامک‌های دریافتی تفکیک می‌شن. اپ به رمز دوم، CVV2 یا حساب بانکی تو دسترسی نداره و اطلاعات کارت‌ها از گوشی بیرون نمی‌ره.</span>
+  </div>
+
+  <a class="btn primary" href="m09_add_card_modal_v2.html" style="margin-top:18px"><i data-i="plus"></i> افزودن کارت یا کیف پول دستی</a>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

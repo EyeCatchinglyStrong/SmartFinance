@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - رضایت همگام‌سازی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.pt{font-size:20px;font-weight:700;line-height:1.5;margin:6px 4px 4px}
+.ps{font-size:12px;color:var(--muted);margin:0 4px 16px}
+.item{display:flex;gap:12px;align-items:flex-start}
+.item b{font-size:13px;display:block;margin-bottom:2px}
+.item p{font-size:11.5px;color:var(--muted);line-height:1.8}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:12.5px}
+.kv+.kv{border-top:1px solid var(--line)}.kv b{font-weight:700}
+.opt{display:flex;gap:12px;align-items:center;padding:14px;border-radius:var(--r);background:#fff;box-shadow:var(--sh)}
+.opt.sel{box-shadow:0 0 0 2px var(--primary)}
+.opt b{font-size:13px;display:block}.opt small{font-size:11px;color:var(--muted)}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #CBD0DC;flex:none;margin-inline-start:auto}
+.sel .radio{border:6px solid var(--primary)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top"><a class="ibtn" href="s14_settings_v2.html"><i data-i="right"></i></a><h1>همگام‌سازی ابری</h1><span class="badge b-primary">اختیاری</span></div>
+  <div class="center" style="margin:6px 0 14px"><span class="ic lg primary" style="margin:0 auto 10px;width:68px;height:68px"><i data-i="cloud" style="width:32px;height:32px"></i></span></div>
+  <div class="pt center">فعال‌سازی همگام‌سازی ابری</div>
+  <div class="ps center">اختیاری و قابل خاموش‌کردن · مطابق ADR-0008</div>
+  <div class="stack">
+    <div class="card green"><div class="item"><span class="ic green sm"><i data-i="lock"></i></span><div><b>رمزگذاری‌شده؛ سرور نمی‌خواند</b><p>نام فروشگاه، یادداشت، عنوان حساب، شماره کارت/شبا، نام دسته‌های شخصی و الگوها با کلید اختصاصی تو (DEK) رمز می‌شن.</p></div></div></div>
+    <div class="card"><div class="item"><span class="ic primary sm"><i data-i="eye"></i></span><div><b>قابل خواندن برای جمع‌بندی ماهانه</b><p>مبلغ، تاریخ، شناسه دسته‌بندی و جهت تراکنش (ورودی/خروجی) برای نگهداری جدول‌های ماهانه سرور.</p></div></div></div>
+    <div class="card soft"><div class="item"><span class="ic sm" style="background:#fff;color:var(--primary)"><i data-i="shieldcheck"></i></span><div><b>متن خام پیامک‌ها هرگز ارسال نمی‌شه</b><p>پیامک‌های بانکی فقط روی گوشی تو می‌مونن (INV-1).</p></div></div></div>
+  </div>
+  <div style="margin-top:28px" class="stack">
+    <a class="btn primary" href="c21_sync_restore_v2.html"><i data-i="check"></i> تأیید و فعال‌سازی همگام‌سازی</a>
+    <a class="btn ghost" href="s14_settings_v2.html">انصراف (داده‌ها فقط روی گوشی بمونن)</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

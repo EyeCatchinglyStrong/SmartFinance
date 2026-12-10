@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>درگاه مدیریت - متریک‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.side .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
+.side .sub{font-size:10.5px;color:var(--faint);margin:0 2px 22px}
+.side .foot{position:absolute;bottom:22px;inset-inline:16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.ph h1{font-size:22px;font-weight:700}.ph p{font-size:12px;color:var(--muted);margin-top:2px}
+.pcard{padding:20px}
+.code{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:12px;line-height:1.9;background:#F6F7FB;border-radius:12px;padding:14px 16px;white-space:pre-wrap;unicode-bidi:plaintext}
+.code.dark{background:var(--dark);color:#E6E8F2}
+.lab{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px;display:block}
+.in{height:46px;border-radius:12px;background:#F6F7FB;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.in.err{box-shadow:inset 0 0 0 1.5px var(--red);background:var(--red-50)}
+.in.focus{box-shadow:inset 0 0 0 2px var(--primary);background:#fff}
+.kpi .k{font-size:11.5px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:700;margin:4px 0 2px}
+.kpi .s{font-size:11px;color:var(--faint)}
+.bar{height:10px;border-radius:9px;background:#EEF0F7;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--primary)}
+.logo-row{display:flex;align-items:center;gap:10px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app desk">
+  <aside class="side">
+    <div class="brand"><span class="avatar sq" style="width:34px;height:34px;border-radius:11px">ح</span> حسابچی</div>
+    <div class="sub">درگاه مدیریت · بدون دسترسی به داده کاربران</div>
+    <a class="" href="a02_parser_studio_v2.html"><i data-i="code"></i> استودیو الگوها</a>
+    <a class="" href="c25_template_editor_v2.html"><i data-i="edit"></i> ویرایشگر الگو</a>
+    <a class="on" href="a03_metrics_dashboard_v2.html"><i data-i="activity"></i> متریک‌ها</a>
+    <a class="" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> انتشار نسخه</a>
+    <div class="foot"><span class="avatar sm">SM</span><span>کارشناس الگو<br><small class="hint">catalog_publisher</small></span></div>
+  </aside>
+  <div class="main">
+    <div class="ph"><div><h1>داشبورد کیفیت مدل و توزیع آبشاری طبقه‌بندی</h1><p>نظارت سیستمی بدون دسترسی به اطلاعات کاربران · رصد تأخیر و هزینه‌ها</p></div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="badge b-green" style="height:28px;padding:0 12px">● وضعیت سرویس: فعال (Healthy)</span><a class="btn sm" href="a02_parser_studio_v2.html">استودیو الگوهای بانکی</a></div></div>
+    <div class="grid g4" style="margin-bottom:18px">
+      <div class="card kpi"><div class="k">دقت میانگین کالیبره‌شده</div><div class="v num" style="color:var(--primary)">۹۴٫۲٪</div><div class="s">هدف پذیرش: بالای ۹۰٪</div></div>
+      <div class="card kpi"><div class="k">تأخیر پاسخگویی (p95 gRPC)</div><div class="v num">۲۴ <small style="font-size:13px">میلی‌ثانیه</small></div><div class="s">زیر سقف مجاز (۵۰ms)</div></div>
+      <div class="card kpi"><div class="k">حل در لایه‌های آفلاین و محلی</div><div class="v num" style="color:var(--green)">۸۶٫۵٪</div><div class="s">پاسخ بدون مراجعه به هوش خارجی</div></div>
+      <div class="card kpi"><div class="k">هزینه روزانه توکن مدل زبانی</div><div class="v num">$ ۱٫۴۲</div><div class="s">تنها ۱۳٫۵٪ کل درخواست‌ها</div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.3fr 1fr;align-items:start">
+      <div class="card pcard">
+        <div class="card-h"><h2>توزیع طبقات آبشاری (Cascade Routing)</h2><span class="chip">۲۴ ساعت گذشته</span></div>
+        <div class="row"><span class="ic primary"><i data-i="bolt"></i></span><div class="t"><b>سطح ۰: قوانین و عبارات قطعی (Rules)</b><small>تطبیق ۱۰۰٪ آفلاین بر اساس شماره کارت و سرشماره</small><div class="bar" style="margin-top:6px"><i style="width:44%"></i></div></div><b class="num" style="font-size:16px">۴۴٫۰٪</b></div>
+        <div class="row"><span class="ic teal"><i data-i="user"></i></span><div class="t"><b>سطح ۱: تاریخچه پذیرنده شخصی (User Cache)</b><small>سابقه تراکنش‌های قبلی کاربر با همین نام پذیرنده</small><div class="bar" style="margin-top:6px"><i style="width:28%;background:var(--teal)"></i></div></div><b class="num" style="font-size:16px">۲۸٫۰٪</b></div>
+        <div class="row"><span class="ic purple"><i data-i="layers"></i></span><div class="t"><b>سطح ۲: شباهت برداری پایگاه پذیرندگان (pgvector kNN)</b><small>نزدیک‌ترین پذیرنده ثبت‌شده بدون داده شخصی</small><div class="bar" style="margin-top:6px"><i style="width:14.5%;background:var(--purple)"></i></div></div><b class="num" style="font-size:16px">۱۴٫۵٪</b></div>
+        <div class="row"><span class="ic orange"><i data-i="sparkles"></i></span><div class="t"><b>سطح ۳: مدل زبانی کمکی (LLM Fallback)</b><small>تنها برای موارد کاملاً جدید و نام‌های مبهم</small><div class="bar" style="margin-top:6px"><i style="width:13.5%;background:var(--orange)"></i></div></div><b class="num" style="font-size:16px">۱۳٫۵٪</b></div>
+      </div>
+      <div class="stack">
+        <div class="card pcard">
+          <div class="card-h"><h2>منحنی کالیبراسیون اطمینان پیش‌بینی</h2></div>
+          <div class="hint" style="margin-bottom:8px">بازه اطمینان بالای ۸۵٪</div>
+          <div class="row"><div class="t"><b style="font-size:12px">اطمینان ۹۵٪ تا ۱۰۰٪</b><small>تأیید خودکار بدون مزاحمت کاربر</small></div><span class="badge b-green num">۶۸٪ تراکنش‌ها</span></div>
+          <div class="row"><div class="t"><b style="font-size:12px">اطمینان ۸۰٪ تا ۹۵٪</b><small>تأیید با یک لمس</small></div><span class="badge b-primary num">۲۲٪ تراکنش‌ها</span></div>
+          <div class="row"><div class="t"><b style="font-size:12px">اطمینان زیر ۸۰٪</b><small>ارسال به صف بازبینی S03</small></div><span class="badge b-amber num">۱۰٪ تراکنش‌ها</span></div>
+        </div>
+        <div class="card soft" style="display:flex;gap:12px"><span class="ic sm" style="background:#fff;color:var(--primary)"><i data-i="shieldcheck"></i></span><div><b style="font-size:12.5px">ضمانت عدم افشای محتوای مالی</b><p style="font-size:11.5px;color:var(--muted);line-height:1.9;margin-top:2px">این داشبورد صرفاً لاگ‌های آماری بدون هویت و مصرف سیستم را گزارش می‌کند. هیچ‌یک از مقادیر مالی، هویت اشخاص، نام پذیرندگان خاص کاربران یا شماره کارت‌ها در آن ذخیره یا نمایش داده نمی‌شود.</p></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

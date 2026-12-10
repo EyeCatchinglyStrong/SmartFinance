@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>درگاه مدیریت - ویرایشگر الگو (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.side .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
+.side .sub{font-size:10.5px;color:var(--faint);margin:0 2px 22px}
+.side .foot{position:absolute;bottom:22px;inset-inline:16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.ph h1{font-size:22px;font-weight:700}.ph p{font-size:12px;color:var(--muted);margin-top:2px}
+.pcard{padding:20px}
+.code{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:12px;line-height:1.9;background:#F6F7FB;border-radius:12px;padding:14px 16px;white-space:pre-wrap;unicode-bidi:plaintext}
+.code.dark{background:var(--dark);color:#E6E8F2}
+.lab{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px;display:block}
+.in{height:46px;border-radius:12px;background:#F6F7FB;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.in.err{box-shadow:inset 0 0 0 1.5px var(--red);background:var(--red-50)}
+.in.focus{box-shadow:inset 0 0 0 2px var(--primary);background:#fff}
+.kpi .k{font-size:11.5px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:700;margin:4px 0 2px}
+.kpi .s{font-size:11px;color:var(--faint)}
+.bar{height:10px;border-radius:9px;background:#EEF0F7;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--primary)}
+.logo-row{display:flex;align-items:center;gap:10px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app desk">
+  <aside class="side">
+    <div class="brand"><span class="avatar sq" style="width:34px;height:34px;border-radius:11px">ح</span> حسابچی</div>
+    <div class="sub">درگاه مدیریت · بدون دسترسی به داده کاربران</div>
+    <a class="" href="a02_parser_studio_v2.html"><i data-i="code"></i> استودیو الگوها</a>
+    <a class="on" href="c25_template_editor_v2.html"><i data-i="edit"></i> ویرایشگر الگو</a>
+    <a class="" href="a03_metrics_dashboard_v2.html"><i data-i="activity"></i> متریک‌ها</a>
+    <a class="" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> انتشار نسخه</a>
+    <div class="foot"><span class="avatar sm">SM</span><span>کارشناس الگو<br><small class="hint">catalog_publisher</small></span></div>
+  </aside>
+  <div class="main">
+    <div class="ph"><div><h1>ویرایشگر پیش‌نویس الگوی پیامک</h1><p>A02 Studio · بانک ملت · پیش‌نویس v43</p></div><span style="display:flex;gap:8px"><span class="badge b-green" style="height:26px">RE2 Safe</span><span class="badge b-amber" style="height:26px">DRAFT v43</span></span></div>
+    <div class="grid" style="grid-template-columns:1.2fr 1fr;align-items:start">
+      <div class="card pcard">
+        <div class="card-h"><h2>متن YAML الگو</h2><span class="chip primary"><i data-i="code"></i> YAML</span></div>
+        <div class="code dark" style="min-height:260px">id: mellat_pos_v2
+bank_id: mellat
+pattern: "برداشت مبلغ (?P&lt;amount&gt;[0-9,]+) ریال"
+channel: pos</div>
+        <div class="btnrow" style="margin-top:16px"><a class="btn soft" href="c25_template_editor_v2.html"><i data-i="play"></i> اجرای تست RE2 و ذخیره پیش‌نویس</a><a class="btn primary" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> ارسال برای انتشار</a></div>
+      </div>
+      <div class="card pcard">
+        <div class="card-h"><h2>نتیجه تست آفلاین روی نمونه‌ها</h2></div>
+        <div class="row"><span class="ic green sm"><i data-i="check"></i></span><div class="t"><b>تطبیق نمونه #۱ (خرید فروشگاه)</b></div><span class="badge b-green">PASS</span></div>
+        <div class="row"><span class="ic green sm"><i data-i="check"></i></span><div class="t"><b>تطبیق نمونه #۲ (مبلغ معکوس)</b></div><span class="badge b-green">PASS</span></div>
+        <div class="card soft" style="margin-top:14px;display:flex;gap:10px;align-items:center"><i data-i="layers" style="color:var(--primary)"></i><span class="num" style="font-size:12.5px">تعداد خوشه‌های ناشناس تطبیق‌یافته: <b>۴۲ خوشه</b></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - ورود و تأیید شماره همراه (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.auth-wrap{display:flex;flex-direction:column;min-height:calc(860px - 48px)}
+.auth-body{flex:1;display:flex;flex-direction:column;align-items:center;padding-top:12px}
+.brand-box{width:54px;height:54px;border-radius:16px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;box-shadow:var(--sh-lg);margin-bottom:18px}
+.auth-title{font-size:19px;font-weight:700;color:var(--ink);margin-bottom:6px;text-align:center}
+.auth-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:24px}
+.auth-sub a{color:var(--primary);font-weight:600;margin-inline-start:6px}
+.otp6{display:flex;gap:8px;justify-content:center;direction:ltr;margin-bottom:14px}
+.otp6 span{width:46px;height:54px;border-radius:14px;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--ink)}
+.otp6 span.cur{box-shadow:0 0 0 2px var(--primary)}
+.chan-box{width:100%;margin-top:26px}
+.chan-lbl{font-size:11px;color:var(--muted);margin-bottom:8px;display:block}
+.auth-foot{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.terms{font-size:10.5px;color:var(--faint);text-align:center;margin-top:4px}
+.terms a{color:var(--primary);font-weight:600}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="auth-wrap">
+    <div class="top">
+      <a class="ibtn" href="s01_splash_permissions_v2.html" title="بازگشت"><i data-i="right"></i></a>
+      <span class="badge b-primary">همگام‌سازی ابری</span>
+    </div>
+
+    <div class="auth-body">
+      <div class="brand-box">ح</div>
+      <h1 class="auth-title">کد تأیید رو وارد کن</h1>
+      <p class="auth-sub">
+        کد ۶ رقمی رو به <span class="num" style="direction:ltr;display:inline-block">۰۹۱۲۰۰۰۴۵۶۷</span> فرستادیم
+        <a href="s01_splash_permissions_v2.html">ویرایش شماره</a>
+      </p>
+
+      <div class="otp6 num">
+        <span>۴</span>
+        <span>۸</span>
+        <span>۲</span>
+        <span class="cur"></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <p class="hint num">ارسال دوباره تا ۰:۴۲</p>
+
+      <div class="chan-box">
+        <span class="chan-lbl">کد از کجا بیاد؟</span>
+        <div class="seg" role="tablist">
+          <span class="on" id="seg-sms" onclick="pickChan('sms')">پیامک</span>
+          <span id="seg-bale" onclick="pickChan('bale')">پیام‌رسان بله</span>
+        </div>
+      </div>
+
+      <div class="card soft" style="width:100%;margin-top:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start">
+        <i data-i="shieldcheck" style="width:18px;height:18px;color:var(--primary);flex:none;margin-top:2px"></i>
+        <small style="font-size:11px;color:var(--ink-2);line-height:1.7">
+          شماره موبایل فقط برای تولید کلید اختصاصی و بازیابی نسخه پشتیبان رمزنگاری‌شده استفاده می‌شه. هیچ پیامک یا شماره کارتی روی سرور ذخیره نمی‌شه.
+        </small>
+      </div>
+    </div>
+
+    <div class="auth-foot">
+      <a class="btn primary" href="s02_dashboard_v2.html">ادامه</a>
+      <a class="btn ghost" href="s02_dashboard_v2.html">فعلاً بدون حساب ادامه بده</a>
+      <p class="terms">با ادامه دادن، <a href="s15_privacy_audit_shredding_v2.html">شرایط استفاده</a> رو می‌پذیری</p>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+<script>
+function pickChan(c){
+  document.getElementById('seg-sms').classList.toggle('on', c==='sms');
+  document.getElementById('seg-bale').classList.toggle('on', c==='bale');
+}
+</script>
+</body>
+</html>

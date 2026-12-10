@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - افزودن آدرس رمزارز (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .scan{background:var(--dark);border-radius:var(--r-lg);height:230px;position:relative;overflow:hidden}
+  .scan .c{position:absolute;width:44px;height:44px;border:3px solid #fff;border-radius:6px}
+  .scan .c1{top:38px;right:70px;border-left:0;border-bottom:0}.scan .c2{top:38px;left:70px;border-right:0;border-bottom:0}
+  .scan .c3{bottom:56px;right:70px;border-left:0;border-top:0}.scan .c4{bottom:56px;left:70px;border-right:0;border-top:0}
+  .scan .laser{position:absolute;top:50%;inset-inline:100px;height:2px;background:var(--primary-l);box-shadow:0 0 10px var(--primary-l)}
+  .scan p{position:absolute;bottom:16px;inset-inline:0;text-align:center;color:#fff;font-size:11px;opacity:.85}
+  .scan .tools{position:absolute;top:12px;inset-inline:12px;display:flex;justify-content:space-between}
+  .scan .tools span{background:rgba(255,255,255,.14);color:#fff;border-radius:99px;height:28px;padding:0 10px;font-size:10px;display:inline-flex;align-items:center;gap:4px}
+  .scan .tools i{width:13px;height:13px}
+</style>
+</head>
+<body>
+<div class="app noNav" style="min-height:860px">
+  <div class="top">
+    <a class="ibtn" href="s08_crypto_portfolio_v2.html"><i data-i="right"></i></a>
+    <h1>افزودن آدرس کیف پول</h1>
+    <span class="chip primary"><i data-i="eye"></i> فقط خواندنی</span>
+  </div>
+
+  <div class="scan">
+    <div class="tools"><span><i data-i="bolt"></i> چراغ</span><span><i data-i="upload"></i> گالری</span></div>
+    <i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
+    <div class="laser"></div>
+    <p>کد QR آدرس عمومی کیف پول رو جلوی دوربین بگیر · دوربین فعال</p>
+  </div>
+
+  <div class="hint center" style="margin:12px 0 8px">یا آدرس عمومی (Public Address) رو وارد کن</div>
+
+  <div class="field focus" style="display:flex;align-items:center;gap:8px">
+    <div style="flex:1;min-width:0"><small>آدرس عمومی</small><b class="mono" style="font-size:11px;direction:ltr;text-align:left;display:block;overflow-wrap:anywhere">0x71C8…3647937cD3…a49B</b></div>
+    <span class="chip primary"><i data-i="copy"></i> چسباندن</span>
+  </div>
+
+  <div class="chips" style="margin:12px 0">
+    <span class="chip on">اتریوم (EVM)</span><span class="chip">بیت‌کوین</span><span class="chip">ترون</span>
+  </div>
+  <div class="hint" style="margin:-4px 4px 10px">اتریوم / آربیتروم / پالیگان · بیت‌کوین: Native SegWit / Taproot · ترون: TRC-20</div>
+
+  <div class="card green" style="display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:11.5px;font-weight:600;color:var(--green-d)">
+    <i data-i="check" style="width:16px;height:16px"></i> آدرس معتبر · قالب و رقم کنترلی شبکه اتریوم درسته
+  </div>
+
+  <div class="field" style="margin-top:12px"><small>نام دلخواه</small><b>کیف پول متامسک (پس‌انداز دوم)</b></div>
+
+  <div class="card amber" style="margin-top:14px;display:flex;gap:10px;align-items:flex-start;font-size:11px;color:var(--ink-2)">
+    <span class="ic amber sm"><i data-i="shield"></i></span>
+    <span><b>هشدار امنیتی:</b> این بخش فقط برای خوندن مانده از آدرس عمومیه. هیچ‌وقت کلید خصوصی، رمز کیف پول یا عبارت بازیابی ۱۲ یا ۲۴ کلمه‌ای رو توی هیچ کادری وارد نکن. اپ هرگز امکان انتقال یا امضای دارایی نداره.</span>
+  </div>
+
+  <div style="margin-top:22px" class="stack">
+    <a class="btn primary" href="s08_crypto_portfolio_v2.html"><i data-i="check"></i> بررسی و افزودن به دیدبان</a>
+    <a class="btn ghost" href="s08_crypto_portfolio_v2.html">انصراف</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

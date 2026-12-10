@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - تأیید امحای رمزنگاری داده‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.app{min-height:860px;overflow:hidden}
+.warn-list{text-align:right;font-size:11px;color:var(--ink-2);line-height:1.75;padding-inline-start:16px;margin-top:6px}
+.warn-list li+li{margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <!-- Dimmed underlying privacy screen -->
+  <div class="ghostbg" style="opacity:.55">
+    <div class="top center">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>حریم خصوصی</h1>
+      <span style="width:36px"></span>
+    </div>
+    <div class="card green center" style="padding:20px">
+      <div class="ic lg" style="margin:0 auto 10px;background:#fff;color:var(--green)"><i data-i="shieldcheck"></i></div>
+      <div style="font-size:15px;font-weight:700;color:var(--green-d)">همه‌چی امنه</div>
+      <small class="hint">۱٬۳۴۸ پیامک روی گوشیت پردازش شده</small>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-h"><h2>قبل از ارسال چی پاک می‌شه؟</h2></div>
+      <div class="row"><span class="ic primary sm"><i data-i="lock"></i></span><div class="t"><b>شماره کارت و نام</b><small>۳۱۲ شماره کارت و ۸۹ اسم پاک شد</small></div></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="dialog" style="box-shadow:0 20px 50px rgba(0,0,0,.28)">
+    <div class="ic lg red" style="margin:0 auto 12px">
+      <i data-i="alert"></i>
+    </div>
+    <h2 style="font-size:16px;font-weight:700;color:var(--red-d);margin-bottom:2px">تأیید امحای رمزنگاری داده‌ها</h2>
+    <p class="hint" style="margin-bottom:14px">حق فراموشی قطعی (Crypto-Shred)</p>
+
+    <div class="card red" style="text-align:right;padding:12px;margin-bottom:14px">
+      <b style="font-size:12px;color:var(--red-d);display:block">هشدار: این عملیات برگشت‌ناپذیر است!</b>
+      <ul class="warn-list">
+        <li>کلید سخت‌افزاری رمزنگاری پایگاه داده محلی بلافاصله منهدم می‌شود.</li>
+        <li>دسترسی به تمام <span class="num">۴۲</span> تراکنش، کارت‌ها و بودجه‌ها برای همیشه مسدود خواهد شد.</li>
+        <li>ردیف‌های سرور حذف و کلید رمزنگاری کاربر (DEK) نابود می‌شود تا پشتیبان‌ها نیز غیرقابل بازیابی شوند.</li>
+      </ul>
+    </div>
+
+    <div style="text-align:right;margin-bottom:16px">
+      <small class="hint" style="display:block;margin-bottom:6px;color:var(--ink-2);font-weight:600">برای تأیید نهایی، عبارت «حذف کامل» را بنویسید:</small>
+      <div class="field err" style="min-height:42px;display:flex;align-items:center">
+        <b style="color:var(--red-d);font-size:13px">حذف کامل</b>
+      </div>
+    </div>
+
+    <div class="stack" style="gap:8px">
+      <a class="btn dangerSolid" href="s01_splash_permissions_v2.html">
+        <i data-i="trash"></i>
+        <span>بله، کلیدها را بسوزان و امحا کن</span>
+      </a>
+      <a class="btn ghost" href="s15_privacy_audit_shredding_v2.html" style="margin-top:4px">انصراف و بازگشت به برنامه</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

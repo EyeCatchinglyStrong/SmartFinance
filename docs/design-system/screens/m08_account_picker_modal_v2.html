@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - انتخاب حساب یا کارت مبدا (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px;padding-bottom:0}
+  .acard{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#F6F7FB;margin-bottom:8px}
+  .acard.on{background:var(--primary-50);box-shadow:inset 0 0 0 2px var(--primary)}
+  .add-dash{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;border:1.5px dashed #CBD5E1;color:var(--primary);font-weight:700;font-size:12px;margin:10px 0 14px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.6">
+    <div class="top">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>ثبت تراکنش دستی</h1>
+      <span style="width:36px"></span>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+      <small class="hint">مبلغ تراکنش</small>
+      <div class="num" style="font-size:30px;font-weight:700;margin-top:4px">۴۸۵٬۰۰۰ <small style="font-size:12px;color:var(--faint)">تومان</small></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><span class="ic orange"><i data-i="food"></i></span><div class="t"><b>دسته‌بندی</b><small>خوراک و رستوران</small></div></div>
+      <div class="row"><span class="ic primary"><i data-i="card"></i></span><div class="t"><b>حساب مبدا</b><small>بانک سامان</small></div></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <div>
+        <h3>انتخاب حساب یا کارت بانکی</h3>
+        <p class="hint">حساب مورد نظر برای کسر یا واریز وجه را انتخاب کنید</p>
+      </div>
+      <a class="ibtn" href="s06_manual_entry_v2.html" style="box-shadow:none;background:#F3F4F6"><i data-i="x"></i></a>
+    </div>
+
+    <a class="acard on" href="s06_manual_entry_v2.html">
+      <span class="ic primary"><i data-i="card"></i></span>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <b style="font-size:13px">بانک سامان</b>
+          <span class="badge b-primary">انتخاب‌شده</span>
+        </div>
+        <small class="hint num" style="display:block">کارت خرید روزمره · ●●●● ۴۵۱۲</small>
+      </div>
+      <div style="text-align:left">
+        <b class="amt num">۱٬۴۲۰٬۰۰۰</b>
+        <small class="hint" style="display:block">تومان</small>
+      </div>
+    </a>
+
+    <a class="acard" href="s06_manual_entry_v2.html">
+      <span class="ic teal"><i data-i="card"></i></span>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:13px;display:block">بلوبانک (سامان)</b>
+        <small class="hint num" style="display:block">خریدهای اینترنتی · ●●●● ۷۸۲۱</small>
+      </div>
+      <div style="text-align:left">
+        <b class="amt num">۵٬۸۰۰٬۰۰۰</b>
+        <small class="hint" style="display:block">تومان</small>
+      </div>
+    </a>
+
+    <a class="acard" href="s06_manual_entry_v2.html">
+      <span class="ic purple"><i data-i="card"></i></span>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:13px;display:block">بانک ملت</b>
+        <small class="hint num" style="display:block">حساب حقوق و پس‌انداز · ●●●● ۸۹۲۰</small>
+      </div>
+      <div style="text-align:left">
+        <b class="amt num">۲٬۸۹۰٬۰۰۰</b>
+        <small class="hint" style="display:block">تومان</small>
+      </div>
+    </a>
+
+    <a class="acard" href="s06_manual_entry_v2.html">
+      <span class="ic amber"><i data-i="wallet"></i></span>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:13px;display:block">کیف پول نقدی (جیب)</b>
+        <small class="hint" style="display:block">اسکناس و هزینه‌های دستی بدون پیامک</small>
+      </div>
+      <div style="text-align:left">
+        <b class="amt num">۱۲۰٬۰۰۰</b>
+        <small class="hint" style="display:block">تومان</small>
+      </div>
+    </a>
+
+    <a class="add-dash" href="m09_add_card_modal_v2.html">
+      <i data-i="plus" style="width:16px;height:16px"></i>
+      <span>افزودن کارت بانکی یا حساب جدید</span>
+    </a>
+
+    <a class="btn primary" href="s06_manual_entry_v2.html"><i data-i="check"></i> تأیید و بازگشت به ثبت تراکنش</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - تراکنش‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .searchbox{background:var(--card);border-radius:var(--r-pill);box-shadow:var(--sh);padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--faint);font-size:12px}
+  .searchbox i{width:16px;height:16px}
+  .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sumcard{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px}
+  .sumcard .k{font-size:10.5px;color:var(--faint);margin-bottom:2px}
+  .sumcard .v{font-size:17px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>تراکنش‌ها</h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="ibtn primary" href="s06_manual_entry_v2.html" title="ثبت دستی"><i data-i="plus"></i></a>
+      <a class="ibtn" href="m06_ledger_filter_modal_v2.html" title="فیلتر"><i data-i="filter"></i></a>
+    </div>
+  </div>
+
+  <div class="searchbox">
+    <i data-i="search"></i>
+    <span>جستجوی فروشگاه، مبلغ یا برچسب</span>
+  </div>
+
+  <div class="chips" style="margin-top:12px;flex-wrap:nowrap;overflow-x:auto">
+    <span class="chip on">همه</span>
+    <span class="chip">خرج</span>
+    <span class="chip">درآمد</span>
+    <span class="chip">جابه‌جایی</span>
+    <span class="chip">کارت <i data-i="down"></i></span>
+  </div>
+
+  <div class="sumgrid" style="margin-top:12px">
+    <div class="sumcard">
+      <div class="k">خرج آذر (تومان)</div>
+      <div class="v num">۳۴٬۲۰۰٬۰۰۰</div>
+    </div>
+    <div class="sumcard">
+      <div class="k">درآمد آذر (تومان)</div>
+      <div class="v num" style="color:var(--green)">۴۲٬۰۰۰٬۰۰۰</div>
+    </div>
+  </div>
+
+  <div class="daysep"><span class="num">−۸۰۵٬۰۰۰</span><span>امروز</span></div>
+  <div class="card">
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic orange"><i data-i="food"></i></span>
+      <div class="t"><b>اسنپ‌فود</b><small>خوراک · بانک نمونه ۱ · ۱۴:۱۵</small></div>
+      <span class="amt out num">−۴۸۵٬۰۰۰</span>
+    </a>
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic pink"><i data-i="cart"></i></span>
+      <div class="t"><b>سوپرمارکت محله <span class="badge b-primary" style="margin-inline-start:4px">✦ حدس هوشمند</span></b><small>خرید روزمره · ۱۱:۳۰</small></div>
+      <span class="amt out num">−۳۲۰٬۰۰۰</span>
+    </a>
+  </div>
+
+  <div class="daysep"><span class="num">+۳۸٬۳۱۱٬۰۰۰</span><span>دیروز</span></div>
+  <div class="card">
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic green"><i data-i="briefcase"></i></span>
+      <div class="t"><b>حقوق آذر</b><small>درآمد · بانک نمونه ۲</small></div>
+      <span class="amt in num">+۳۸٬۵۰۰٬۰۰۰</span>
+    </a>
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic pink"><i data-i="film"></i></span>
+      <div class="t"><b>اشتراک فیلیمو</b><small>سرگرمی · پرداخت ماهانه</small></div>
+      <span class="amt out num">−۱۸۹٬۰۰۰</span>
+    </a>
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic teal"><i data-i="swap"></i></span>
+      <div class="t"><b>انتقال به کارت خودم</b><small>بین حساب‌ها · ۱۰:۰۲</small></div>
+      <span class="amt num">۵٬۰۰۰٬۰۰۰</span>
+    </a>
+  </div>
+
+  <div class="daysep"><span class="num">−۱٬۴۱۰٬۰۰۰</span><span>۱۵ آذر</span></div>
+  <div class="card">
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic teal"><i data-i="car"></i></span>
+      <div class="t"><b>اسنپ</b><small>رفت‌وآمد · ۲۱:۳۰</small></div>
+      <span class="amt out num">−۲۱۰٬۰۰۰</span>
+    </a>
+    <a class="row" href="s05_transaction_detail_split_v2.html">
+      <span class="ic orange"><i data-i="food"></i></span>
+      <div class="t"><b>کافه گوشه</b><small>خوراک · ۱۷:۰۵</small></div>
+      <span class="amt out num">−۱٬۲۰۰٬۰۰۰</span>
+    </a>
+  </div>
+
+  <nav class="nav">
+    <a href="s02_dashboard_v2.html"><i data-i="home"></i>خانه</a>
+    <a class="on" href="s04_ledger_history_v2.html"><i data-i="list"></i>تراکنش‌ها</a>
+    <span class="fab"><i data-i="mic"></i></span>
+    <a href="s10_budget_limits_v2.html"><i data-i="clock"></i>بودجه</a>
+    <a href="s08_crypto_portfolio_v2.html"><i data-i="coin"></i>رمزارز</a>
+  </nav>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>
