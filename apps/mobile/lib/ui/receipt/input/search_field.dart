@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Receipt-styled search input owning a single cancelable 250 ms debounce timer.
@@ -133,15 +135,21 @@ class _SearchFieldState extends State<SearchField> {
       constraints: const BoxConstraints(
         minHeight: ReceiptTokens.minTouchTarget,
       ),
-      decoration: BoxDecoration(
-        color: focused
-            ? ReceiptTokens.softYellow.withValues(alpha: 0.2)
-            : ReceiptTokens.paper,
-        border: Border.all(
-          color: borderColor,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
-      ),
+      decoration: context.isCalmV2
+          ? BoxDecoration(
+              color: CalmTokens.card,
+              borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+              boxShadow: CalmTokens.cardShadow,
+            )
+          : BoxDecoration(
+              color: focused
+                  ? ReceiptTokens.softYellow.withValues(alpha: 0.2)
+                  : ReceiptTokens.paper,
+              border: Border.all(
+                color: borderColor,
+                width: ReceiptTokens.actionBorderWidth,
+              ),
+            ),
       padding: const EdgeInsetsDirectional.only(
         start: ReceiptTokens.inputHorizontalPadding,
       ),

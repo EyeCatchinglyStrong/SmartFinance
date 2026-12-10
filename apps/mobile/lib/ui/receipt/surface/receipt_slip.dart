@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../painters/zigzag_clipper.dart';
 
@@ -21,6 +23,20 @@ class ReceiptSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      return Container(
+        decoration: BoxDecoration(
+          color: CalmTokens.card,
+          borderRadius: BorderRadius.circular(CalmTokens.radius),
+          boxShadow: CalmTokens.cardShadow,
+        ),
+        padding: switch (padding) {
+          ReceiptSlipPadding.standard => CalmTokens.cardPadding,
+        },
+        child: child,
+      );
+    }
+
     final clipper = ZigzagClipper(edge);
     return ClipPath(
       clipper: clipper,

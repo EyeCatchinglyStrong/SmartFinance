@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../action/receipt_button.dart';
 import '../surface/receipt_divider.dart';
 
-/// Receipt-styled confirmation dialog with summary rows (`LeaderRow`s or custom
-/// widget slot) and primary/destructive + cancel action buttons.
+/// Receipt-styled (v1) or Calm-styled (v2) confirmation dialog.
 class ConfirmDialog extends StatelessWidget {
   const ConfirmDialog({
     super.key,
@@ -36,36 +37,46 @@ class ConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final borderColor = destructive ? ReceiptTokens.red : ReceiptTokens.ink;
     final hasSummary = summaryRows.isNotEmpty || summary != null;
     final titleHeader = Semantics(
       header: true,
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w700,
-          color: ReceiptTokens.ink,
+          color: isV2 ? CalmTokens.ink : ReceiptTokens.ink,
         ),
       ),
     );
 
     return Dialog(
-      backgroundColor: ReceiptTokens.paper,
+      backgroundColor: isV2 ? CalmTokens.card : ReceiptTokens.paper,
       surfaceTintColor: ReceiptTokens.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: RoundedRectangleBorder(
+        borderRadius: isV2
+            ? BorderRadius.circular(CalmTokens.radiusDialog)
+            : BorderRadius.zero,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: ReceiptTokens.dialogMaxWidth),
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: ReceiptTokens.paper,
-            border: Border.all(
-              color: borderColor,
-              width: ReceiptTokens.dialogBorderWidth,
-            ),
-          ),
+          decoration: isV2
+              ? BoxDecoration(
+                  color: CalmTokens.card,
+                  borderRadius: BorderRadius.circular(CalmTokens.radiusDialog),
+                )
+              : BoxDecoration(
+                  color: ReceiptTokens.paper,
+                  border: Border.all(
+                    color: borderColor,
+                    width: ReceiptTokens.dialogBorderWidth,
+                  ),
+                ),
           child: SingleChildScrollView(
             padding: ReceiptTokens.slipPadding,
             child: Column(

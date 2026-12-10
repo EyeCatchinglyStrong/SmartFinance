@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/theme/app_design_system.dart';
+import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
 import '../../data/local/demo_seeder.dart';
@@ -72,7 +74,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
     );
 
     return ColoredBox(
-      color: ReceiptTokens.paper,
+      color: context.isCalmV2 ? CalmTokens.bg : ReceiptTokens.paper,
       child: Column(
         children: [
           _DashboardHeader(currency: currency, ref: ref),
@@ -472,56 +474,86 @@ class _NetWorthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final ready = state.status == DashboardSectionStatus.ready;
     final partial = state.completeness == NetWorthCompleteness.partial;
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(color: ReceiptTokens.ink),
-      ),
+      padding: EdgeInsets.all(isV2 ? 16 : 12),
+      decoration: isV2
+          ? BoxDecoration(
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [CalmTokens.primary, CalmTokens.primaryLight],
+              ),
+              borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
+              boxShadow: CalmTokens.primaryShadow,
+            )
+          : BoxDecoration(
+              color: ReceiptTokens.paper,
+              border: Border.all(color: ReceiptTokens.ink),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'مجموع دارایی‌های شما',
-                style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isV2
+                      ? CalmTokens.card.withValues(alpha: 0.85)
+                      : ReceiptTokens.fadedInk,
+                ),
               ),
               const Spacer(),
               if (partial)
                 Container(
                   key: const ValueKey('dashboard-networth-partial'),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
+                    horizontal: 8,
                     vertical: 3,
                   ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: ReceiptTokens.fadedInk),
-                  ),
-                  child: const Text(
+                  decoration: isV2
+                      ? BoxDecoration(
+                          color: CalmTokens.whiteGlass,
+                          borderRadius: BorderRadius.circular(
+                            CalmTokens.radiusPill,
+                          ),
+                        )
+                      : BoxDecoration(
+                          border: Border.all(color: ReceiptTokens.fadedInk),
+                        ),
+                  child: Text(
                     'اطلاعات ناقص',
                     style: TextStyle(
                       fontSize: 10,
-                      color: ReceiptTokens.fadedInk,
+                      color: isV2 ? CalmTokens.card : ReceiptTokens.fadedInk,
                     ),
                   ),
                 ),
               if (state.completeness == NetWorthCompleteness.complete)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
+                    horizontal: 8,
                     vertical: 3,
                   ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: ReceiptTokens.fadedInk),
-                  ),
-                  child: const Text(
+                  decoration: isV2
+                      ? BoxDecoration(
+                          color: CalmTokens.whiteGlass,
+                          borderRadius: BorderRadius.circular(
+                            CalmTokens.radiusPill,
+                          ),
+                        )
+                      : BoxDecoration(
+                          border: Border.all(color: ReceiptTokens.fadedInk),
+                        ),
+                  child: Text(
                     'تراز کل مالی',
                     style: TextStyle(
                       fontSize: 10,
-                      color: ReceiptTokens.fadedInk,
+                      color: isV2 ? CalmTokens.card : ReceiptTokens.fadedInk,
                     ),
                   ),
                 ),
@@ -530,8 +562,13 @@ class _NetWorthCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (ready)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: const BoxDecoration(color: ReceiptTokens.yellow),
+              padding: EdgeInsets.symmetric(
+                horizontal: isV2 ? 0 : 8,
+                vertical: isV2 ? 2 : 5,
+              ),
+              decoration: isV2
+                  ? null
+                  : const BoxDecoration(color: ReceiptTokens.yellow),
               child: Row(
                 textDirection: TextDirection.rtl,
                 children: [
@@ -539,7 +576,11 @@ class _NetWorthCard extends StatelessWidget {
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: DefaultTextStyle.merge(
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: isV2 ? CalmTokens.card : ReceiptTokens.ink,
+                          fontSize: isV2 ? 24 : null,
+                        ),
                         child: AmountText(
                           minor: state.displayedTotalRials!,
                           direction: _balanceDirection(

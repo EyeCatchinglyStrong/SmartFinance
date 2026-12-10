@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../action/receipt_icon_button.dart';
 
-/// Receipt-styled modal bottom sheet container with sharp 0px corners,
-/// fixed header (no drag handle), scrollable body, and optional sticky footer,
-/// bounded to 90% of available height.
+/// Receipt-styled (v1) or Calm-styled (v2) modal bottom sheet container.
 class ReceiptSheet extends StatelessWidget {
   const ReceiptSheet({
     super.key,
@@ -26,6 +26,7 @@ class ReceiptSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
     final media = MediaQuery.of(context);
     final viewInsetsBottom = media.viewInsets.bottom;
     final availableMediaHeight = math.max(
@@ -49,20 +50,26 @@ class ReceiptSheet extends StatelessWidget {
               maxHeight: math.max(0.0, maxSheetHeight),
             ),
             child: Material(
-              color: ReceiptTokens.paper,
+              color: isV2 ? CalmTokens.card : ReceiptTokens.paper,
               elevation: 0,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: isV2
+                    ? const BorderRadius.vertical(
+                        top: Radius.circular(CalmTokens.radiusSheet),
+                      )
+                    : BorderRadius.zero,
               ),
               clipBehavior: Clip.hardEdge,
               child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: ReceiptTokens.ink,
-                      width: ReceiptTokens.sheetTopBorderWidth,
-                    ),
-                  ),
+                decoration: BoxDecoration(
+                  border: isV2
+                      ? null
+                      : const Border(
+                          top: BorderSide(
+                            color: ReceiptTokens.ink,
+                            width: ReceiptTokens.sheetTopBorderWidth,
+                          ),
+                        ),
                 ),
                 child: SafeArea(
                   top: false,
@@ -72,6 +79,20 @@ class ReceiptSheet extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (isV2)
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            margin: const EdgeInsets.only(top: 10, bottom: 2),
+                            decoration: BoxDecoration(
+                              color: CalmTokens.switchOff,
+                              borderRadius: BorderRadius.circular(
+                                CalmTokens.radiusPill,
+                              ),
+                            ),
+                          ),
+                        ),
                       _SheetHeader(
                         title: title,
                         subtitle: subtitle,

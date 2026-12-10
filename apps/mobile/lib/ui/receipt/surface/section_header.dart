@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format/digits.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
-/// Receipt-styled section header (`[ عنوان ]`) with optional count and trailing widget.
+/// Receipt-styled section header (`[ عنوان ]`) or clean Calm v2 section header.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -19,6 +21,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final isV2 = context.isCalmV2;
       final hasBoundedWidth = constraints.maxWidth.isFinite;
       final countMaxWidth = hasBoundedWidth
           ? constraints.maxWidth * 0.45
@@ -34,13 +37,13 @@ class SectionHeader extends StatelessWidget {
             child: Semantics(
               header: true,
               child: Text(
-                '[ $title ]',
+                isV2 ? title : '[ $title ]',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: ReceiptTokens.fadedInk,
-                  fontSize: ReceiptTokens.sectionHeaderFontSize,
-                  fontWeight: FontWeight.bold,
+                style: TextStyle(
+                  color: isV2 ? CalmTokens.faint : ReceiptTokens.fadedInk,
+                  fontSize: isV2 ? 12 : ReceiptTokens.sectionHeaderFontSize,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -50,17 +53,26 @@ class SectionHeader extends StatelessWidget {
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: countMaxWidth),
               child: Container(
-                padding: ReceiptTokens.sectionCountPadding,
-                decoration: BoxDecoration(
-                  color: ReceiptTokens.paper,
-                  border: Border.all(color: ReceiptTokens.fadedInk),
-                ),
+                padding: isV2
+                    ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+                    : ReceiptTokens.sectionCountPadding,
+                decoration: isV2
+                    ? BoxDecoration(
+                        color: CalmTokens.primary50,
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusPill,
+                        ),
+                      )
+                    : BoxDecoration(
+                        color: ReceiptTokens.paper,
+                        border: Border.all(color: ReceiptTokens.fadedInk),
+                      ),
                 child: Text(
-                  _bracketedCount(count!),
+                  isV2 ? toPersianDigits(count!) : _bracketedCount(count!),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: ReceiptTokens.fadedInk,
+                  style: TextStyle(
+                    color: isV2 ? CalmTokens.primary : ReceiptTokens.fadedInk,
                     fontSize: ReceiptTokens.sectionCountFontSize,
                     fontWeight: FontWeight.bold,
                   ),

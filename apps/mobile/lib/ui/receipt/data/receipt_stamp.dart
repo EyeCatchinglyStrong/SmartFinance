@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 enum ReceiptInk {
@@ -49,6 +51,15 @@ const Map<ReceiptInk, _StampColors> _stampColors = {
   ),
 };
 
+const Map<ReceiptInk, ({Color bg, Color fg})> _calmBadgeColors = {
+  ReceiptInk.green: (bg: CalmTokens.green50, fg: CalmTokens.greenDark),
+  ReceiptInk.teal: (bg: CalmTokens.teal50, fg: CalmTokens.teal),
+  ReceiptInk.amber: (bg: CalmTokens.amber50, fg: CalmTokens.amberDark),
+  ReceiptInk.purple: (bg: CalmTokens.purple50, fg: CalmTokens.purple),
+  ReceiptInk.blue: (bg: CalmTokens.primary50, fg: CalmTokens.primary),
+  ReceiptInk.red: (bg: CalmTokens.red50, fg: CalmTokens.redDark),
+};
+
 class ReceiptStamp extends StatelessWidget {
   const ReceiptStamp({
     super.key,
@@ -64,20 +75,43 @@ class ReceiptStamp extends StatelessWidget {
   Color get color => ink.color;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: text,
-    child: Transform.rotate(
-      angle: rotation * 3.141592653589793 / 180,
-      child: Container(
-        padding: const EdgeInsets.all(1),
-        decoration: BoxDecoration(
-          border: Border.all(color: color, width: 1),
-          color: Color.alphaBlend(
-            _stampColors[ink]!.tint.withOpacity(0.1),
-            ReceiptTokens.paper,
+  Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      final palette = _calmBadgeColors[ink]!;
+      return Semantics(
+        label: text,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: palette.bg,
+            borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: palette.fg,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
+      );
+    }
+
+    return Semantics(
+      label: text,
+      child: Transform.rotate(
+        angle: rotation * 3.141592653589793 / 180,
         child: Container(
+          padding: const EdgeInsets.all(1),
+          decoration: BoxDecoration(
+            border: Border.all(color: color, width: 1),
+            color: Color.alphaBlend(
+              _stampColors[ink]!.tint.withOpacity(0.1),
+              ReceiptTokens.paper,
+            ),
+          ),
+          child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
           decoration: BoxDecoration(border: Border.all(color: color, width: 1)),
           child: ExcludeSemantics(
@@ -92,5 +126,6 @@ class ReceiptStamp extends StatelessWidget {
         ),
       ),
     ),
-  );
+    );
+  }
 }
