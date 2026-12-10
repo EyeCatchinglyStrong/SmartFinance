@@ -71,3 +71,29 @@ All mock screens (`s01`–`s16`) and interactive bottom sheets / modals (`m01`�
   - Crypto: `s02` ↔ `s08` (Portfolio) ↔ `s09` (Add Address QR) & `m10` (Asset Detail Sheet).
   - Shared Spaces: `s02` ↔ `s11` (Spaces Overview) ↔ `s12` (Splitter & Settlements).
   - Settings & Privacy: `s02` ↔ `s14` (Settings) ↔ `s15` (Privacy Audit) ↔ `m02` (Crypto-Shredding) & `s16` (Cloud Sync Account).
+
+---
+
+# Calm money Design System (حسابچی v2)
+SmartFinance Design System Specification · Version 2.0 (ADR-0016)
+
+Version 2.0 (**Calm money**) is the primary visual system for SmartFinance (`apps/mobile/lib/core/theme/calm_tokens.dart`, `calm_theme.dart`, and `docs/design-system/screens/*_v2.{html,png}`). Receipt v1 (`ReceiptTokens`, `ReceiptTheme`) remains preserved alongside v2 via `AppDesignVersion`.
+
+## Color Palette (v2)
+- **Canvas & Surfaces**: Background `#F4F5FA`, Card `#FFFFFF`, Dark Accent `#141826`, Divider `#EDEEF4`, Segmented Track `#E9EAF3`.
+- **Ink**: Primary `#111827`, Secondary `#374151`, Muted `#6B7280`, Faint `#9CA3AF`.
+- **Indigo Primary**: `#4F46E5` (Dark `#4338CA`, Light `#6D5BF0`, Soft Tint `#EEF0FF`, Border `#E0E3FF`).
+- **Semantic Tints**:
+  - Green: `#16A34A` / `#E7F6EC` (Text `#0F7A38`)
+  - Red: `#E5484D` / `#FDECEC` (Text `#B42318`)
+  - Orange: `#F97316` / `#FFF0E3`
+  - Amber: `#F59E0B` / `#FEF4DC` (Text `#B45309`)
+  - Teal: `#0E9AA7` / `#DDF3F5`
+  - Pink: `#DB2777` / `#FDE8F1`
+  - Purple: `#7C3AED` / `#F0E8FE`
+
+## Geometry, Elevation & Navigation (v2)
+- **Corner Radii**: `10px` (`--r-sm`, inputs), `16px` (`--r`, cards), `22px` (`--r-lg`, hero/review cards), `24px` (floating nav & dialogs), `28px` (bottom sheets), `999px` (pill buttons, chips, badges, progress bars).
+- **Elevation**: Soft ambient shadows (`0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.05)` for cards; `0 10px 30px rgba(79,70,229,.25)` for primary hero/CTAs).
+- **Floating Bottom Navigation**: Rounded white dock (`24px` radius) with 4 tabs (`خانه`, `تراکنش‌ها`, `بودجه`, `رمزارز`) and a central `#4F46E5` voice-entry mic FAB (`50px` circle).
+

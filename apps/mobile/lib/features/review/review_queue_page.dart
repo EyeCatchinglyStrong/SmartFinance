@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_design_system.dart';
+import '../../core/theme/calm_tokens.dart';
+import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/balances.dart';
 import '../../data/local/repositories/review_repository.dart';
 import '../category_picker/category_picker_sheet.dart';
@@ -184,16 +187,20 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                 direction: !valid || busy
                     ? DismissDirection.none
                     : DismissDirection.horizontal,
-                background: const ColoredBox(
-                  color: Colors.green,
-                  child: Align(
+                background: ColoredBox(
+                  color: context.isCalmV2
+                      ? CalmTokens.green
+                      : ReceiptTokens.green,
+                  child: const Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Icon(Icons.check),
                   ),
                 ),
-                secondaryBackground: const ColoredBox(
-                  color: Colors.orange,
-                  child: Align(
+                secondaryBackground: ColoredBox(
+                  color: context.isCalmV2
+                      ? CalmTokens.orange
+                      : ReceiptTokens.amber,
+                  child: const Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: Icon(Icons.edit),
                   ),

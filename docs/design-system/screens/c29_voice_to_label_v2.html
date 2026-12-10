@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - برچسب‌گذاری صوتی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .pulse-ring{width:84px;height:84px;border-radius:50%;background:var(--primary-50);display:grid;place-items:center;margin:8px auto 12px;box-shadow:0 0 0 10px rgba(79,70,229,.08)}
+  .pulse-core{width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;box-shadow:var(--sh-lg)}
+  .wave{display:flex;align-items:center;justify-content:center;gap:4px;height:26px;margin:8px 0}
+  .wave i{width:3px;border-radius:99px;background:var(--primary);display:block}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <!-- Dimmed S04 underlying ledger -->
+  <div class="ghostbg">
+    <div class="top">
+      <span class="ibtn"><i data-i="filter"></i></span>
+      <h1>تراکنش‌ها</h1>
+      <span class="ibtn primary"><i data-i="plus"></i></span>
+    </div>
+    <div class="card">
+      <div class="row"><span class="ic orange"><i data-i="food"></i></span><div class="t"><b>اسنپ‌فود</b><small>خوراک · بانک نمونه ۱ · ۱۴:۱۵</small></div><span class="amt out num">−۴۸۵٬۰۰۰</span></div>
+      <div class="row"><span class="ic pink"><i data-i="cart"></i></span><div class="t"><b>فروشگاه نمونه</b><small>نامشخص · ۱۱:۳۰</small></div><span class="amt out num">−۳۲۰٬۰۰۰</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3>دسته‌بندی با صدا</h3>
+      <a class="ibtn" href="s04_ledger_history_v2.html" style="width:32px;height:32px"><i data-i="x"></i></a>
+    </div>
+    <p class="hint" style="margin-bottom:10px">تراکنش انتخاب‌شده: <b>فروشگاه نمونه</b> · <span class="num">۳۲۰٬۰۰۰ تومان</span></p>
+
+    <!-- State 1: Listening / Transcribed -->
+    <div class="card soft center" style="margin-bottom:12px">
+      <div class="pulse-ring"><div class="pulse-core"><i data-i="mic"></i></div></div>
+      <div class="wave">
+        <i style="height:8px"></i><i style="height:18px"></i><i style="height:24px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:10px"></i><i style="height:16px"></i>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:var(--primary)">«این خرید روزمره و سوپرمارکت بود»</div>
+      <div class="hint" style="margin-top:2px">متن روی گوشی و با استاندارد صوتی فارسی پردازش شد</div>
+    </div>
+
+    <!-- State 2: Matched suggestion -->
+    <div class="card" style="margin-bottom:12px;border:1.5px solid var(--primary-100)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="ic pink"><i data-i="cart"></i></span>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:6px">
+            <b style="font-size:13px">خرید روزمره</b>
+            <span class="badge b-green">۹۲٪ اطمینان</span>
+          </div>
+          <small class="hint">پیشنهاد هوشمند بر اساس گفتار و الگوی فروشگاه</small>
+        </div>
+        <i data-i="check" style="color:var(--primary)"></i>
+      </div>
+    </div>
+
+    <!-- Quick alternatives -->
+    <div class="chips" style="margin-bottom:14px">
+      <span class="chip on">خرید روزمره</span>
+      <span class="chip">خوراک</span>
+      <span class="chip">خانه</span>
+      <a class="chip primary" href="m01_category_picker_modal_v2.html">+ دسته‌های بیشتر</a>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn soft" href="c29_voice_to_label_v2.html"><i data-i="mic"></i> ضبط دوباره</a>
+      <a class="btn primary" href="s04_ledger_history_v2.html"><i data-i="check"></i> ثبت دسته‌بندی</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>
