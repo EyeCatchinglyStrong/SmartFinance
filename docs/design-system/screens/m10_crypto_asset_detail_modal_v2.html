@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - جزئیات دارایی رمزارز (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px;padding-bottom:0}
+  .kv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:12px}
+  .kv+.kv{border-top:1px solid var(--line)}
+  .kv span:first-child{color:var(--muted)}
+  .addr-box{background:#F6F7FB;border-radius:14px;padding:12px 14px;margin-bottom:14px}
+  .addr-code{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink);background:#fff;padding:8px 10px;border-radius:10px;direction:ltr;text-align:left;word-break:break-all;margin:8px 0;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.6">
+    <div class="top">
+      <h1>رمزارز</h1>
+      <span class="chip primary"><i data-i="eye"></i> فقط مشاهده</span>
+    </div>
+    <div class="hero dark">
+      <span class="lbl">ارزش کل سبد (تومان)</span>
+      <div class="num" style="margin-top:2px"><span class="big">۱۲۴٬۵۶۰٬۰۰۰</span></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><span class="ic orange"><b style="font-size:16px">₿</b></span><div class="t"><b>بیت‌کوین</b><small class="num">۰٫۰۱۸۴ BTC</small></div><b class="amt num">۶۴٬۷۷۱٬۲۰۰</b></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="ic orange"><b style="font-size:18px">₿</b></span>
+        <div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <h3 style="margin:0">بیت‌کوین (BTC)</h3>
+            <span class="badge b-green">قیمت به‌روز</span>
+          </div>
+          <small class="hint">شبکه: بیت‌کوین اصلی (Native SegWit)</small>
+        </div>
+      </div>
+      <a class="ibtn" href="s08_crypto_portfolio_v2.html" style="box-shadow:none;background:#F3F4F6"><i data-i="x"></i></a>
+    </div>
+
+    <div class="card soft" style="padding:14px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+        <span class="hint" style="color:var(--ink-2)">ارزش کل دارایی شما</span>
+        <div class="num"><b style="font-size:22px;font-weight:700;color:var(--ink)">۶۴٬۷۷۱٬۲۰۰</b> <small style="font-size:11px;color:var(--muted)">تومان</small></div>
+      </div>
+      <div class="kv" style="border-top:1px solid rgba(79,70,229,.12);padding-top:8px">
+        <span>مقدار موجودی</span>
+        <b class="num" style="direction:ltr">۰٫۰۱۸۴۰۰۰۰ BTC</b>
+      </div>
+      <div class="kv" style="border-top:1px solid rgba(79,70,229,.12)">
+        <span>قیمت واحد جهانی (USD)</span>
+        <span style="display:flex;align-items:center;gap:6px;direction:ltr">
+          <b class="num">$۶۸٬۴۵۰</b>
+          <span class="badge b-green num">▲ ۲٫۴٪</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-top:0">آدرس عمومی تحت نظر</div>
+    <div class="addr-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:12.5px">کیف پول سرد (Ledger Nano)</b>
+        <span class="badge b-primary">فقط خواندنی</span>
+      </div>
+      <div class="addr-code">bc1q9x3k7p0s2l4w6z8y1t3r5e7w9q2a4c6e8g0j</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="link" style="font-size:11.5px"><i data-i="copy"></i> کپی آدرس</span>
+        <span class="link" style="font-size:11.5px"><i data-i="globe"></i> مشاهده در اکسپلورر Mempool</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:11px;color:var(--muted)">
+      <div style="display:flex;align-items:center;gap:7px">
+        <i data-i="shieldcheck" style="width:15px;height:15px;color:var(--green);flex:none"></i>
+        <span>هیچ کلید خصوصی، عبارت بازیابی یا دسترسی برداشتی ذخیره نمی‌شود (INV-8).</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <i data-i="lock" style="width:15px;height:15px;color:var(--green);flex:none"></i>
+        <span>استعلام مانده صرفاً از طریق API عمومی بلاکچین با اتصال امن انجام می‌پذیرد.</span>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn primary" href="s08_crypto_portfolio_v2.html">بستن و بازگشت</a>
+      <a class="btn danger" href="m02_crypto_shred_dialog_v2.html" style="flex:.52"><i data-i="trash"></i> حذف آدرس</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

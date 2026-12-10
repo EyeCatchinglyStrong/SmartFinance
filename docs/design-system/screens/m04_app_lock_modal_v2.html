@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - قفل امن برنامه و پین‌کد (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.app{min-height:860px;overflow:hidden}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin:16px 0 12px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--primary);background:transparent}
+.pin-dot.filled{background:var(--primary)}
+.keys span{cursor:pointer;background:var(--bg);box-shadow:none}
+.keys span.alt{background:var(--primary-50);color:var(--primary)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <!-- Dimmed underlying dashboard -->
+  <div class="ghostbg" style="opacity:.55">
+    <div class="top">
+      <span class="logo"><span class="avatar sq" style="width:32px;height:32px;border-radius:10px">ح</span> حسابچی</span>
+      <span class="ibtn"><i data-i="bell"></i></span>
+    </div>
+    <div class="hero">
+      <span class="lbl">موجودی کل</span>
+      <div class="num"><span class="big">۱۴۸٬۵۲۰٬۰۰۰</span><span class="unit">تومان</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet" style="padding-bottom:22px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="ic primary sm"><i data-i="lock"></i></span>
+        <b style="font-size:13px">قفل امن محلی حسابچی</b>
+      </div>
+      <a class="ibtn" href="s02_dashboard_v2.html" title="انصراف" style="background:var(--bg);box-shadow:none"><i data-i="x"></i></a>
+    </div>
+
+    <div class="center">
+      <h3 style="font-size:17px;margin-bottom:2px">رمز عبور امن را وارد کنید</h3>
+      <p class="hint">پایگاه داده آفلاین در حالت حفاظت رمزنگاری‌شده است</p>
+
+      <div class="pin-dots">
+        <span class="pin-dot filled" id="dot-1"></span>
+        <span class="pin-dot filled" id="dot-2"></span>
+        <span class="pin-dot" id="dot-3"></span>
+        <span class="pin-dot" id="dot-4"></span>
+      </div>
+
+      <span class="badge b-primary num" id="pin-status" style="margin-bottom:18px">۲ رقم وارد شد (پین‌کد آزمایشی: ۱۲۳۴)</span>
+    </div>
+
+    <div class="keys num" style="margin-bottom:16px">
+      <span onclick="pressDigit(1)">۱</span>
+      <span onclick="pressDigit(2)">۲</span>
+      <span onclick="pressDigit(3)">۳</span>
+      <span onclick="pressDigit(4)">۴</span>
+      <span onclick="pressDigit(5)">۵</span>
+      <span onclick="pressDigit(6)">۶</span>
+      <span onclick="pressDigit(7)">۷</span>
+      <span onclick="pressDigit(8)">۸</span>
+      <span onclick="pressDigit(9)">۹</span>
+      <a class="alt" href="s02_dashboard_v2.html" title="ورود بیومتریک" style="height:46px;border-radius:12px;display:grid;place-items:center"><i data-i="fingerprint"></i></a>
+      <span onclick="pressDigit(0)">۰</span>
+      <span onclick="deleteDigit()" title="پاک کردن"><i data-i="back"></i></span>
+    </div>
+
+    <a class="btn primary" href="s02_dashboard_v2.html">تأیید و بازگشایی داشبورد</a>
+    <p class="hint center" style="margin-top:10px">کلید رمزنگاری در Keystore سخت‌افزاری اندروید محافظت می‌شود</p>
+  </div>
+</div>
+<script src="_v2.js"></script>
+<script>
+let digits=[1,2];
+function renderDots(){
+  for(let i=1;i<=4;i++){
+    document.getElementById('dot-'+i).classList.toggle('filled',i<=digits.length);
+  }
+  const st=document.getElementById('pin-status');
+  if(digits.length===4){
+    st.textContent='رمز صحیح است! در حال بازگشایی...';
+    st.className='badge b-green num';
+  }else{
+    st.textContent=digits.length+' رقم وارد شد (پین‌کد آزمایشی: ۱۲۳۴)';
+    st.className='badge b-primary num';
+  }
+}
+function pressDigit(d){if(digits.length<4){digits.push(d);renderDots();}}
+function deleteDigit(){if(digits.length>0){digits.pop();renderDots();}}
+</script>
+</body>
+</html>

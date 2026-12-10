@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - حالات ورود و احراز هویت (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.pin-dots{display:flex;justify-content:center;gap:12px;padding:10px 0}
+.pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.pin-dots span.on{background:var(--primary);border-color:var(--primary)}
+.pin-dots.err span{background:var(--red);border-color:var(--red)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s01_splash_permissions_v2.html"><i data-i="right"></i></a>
+    <h1>ورود، احراز هویت و دسترسی‌ها</h1>
+    <span class="badge b-primary">UI Kit</span>
+  </div>
+
+  <div class="stack">
+    <!-- Panel A: M04 Set PIN / Confirm PIN / Mismatch -->
+    <section class="card">
+      <div class="card-h">
+        <span class="badge">M04 · PIN</span>
+        <h2>حالات تنظیم و تأیید پین‌کد</h2>
+      </div>
+
+      <div class="card soft center" style="padding:12px;margin-bottom:10px">
+        <b style="font-size:12.5px;display:block">مرحله ۱: تنظیم رمز ۴ رقمی جدید</b>
+        <small class="hint">یک پین‌کد ۴ رقمی برای قفل سریع برنامه تعیین کنید</small>
+        <div class="pin-dots"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+      </div>
+
+      <div class="card red center" style="padding:12px">
+        <b style="font-size:12.5px;color:var(--red-d);display:block">مرحله ۲: تأیید رمز (عدم تطابق)</b>
+        <div class="pin-dots err"><span></span><span></span><span></span><span></span></div>
+        <div style="font-size:11px;font-weight:700;color:var(--red-d);background:#fff;border-radius:10px;padding:6px 10px">
+          کد وارد شده با رمز مرحله قبل مطابقت ندارد — لطفاً دوباره وارد کنید
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel B: S01 Permission Denied State -->
+    <section class="card">
+      <div class="card-h">
+        <span class="badge b-amber">S01 · مجوز پیامک</span>
+        <h2>استفاده بدون دسترسی پیامک</h2>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px">
+        <span class="ic sm amber"><i data-i="alert"></i></span>
+        <p style="font-size:12px;color:var(--ink-2);line-height:1.6">
+          شما می‌توانید بدون دسترسی مستقیم به پیامک نیز از حسابچی استفاده کنید:
+        </p>
+      </div>
+      <div class="row">
+        <span class="ic sm primary"><i data-i="bell"></i></span>
+        <div class="t"><b>۱. حالت خواندن اعلان‌ها</b><small>پردازش مبالغ دریافتی از نوتیفیکیشن برنامه‌های بانکی</small></div>
+      </div>
+      <div class="row">
+        <span class="ic sm teal"><i data-i="edit"></i></span>
+        <div class="t"><b>۲. ثبت دستی</b><small>ورود مبالغ خرید و انتقال وجه در کمتر از ۵ ثانیه</small></div>
+      </div>
+      <a class="btn soft" href="s02_dashboard_v2.html" style="margin-top:10px">ادامه در حالت دستی (اعطای دسترسی در آینده)</a>
+    </section>
+
+    <!-- Panel C: S16 OTP Error States -->
+    <section class="card">
+      <div class="card-h">
+        <span class="badge">S16 · OTP</span>
+        <h2>حالات خطای کد یکبارمصرف</h2>
+      </div>
+
+      <div class="stack" style="gap:8px">
+        <div class="card red" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--red-d)">
+            <i data-i="x" style="width:15px;height:15px"></i> کد ۵ رقمی نادرست است
+          </span>
+          <span class="badge b-red num">۲ تلاش باقی‌مانده</span>
+        </div>
+
+        <div class="card" style="padding:10px 12px;background:var(--bg);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">
+            <i data-i="clock" style="width:15px;height:15px;color:var(--amber)"></i> کد منقضی شده است (بیش از ۲ دقیقه)
+          </span>
+          <span class="link">ارسال مجدد</span>
+        </div>
+
+        <div class="card amber" style="padding:10px 12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+            <b style="font-size:12px;color:var(--amber-d)">محدودیت تعداد درخواست (خطای ۴۲۹)</b>
+            <span class="badge b-amber num">۰۲:۳۰</span>
+          </div>
+          <small style="font-size:11px;color:var(--amber-d)">به دلیل درخواست‌های پیاپی، لطفاً ۲ دقیقه و ۳۰ ثانیه دیگر شکیبا باشید.</small>
+        </div>
+
+        <div class="card soft" style="padding:10px 12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <b style="font-size:12px;color:var(--primary)">عدم دریافت پیامک پس از ۶۰ ثانیه</b>
+            <span class="badge b-primary">پیشنهاد بله</span>
+          </div>
+          <button class="btn primary sm" style="width:100%;height:38px"><i data-i="msg"></i> دریافت کد از طریق پیام‌رسان بله</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

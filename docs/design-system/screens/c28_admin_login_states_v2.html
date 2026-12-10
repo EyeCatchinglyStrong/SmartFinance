@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>درگاه مدیریت - وضعیت‌های ورود (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.side .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
+.side .sub{font-size:10.5px;color:var(--faint);margin:0 2px 22px}
+.side .foot{position:absolute;bottom:22px;inset-inline:16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.ph h1{font-size:22px;font-weight:700}.ph p{font-size:12px;color:var(--muted);margin-top:2px}
+.pcard{padding:20px}
+.code{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:12px;line-height:1.9;background:#F6F7FB;border-radius:12px;padding:14px 16px;white-space:pre-wrap;unicode-bidi:plaintext}
+.code.dark{background:var(--dark);color:#E6E8F2}
+.lab{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px;display:block}
+.in{height:46px;border-radius:12px;background:#F6F7FB;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.in.err{box-shadow:inset 0 0 0 1.5px var(--red);background:var(--red-50)}
+.in.focus{box-shadow:inset 0 0 0 2px var(--primary);background:#fff}
+.kpi .k{font-size:11.5px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:700;margin:4px 0 2px}
+.kpi .s{font-size:11px;color:var(--faint)}
+.bar{height:10px;border-radius:9px;background:#EEF0F7;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--primary)}
+.logo-row{display:flex;align-items:center;gap:10px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app desk">
+  <aside class="side">
+    <div class="brand"><span class="avatar sq" style="width:34px;height:34px;border-radius:11px">ح</span> حسابچی</div>
+    <div class="sub">درگاه مدیریت · بدون دسترسی به داده کاربران</div>
+    <a class="on" href="a02_parser_studio_v2.html"><i data-i="code"></i> استودیو الگوها</a>
+    <a class="" href="c25_template_editor_v2.html"><i data-i="edit"></i> ویرایشگر الگو</a>
+    <a class="" href="a03_metrics_dashboard_v2.html"><i data-i="activity"></i> متریک‌ها</a>
+    <a class="" href="c26_publish_confirm_v2.html"><i data-i="upload"></i> انتشار نسخه</a>
+    <div class="foot"><span class="avatar sm">SM</span><span>کارشناس الگو<br><small class="hint">catalog_publisher</small></span></div>
+  </aside>
+  <div class="main">
+    <div class="ph"><div><h1>وضعیت‌های امنیتی ورود پنل ادمین (A01)</h1><p>قفل حساب، محدودیت نرخ و اجبار تغییر رمز</p></div><span class="badge b-primary" style="height:26px">AUTH STATES</span></div>
+    <div class="grid g2">
+      <div class="card pcard"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="ic red"><i data-i="alert"></i></span><span class="badge b-red">خطا</span></div>
+        <div class="stack"><div><span class="lab">پست الکترونیکی کارشناس</span><div class="in mono" style="display:flex">expert@example.test</div></div>
+        <div><span class="lab">کلمه عبور و کد TOTP</span><div class="in err"><span style="letter-spacing:3px">●●●●●●●●●●●●</span></div></div></div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--red-50);color:var(--red-d);font-size:12px;line-height:1.9"><b>۴۰۱ خطای اعتبارسنجی</b><br>ایمیل، رمز عبور یا کد TOTP نامعتبر است.</div>
+      </div>
+      <div class="card pcard"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="ic amber"><i data-i="lock"></i></span><span class="badge b-amber">قفل</span></div>
+        <div class="stack"><div><span class="lab">پست الکترونیکی کارشناس</span><div class="in mono" style="display:flex">expert@example.test</div></div>
+        <div><span class="lab">کلمه عبور و کد TOTP</span><div class="in "><span style="letter-spacing:3px">●●●●●●●●●●●●</span></div></div></div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--amber-50);color:var(--amber-d);font-size:12px;line-height:1.9"><b>۴۲۳ قفل موقت (۱۵ دقیقه)</b><br>پس از ۶ تلاش ناموفق، حساب موقتاً مسدود شد.</div>
+      </div>
+      <div class="card pcard"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="ic orange"><i data-i="activity"></i></span><span class="badge b-orange">محدودیت</span></div>
+        <div class="stack"><div><span class="lab">پست الکترونیکی کارشناس</span><div class="in mono" style="display:flex">expert@example.test</div></div>
+        <div><span class="lab">کلمه عبور و کد TOTP</span><div class="in "><span style="letter-spacing:3px">●●●●●●●●●●●●</span></div></div></div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--orange-50);color:var(--orange-d);font-size:12px;line-height:1.9"><b>۴۲۹ محدودیت نرخ IP</b><br>بیش از ۲۰ درخواست در ساعت از این نشانی.</div>
+      </div>
+      <div class="card pcard"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="ic primary"><i data-i="shield"></i></span><span class="badge b-primary">الزامی</span></div>
+        <div class="stack"><div><span class="lab">پست الکترونیکی کارشناس</span><div class="in mono" style="display:flex">expert@example.test</div></div>
+        <div><span class="lab">کلمه عبور و کد TOTP</span><div class="in focus"><span style="letter-spacing:3px">●●●●●●●●●●●●</span></div></div></div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--primary-50);color:var(--primary);font-size:12px;line-height:1.9"><b>اجبار تغییر رمز (must_change_password)</b><br>پیش از دسترسی به پنل، رمز جدید (حداقل ۱۲ کاراکتر) را ثبت کن.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - فیلتر پیشرفته تراکنش‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px;padding-bottom:0}
+  .fgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fchip{display:flex;align-items:center;justify-content:center;gap:5px;height:36px;border-radius:12px;background:#F6F7FB;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .fchip.on{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.25)}
+  .acc-opt{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:12px;background:#F6F7FB;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .acc-opt.on{background:var(--primary-50);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+  .chk{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;background:#fff;border:1.5px solid #D1D5DB;flex:none}
+  .acc-opt.on .chk{background:var(--primary);border-color:var(--primary);color:#fff}
+  .chk i{width:11px;height:11px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.6">
+    <div class="top">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>تراکنش‌ها</h1>
+      <a class="ibtn primary"><i data-i="filter"></i></a>
+    </div>
+    <div class="field" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <i data-i="search" style="width:16px;height:16px;color:var(--faint)"></i>
+      <span class="hint">جستجو در تراکنش‌ها...</span>
+    </div>
+    <div class="card">
+      <div class="row"><span class="ic orange"><i data-i="food"></i></span><div class="t"><b>اسنپ‌فود</b><small>خوراک · بانک سامان</small></div><span class="amt out num">−۴۸۵٬۰۰۰</span></div>
+      <div class="row"><span class="ic teal"><i data-i="swap"></i></span><div class="t"><b>انتقال به کارت خودم</b><small>بین حساب‌ها</small></div><span class="amt num">۵٬۰۰۰٬۰۰۰</span></div>
+      <div class="row"><span class="ic green"><i data-i="briefcase"></i></span><div class="t"><b>حقوق آذر</b><small>درآمد · بانک ملت</small></div><span class="amt in num">+۳۸٬۸۰۰٬۰۰۰</span></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <div>
+        <h3>فیلتر پیشرفته تراکنش‌ها</h3>
+        <p class="hint">تنظیم بازه زمانی، حساب بانکی و نوع تراکنش برای جستجوی دقیق</p>
+      </div>
+      <a class="ibtn" href="s04_ledger_history_v2.html" style="box-shadow:none;background:#F3F4F6"><i data-i="x"></i></a>
+    </div>
+
+    <div class="sec" style="margin-top:0">۱. بازه زمانی تقویم شمسی</div>
+    <div class="fgrid3">
+      <span class="fchip on">این ماه</span>
+      <span class="fchip">ماه قبل</span>
+      <span class="fchip">۳ ماه اخیر</span>
+      <span class="fchip">۷ روز گذشته</span>
+      <span class="fchip">امروز</span>
+      <a class="fchip" href="c01_jalali_date_picker_v2.html" style="color:var(--primary);background:var(--primary-50)"><i data-i="calendar" style="width:13px;height:13px"></i> انتخاب بازه</a>
+    </div>
+
+    <div class="sec">۲. جهت تراکنش</div>
+    <div class="seg">
+      <span class="on">همه</span>
+      <span style="color:var(--red-d)">هزینه‌ها</span>
+      <span style="color:var(--green-d)">واریزها</span>
+      <span style="color:var(--primary)">انتقال‌ها</span>
+    </div>
+
+    <div class="sec">۳. حساب‌ها و کارت‌های بانکی</div>
+    <div class="acc-opt on" style="margin-bottom:8px">
+      <span class="chk"><i data-i="check"></i></span>
+      <span style="flex:1">همه کارت‌ها و حساب‌ها</span>
+      <span class="badge b-primary num">۴ حساب</span>
+    </div>
+    <div class="fgrid2">
+      <div class="acc-opt on">
+        <span class="chk"><i data-i="check"></i></span>
+        <span>بانک سامان <small class="num">(۴۵۱۲)</small></span>
+      </div>
+      <div class="acc-opt on">
+        <span class="chk"><i data-i="check"></i></span>
+        <span>بلوبانک <small class="num">(۷۸۲۱)</small></span>
+      </div>
+      <div class="acc-opt on">
+        <span class="chk"><i data-i="check"></i></span>
+        <span>بانک ملت <small class="num">(۸۹۲۰)</small></span>
+      </div>
+      <div class="acc-opt on">
+        <span class="chk"><i data-i="check"></i></span>
+        <span>کیف پول نقدی</span>
+      </div>
+    </div>
+
+    <div class="sec">۴. محدوده مبلغ (تومان)</div>
+    <div class="fgrid2" style="margin-bottom:18px">
+      <div class="field" style="box-shadow:none;background:#F6F7FB">
+        <small>از مبلغ</small>
+        <b class="num">۰ <span class="hint">تومان</span></b>
+      </div>
+      <div class="field" style="box-shadow:none;background:#F6F7FB">
+        <small>تا مبلغ</small>
+        <b class="num">۱۰٬۰۰۰٬۰۰۰ <span class="hint">تومان</span></b>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn primary" href="s04_ledger_history_v2.html"><i data-i="check"></i> اعمال فیلترها (۴۲ تراکنش)</a>
+      <a class="btn soft" href="m06_ledger_filter_modal_v2.html" style="flex:.42">بازنشانی</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

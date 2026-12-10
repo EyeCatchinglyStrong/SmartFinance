@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - بودجه و سقف مخارج (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .ring-wrap{position:relative;width:136px;height:136px;margin:4px auto 14px;display:grid;place-items:center}
+  .ring-wrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-txt{text-align:center}
+  .ring-txt b{display:block;font-size:24px;font-weight:700;line-height:1.1}
+  .ring-txt small{font-size:11px;color:var(--faint)}
+  .b-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;padding-top:10px;border-top:1px solid var(--line)}
+  .b-grid .k{font-size:10.5px;color:var(--faint)}
+  .b-grid .v{font-size:14px;font-weight:700;margin-top:2px}
+  .b-item{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px}
+  .b-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .b-head .t{flex:1;min-width:0}
+  .b-head .t b{display:block;font-size:13px;font-weight:700}
+  .b-head .t small{display:block;font-size:10.5px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>بودجه آذر</h1>
+    <a class="ibtn primary" href="c09_budget_editor_v2.html" title="ویرایش سقف‌ها"><i data-i="plus"></i></a>
+  </div>
+
+  <div class="card">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#E9EAF3" stroke-width="10"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#4F46E5" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="78.54"/>
+      </svg>
+      <div class="ring-txt">
+        <b class="num">۷۵٪</b>
+        <small>مصرف شده</small>
+      </div>
+    </div>
+    <div class="b-grid">
+      <div>
+        <div class="k">سقف (تومان)</div>
+        <div class="v num">۴۵٬۶۰۰٬۰۰۰</div>
+      </div>
+      <div>
+        <div class="k">باقی‌مانده (تومان)</div>
+        <div class="v num" style="color:var(--green)">۱۱٬۴۰۰٬۰۰۰</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack" style="margin-top:12px">
+    <div class="b-item">
+      <div class="b-head">
+        <span class="ic orange"><i data-i="food"></i></span>
+        <div class="t"><b>خوراک و رستوران</b><small class="num">۱۳٬۸۰۰٬۰۰۰ از ۱۵٬۰۰۰٬۰۰۰</small></div>
+        <span class="badge b-amber">نزدیک سقف</span>
+      </div>
+      <div class="progress o"><i style="width:92%"></i></div>
+    </div>
+
+    <div class="b-item">
+      <div class="b-head">
+        <span class="ic pink"><i data-i="cart"></i></span>
+        <div class="t"><b>خرید روزمره</b><small class="num">۸٬۴۰۰٬۰۰۰ از ۸٬۰۰۰٬۰۰۰</small></div>
+        <span class="badge b-red">۴۰۰ هزار بیشتر</span>
+      </div>
+      <div class="progress r"><i style="width:100%"></i></div>
+    </div>
+
+    <div class="b-item">
+      <div class="b-head">
+        <span class="ic teal"><i data-i="bus"></i></span>
+        <div class="t"><b>رفت‌وآمد</b><small class="num">۵٬۴۰۰٬۰۰۰ از ۹٬۰۰۰٬۰۰۰</small></div>
+        <span class="badge b-green num">۶۰٪</span>
+      </div>
+      <div class="progress g"><i style="width:60%"></i></div>
+    </div>
+
+    <div class="b-item">
+      <div class="b-head">
+        <span class="ic primary"><i data-i="film"></i></span>
+        <div class="t"><b>سرگرمی</b><small class="num">۱٬۲۰۰٬۰۰۰ از ۳٬۰۰۰٬۰۰۰</small></div>
+        <span class="badge b-green num">۴۰٪</span>
+      </div>
+      <div class="progress g"><i style="width:40%"></i></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:10px">
+    <span class="ic primary sm"><i data-i="bell"></i></span>
+    <div style="flex:1">
+      <b style="font-size:12.5px;display:block">هشدار در ۸۰٪ سقف</b>
+      <small class="hint">قبل از اینکه از بودجه بزنی بیرون خبرت می‌کنیم</small>
+    </div>
+    <span class="tg on"></span>
+  </div>
+
+  <nav class="nav">
+    <a href="s02_dashboard_v2.html"><i data-i="home"></i>خانه</a>
+    <a href="s04_ledger_history_v2.html"><i data-i="list"></i>تراکنش‌ها</a>
+    <span class="fab"><i data-i="mic"></i></span>
+    <a class="on" href="s10_budget_limits_v2.html"><i data-i="clock"></i>بودجه</a>
+    <a href="s08_crypto_portfolio_v2.html"><i data-i="coin"></i>رمزارز</a>
+  </nav>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

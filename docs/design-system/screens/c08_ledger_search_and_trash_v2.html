@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - جستجوی هوشمند و سطل زباله (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s04_ledger_history_v2.html"><i data-i="right"></i></a>
+    <h1>جستجوی هوشمند و سطل زباله</h1>
+    <span class="badge b-primary">UI Kit</span>
+  </div>
+
+  <div class="stack">
+    <!-- Panel A: Semantic Search -->
+    <section class="card">
+      <div class="card-h">
+        <span class="badge b-purple">S04 · جستجوی هوشمند</span>
+        <h2>جستجوی زبان طبیعی</h2>
+      </div>
+
+      <div class="field focus" style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <i data-i="sparkles" style="width:18px;height:18px;color:var(--purple);flex:none"></i>
+        <b style="flex:1;font-size:12.5px">کافه و رستوران مهرماه بیشتر از ۲۰۰ هزار تومان</b>
+      </div>
+
+      <small class="hint" style="display:block;margin-bottom:6px">فیلترهای استخراج‌شده توسط هوش مصنوعی:</small>
+      <div class="chips" style="margin-bottom:12px">
+        <span class="chip primary">دسته: کافه و رستوران <i data-i="x"></i></span>
+        <span class="chip primary">تاریخ: مهر ۱۴۰۵ <i data-i="x"></i></span>
+        <span class="chip primary num">مبلغ: بیشتر از ۲۰۰٬۰۰۰ تومان <i data-i="x"></i></span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <span class="ic orange"><i data-i="food"></i></span>
+        <div class="t"><b>رستوران ارکیده</b><small>۲۴ مهر ۱۴۰۵ · ناهار کاری</small></div>
+        <span class="amt neg num">−۴۵۰٬۰۰۰</span>
+      </div>
+      <div class="row">
+        <span class="ic orange"><i data-i="food"></i></span>
+        <div class="t"><b>کافه لمیز (ونک)</b><small>۱۲ مهر ۱۴۰۵ · قهوه و کیک</small></div>
+        <span class="amt neg num">−۳۲٬۰۰۰</span>
+      </div>
+
+      <div class="card soft" style="margin-top:10px;padding:10px 12px;display:flex;align-items:center;gap:8px">
+        <i data-i="lock" style="width:15px;height:15px;color:var(--primary);flex:none"></i>
+        <small style="font-size:11px;color:var(--ink-2)">تفسیر کوئری بدون ارسال شماره کارت، مانده یا اسامی اشخاص انجام شد.</small>
+      </div>
+    </section>
+
+    <!-- Panel B: Trash Mode -->
+    <section class="card">
+      <div class="card-h">
+        <span class="badge b-teal">S04 · سطل زباله</span>
+        <h2>تراکنش‌های حذف‌شده</h2>
+      </div>
+
+      <div class="card soft" style="padding:10px 12px;display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <i data-i="info" style="width:16px;height:16px;color:var(--teal);flex:none"></i>
+        <small style="font-size:11.5px;color:var(--ink-2)">تراکنش‌های حذف‌شده تا <b>۳۰ روز</b> در این برگه نگهداری و قابل بازیابی هستند.</small>
+      </div>
+
+      <div class="row">
+        <span class="ic"><i data-i="food"></i></span>
+        <div class="t">
+          <b style="text-decoration:line-through;color:var(--muted)">اسنپ‌فود (سفارش ناهار)</b>
+          <small style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span>حذف‌شده: دیروز</span>
+            <span class="badge b-amber">۲۹ روز باقی‌مانده</span>
+          </small>
+        </div>
+        <div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="amt num" style="text-decoration:line-through;color:var(--faint)">−۲۸٬۴۰۰</span>
+          <button class="btn soft sm" style="height:28px;padding:0 10px"><i data-i="refresh"></i> بازیابی</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="ic"><i data-i="swap"></i></span>
+        <div class="t">
+          <b style="text-decoration:line-through;color:var(--muted)">واریز متفرقه کارت به کارت</b>
+          <small style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span>حذف‌شده: ۱۸ روز پیش</span>
+            <span class="badge b-red">۱۲ روز باقی‌مانده</span>
+          </small>
+        </div>
+        <div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="amt num" style="text-decoration:line-through;color:var(--faint)">+۵۰۰٬۰۰۰</span>
+          <button class="btn soft sm" style="height:28px;padding:0 10px"><i data-i="refresh"></i> بازیابی</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

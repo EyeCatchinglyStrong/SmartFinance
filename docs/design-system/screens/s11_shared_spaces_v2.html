@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - فضاهای مشترک (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .net-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+  .net-grid .k{font-size:10.5px;color:var(--faint)}
+  .net-grid .v{font-size:18px;font-weight:700;margin-top:2px}
+  .sp-card{display:block;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
+  .sp-top{display:flex;align-items:center;gap:10px}
+  .sp-top .t{flex:1;min-width:0}
+  .sp-top .t b{display:block;font-size:14px;font-weight:700}
+  .sp-top .t small{display:block;font-size:11px;color:var(--faint)}
+  .sp-bot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s02_dashboard_v2.html" title="بازگشت"><i data-i="right"></i></a>
+    <h1>فضاهای مشترک</h1>
+    <a class="ibtn primary" href="c12_space_create_join_v2.html" title="ایجاد فضا"><i data-i="plus"></i></a>
+  </div>
+
+  <div class="card">
+    <div class="net-grid">
+      <div>
+        <div class="k">طلبت (تومان)</div>
+        <div class="v num" style="color:var(--green)">۱٬۲۴۰٬۰۰۰</div>
+      </div>
+      <div>
+        <div class="k">بدهیت (تومان)</div>
+        <div class="v num" style="color:var(--red)">۳۵۰٬۰۰۰</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack" style="margin-top:12px">
+    <a class="sp-card" href="s12_space_detail_splitter_v2.html">
+      <div class="sp-top">
+        <span class="ic primary"><i data-i="home"></i></span>
+        <div class="t"><b>خونه</b><small class="num">۳ نفر</small></div>
+        <div class="avs">
+          <span class="avatar sm av-a">س</span>
+          <span class="avatar sm av-b">ع</span>
+          <span class="avatar sm av-c">م</span>
+        </div>
+      </div>
+      <div class="sp-bot">
+        <span class="hint num">این ماه: ۱۲٬۳۰۰٬۰۰۰</span>
+        <span class="badge b-green">۸۰۰ هزار طلب داری</span>
+      </div>
+    </a>
+
+    <a class="sp-card" href="s12_space_detail_splitter_v2.html">
+      <div class="sp-top">
+        <span class="ic teal"><i data-i="bus"></i></span>
+        <div class="t"><b>سفر شمال</b><small class="num">۴ نفر</small></div>
+        <div class="avs">
+          <span class="avatar sm av-a">س</span>
+          <span class="avatar sm av-b">ع</span>
+          <span class="avatar sm av-c">ر</span>
+          <span class="avatar sm av-d">م</span>
+        </div>
+      </div>
+      <div class="sp-bot">
+        <span class="hint num">این ماه: ۹٬۸۰۰٬۰۰۰</span>
+        <span class="badge b-red">۳۵۰ هزار بدهکاری</span>
+      </div>
+    </a>
+
+    <a class="sp-card" href="s12_space_detail_splitter_v2.html">
+      <div class="sp-top">
+        <span class="ic orange"><i data-i="food"></i></span>
+        <div class="t"><b>ناهار شرکت</b><small class="num">۲ نفر</small></div>
+        <div class="avs">
+          <span class="avatar sm av-a">س</span>
+          <span class="avatar sm av-b">ع</span>
+        </div>
+      </div>
+      <div class="sp-bot">
+        <span class="hint num">این ماه: ۲٬۱۰۰٬۰۰۰</span>
+        <span class="badge b-green">۴۴۰ هزار طلب داری</span>
+      </div>
+    </a>
+  </div>
+
+  <a class="card soft" href="c12_space_create_join_v2.html" style="margin-top:12px;display:flex;align-items:center;gap:10px">
+    <span class="ic primary"><i data-i="users"></i></span>
+    <div style="flex:1">
+      <b style="font-size:13px;display:block;color:var(--primary)">با کد دعوت بپیوند</b>
+      <small class="hint">کدی که دوستت فرستاده رو وارد کن</small>
+    </div>
+    <i data-i="left" class="chev"></i>
+  </a>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

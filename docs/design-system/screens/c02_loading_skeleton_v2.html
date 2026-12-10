@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - اسکلت بارگذاری (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  @keyframes skelPulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .skel{background:linear-gradient(90deg,#E4E7F1,#F0F2F8,#E4E7F1);animation:skelPulse 1.2s ease-in-out infinite}
+  .skel-pill{border-radius:999px}
+  .skel-card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--sh);padding:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="logo"><span class="avatar sq" style="width:32px;height:32px;border-radius:10px">ح</span> حسابچی</span>
+    <span class="badge b-primary"><i data-i="refresh"></i> در حال بارگذاری داده‌های مالی...</span>
+  </div>
+
+  <!-- Hero Summary Skeleton -->
+  <div class="skel-card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="skel" style="width:84px;height:12px"></div>
+      <div class="skel skel-pill" style="width:24px;height:24px"></div>
+    </div>
+    <div class="skel" style="width:190px;height:34px;margin-bottom:14px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="skel" style="height:52px;border-radius:12px"></div>
+      <div class="skel" style="height:52px;border-radius:12px"></div>
+    </div>
+    <div class="skel" style="width:170px;height:10px;margin-top:12px"></div>
+  </div>
+
+  <!-- Quick Actions Skeleton -->
+  <div style="display:flex;justify-content:space-around;margin:16px 0 14px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="skel" style="width:38px;height:38px;border-radius:50%"></div><div class="skel" style="width:46px;height:10px"></div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="skel" style="width:38px;height:38px;border-radius:50%"></div><div class="skel" style="width:42px;height:10px"></div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="skel" style="width:38px;height:38px;border-radius:50%"></div><div class="skel" style="width:52px;height:10px"></div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="skel" style="width:38px;height:38px;border-radius:50%"></div><div class="skel" style="width:48px;height:10px"></div></div>
+  </div>
+
+  <!-- Monthly Spend Card Skeleton -->
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="skel" style="width:90px;height:14px"></div>
+      <div class="skel" style="width:52px;height:12px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px">
+      <div class="skel skel-pill" style="width:105px;height:22px"></div>
+      <div class="skel" style="width:140px;height:26px"></div>
+    </div>
+    <div class="skel" style="width:100%;height:8px;border-radius:99px;margin-bottom:12px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">
+      <div class="skel" style="height:12px"></div>
+      <div class="skel" style="height:12px"></div>
+    </div>
+  </div>
+
+  <!-- Ledger Group Header Skeleton -->
+  <div class="daysep" style="margin:14px 4px 8px">
+    <div class="skel" style="width:64px;height:11px"></div>
+    <div class="skel" style="width:44px;height:11px"></div>
+  </div>
+
+  <!-- Ledger Transaction Rows Skeleton -->
+  <div class="card" style="padding:4px 14px">
+    <div class="row">
+      <div class="skel" style="width:38px;height:38px;border-radius:50%;flex:none"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div class="skel" style="width:110px;height:13px"></div>
+        <div class="skel" style="width:76px;height:10px"></div>
+      </div>
+      <div class="skel" style="width:68px;height:14px"></div>
+    </div>
+    <div class="row">
+      <div class="skel" style="width:38px;height:38px;border-radius:50%;flex:none"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div class="skel" style="width:136px;height:13px"></div>
+        <div class="skel" style="width:88px;height:10px"></div>
+      </div>
+      <div class="skel" style="width:58px;height:14px"></div>
+    </div>
+    <div class="row">
+      <div class="skel" style="width:38px;height:38px;border-radius:50%;flex:none"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div class="skel" style="width:94px;height:13px"></div>
+        <div class="skel" style="width:64px;height:10px"></div>
+      </div>
+      <div class="skel" style="width:74px;height:14px"></div>
+    </div>
+    <div class="row">
+      <div class="skel" style="width:38px;height:38px;border-radius:50%;flex:none"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div class="skel" style="width:122px;height:13px"></div>
+        <div class="skel" style="width:72px;height:10px"></div>
+      </div>
+      <div class="skel" style="width:62px;height:14px"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0">
+    <span class="hint">در حال همگام‌سازی آفلاین...</span>
+    <span class="badge">پالس ۱٫۲ ثانیه</span>
+  </div>
+
+  <nav class="nav" style="opacity:.75">
+    <a class="on" href="s02_dashboard_v2.html"><i data-i="home"></i>خانه</a>
+    <a href="s04_ledger_history_v2.html"><i data-i="list"></i>تراکنش‌ها</a>
+    <span class="fab"><i data-i="mic"></i></span>
+    <a href="s10_budget_limits_v2.html"><i data-i="clock"></i>بودجه</a>
+    <a href="s08_crypto_portfolio_v2.html"><i data-i="coin"></i>رمزارز</a>
+  </nav>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

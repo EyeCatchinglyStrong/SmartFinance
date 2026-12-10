@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - افزودن و ویرایش کارت بانکی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{min-height:860px;padding-bottom:0}
+  .bcard{border-radius:20px;padding:16px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#4F46E5,#6D5BF0);box-shadow:var(--sh-lg);margin-bottom:14px}
+  .bcard::before{content:"";position:absolute;width:140px;height:140px;border-radius:50%;border:20px solid rgba(255,255,255,.08);left:-40px;bottom:-55px}
+  .bcard>*{position:relative}
+  .bcard .pan{font-size:17px;font-weight:700;letter-spacing:2px;direction:ltr;text-align:right;margin:14px 0 12px}
+  .swatches{display:flex;gap:10px;margin-top:6px}
+  .swatch{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}
+  .swatch.on{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--primary)}
+  .swatch i{width:14px;height:14px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="ghostbg" style="opacity:.55">
+    <div class="top">
+      <a class="ibtn"><i data-i="right"></i></a>
+      <h1>کارت‌ها و حساب‌ها</h1>
+      <a class="ibtn primary"><i data-i="plus"></i></a>
+    </div>
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between">
+      <div><div class="hint">مجموع مانده تخمینی بانک‌ها</div><div class="num" style="font-size:22px;font-weight:700">۴٬۸۳۵٬۰۰۰ تومان</div></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px">
+      <div>
+        <h3>افزودن یا ویرایش کارت بانکی</h3>
+        <p class="hint">ثبت کارت برای تطبیق خودکار با پیامک‌های تراکنش</p>
+      </div>
+      <a class="ibtn" href="s07_accounts_cards_v2.html" style="box-shadow:none;background:#F3F4F6"><i data-i="x"></i></a>
+    </div>
+
+    <div class="bcard">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <b style="font-size:13px;display:block">بانک سامان</b>
+          <small style="font-size:10px;opacity:.8">کارت خرید روزمره</small>
+        </div>
+        <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">شتاب</span>
+      </div>
+      <div class="pan num">۶۲۱۹ ●●●● ●●●● ۴۵۱۲</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;font-size:10.5px">
+        <span><span style="opacity:.75;display:block;font-size:9.5px">تطبیق با پیامک</span><b>فعال</b></span>
+        <span style="text-align:left"><span style="opacity:.75;display:block;font-size:9.5px">مانده اولیه</span><b class="num">۲٬۵۰۰٬۰۰۰ تومان</b></span>
+      </div>
+    </div>
+
+    <div class="stack" style="gap:10px">
+      <div>
+        <div class="field focus" style="box-shadow:0 0 0 2px var(--primary)">
+          <small>شماره کارت بانکی (یا ۴ رقم آخر)</small>
+          <b class="num" style="direction:ltr;text-align:right;letter-spacing:1.5px">۶۲۱۹ ●●●● ●●●● ۴۵۱۲</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;padding:0 2px">
+          <span class="hint">بانک شناسایی‌شده: <b style="color:var(--ink)">بانک سامان (۶۲۱۹)</b></span>
+          <span class="badge b-green">معتبر ✓</span>
+        </div>
+      </div>
+
+      <div class="field" style="background:#F6F7FB;box-shadow:none">
+        <small>نام دلخواه یا کاربرد کارت</small>
+        <b>کارت خرید روزمره</b>
+      </div>
+
+      <div class="field" style="background:#F6F7FB;box-shadow:none;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <small>موجودی اولیه (تخمینی یا دقیق)</small>
+          <b class="num">۲٬۵۰۰٬۰۰۰</b>
+        </div>
+        <span class="badge">تومان</span>
+      </div>
+
+      <div style="padding:2px 2px 6px">
+        <small class="hint" style="display:block">رنگ تم کارت</small>
+        <div class="swatches">
+          <span class="swatch on" style="background:var(--primary)"><i data-i="check"></i></span>
+          <span class="swatch" style="background:var(--teal)"></span>
+          <span class="swatch" style="background:var(--green)"></span>
+          <span class="swatch" style="background:var(--red)"></span>
+          <span class="swatch" style="background:var(--orange)"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="btnrow" style="margin-top:14px">
+      <a class="btn primary" href="s07_accounts_cards_v2.html"><i data-i="check"></i> ذخیره کارت بانکی</a>
+      <a class="btn ghost" href="s07_accounts_cards_v2.html" style="flex:.4">انصراف</a>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

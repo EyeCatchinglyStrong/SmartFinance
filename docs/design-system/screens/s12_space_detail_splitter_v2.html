@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - جزئیات فضای مشترک (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{padding-bottom:92px}
+  .mem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mem-card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 8px;text-align:center}
+  .mem-card .avatar{margin:0 auto 6px}
+  .mem-card b{display:block;font-size:12.5px;font-weight:700}
+  .mem-card .v{font-size:12px;font-weight:700;margin-top:2px;display:block}
+  .settle-item{background:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top center">
+    <a class="ibtn" href="s11_shared_spaces_v2.html" title="بازگشت"><i data-i="right"></i></a>
+    <h1>خونه</h1>
+    <a class="ibtn" href="c14_space_settings_v2.html" title="تنظیمات گروه"><i data-i="gear"></i></a>
+  </div>
+
+  <div class="mem-grid">
+    <div class="mem-card">
+      <span class="avatar av-a">س</span>
+      <b>تو</b>
+      <span class="v num" style="color:var(--green)">+۸۰۰٬۰۰۰</span>
+    </div>
+    <div class="mem-card">
+      <span class="avatar av-b">ع</span>
+      <b>علی</b>
+      <span class="v num" style="color:var(--red)">−۵۰۰٬۰۰۰</span>
+    </div>
+    <div class="mem-card">
+      <span class="avatar av-c">م</span>
+      <b>مریم</b>
+      <span class="v num" style="color:var(--red)">−۳۰۰٬۰۰۰</span>
+    </div>
+  </div>
+
+  <div class="card soft" style="margin-top:12px">
+    <div class="card-h" style="margin-bottom:8px">
+      <h2 style="color:var(--primary)">برای صاف‌شدن حساب‌ها</h2>
+    </div>
+    <div class="stack" style="gap:8px">
+      <div class="settle-item">
+        <span><b>علی</b> <span class="hint">←</span> <b>تو</b></span>
+        <span class="amt num">۵۰۰٬۰۰۰</span>
+      </div>
+      <div class="settle-item" style="margin-top:8px">
+        <span><b>مریم</b> <span class="hint">←</span> <b>تو</b></span>
+        <span class="amt num">۳۰۰٬۰۰۰</span>
+      </div>
+    </div>
+    <button class="btn primary" style="margin-top:10px;height:40px" type="button">ثبت تسویه</button>
+  </div>
+
+  <div class="card-h" style="margin:16px 4px 8px">
+    <span class="hint">تومان</span>
+    <h2>خرج‌های مشترک</h2>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span class="ic amber"><i data-i="bolt"></i></span>
+      <div class="t"><b>قبض برق</b><small>تو پرداختی · هر نفر ۲۴۰٬۰۰۰</small></div>
+      <span class="amt num">۷۲۰٬۰۰۰</span>
+    </div>
+    <div class="row">
+      <span class="ic pink"><i data-i="cart"></i></span>
+      <div class="t"><b>خرید هفتگی</b><small>علی پرداخت کرد · مساوی</small></div>
+      <span class="amt num">۱٬۸۶۰٬۰۰۰</span>
+    </div>
+    <div class="row">
+      <span class="ic teal"><i data-i="wifi"></i></span>
+      <div class="t"><b>اینترنت</b><small>مریم پرداخت کرد · مساوی</small></div>
+      <span class="amt num">۴۵۰٬۰۰۰</span>
+    </div>
+  </div>
+
+  <div class="cta">
+    <a class="btn primary" href="c13_space_add_expense_v2.html"><i data-i="plus"></i> خرج مشترک جدید</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

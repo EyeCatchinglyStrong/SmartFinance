@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - بنرهای خطا و اسنک‌بار (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top">
+    <a class="ibtn" href="s02_dashboard_v2.html"><i data-i="right"></i></a>
+    <h1>بنرهای خطا و اعلان‌ها</h1>
+    <span class="badge b-primary">UI Kit</span>
+  </div>
+
+  <div class="sec" style="margin-top:4px">بنرهای درون‌صفحه‌ای</div>
+  <div class="stack">
+    <!-- Pattern 1: Critical Error Banner -->
+    <div class="card red">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="ic red" style="background:#fff"><i data-i="alert"></i></span>
+        <div style="flex:1">
+          <b style="font-size:13px;color:var(--red-d);display:block">خطا در بارگذاری تراکنش‌ها</b>
+          <small style="font-size:11.5px;color:var(--red-d);opacity:.85">ارتباط با پایگاه داده محلی دچار وقفه شد.</small>
+        </div>
+      </div>
+      <button class="btn dangerSolid sm" style="width:100%;height:38px"><i data-i="refresh"></i> تلاش مجدد</button>
+    </div>
+
+    <!-- Pattern 2: Warning / Sync Notice Banner -->
+    <div class="card amber">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="ic amber" style="background:#fff"><i data-i="alert"></i></span>
+        <div style="flex:1">
+          <b style="font-size:13px;color:var(--amber-d);display:block">دسترسی پیامک موقتاً غیرفعال است</b>
+          <small style="font-size:11.5px;color:var(--amber-d);opacity:.85">ثبت خودکار تراکنش‌ها تا اعطای مجدد متوقف خواهد بود.</small>
+        </div>
+      </div>
+      <a class="btn sm" href="s14_settings_security_v2.html" style="width:100%;height:38px"><i data-i="gear"></i> رفتن به تنظیمات</a>
+    </div>
+  </div>
+
+  <div class="sec" style="margin-top:22px">اسنک‌بارها (Snackbar)</div>
+  <div class="stack">
+    <!-- Snackbar Variant A: Undo Deletion -->
+    <div class="toast" style="box-shadow:var(--sh)">
+      <span class="ic sm teal" style="background:rgba(14,154,167,.2);color:#5EEAD4"><i data-i="refresh"></i></span>
+      <span style="flex:1;line-height:1.5">تراکنش اسنپ‌فود به سطل زباله منتقل شد.</span>
+      <button class="btn sm" style="background:#0E9AA7;color:#fff;box-shadow:none;height:30px;padding:0 12px">بازگردانی</button>
+    </div>
+
+    <!-- Snackbar Variant B: Network / Sync Error with Retry -->
+    <div class="toast" style="box-shadow:var(--sh)">
+      <span class="ic sm red" style="background:rgba(229,72,77,.2);color:#FCA5A5"><i data-i="x"></i></span>
+      <span style="flex:1;line-height:1.5">خطا در دریافت نرخ رمزارز — اتصال اینترنت برقرار نیست.</span>
+      <button class="btn sm" style="background:var(--red);color:#fff;box-shadow:none;height:30px;padding:0 12px">تلاش مجدد</button>
+    </div>
+
+    <!-- Snackbar Variant C: Success / Saved -->
+    <div class="toast" style="box-shadow:var(--sh)">
+      <span class="ic sm green" style="background:rgba(22,163,74,.2);color:#86EFAC"><i data-i="check"></i></span>
+      <span style="flex:1;line-height:1.5">تنظیمات قفل برنامه با موفقیت ذخیره شد.</span>
+      <span class="badge b-green">تأیید شد</span>
+    </div>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

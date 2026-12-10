@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - بازیابی از ابر (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.pt{font-size:20px;font-weight:700;line-height:1.5;margin:6px 4px 4px}
+.ps{font-size:12px;color:var(--muted);margin:0 4px 16px}
+.item{display:flex;gap:12px;align-items:flex-start}
+.item b{font-size:13px;display:block;margin-bottom:2px}
+.item p{font-size:11.5px;color:var(--muted);line-height:1.8}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:12.5px}
+.kv+.kv{border-top:1px solid var(--line)}.kv b{font-weight:700}
+.opt{display:flex;gap:12px;align-items:center;padding:14px;border-radius:var(--r);background:#fff;box-shadow:var(--sh)}
+.opt.sel{box-shadow:0 0 0 2px var(--primary)}
+.opt b{font-size:13px;display:block}.opt small{font-size:11px;color:var(--muted)}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #CBD0DC;flex:none;margin-inline-start:auto}
+.sel .radio{border:6px solid var(--primary)}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top"><a class="ibtn" href="c20_sync_consent_v2.html"><i data-i="right"></i></a><h1>بازیابی داده‌ها از ابر</h1><span class="badge b-primary">دستگاه جدید</span></div>
+  <div class="center" style="margin:6px 0 14px"><span class="ic lg primary" style="margin:0 auto 10px;width:68px;height:68px"><i data-i="download" style="width:32px;height:32px"></i></span></div>
+  <div class="pt center">داده‌هات توی ابر پیدا شد</div>
+  <div class="ps center">ورود در دستگاه جدید · می‌تونی همه‌چیز رو برگردونی</div>
+  <div class="card" style="padding:4px 16px">
+    <div class="kv"><span style="color:var(--muted)">تعداد رکورد یافت‌شده</span><b class="num">۳۴۲ رکورد</b></div>
+    <div class="kv"><span style="color:var(--muted)">آخرین ارسال</span><b class="num">امروز ۱۸:۳۰</b></div>
+    <div class="kv"><span style="color:var(--muted)">دستگاه‌های فعال (۳۰ روز)</span><b class="num">۲ دستگاه</b></div>
+  </div>
+  <div class="card soft" style="margin-top:12px;display:flex;gap:8px;align-items:center;font-size:11px;color:var(--primary)"><i data-i="lock" style="width:15px;height:15px"></i> داده‌ها روی این دستگاه با کلید خودت باز می‌شن</div>
+  <div style="margin-top:28px" class="stack">
+    <a class="btn primary" href="s02_dashboard_v2.html"><i data-i="refresh"></i> بازیابی کامل روی این دستگاه</a>
+    <a class="btn" href="s02_dashboard_v2.html">شروع با دفتر خالی</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

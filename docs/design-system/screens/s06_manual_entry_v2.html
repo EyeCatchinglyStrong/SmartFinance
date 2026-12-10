@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - ثبت دستی (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+  .app.noNav{padding-bottom:92px}
+  .amt-stage{text-align:center;padding:34px 0 24px}
+  .amt-stage .big{font-size:38px;font-weight:700;line-height:1.15;letter-spacing:-0.5px}
+  .note-field{background:var(--card);border-radius:var(--r-sm);box-shadow:var(--sh);padding:12px 14px;color:var(--faint);font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="top center">
+    <a class="ibtn" href="s02_dashboard_v2.html" title="بستن"><i data-i="x"></i></a>
+    <h1>ثبت دستی</h1>
+    <span style="width:36px"></span>
+  </div>
+
+  <div class="seg">
+    <span class="on">خرج</span>
+    <span>درآمد</span>
+    <span>جابه‌جایی</span>
+  </div>
+
+  <div class="amt-stage">
+    <div class="big num">۲۵۰٬۰۰۰</div>
+    <div class="hint" style="margin-top:4px">تومان</div>
+  </div>
+
+  <div class="chips" style="justify-content:center">
+    <a class="chip primary" href="m01_category_picker_modal_v2.html"><i data-i="food"></i> کافه</a>
+    <a class="chip" href="m08_account_picker_modal_v2.html"><i data-i="wallet"></i> نقدی</a>
+    <span class="chip"><i data-i="calendar"></i> امروز</span>
+  </div>
+
+  <div class="note-field">یادداشت (اختیاری)</div>
+
+  <div class="keys num" style="margin-top:14px">
+    <span>۱</span><span>۲</span><span>۳</span>
+    <span>۴</span><span>۵</span><span>۶</span>
+    <span>۷</span><span>۸</span><span>۹</span>
+    <span style="font-size:14px">۰۰۰</span><span>۰</span><span><i data-i="back"></i></span>
+  </div>
+
+  <div class="cta">
+    <a class="btn primary" href="s04_ledger_history_v2.html">ثبت</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>

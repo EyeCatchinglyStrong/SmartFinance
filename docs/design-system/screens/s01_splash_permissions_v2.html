@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>حسابچی - شروع و دسترسی‌ها (v2)</title>
+<link rel="stylesheet" href="_v2.css"/>
+<style>
+.shield{width:72px;height:72px;border-radius:22px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto;color:#fff}
+.shield i{width:34px;height:34px}
+h1.title{font-size:22px;font-weight:700;line-height:1.5;margin:18px 4px 4px}
+.feat .row{align-items:flex-start;padding:12px 0}
+.feat .t small{margin-top:2px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="app noNav">
+  <div class="hero" style="padding:26px 16px 24px;text-align:center;margin-top:6px">
+    <span class="shield"><i data-i="shieldcheck"></i></span>
+    <div style="font-size:18px;font-weight:700;margin-top:12px">حسابچی</div>
+    <div style="font-size:11px;opacity:.85;margin-top:2px">مدیریت دخل و خرج شخصی؛ امن و هوشمند</div>
+  </div>
+
+  <h1 class="title">همه‌چیز فقط روی گوشی تو می‌مونه</h1>
+  <p class="hint" style="margin:0 4px 12px;font-size:11.5px">بدون ارسال هیچ اطلاعاتی به سرور؛ پیامک‌های بانکی از گوشی بیرون نمی‌رن.</p>
+
+  <div class="card feat" style="padding:4px 14px">
+    <div class="row"><span class="ic green sm"><i data-i="phone"></i></span><div class="t"><b>پیامک‌های بانکی خارج نمی‌شوند <span class="badge b-green" style="margin-inline-start:4px">روی گوشی</span></b><small>خواندن و ثبت پیامک‌های تراکنش کاملاً داخل دستگاه انجام می‌شود و به جایی فرستاده نمی‌شود.</small></div></div>
+    <div class="row"><span class="ic primary sm"><i data-i="shield"></i></span><div class="t"><b>حذف خودکار شماره کارت و نام <span class="badge b-primary" style="margin-inline-start:4px">محرمانه</span></b><small>شماره حساب، شماره کارت و نام اشخاص پیش از هرگونه تحلیل کاملاً سانسور می‌شوند.</small></div></div>
+    <div class="row"><span class="ic red sm"><i data-i="lock"></i></span><div class="t"><b>رمزنگاری حافظه داخلی <span class="badge b-red" style="margin-inline-start:4px">قفل اختصاصی</span></b><small>داده‌های ذخیره‌شده با قفل رمزنگاری‌شده روی حافظه گوشی محافظت می‌شوند.</small></div></div>
+  </div>
+
+  <div class="sec" style="display:flex;justify-content:space-between"><span>برای ثبت خودکار، به این دسترسی‌ها نیاز است:</span><a class="link" href="m03_sms_permission_modal_v2.html">چرا پیامک؟</a></div>
+  <div class="card" style="padding:4px 14px">
+    <div class="row"><span class="ic primary sm"><i data-i="msg"></i></span><div class="t"><b>پیامک‌های بانکی</b><small>واریز و برداشت · تشخیص خودکار مبلغ و نام فروشگاه از پیامک بانک</small></div><span class="tg on"></span></div>
+    <div class="row"><span class="ic slate sm"><i data-i="bell"></i></span><div class="t"><b>اعلان‌های اپ‌های بانکی</b><small>بلوبانک، ویپاد و... · ثبت آنی خریدهایی که رسیدشون نوتیفیکیشنه</small></div><span class="tg"></span></div>
+  </div>
+
+  <div style="margin-top:22px" class="stack">
+    <a class="btn primary" href="s02_dashboard_v2.html">تأیید دسترسی‌ها و ورود</a>
+    <a class="btn ghost" href="s02_dashboard_v2.html" style="display:flex;flex-direction:column;height:auto;padding:6px 0;gap:0"><b style="font-weight:700;color:var(--ink-2)">فعلاً بدون دسترسی ادامه بده</b><small class="hint">می‌تونی هزینه‌ها رو دستی وارد کنی و بعداً دسترسی بدی</small></a>
+    <a class="center link" href="s16_auth_login_signup_v2.html" style="display:flex;justify-content:center;font-size:11px;margin-top:6px">قبلاً حساب داشتی؟ ورود یا بازیابی نسخه پشتیبان</a>
+  </div>
+</div>
+<script src="_v2.js"></script>
+</body>
+</html>
