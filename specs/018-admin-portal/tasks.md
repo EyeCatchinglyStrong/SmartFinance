@@ -33,7 +33,7 @@ description: "Task list for 018-admin-portal"
 
 - [x] T001 [design] Create `c25_template_editor`, `c26_publish_confirm`, `c28_admin_login_states` (desktop, Receipt styling consistent with A01–A03) and `c27_skeleton_consent` (mobile row under c07, explanation of placeholders, default off) as HTML+PNG; synthetic data; catalog rows Pending
 - [x] T002 [back] Merge `contracts/openapi-admin.yaml` into `openapi.yaml`; `oasdiff breaking` = 0; add an `admin` client generation target producing `apps/admin_web/packages/smartfinance_admin_api`
-- [ ] T003 [devops] Wire `make generate` for the admin Dart client and the new proto; extend `check-generated`
+- [x] T003 [devops] Wire `make generate` for the admin Dart client and the new proto; extend `check-generated`
 - [x] T004 [P] [back] Write `testdata/skeleton-vectors.json` (≥ 80 cases: synthetic messages → expected skeleton or `drop`; red-team cases with leftover digits, IBAN shapes, names) shared by Dart, Go, and Python tests (SC-003)
 - [x] T005 [ai] **Do first: core T016/T021/T022/T024 and ai T018–T023 build on this contract.** Review and move `contracts/admin.proto.draft` to `proto/smartfinance/ai/v1/admin.proto` (AI owner sign-off), add `TemplateProposed` to the events proto, `buf lint` + `buf breaking` green, generate Python and Go stubs
 - [x] T006 [back] Write migration test, then add `0000NN_core_admin` (admin_credentials with role trigger, template_drafts, template_proposals, template_parse_stats + retention index); update `docs/architecture/data-model.md` §3

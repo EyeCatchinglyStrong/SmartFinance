@@ -32,7 +32,7 @@ description: "Task list for 016-cloud-sync"
 - [x] T001 [design] Create `c20_sync_consent`, `c21_sync_restore`, `c22_sync_turn_off` (HTML+PNG) in `docs/design-system/screens/`; c20 copy must state exactly what the server can read (amounts, dates, categories) vs. what is encrypted vs. never sent, consistent with ADR-0008; catalog rows Pending
 - [x] T002 [back] Merge `contracts/openapi-sync.yaml` into `services/core/api/openapi.yaml` if not merged by the planning PR; `oasdiff breaking` against `main` = 0
 - [x] T003 [P] [back] Write `testdata/sync-lww-vectors.json` (≥ 40 cases: newer/older timestamp, same timestamp higher version, device tiebreak, tombstone newer/older, identical replay) (research R1)
-- [ ] T004 [devops] Regenerate the Dart client for tag `sync`; extend `check-generated`
+- [x] T004 [devops] Regenerate the Dart client for tag `sync`; extend `check-generated`
 - [x] T005 [back] Write migration test, then add `0000NN_core_replica.{up,down}.sql` (six replica tables, `sync_devices`, `monthly_rollups`, `replica_seq`, `(user_id, server_seq)` indexes, `replica_changes` UNION ALL view, grants); update `docs/architecture/data-model.md` §3 + ERD
 
 ---

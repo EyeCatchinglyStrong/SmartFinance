@@ -369,4 +369,227 @@ void main() {
     expect(priceResp.usdtIrrMinor, 6725000);
     expect(priceResp.prices.single.irrMinor, isA<int>());
   });
+
+  test('017 account and device deletion endpoints match openapi.yaml', () async {
+    adapter.enqueueJson(null, statusCode: 204);
+    await client.deleteMe();
+    expect(adapter.lastRequest?.method, 'DELETE');
+    expect(adapter.lastRequest?.path, '/v1/me');
+
+    adapter.enqueueJson(null, statusCode: 204);
+    await client.deleteMyDevice(deleteLinkedUser: true);
+    expect(adapter.lastRequest?.method, 'DELETE');
+    expect(adapter.lastRequest?.path, '/v1/devices/me');
+    expect(adapter.lastRequest?.queryParameters['delete_linked_user'], isTrue);
+  });
+
+  test('016 sync & dashboard summary endpoints serialize/deserialize per openapi.yaml',
+      () async {
+    adapter.enqueueJson(<String, Object?>{
+      'has_replica': true,
+      'record_count': 2412,
+      'last_push_at': '2026-11-15T15:00:00Z',
+      'syncing_devices_30d': 1,
+      'server_cursor': '98231',
+    });
+    final status = await client.getSyncStatus();
+    expect(adapter.lastRequest?.method, 'GET');
+    expect(adapter.lastRequest?.path, '/v1/sync/status');
+    expect(status.hasReplica, isTrue);
+    expect(status.recordCount, 2412);
+    expect(status.serverCursor, '98231');
+
+    adapter.enqueueJson(<String, Object>{
+      'results': <Object>[
+        <String, Object>{
+          'id': '0193c000-0000-7000-8000-000000000101',
+          'status': 'applied',
+          'server_seq': '98232',
+        },
+      ],
+      'server_cursor': '98232',
+    });
+    final pushResp = await client.syncPush(
+      SyncPushRequest(
+        deviceId: '0193a1b2-0000-7000-8000-00000000d001',
+        records: <SyncRecordDto>[
+          SyncRecordDto(
+            table: 'transactions',
+            id: '0193c000-0000-7000-8000-000000000101',
+            version: 3,
+            updatedAt: DateTime.parse('2026-11-15T14:59:00Z'),
+            fields: const <String, Object?>{'amount_minor': '2840000'},
+          ),
+        ],
+      ),
+      idempotencyKey: 'sync-key-1',
+    );
+    expect(adapter.lastRequest?.method, 'POST');
+    expect(adapter.lastRequest?.path, '/v1/sync/push');
+    expect(adapter.lastRequest?.headers['Idempotency-Key'], 'sync-key-1');
+    expect(pushResp.results.single.status, 'applied');
+
+    adapter.enqueueJson(<String, Object>{
+      'records': <Object>[
+        <String, Object?>{
+          'table': 'budgets',
+          'id': '0193c000-0000-7000-8000-000000000201',
+          'version': 1,
+          'updated_at': '2026-11-14T10:00:00Z',
+          'deleted_at': null,
+          'server_seq': '98101',
+          'fields': <String, Object?>{'limit_amount_minor': '10000000'},
+        },
+      ],
+      'next_cursor': '98101',
+      'has_more': false,
+    });
+    final pullResp = await client.syncPull(cursor: '98100', limit: 100);
+    expect(adapter.lastRequest?.path, '/v1/sync/pull');
+    expect(adapter.lastRequest?.queryParameters['cursor'], '98100');
+    expect(pullResp.records.single.serverSeq, '98101');
+    expect(pullResp.hasMore, isFalse);
+
+    adapter.enqueueJson(null, statusCode: 204);
+    await client.deleteSyncReplica();
+    expect(adapter.lastRequest?.method, 'DELETE');
+    expect(adapter.lastRequest?.path, '/v1/sync/replica');
+
+    adapter.enqueueJson(<String, Object>{
+      'month': 140308,
+      'currency': 'IRR',
+      'income_minor': '85000000',
+      'expense_minor': '51400000',
+      'categories': <Object>[
+        <String, Object>{
+          'category_id': 'food.groceries',
+          'expense_minor': '19532000',
+          'count': 41,
+        },
+      ],
+    });
+    final summary = await client.getDashboardSummary(140308);
+    expect(adapter.lastRequest?.path, '/v1/dashboard/summary');
+    expect(summary.incomeMinor, 85000000);
+    expect(summary.expenseMinor, 51400000);
+    expect(summary.categories.single.expenseMinor, 19532000);
+  });
+
+  test('013 spaces endpoints serialize/deserialize per openapi.yaml', () async {
+    adapter.enqueueJson(<String, Object>{
+      'total_balance_minor': '1850000',
+      'spaces': <Object>[
+        <String, Object>{
+          'id': '0193b000-0000-7000-8000-000000000001',
+          'name': 'سفر شمال',
+          'member_count': 4,
+          'my_balance_minor': '2100000',
+          'total_spent_minor': '12400000',
+          'updated_at': '2026-11-15T10:00:00Z',
+        },
+      ],
+    });
+    final list = await client.listSpaces();
+    expect(adapter.lastRequest?.path, '/v1/spaces');
+    expect(list.totalBalanceMinor, 1850000);
+    expect(list.spaces.single.myBalanceMinor, 2100000);
+
+    adapter.enqueueJson(
+      <String, Object?>{
+        'id': '0193b000-0000-7000-8000-000000000001',
+        'name': 'سفر شمال',
+        'my_member_id': 'm1',
+        'my_role': 'owner',
+        'invite_code': '7KQ2M9XA',
+        'invite_expires_at': '2026-11-22T10:00:00Z',
+        'currency': 'IRR',
+        'total_spent_minor': '0',
+        'members': <Object>[],
+        'expenses': <String, Object?>{'items': <Object>[], 'next_cursor': null},
+      },
+      statusCode: 201,
+    );
+    final created = await client.createSpace(
+      const CreateSpaceRequest(name: 'سفر شمال', myNickname: 'شما'),
+      idempotencyKey: 'space-create-1',
+    );
+    expect(adapter.lastRequest?.method, 'POST');
+    expect(adapter.lastRequest?.path, '/v1/spaces');
+    expect(created.inviteCode, '7KQ2M9XA');
+
+    adapter.enqueueJson(<String, Object>{
+      'transfers': <Object>[
+        <String, Object>{
+          'from_member_id': 'm3',
+          'to_member_id': 'm1',
+          'amount_minor': '1200000',
+        },
+      ],
+    });
+    final plan = await client.getSettlementPlan(
+      '0193b000-0000-7000-8000-000000000001',
+    );
+    expect(adapter.lastRequest?.path,
+        '/v1/spaces/0193b000-0000-7000-8000-000000000001/settlement-plan');
+    expect(plan.transfers.single.amountMinor, 1200000);
+
+    adapter.enqueueJson(<String, Object>{
+      'id': 's1',
+      'status': 'confirmed',
+    });
+    final confirmed = await client.confirmSettlement(
+      '0193b000-0000-7000-8000-000000000001',
+      's1',
+    );
+    expect(adapter.lastRequest?.method, 'POST');
+    expect(confirmed['status'], 'confirmed');
+  });
+
+  test('018 admin & skeleton endpoints serialize/deserialize per openapi.yaml',
+      () async {
+    adapter.enqueueJson(<String, Object>{
+      'access_token': 'adm-tok',
+      'expires_in': 600,
+      'must_change_password': false,
+    });
+    final session = await client.adminLogin(
+      const AdminLoginRequest(
+        email: 'operator@example.com',
+        password: 'correct horse battery staple',
+        totp: '492039',
+      ),
+    );
+    expect(adapter.lastRequest?.path, '/admin/v1/auth/login');
+    expect(session.accessToken, 'adm-tok');
+
+    adapter.enqueueJson(<String, Object>{
+      'bundle_version': 42,
+      'bundle_sha256': '8f2c410b',
+      'key_id': 'catalog-2026a',
+      'templates': <Object>[
+        <String, Object>{
+          'template_id': 'saman_debit_v2',
+          'bank_id': 'bank-saman',
+          'version': '2.1',
+          'match_rate_bp': 9980,
+          'fixtures_passing': 48,
+          'open_proposals': 0,
+          'needs_review': false,
+        },
+      ],
+    });
+    final templates = await client.adminListTemplates();
+    expect(adapter.lastRequest?.path, '/admin/v1/templates');
+    expect(templates.bundleVersion, 42);
+    expect(templates.templates.single.matchRateBp, 9980);
+
+    adapter.enqueueJson(<String, Object>{'accepted': 2}, statusCode: 202);
+    final accepted = await client.submitSkeletons(
+      const <Map<String, Object?>>[
+        <String, Object?>{'bank_id': 'bank-saman', 'skeleton': 'برداشت <AMT>'},
+      ],
+    );
+    expect(adapter.lastRequest?.path, '/v1/catalog/skeletons');
+    expect(accepted, 2);
+  });
 }
