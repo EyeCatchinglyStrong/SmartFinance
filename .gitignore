@@ -24,6 +24,7 @@ coverage.html
 junit-*.xml
 lint-report.json
 coverage-summary.txt
+apps/mobile/integration_test/test_bundle.dart
 
 # Compose secrets and server inventory (copy from the .example files)
 deploy/compose/secrets/

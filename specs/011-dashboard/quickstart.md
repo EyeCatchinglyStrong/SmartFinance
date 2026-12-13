@@ -1,5 +1,80 @@
 # Quickstart & Validation: Dashboard (011)
 
+## Android T005 controlled profile run
+
+`apps/mobile/integration_test/dashboard_test.dart` mounts the production `SmartFinanceApp` on `/dashboard` over the real SQLCipher vault and Android capture receiver. Its setup inserts exactly 2,000 deterministic synthetic ledger rows into an empty vault and verifies the production `transactions_recent` index exists. It refuses to seed if any transaction is present. The startup clock covers app mount through the first populated S02 balance frame; it excludes fixture creation and is a profile-test frame measure, not Android process cold-start time. S02 is the approved Calm v2 dashboard shown in [`s02_dashboard_v2.png`](../../docs/design-system/screens/s02_dashboard_v2.png).
+
+Run only against a new, disposable Android emulator/user profile. Never point this at a personal device, an existing SmartFinance install, or a vault with data. Do not clear app data to prepare a device. Recreate a disposable AVD instead. Before seeding, the test checks row counts for accounts, transactions, raw messages, crypto wallets/assets and notifications, without selecting their contents, and refuses a nonempty vault.
+
+From `apps/mobile` in PowerShell, with the emulator booted and `adb devices` showing its serial:
+
+```powershell
+$env:ANDROID_SDK_ROOT = 'D:\android\sdk'
+$env:PATH = "E:\flutter\bin;D:\android\sdk\platform-tools;$env:PATH"
+adb devices
+E:\flutter\bin\flutter.bat pub get
+E:\flutter\bin\flutter.bat analyze integration_test/dashboard_test.dart
+E:\flutter\bin\flutter.bat build apk --profile
+adb install build\app\outputs\flutter-apk\app-profile.apk
+adb shell pm grant ir.smartfinance.smartfinance android.permission.RECEIVE_SMS
+```
+
+Use this host watcher to trigger the actual emulator SMS as soon as the test emits its synthetic fixture. Set `$serial` to the emulator shown by `adb devices`:
+
+```powershell
+$env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType = 'profile'
+$serial = '<emulator-serial>'
+$appSha = git rev-parse HEAD
+$model = & 'D:\android\sdk\platform-tools\adb.exe' -s $serial shell getprop ro.product.model
+$api = & 'D:\android\sdk\platform-tools\adb.exe' -s $serial shell getprop ro.build.version.sdk
+"T005_DEVICE app_sha=$appSha model=$model android_api=$api serial=$serial fixture=dashboard-2000-v1 patrol=4.12.0 cli=4.10.0"
+$patrol = 'C:\Users\NooraGP\AppData\Local\Temp\smartfinance-patrol-01a26f34\bin\patrol.bat'
+$adb = 'D:\android\sdk\platform-tools\adb.exe'
+$stdout = Join-Path $env:TEMP 't005-patrol.stdout.log'
+$stderr = Join-Path $env:TEMP 't005-patrol.stderr.log'
+Remove-Item $stdout, $stderr -ErrorAction SilentlyContinue
+$run = Start-Process -FilePath $patrol `
+  -ArgumentList @('test', '--target', 'integration_test/dashboard_test.dart', '--profile', '--device', $serial) `
+  -WorkingDirectory (Get-Location).Path -NoNewWindow -PassThru `
+  -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+$sent = $false
+while ($true) {
+  $run.Refresh()
+  if (Test-Path $stdout) {
+    $ready = Get-Content $stdout | Select-String 'T005_SMS_READY sender=(\S+) body="([^"]+)"' | Select-Object -Last 1
+    if ($ready) {
+      $sender = $ready.Matches[0].Groups[1].Value
+      $body = $ready.Matches[0].Groups[2].Value
+      $injectStarted = [Diagnostics.Stopwatch]::StartNew()
+      & $adb -s $serial emu sms send $sender $body
+      if ($LASTEXITCODE -ne 0) { throw "adb emu sms send failed: $LASTEXITCODE" }
+      $injectCommandMs = $injectStarted.ElapsedMilliseconds
+      $injectUtc = [DateTime]::UtcNow.ToString('o')
+      "T005_HOST_SMS_INJECTED_AT_UTC=$injectUtc"
+      "T005_HOST_SMS_INJECT_COMMAND_MS=$injectCommandMs"
+      $sent = $true
+      break
+    }
+  }
+  if ($run.HasExited) { break }
+  Start-Sleep -Milliseconds 25
+}
+$run.WaitForExit()
+Get-Content $stdout
+if (Test-Path $stderr) { Get-Content $stderr }
+if (-not $sent) { throw 'Patrol exited before the SMS ready marker; no SMS sample was injected.' }
+if ($run.ExitCode -ne 0) { throw "Patrol failed with exit code $($run.ExitCode)." }
+Remove-Item Env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType
+```
+
+Before the run, the harness parses the exact synthetic SMS body through the bundled Mellat template and checks its merchant, amount and debit direction. The numeric synthetic sender is included in that bundle and works with the emulator SMS console. The watcher triggers only the generated marker once, avoiding manual copy/paste delay. The test waits for the marker in the actual S02 recent-transaction row, prints `T005_SMS_READY_TO_VISIBLE_MS`, and fails with `T005_SMS_SAMPLE_MISSING` if no row arrives; the ready-to-visible clock starts immediately before the host notification and remains a conservative orchestration-to-visible upper bound. Preserve both Patrol logs and host timing lines together. A run with no marker is a missing sample, never a zero-millisecond result.
+
+### T005 evidence status
+
+- Fixture: `dashboard-2000-v1`; startup records the mount-to-populated-S02-frame duration in Calm v2. SMS uses a unique synthetic marker, the bundled Mellat sender, an actual emulator SMS event, the encrypted native inbox and the app's local ingestion path.
+- Required device record: app Git SHA, AVD model/device profile, Android API level, emulator serial, Patrol package `4.12.0` / CLI `4.10.0`, startup milliseconds, SMS ready-to-visible upper-bound milliseconds, and host injection command duration.
+- Current measured status: **pending Android evidence**. No connected ADB device was available for this run, so no duration or pass is claimed; FR-020/SC-002 remain unchecked until the controlled device run produces both samples under their thresholds.
+
 ```bash
 make mobile-test            # 20-case figures matrix, percentages, notifications rendering, goldens
 make mobile-e2e TEST=dashboard
