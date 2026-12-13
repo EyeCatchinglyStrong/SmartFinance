@@ -32,6 +32,9 @@ export 'input/search_field.dart';
 
 // Data
 export 'data/bank_card_slip.dart';
+export 'data/category_badge.dart';
+export 'data/confidence_meter.dart';
+export 'data/count_badge.dart';
 export 'data/donut_chart.dart';
 export 'data/ledger_row.dart';
 export 'data/receipt_progress_bar.dart';
