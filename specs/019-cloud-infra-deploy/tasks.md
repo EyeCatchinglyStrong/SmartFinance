@@ -76,14 +76,14 @@ Not applicable — no user-facing screens.
 
 ## Phase 7: User Story 6 - Backups and restore (Priority: P1)
 
-- [ ] T022 [US6] [devops] Write `bats` tests with a local Postgres container, then implement `backup-postgres.sh` (per-schema `pg_dump -Fc`, `--exclude-table=core.user_keys`, age encryption, 7-day retention, textfile metric) and `backup-keys.sh` (1-day retention), installed with a 02:30 Asia/Tehran crontab entry (FR-050, rubric #38, research R9)
+- [x] T022 [US6] [devops] Write `bats` tests with a local Postgres container, then implement `backup-postgres.sh` (per-schema `pg_dump -Fc`, `--exclude-table=core.user_keys`, age encryption, 7-day retention, textfile metric) and `backup-keys.sh` (1-day retention), installed with a 02:30 Asia/Tehran crontab entry (FR-050, rubric #38, research R9)
 - [ ] T023 [US6] [devops] Implement `restore-postgres.sh` (decrypt, `pg_restore --clean --if-exists`, confirmation prompt for non-scratch targets) and `docs/ops/backups.md` drill; run the drill on staging and record duration and row counts (SC-005)
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T024 [devops] Write `docs/ops/runbook.md` (deploy, rollback, restore, cert renewal failure, node loss with RTO 1 h / RPO 24 h, self-hosted runner fallback) and `docs/ops/observability.md` (FR-070)
+- [x] T024 [devops] Write `docs/ops/runbook.md` (deploy, rollback, restore, cert renewal failure, node loss with RTO 1 h / RPO 24 h, self-hosted runner fallback) and `docs/ops/observability.md` (FR-070)
 - [ ] T025 [P] [devops] Update `specs/RUBRIC-COVERAGE.md` rows #5, #6, #23, #33, #34, #36, #37, #38, #40, #51 from Deferred to Planned/Done with evidence links, and architecture §12 with the implemented topology
 - [ ] T026 [P] [devops] Run the OWASP ZAP baseline (002) against `https://api.${DOMAIN}` on staging and commit the report
 

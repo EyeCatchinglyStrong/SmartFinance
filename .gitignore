@@ -29,3 +29,9 @@ coverage-summary.txt
 deploy/compose/secrets/
 deploy/inventory/*.env
 !deploy/inventory/*.env.example
+
+# Decrypted SOPS / Helm secret files (only *.enc.yaml may be committed)
+*.dec.yaml
+*.dec.yml
+deploy/helm/secrets/*.yaml
+!deploy/helm/secrets/*.enc.yaml

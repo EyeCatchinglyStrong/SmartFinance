@@ -1,0 +1,7 @@
+# SOPS encryption rules for SmartFinance Helm secrets (019 T001 / T011).
+# Replace the placeholder recipient with the real team age public keys before encrypting.
+creation_rules:
+  - path_regex: ^deploy/helm/secrets/.*\.enc\.ya?ml$
+    encrypted_regex: ^(data|stringData|secrets)$
+    age: >-
+      age1placeholder000000000000000000000000000000000000000000000000000
