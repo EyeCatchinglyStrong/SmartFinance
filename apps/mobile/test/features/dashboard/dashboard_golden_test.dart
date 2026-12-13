@@ -150,7 +150,9 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
       ),
       dashboardRecentProvider.overrideWithValue(
         DashboardRecentSnapshot.available(
-          totalLedgerCount: 42,
+          totalLedgerCount: widget.designVersion == AppDesignVersion.calmV2
+              ? 4
+              : 42,
           rows: [
             if (widget.designVersion == AppDesignVersion.calmV2) ...[
               RecentActivityRow(

@@ -217,33 +217,47 @@ final dashboardSpendTrendProvider = Provider.family<List<int>?, JalaliMonth>((
   return ref.watch(monthSpendDailyStreamProvider(month)).valueOrNull;
 });
 
+/// Platform seam for exercising the Android durable recent feed in Dart tests.
+final dashboardRecentSupportsDatabaseProvider = Provider<bool>(
+  (ref) => _supportsLocalDatabase,
+);
+
 /// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
 final dashboardRecentProvider = Provider<DashboardRecentSnapshot>((ref) {
-  if (!_supportsLocalDatabase)
+  if (!ref.watch(dashboardRecentSupportsDatabaseProvider)) {
     return const DashboardRecentSnapshot.unavailable();
-  final transactions = ref.watch(ledgerProvider).transactions.toList()
-    ..sort((left, right) {
-      final time = right.occurredAt.compareTo(left.occurredAt);
-      return time == 0 ? right.id.compareTo(left.id) : time;
-    });
-  return DashboardRecentSnapshot.available(
-    totalLedgerCount: transactions.length,
-    rows: [
-      for (final tx in transactions.take(5))
-        RecentActivityRow(
-          transactionId: tx.id,
-          title: tx.merchant,
-          categoryId: tx.categoryId,
-          amountRial: tx.direction == TransactionDirection.debit
-              ? -tx.amountMinor
-              : tx.amountMinor,
-          occurredAtUtc: tx.occurredAt.toUtc(),
-          direction: tx.isInternalTransfer
-              ? RecentActivityDirection.neutral
-              : null,
-        ),
-    ],
-  );
+  }
+  return ref
+      .watch(storedTransactionsProvider)
+      .when(
+        loading: () => const DashboardRecentSnapshot.loading(),
+        error: (_, _) => const DashboardRecentSnapshot.unavailable(),
+        data: (storedTransactions) {
+          final transactions = storedTransactions.toList()
+            ..sort((left, right) {
+              final time = right.occurredAt.compareTo(left.occurredAt);
+              return time == 0 ? right.id.compareTo(left.id) : time;
+            });
+          return DashboardRecentSnapshot.available(
+            totalLedgerCount: transactions.length,
+            rows: [
+              for (final tx in transactions.take(5))
+                RecentActivityRow(
+                  transactionId: tx.id,
+                  title: tx.merchant,
+                  categoryId: tx.categoryId,
+                  amountRial: tx.direction == TransactionDirection.debit
+                      ? -tx.amountMinor
+                      : tx.amountMinor,
+                  occurredAtUtc: tx.occurredAt.toUtc(),
+                  direction: tx.isInternalTransfer
+                      ? RecentActivityDirection.neutral
+                      : null,
+                ),
+            ],
+          );
+        },
+      );
 });
 
 final dashboardProvider = Provider<DashboardState>((ref) {

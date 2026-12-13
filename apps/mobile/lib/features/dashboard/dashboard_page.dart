@@ -55,6 +55,72 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
     }
   }
 
+  void _showMonthBreakdown(DashboardSpendSnapshot snapshot, JalaliMonth month) {
+    final monthName = _jalaliMonthName(month.month);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .85,
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'گزارش خرج‌های $monthName ${toPersianDigits('${month.year}')}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (snapshot.status != DashboardSectionStatus.ready)
+                    const Text('ریز هزینه‌های این ماه در دسترس نیست')
+                  else ...[
+                    const Text('مجموع خرج‌های ثبت‌شده'),
+                    AmountText(
+                      minor: snapshot.totalSpendRial!,
+                      direction: AmountDirection.neutral,
+                      size: AmountSize.l,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final bucket in snapshot.categories)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(_categoryLabel(bucket.categoryId)),
+                        trailing: AmountText(
+                          minor: bucket.amountRial,
+                          direction: AmountDirection.debit,
+                          size: AmountSize.s,
+                        ),
+                      ),
+                  ],
+                  TextButton(
+                    key: const ValueKey(
+                      'dashboard-month-report-general-ledger',
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      context.goNamed('ledger');
+                    },
+                    child: const Text('رفتن به دفتر کل'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -131,7 +197,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                           ),
                           const SizedBox(height: 16),
                           if (context.isCalmV2) ...[
-                            const _CalmQuickActions(),
+                            _CalmQuickActions(
+                              onMonthReportTap: () => _showMonthBreakdown(
+                                dashboard.spend,
+                                currentMonth,
+                              ),
+                            ),
                             const SizedBox(height: 16),
                           ],
                           if (dashboard.review.status !=
@@ -148,7 +219,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                             currencyMode: currency,
                             dailySpendRials: dailySpendRials,
                             jalaliMonth: currentMonth,
-                            onDetailsTap: () => context.goNamed('ledger'),
+                            onDetailsTap: () => _showMonthBreakdown(
+                              dashboard.spend,
+                              currentMonth,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           _RecentActivity(
@@ -790,51 +864,54 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                   ),
                   const SizedBox(height: 4),
                   if (ready)
-                    Row(
-                      textDirection: TextDirection.rtl,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        if (widget.hidden)
-                          Semantics(
-                            container: true,
-                            label: 'مبلغ پنهان',
-                            child: ExcludeSemantics(
-                              child: Text(
-                                '••••••',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 2,
+                    KeyedSubtree(
+                      key: const ValueKey('dashboard-net-worth-ready'),
+                      child: Row(
+                        textDirection: TextDirection.rtl,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          if (widget.hidden)
+                            Semantics(
+                              container: true,
+                              label: 'مبلغ پنهان',
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  '••••••',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2,
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        else
-                          Flexible(
-                            fit: FlexFit.loose,
-                            child: AmountText(
-                              minor: state.displayedTotalRials!,
-                              direction: _balanceDirection(
-                                state.displayedTotalRials!,
+                            )
+                          else
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: AmountText(
+                                minor: state.displayedTotalRials!,
+                                direction: _balanceDirection(
+                                  state.displayedTotalRials!,
+                                ),
+                                showCurrency: false,
+                                size: AmountSize.display,
+                                color: Colors.white,
                               ),
-                              showCurrency: false,
-                              size: AmountSize.display,
-                              color: Colors.white,
+                            ),
+                          const SizedBox(width: 6),
+                          Text(
+                            currency == CurrencyMode.rial ? 'ریال' : 'تومان',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        const SizedBox(width: 6),
-                        Text(
-                          currency == CurrencyMode.rial ? 'ریال' : 'تومان',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     )
                   else
                     _summaryMessage(
@@ -1726,7 +1803,13 @@ class _RecentActivity extends StatelessWidget {
           else if (isCalm)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: _buildCalmGroupedRecent(context, snapshot.rows, nowUtc),
+              child: _buildCalmGroupedRecent(
+                context,
+                snapshot.rows,
+                nowUtc,
+                previewTruncated:
+                    (snapshot.totalLedgerCount ?? 0) > snapshot.rows.length,
+              ),
             )
           else
             Padding(
@@ -1785,14 +1868,18 @@ class _RecentActivity extends StatelessWidget {
   Widget _buildCalmGroupedRecent(
     BuildContext context,
     List<RecentActivityRow> rows,
-    DateTime nowUtc,
-  ) {
-    final now = nowUtc.toLocal();
-    final today = DateTime(now.year, now.month, now.day);
+    DateTime nowUtc, {
+    required bool previewTruncated,
+  }) {
+    final nowTehran = nowUtc.toUtc().add(tehranOffset);
+    final today = DateTime.utc(nowTehran.year, nowTehran.month, nowTehran.day);
     final groups = <String, List<RecentActivityRow>>{};
+    final groupDays = <String, DateTime>{};
+    final potentiallyIncompleteDay = !previewTruncated || rows.isEmpty
+        ? null
+        : _tehranDayKey(rows.last.occurredAtUtc);
     for (final row in rows) {
-      final local = row.occurredAtUtc.toLocal();
-      final day = DateTime(local.year, local.month, local.day);
+      final day = _tehranDayKey(row.occurredAtUtc);
       final diff = today.difference(day).inDays;
       final label = switch (diff) {
         0 => 'امروز',
@@ -1800,13 +1887,18 @@ class _RecentActivity extends StatelessWidget {
         _ => '${toPersianDigits('$diff')} روز پیش',
       };
       groups.putIfAbsent(label, () => []).add(row);
+      groupDays[label] = day;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final entry in groups.entries) ...[
-          if (_calmDailyNet(entry.value) case final dailyNet?)
+          if (_calmDailyNet(
+                entry.value,
+                complete: groupDays[entry.key] != potentiallyIncompleteDay,
+              )
+              case final dailyNet?)
             Padding(
               key: ValueKey('dashboard-recent-day-net-${entry.key}'),
               padding: const EdgeInsets.only(top: 8, bottom: 4),
@@ -1974,7 +2066,13 @@ class _RecentActivity extends StatelessWidget {
   }
 }
 
-int? _calmDailyNet(Iterable<RecentActivityRow> rows) {
+DateTime _tehranDayKey(DateTime instantUtc) {
+  final tehran = instantUtc.toUtc().add(tehranOffset);
+  return DateTime.utc(tehran.year, tehran.month, tehran.day);
+}
+
+int? _calmDailyNet(Iterable<RecentActivityRow> rows, {bool complete = true}) {
+  if (!complete) return null;
   var total = BigInt.zero;
   for (final row in rows) {
     if (row.displayDirection != RecentActivityDirection.neutral) {
@@ -1989,7 +2087,9 @@ int? _calmDailyNet(Iterable<RecentActivityRow> rows) {
 }
 
 class _CalmQuickActions extends StatelessWidget {
-  const _CalmQuickActions();
+  const _CalmQuickActions({required this.onMonthReportTap});
+
+  final VoidCallback onMonthReportTap;
 
   @override
   Widget build(BuildContext context) {
@@ -2014,7 +2114,7 @@ class _CalmQuickActions extends StatelessWidget {
         _QuickActionTile(
           icon: Icons.bar_chart_rounded,
           label: 'گزارش ماه',
-          onTap: () => context.goNamed('ledger'),
+          onTap: onMonthReportTap,
         ),
       ],
     );
@@ -2025,6 +2125,21 @@ class _CalmQuickActions extends StatelessWidget {
         ?.showSnackBar(SnackBar(content: Text('$label هنوز در دسترس نیست')));
   }
 }
+
+String _jalaliMonthName(int month) => const [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+][(month - 1).clamp(0, 11)];
 
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({

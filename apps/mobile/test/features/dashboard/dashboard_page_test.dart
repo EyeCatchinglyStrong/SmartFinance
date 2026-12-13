@@ -349,6 +349,10 @@ void main() {
         find.byKey(const ValueKey('dashboard-networth-partial')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('dashboard-net-worth-ready')),
+        findsNothing,
+      );
       expect(find.text('حساب‌های بانکی'), findsOneWidget);
       expect(find.text('پورتفوی رمزارز'), findsOneWidget);
       expect(find.text('آخرین همگام‌سازی بانکی'), findsNothing);
@@ -686,6 +690,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(
+          find.byKey(const ValueKey('dashboard-net-worth-ready')),
+          findsOneWidget,
+        );
+
         const eyeKey = ValueKey('dashboard-hide-balances-toggle');
         expect(find.byKey(eyeKey), findsOneWidget);
         expect(
@@ -966,6 +975,66 @@ void main() {
     expect(amount.minor, -284_000);
   });
 
+  testWidgets(
+    'Calm day nets use Tehran dates and suppress truncated oldest group',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      addTearDown(router.dispose);
+      final recent = DashboardRecentSnapshot.available(
+        totalLedgerCount: 6,
+        rows: [
+          _recentRow('today-a', -10, DateTime.utc(2026, 12, 6, 20, 30)),
+          _recentRow('today-b', -20, DateTime.utc(2026, 12, 6, 20, 45)),
+          _recentRow('yesterday-a', -30, DateTime.utc(2026, 12, 6, 18, 30)),
+          _recentRow('yesterday-b', -40, DateTime.utc(2026, 12, 6, 18)),
+          _recentRow('oldest-truncated', -60, DateTime.utc(2026, 12, 5, 18)),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._populatedOverrides(recent: recent),
+            dashboardClockProvider.overrideWithValue(
+              _TestDashboardClock(DateTime.utc(2026, 12, 6, 21)),
+            ),
+          ],
+          child: SmartFinanceApp(
+            router: router,
+            designVersion: AppDesignVersion.calmV2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('امروز'), findsOneWidget);
+      expect(find.text('دیروز'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('dashboard-recent-day-net-امروز')),
+        findsOneWidget,
+      );
+      final yesterdayNet = find.byKey(
+        const ValueKey('dashboard-recent-day-net-دیروز'),
+      );
+      expect(yesterdayNet, findsOneWidget);
+      expect(
+        tester
+            .widget<AmountText>(
+              find.descendant(
+                of: yesterdayNet,
+                matching: find.byType(AmountText),
+              ),
+            )
+            .minor,
+        -70,
+      );
+      expect(find.text('۲ روز پیش'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('dashboard-recent-day-net-۲ روز پیش')),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('Calm quick actions use square tiles and truthful destinations', (
     tester,
   ) async {
@@ -1011,10 +1080,34 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('گزارش ماه'));
     await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/dashboard');
+    expect(find.text('گزارش خرج‌های آذر ۱۴۰۵'), findsOneWidget);
+    expect(find.text('مجموع خرج‌های ثبت‌شده'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('dashboard-month-report-general-ledger')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('dashboard-month-report-general-ledger')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('dashboard-month-report-general-ledger')),
+    );
+    await tester.pumpAndSettle();
     expect(router.state.uri.path, '/ledger');
 
     router.go('/dashboard');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('dashboard-spending-details')),
+    );
+    await tester.tap(find.byKey(const ValueKey('dashboard-spending-details')));
+    await tester.pumpAndSettle();
+    expect(find.text('گزارش خرج‌های آذر ۱۴۰۵'), findsOneWidget);
+    Navigator.of(tester.element(find.text('گزارش خرج‌های آذر ۱۴۰۵'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('دنگ و دونگ'));
     await tester.tap(find.text('دنگ و دونگ'));
     await tester.pump();
     expect(find.text('فضای اشتراکی هنوز در دسترس نیست'), findsOneWidget);
@@ -1291,6 +1384,15 @@ const _merchants = [
   'خرید تتر (USDT)',
   'اشتراک فیلیمو',
 ];
+
+RecentActivityRow _recentRow(String id, int amount, DateTime occurredAt) =>
+    RecentActivityRow(
+      transactionId: id,
+      title: id,
+      categoryId: 'food',
+      amountRial: amount,
+      occurredAtUtc: occurredAt,
+    );
 
 class _FakeReviewRepository implements ReviewRepository {
   _FakeReviewRepository(List<ReviewItem> initial)

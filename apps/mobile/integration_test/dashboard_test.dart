@@ -100,8 +100,19 @@ void main() {
       ),
     );
     try {
-      await $(find.text('تراز کل مالی'))
-          .waitUntilVisible(timeout: const Duration(milliseconds: 500));
+      while (startupClock.elapsed < const Duration(milliseconds: 500) &&
+          (!$.tester.any(
+                find.byKey(const ValueKey('dashboard-net-worth-ready')),
+              ) ||
+              !$.tester.any(find.text(_startupMarker)))) {
+        await $.tester.pump(const Duration(milliseconds: 10));
+      }
+      if (!$.tester.any(
+            find.byKey(const ValueKey('dashboard-net-worth-ready')),
+          ) ||
+          !$.tester.any(find.text(_startupMarker))) {
+        fail('S02 ready hero and persisted startup marker exceeded 500 ms.');
+      }
     } catch (_) {
       fail('S02 populated startup sample exceeded 500 ms or never appeared.');
     }
