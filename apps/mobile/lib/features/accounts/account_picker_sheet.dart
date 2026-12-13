@@ -225,7 +225,15 @@ class _AccountPicker extends ConsumerWidget {
                 ],
               ),
             ),
-            if (!hide) ...[
+            if (hide)
+              Semantics(
+                container: true,
+                label: Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Hidden balance'
+                    : 'مبلغ پنهان',
+                child: const ExcludeSemantics(child: Text('••••••')),
+              )
+            else ...[
               Text(
                 mode == CurrencyMode.rial
                     ? MoneyFormat.formatRials(amount)

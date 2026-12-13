@@ -1,4 +1,4 @@
-import '../../../core/format/jalali.dart';
+import '../../core/format/jalali.dart';
 import 'domain/report_period.dart';
 
 /// Compatibility names for the original report-period API.

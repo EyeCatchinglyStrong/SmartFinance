@@ -657,7 +657,7 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                               size: 64,
                               bgColor: CalmTokens.green,
                               iconColor: CalmTokens.card,
-                              onTap: busy || !valid || item.categoryId == null
+                              onTap: busy || !valid || suggestedLabel == null
                                   ? null
                                   : () => _act(
                                       item,
