@@ -150,11 +150,13 @@ Future<IngestionRepository> _openBundledIngestion(
             taxonomy?.taxonomyVersion != update.taxonomyVersion) {
           throw const FormatException('Required taxonomy unavailable');
         }
-        await db.transaction(() async {
+        final committedBundleJson = await db.transaction(() async {
           final active = await (db.select(
             db.templateBundles,
           )..where((row) => row.isActive.equals(1))).getSingleOrNull();
-          if (active != null && active.version >= update.bundleVersion) return;
+          if (active != null && active.version >= update.bundleVersion) {
+            return active.bundleJson;
+          }
           if (taxonomy != null) {
             await db
                 .into(db.taxonomyVersions)
@@ -209,8 +211,9 @@ Future<IngestionRepository> _openBundledIngestion(
               );
           await NotificationRepository(db)
               .addTemplateUpdated(update.bundleVersion);
-          catalog = next;
+          return json;
         });
+        catalog = jsonDecode(committedBundleJson) as Map<String, dynamic>;
       }
       await settings.setLastTemplateCheckAt(now);
     } catch (_) {
