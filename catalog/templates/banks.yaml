@@ -56,6 +56,35 @@ banks:
       - ir.enbank.mobile
     bins:
       - "627412"
+  - bank_id: bank-pasargad
+    label_fa: بانک پاسارگاد
+    senders:
+      - BankPasargad
+      - "+9820005022"
+      - WePod
+    packages:
+      - com.fanap.bpi.mobile
+      - com.dotin.wepod
+    bins:
+      - "502229"
+  - bank_id: bank-saderat
+    label_fa: بانک صادرات
+    senders:
+      - BankSaderat
+      - "+9820006037"
+    packages:
+      - ir.bsi.mobilebank
+    bins:
+      - "603769"
+  - bank_id: bank-tejarat
+    label_fa: بانک تجارت
+    senders:
+      - BankTejarat
+      - "+9820005859"
+    packages:
+      - ir.tejaratbank.tata.mobile.android.tejarat
+    bins:
+      - "585983"
 name_markers:
   - "به نام"
   - "از طرف"

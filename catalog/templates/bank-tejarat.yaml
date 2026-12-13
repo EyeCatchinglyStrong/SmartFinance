@@ -1,0 +1,96 @@
+templates:
+  - id: bank-tejarat.purchase.v1
+    bank_id: bank-tejarat
+    channel: sms
+    priority: 100
+    pattern: "بانک تجارت\\s+(?P<dir>خرید|برداشت)\\s+(?P<amount>[0-9۰-۹,]+)\\s+ریال\\s+کارت\\s+\\*{0,4}(?P<card_last>[0-9۰-۹]{4})\\s+پذیرنده\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "خرید": debit
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankTejarat
+        input: "بانک تجارت خرید 510,000 ریال کارت ****5859 پذیرنده اسنپ فود"
+        expect:
+          amount_minor: 510000
+          direction: debit
+          last4: "5859"
+      - sender: BankTejarat
+        input: "بانک تجارت برداشت 2,400,000 ریال کارت 5859 پذیرنده هایپراستار"
+        expect:
+          amount_minor: 2400000
+          direction: debit
+          last4: "5859"
+      - sender: "+9820005859"
+        input: "بانک تجارت خرید ۳۲۰,۰۰۰ ریال کارت ****۵۸۵۹ پذیرنده نانوایی سنگکی"
+        expect:
+          amount_minor: 320000
+          direction: debit
+          last4: "5859"
+
+  - id: bank-tejarat.account_alert.v1
+    bank_id: bank-tejarat
+    channel: sms
+    priority: 90
+    pattern: "بانک تجارت\\nحساب:\\s*[0-9۰-۹]{4,20}(?P<card_last>[0-9۰-۹]{4})\\n(?P<dir>برداشت|واریز):\\s*(?P<amount>[0-9۰-۹,]+)\\s+ریال\\nمانده:\\s*(?P<balance>[0-9۰-۹,]+)\\s+ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+          "واریز": credit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: from_direction
+    fixtures:
+      - sender: BankTejarat
+        input: "بانک تجارت\nحساب: 185012345678\nبرداشت: 4,500,000 ریال\nمانده: 31,200,000 ریال"
+        expect:
+          amount_minor: 4500000
+          direction: debit
+          last4: "5678"
+          balance_after_minor: 31200000
+      - sender: BankTejarat
+        input: "بانک تجارت\nحساب: 185012345678\nواریز: 19,000,000 ریال\nمانده: 50,200,000 ریال"
+        expect:
+          amount_minor: 19000000
+          direction: credit
+          last4: "5678"
+          balance_after_minor: 50200000
+      - sender: "+9820005859"
+        input: "بانک تجارت\nحساب: 291099884321\nبرداشت: 900,000 ریال\nمانده: 15,600,000 ریال"
+        expect:
+          amount_minor: 900000
+          direction: debit
+          last4: "4321"
+          balance_after_minor: 15600000
