@@ -12,6 +12,7 @@ import '../accounts/accounts_provider.dart';
 import '../ledger/data/ledger_repository.dart';
 import '../ledger/domain/ledger_models.dart';
 import 'dashboard_state.dart';
+import 'month_spend_provider.dart';
 
 /// Time source used for month selection and rollover scheduling.
 abstract interface class DashboardClock {
@@ -188,31 +189,16 @@ final dashboardReviewProvider = Provider<DashboardReviewSnapshot>((ref) {
 
 final dashboardSpendProvider =
     Provider.family<DashboardSpendSnapshot, JalaliMonth>((ref, month) {
-      if (!_supportsLocalDatabase)
-        return const DashboardSpendSnapshot.unavailable();
-      final transactions = ref.watch(ledgerProvider).transactions;
-      try {
-        return aggregateMonthlySpend([
-          for (final tx in transactions)
-            if (!tx.isExcluded &&
-                !tx.isInternalTransfer &&
-                tx.direction == TransactionDirection.debit &&
-                jalaliMonthFor(tx.occurredAt) == month)
-              if (tx.splits.isEmpty)
-                DashboardSpendContribution(
-                  rootCategoryId: tx.categoryId.split('.').first,
-                  amountRial: tx.amountMinor,
-                )
-              else
-                for (final split in tx.splits)
-                  DashboardSpendContribution(
-                    rootCategoryId: split.categoryId.split('.').first,
-                    amountRial: split.amountMinor,
-                  ),
-        ]);
-      } on RangeError {
+      if (!ref.watch(monthSpendSupportsDatabaseProvider)) {
         return const DashboardSpendSnapshot.unavailable();
       }
+      return ref
+          .watch(monthSpendStreamProvider(month))
+          .when(
+            loading: () => const DashboardSpendSnapshot.loading(),
+            error: (_, _) => const DashboardSpendSnapshot.unavailable(),
+            data: spendSnapshotFromBuckets,
+          );
     });
 
 /// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
@@ -292,23 +278,43 @@ bool _isDashboardKnownEmpty({
 DashboardSpendSnapshot aggregateMonthlySpend(
   Iterable<DashboardSpendContribution> contributions,
 ) {
-  try {
-    final totals = <String, BigInt>{};
-    for (final contribution in contributions) {
-      if (contribution.isDeleted ||
-          contribution.isExcluded ||
-          contribution.isTransfer ||
-          contribution.isCredit ||
-          contribution.amountRial <= 0) {
-        continue;
-      }
-      totals.update(
-        contribution.rootCategoryId,
-        (current) => current + BigInt.from(contribution.amountRial),
-        ifAbsent: () => BigInt.from(contribution.amountRial),
-      );
+  final totals = <String, BigInt>{};
+  for (final contribution in contributions) {
+    if (contribution.isDeleted ||
+        contribution.isExcluded ||
+        contribution.isTransfer ||
+        contribution.isCredit ||
+        contribution.amountRial <= 0) {
+      continue;
     }
+    totals.update(
+      contribution.rootCategoryId,
+      (current) => current + BigInt.from(contribution.amountRial),
+      ifAbsent: () => BigInt.from(contribution.amountRial),
+    );
+  }
+  return _snapshotFromBigIntTotals(totals);
+}
 
+/// Converts SQL-grouped [SpendBucket] rows into a [DashboardSpendSnapshot]
+/// using checked signed int64 arithmetic for the cross-category total.
+DashboardSpendSnapshot spendSnapshotFromBuckets(
+  Iterable<SpendBucket> buckets,
+) {
+  final totals = <String, BigInt>{};
+  for (final bucket in buckets) {
+    if (bucket.amountRial <= 0) continue;
+    totals.update(
+      bucket.categoryId,
+      (current) => current + BigInt.from(bucket.amountRial),
+      ifAbsent: () => BigInt.from(bucket.amountRial),
+    );
+  }
+  return _snapshotFromBigIntTotals(totals);
+}
+
+DashboardSpendSnapshot _snapshotFromBigIntTotals(Map<String, BigInt> totals) {
+  try {
     final categories = totals.entries.toList()
       ..sort((left, right) => left.key.compareTo(right.key));
     var total = BigInt.zero;
