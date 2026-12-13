@@ -101,11 +101,12 @@ class OutboundAuditInterceptor extends Interceptor {
     final body = options.data;
     if (body == null) return 0;
     try {
+      // Dio sends Uint8List directly, before its regular request transformer.
+      if (body is Uint8List) return body.length;
       if (body is Map || body is List) {
         return utf8.encode(jsonEncode(body)).length;
       }
       if (body is String) return utf8.encode(body).length;
-      if (body is Uint8List) return body.length;
       if (body is List<int>) return body.length;
     } on Object {
       // Unsupported or non-JSON bodies have no trustworthy measured size here.

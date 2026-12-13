@@ -8,6 +8,7 @@ import 'package:smartfinance/core/network/outbound_audit_interceptor.dart';
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.reply);
   final Future<ResponseBody> Function(RequestOptions) reply;
+  int? sentBytes;
 
   @override
   Future<ResponseBody> fetch(
@@ -15,6 +16,12 @@ class _Adapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    sentBytes = requestStream == null
+        ? 0
+        : await requestStream.fold<int>(
+            0,
+            (total, chunk) => total + chunk.length,
+          );
     final response = await reply(options);
     response.headers.putIfAbsent(
       Headers.contentTypeHeader,
@@ -160,6 +167,25 @@ void main() {
         '/v1/catalog/taxonomy',
       );
       expect(response.data?['ok'], isTrue);
+    },
+  );
+
+  test(
+    'binary byte count matches the bytes Dio sends to its adapter',
+    () async {
+      final rows = <OutboundAuditRecord>[];
+      final adapter = _Adapter((_) async => ResponseBody.fromString('{}', 200));
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.invalid'))
+        ..interceptors.add(
+          OutboundAuditInterceptor(sink: (row) async => rows.add(row)),
+        )
+        ..httpClientAdapter = adapter;
+      final body = Uint8List.fromList([0, 1, 2, 255]);
+
+      await dio.post('/v1/classify', data: body);
+
+      expect(adapter.sentBytes, body.length);
+      expect(rows.single.requestBytes, adapter.sentBytes);
     },
   );
 }
