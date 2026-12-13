@@ -95,5 +95,8 @@
       }
     }
   },
-  "navVoiceEntry": "ثبت صوتی"
+  "navVoiceEntry": "ثبت صوتی",
+  "hiddenBalance": "مبلغ پنهان",
+  "dashboardHideBalances": "پنهان کردن موجودی",
+  "dashboardShowBalances": "نمایش موجودی"
 }

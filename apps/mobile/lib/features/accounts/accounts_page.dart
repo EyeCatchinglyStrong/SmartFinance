@@ -344,6 +344,7 @@ class _BankSubtotal extends StatelessWidget {
                   direction: state.cardSubtotalRials! < 0
                       ? AmountDirection.debit
                       : AmountDirection.neutral,
+                  isBalance: true,
                   size: AmountSize.l,
                 ),
             ],

@@ -95,5 +95,8 @@
       }
     }
   },
-  "navVoiceEntry": "Voice entry"
+  "navVoiceEntry": "Voice entry",
+  "hiddenBalance": "Hidden balance",
+  "dashboardHideBalances": "Hide balances",
+  "dashboardShowBalances": "Show balances"
 }

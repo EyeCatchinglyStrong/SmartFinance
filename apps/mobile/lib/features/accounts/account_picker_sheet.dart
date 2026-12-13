@@ -5,19 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/format/money.dart';
-import '../../core/settings/currency_mode_provider.dart';
+import '../../core/settings/hide_balances_provider.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/balances.dart';
-import '../../data/local/repositories/settings_repository.dart';
+import '../../ui/receipt/text/amount_text.dart';
 import '../ledger/domain/ledger_models.dart';
-import '../ledger/domain/money_format.dart';
-
-final _hideBalances = FutureProvider.autoDispose<bool>((ref) async {
-  if (kIsWeb || !Platform.isAndroid) return false;
-  final db = await ref.watch(localDatabaseProvider.future);
-  return SettingsRepository(db).hideBalances();
-});
 
 Future<String?> showAccountPicker(
   BuildContext context, {
@@ -39,8 +31,7 @@ class _AccountPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hide = ref.watch(_hideBalances).valueOrNull ?? true;
-    final mode = ref.watch(currencyModeProvider);
+    final hide = ref.watch(hideBalancesProvider);
     final ordered = [
       ...accounts.where((account) => !account.isCash),
       ...accounts.where((account) => account.isCash),
@@ -52,8 +43,7 @@ class _AccountPicker extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text('انتخاب حساب', style: Theme.of(context).textTheme.titleLarge),
-            for (final account in ordered)
-              _row(context, ref, account, hide, mode),
+            for (final account in ordered) _row(context, ref, account, hide),
             TextButton.icon(
               icon: const Icon(Icons.credit_card),
               label: const Text('مدیریت کارت‌ها'),
@@ -74,7 +64,6 @@ class _AccountPicker extends ConsumerWidget {
     WidgetRef ref,
     LedgerAccount account,
     bool hide,
-    CurrencyMode mode,
   ) {
     final balance = hide || kIsWeb || !Platform.isAndroid
         ? null
@@ -93,12 +82,14 @@ class _AccountPicker extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!hide)
-            Text(
-              mode == CurrencyMode.rial
-                  ? MoneyFormat.formatRials(amount)
-                  : MoneyFormat.formatTomans(amount),
-            ),
+          AmountText(
+            minor: amount,
+            direction: amount < 0
+                ? AmountDirection.debit
+                : AmountDirection.neutral,
+            color: amount < 0 ? null : ReceiptTokens.ink,
+            isBalance: true,
+          ),
           if (selectedId == account.id) const Icon(Icons.check),
         ],
       ),

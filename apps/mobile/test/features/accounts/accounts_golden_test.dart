@@ -8,6 +8,8 @@ import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/settings/hide_balances_provider.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
@@ -53,13 +55,28 @@ void main() {
       fileName: 'accounts_empty',
       builder: () => const _AccountsGolden(empty: true),
     );
+    receiptGoldenTest(
+      description: 'S07 Calm v2 hidden balances Accounts',
+      fileName: 'accounts_calm_v2_hidden_balances',
+      builder: () => const _AccountsGolden(
+        empty: false,
+        hideBalances: true,
+        designVersion: AppDesignVersion.calmV2,
+      ),
+    );
   });
 }
 
 class _AccountsGolden extends StatefulWidget {
-  const _AccountsGolden({required this.empty});
+  const _AccountsGolden({
+    required this.empty,
+    this.hideBalances = false,
+    this.designVersion = AppDesignVersion.receiptV1,
+  });
 
   final bool empty;
+  final bool hideBalances;
+  final AppDesignVersion designVersion;
 
   @override
   State<_AccountsGolden> createState() => _AccountsGoldenState();
@@ -76,10 +93,19 @@ class _AccountsGoldenState extends State<_AccountsGolden> {
 
   @override
   Widget build(BuildContext context) => ProviderScope(
-    overrides: widget.empty
-        ? _emptyAccountsOverrides()
-        : _populatedAccountsOverrides(),
-    child: SmartFinanceApp(router: _router, demoMode: false),
+    overrides: [
+      ...(widget.empty
+          ? _emptyAccountsOverrides()
+          : _populatedAccountsOverrides()),
+      hideBalancesSettingsProvider.overrideWithValue(
+        MemoryHideBalancesSettings(widget.hideBalances),
+      ),
+    ],
+    child: SmartFinanceApp(
+      router: _router,
+      demoMode: false,
+      designVersion: widget.designVersion,
+    ),
   );
 }
 

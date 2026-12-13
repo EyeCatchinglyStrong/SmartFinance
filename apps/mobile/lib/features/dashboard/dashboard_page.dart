@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/settings/hide_balances_provider.dart';
 import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
@@ -459,7 +460,7 @@ class _CurrencyChoice extends StatelessWidget {
   );
 }
 
-class _NetWorthCard extends StatelessWidget {
+class _NetWorthCard extends ConsumerWidget {
   const _NetWorthCard({
     required this.state,
     required this.accountsStatus,
@@ -473,8 +474,14 @@ class _NetWorthCard extends StatelessWidget {
   final CurrencyMode currency;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isV2 = context.isCalmV2;
+    final hidden = ref.watch(hideBalancesProvider);
+    final isEnglish =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+    final toggleLabel = hidden
+        ? (isEnglish ? 'Show balances' : 'نمایش موجودی')
+        : (isEnglish ? 'Hide balances' : 'پنهان کردن موجودی');
     final ready = state.status == DashboardSectionStatus.ready;
     final partial = state.completeness == NetWorthCompleteness.partial;
     return Container(
@@ -498,17 +505,22 @@ class _NetWorthCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'مجموع دارایی‌های شما',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isV2
-                      ? CalmTokens.card.withValues(alpha: 0.85)
-                      : ReceiptTokens.fadedInk,
+              Flexible(
+                child: Text(
+                  'مجموع دارایی‌های شما',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isV2
+                        ? CalmTokens.card.withValues(alpha: 0.85)
+                        : ReceiptTokens.fadedInk,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               const Spacer(),
-              if (partial)
+              if (partial) ...[
                 Container(
                   key: const ValueKey('dashboard-networth-partial'),
                   padding: const EdgeInsets.symmetric(
@@ -533,7 +545,9 @@ class _NetWorthCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (state.completeness == NetWorthCompleteness.complete)
+                const SizedBox(width: 4),
+              ],
+              if (state.completeness == NetWorthCompleteness.complete) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -557,6 +571,34 @@ class _NetWorthCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 4),
+              ],
+              _HideBalancesButton(
+                hidden: hidden,
+                label: toggleLabel,
+                isCalmV2: isV2,
+                onPressed: () {
+                  unawaited(
+                    ref.read(hideBalancesProvider.notifier).toggle().catchError((
+                      Object _,
+                    ) {
+                      if (!context.mounted) return;
+                      final messenger = ScaffoldMessenger.maybeOf(context);
+                      messenger
+                        ?..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isEnglish
+                                  ? 'Could not update balance visibility'
+                                  : 'تغییر وضعیت نمایش موجودی انجام نشد',
+                            ),
+                          ),
+                        );
+                    }),
+                  );
+                },
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -587,10 +629,11 @@ class _NetWorthCard extends StatelessWidget {
                             state.displayedTotalRials!,
                           ),
                           showCurrency: false,
+                          isBalance: true,
                           size: AmountSize.display,
                           color: state.displayedTotalRials! < 0
-                              ? ReceiptTokens.red
-                              : ReceiptTokens.ink,
+                              ? (isV2 ? CalmTokens.card : ReceiptTokens.red)
+                              : (isV2 ? CalmTokens.card : ReceiptTokens.ink),
                         ),
                       ),
                     ),
@@ -598,8 +641,10 @@ class _NetWorthCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     currency == CurrencyMode.rial ? 'ریال' : 'تومان',
-                    style: const TextStyle(
-                      color: ReceiptTokens.fadedInk,
+                    style: TextStyle(
+                      color: isV2
+                          ? CalmTokens.card.withValues(alpha: 0.85)
+                          : ReceiptTokens.fadedInk,
                       fontSize: 10,
                     ),
                   ),
@@ -714,6 +759,7 @@ class _NetWorthCard extends StatelessWidget {
             minor: amount,
             direction: _balanceDirection(amount),
             color: amount < 0 ? ReceiptTokens.red : null,
+            isBalance: true,
             size: AmountSize.s,
           ),
       ],
@@ -731,6 +777,62 @@ class _NetWorthCard extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: line,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HideBalancesButton extends StatelessWidget {
+  const _HideBalancesButton({
+    required this.hidden,
+    required this.label,
+    required this.isCalmV2,
+    required this.onPressed,
+  });
+
+  final bool hidden;
+  final String label;
+  final bool isCalmV2;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconData = hidden
+        ? Icons.visibility_off_outlined
+        : Icons.visibility_outlined;
+    final visual = isCalmV2
+        ? Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: CalmTokens.whiteGlass,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(iconData, size: 18, color: CalmTokens.card),
+          )
+        : Icon(iconData, size: 20, color: ReceiptTokens.fadedInk);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const ValueKey('dashboard-hide-balances-toggle'),
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(child: ExcludeSemantics(child: visual)),
             ),
           ),
         ),

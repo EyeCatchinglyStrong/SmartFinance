@@ -7,7 +7,11 @@ import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/settings/hide_balances_provider.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
+import 'package:smartfinance/features/accounts/accounts_provider.dart';
+import 'package:smartfinance/features/dashboard/dashboard_page.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 import 'package:smartfinance/ui/receipt/text/amount_text.dart';
@@ -570,6 +574,182 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+    'eye toggle masks S02 balances and S07 without hiding transaction amounts, and persists on reopen',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      var router = buildAppRouter(initialLocation: '/dashboard');
+      try {
+        final hideSettings = MemoryHideBalancesSettings(false);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ..._populatedOverrides(hideBalancesSettings: hideSettings),
+              s07AccountSnapshotProvider.overrideWith(
+                (ref) => Stream.value(
+                  S07AccountSnapshot(
+                    accounts: [
+                      S07AccountRecord(
+                        id: 'mellat-1',
+                        kind: S07AccountKind.bankCard,
+                        bankName: 'بانک ملت',
+                        alias: 'کارت حقوق',
+                        lastFour: '۴۵۶۷',
+                        reportedBalanceRials: 8_000_000,
+                        isPrimary: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            child: SmartFinanceApp(router: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        const eyeKey = ValueKey('dashboard-hide-balances-toggle');
+        expect(find.byKey(eyeKey), findsOneWidget);
+        expect(
+          tester.getSize(find.byKey(eyeKey)).width,
+          greaterThanOrEqualTo(48),
+        );
+        expect(
+          tester.getSize(find.byKey(eyeKey)).height,
+          greaterThanOrEqualTo(48),
+        );
+        expect(find.bySemanticsLabel('پنهان کردن موجودی'), findsOneWidget);
+
+        expect(find.textContaining('۱۲,۰۰۰,۰۰۰'), findsOneWidget);
+        expect(find.textContaining('۸,۰۰۰,۰۰۰ ریال'), findsOneWidget);
+        expect(find.textContaining('۴,۰۰۰,۰۰۰ ریال'), findsOneWidget);
+
+        await tester.tap(find.byKey(eyeKey));
+        await tester.pumpAndSettle();
+
+        expect(hideSettings.value, isTrue);
+        expect(find.bySemanticsLabel('نمایش موجودی'), findsOneWidget);
+        // 1 net worth + 2 breakdown subtotals
+        expect(find.text('••••••'), findsNWidgets(3));
+        expect(find.textContaining('۱۲,۰۰۰,۰۰۰'), findsNothing);
+        expect(find.textContaining('۸,۰۰۰,۰۰۰'), findsNothing);
+        expect(find.textContaining('۴,۰۰۰,۰۰۰'), findsNothing);
+        expect(
+          find.bySemanticsLabel(RegExp('۱۲,۰۰۰,۰۰۰|۸,۰۰۰,۰۰۰|۴,۰۰۰,۰۰۰')),
+          findsNothing,
+        );
+        expect(find.bySemanticsLabel('مبلغ پنهان'), findsNWidgets(3));
+
+        // Ordinary review, spending, and transaction amounts stay readable.
+        expect(find.textContaining('۶۵۰,۰۰۰ ریال'), findsOneWidget);
+        expect(find.textContaining('۱,۴۰۰,۰۰۰ ریال'), findsOneWidget);
+        expect(find.textContaining('۱۰۰,۰۰۰- ریال'), findsOneWidget);
+
+        // S07 shares the persisted masked state.
+        await tester.tap(find.byKey(const ValueKey('dashboard-accounts')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/accounts');
+        expect(find.text('••••••'), findsNWidgets(2));
+        expect(find.textContaining('۸,۰۰۰,۰۰۰'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('۸,۰۰۰,۰۰۰')), findsNothing);
+
+        // Reopening Dashboard restores the persisted hidden state.
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        router = buildAppRouter(initialLocation: '/dashboard');
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _populatedOverrides(hideBalancesSettings: hideSettings),
+            child: SmartFinanceApp(router: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.bySemanticsLabel('نمایش موجودی'), findsOneWidget);
+        expect(find.text('••••••'), findsNWidgets(3));
+        expect(find.textContaining('۱۲,۰۰۰,۰۰۰'), findsNothing);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        semantics.dispose();
+      }
+    },
+  );
+
+  testWidgets('Calm v2 S02 eye toggle has accessible target and masks balances', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    try {
+      final hideSettings = MemoryHideBalancesSettings(false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _populatedOverrides(hideBalancesSettings: hideSettings),
+          child: SmartFinanceApp(
+            router: router,
+            designVersion: AppDesignVersion.calmV2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const eyeKey = ValueKey('dashboard-hide-balances-toggle');
+      expect(find.byKey(eyeKey), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(eyeKey)).width,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        tester.getSize(find.byKey(eyeKey)).height,
+        greaterThanOrEqualTo(48),
+      );
+
+      await tester.tap(find.byKey(eyeKey));
+      await tester.pumpAndSettle();
+      expect(find.text('••••••'), findsNWidgets(3));
+      expect(find.bySemanticsLabel('نمایش موجودی'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('English locale uses Hide/Show balances semantics on eye toggle', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _populatedOverrides(
+            hideBalancesSettings: MemoryHideBalancesSettings(false),
+          ),
+          child: const MaterialApp(
+            locale: Locale('en'),
+            home: Scaffold(body: DashboardPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const eyeKey = ValueKey('dashboard-hide-balances-toggle');
+      expect(find.bySemanticsLabel('Hide balances'), findsOneWidget);
+
+      await tester.tap(find.byKey(eyeKey));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Show balances'), findsOneWidget);
+      expect(find.bySemanticsLabel('Hidden balance'), findsNWidgets(3));
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      semantics.dispose();
+    }
+  });
 }
 
 final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(
@@ -580,9 +760,13 @@ List<Override> _populatedOverrides({
   Override? reviewOverride,
   DashboardRecentSnapshot? recent,
   CurrencySettings? currencySettings,
+  HideBalancesSettings? hideBalancesSettings,
 }) => [
   currencySettingsProvider.overrideWithValue(
     currencySettings ?? MemoryCurrencySettings(CurrencyMode.rial),
+  ),
+  hideBalancesSettingsProvider.overrideWithValue(
+    hideBalancesSettings ?? MemoryHideBalancesSettings(false),
   ),
   dashboardAccountsProvider.overrideWithValue(
     AccountsSnapshot.available(

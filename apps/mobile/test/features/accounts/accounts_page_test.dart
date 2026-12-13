@@ -1,15 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/settings/hide_balances_provider.dart';
+import 'package:smartfinance/features/accounts/account_picker_sheet.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
+import 'package:smartfinance/features/ledger/domain/ledger_models.dart';
 import 'package:smartfinance/features/monetization/pro_upgrade_sheet.dart';
 import 'package:smartfinance/ui/receipt/data/bank_card_slip.dart';
 
@@ -189,6 +193,126 @@ void main() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       }
+    }
+  });
+
+  testWidgets('S07 masks subtotal and card balances without numeric semantics', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final router = buildAppRouter(initialLocation: '/accounts');
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._overrides(Stream.value(_demoAccounts())),
+            hideBalancesSettingsProvider.overrideWithValue(
+              MemoryHideBalancesSettings(true),
+            ),
+          ],
+          child: SmartFinanceApp(router: router, demoMode: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1 subtotal + 2 card balances
+      expect(find.text('••••••'), findsNWidgets(3));
+      expect(find.textContaining('۵۵۲,۵۰۰,۰۰۰'), findsNothing);
+      expect(find.textContaining('۴۲۸,۵۰۰,۰۰۰'), findsNothing);
+      expect(find.textContaining('۱۲۴,۰۰۰,۰۰۰'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('۵۵۲,۵۰۰,۰۰۰|۴۲۸,۵۰۰,۰۰۰|۱۲۴,۰۰۰,۰۰۰')),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('مبلغ پنهان'), findsNWidgets(3));
+      // Masked PAN last-four stays visible.
+      expect(find.text('•••• ۴۵۶۷'), findsOneWidget);
+      expect(find.text('•••• ۸۸۱۲'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('M08 account picker shares hideBalancesProvider and renders •••••• when masked', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final hideSettings = MemoryHideBalancesSettings(false);
+      final container = ProviderContainer(
+        overrides: [
+          currencySettingsProvider.overrideWithValue(
+            MemoryCurrencySettings(CurrencyMode.rial),
+          ),
+          hideBalancesSettingsProvider.overrideWithValue(hideSettings),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const accounts = [
+        LedgerAccount(
+          id: 'mellat-1',
+          title: 'کارت حقوق',
+          bankName: 'بانک ملت',
+          maskedPan: '•••• ۴۵۶۷',
+          balanceMinor: 428500000,
+        ),
+        LedgerAccount(
+          id: 'cash-1',
+          title: 'کیف پول نقدی',
+          bankName: '',
+          maskedPan: '',
+          balanceMinor: 1200000,
+          isCash: true,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('fa'),
+            supportedLocales: const [Locale('fa'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showAccountPicker(context, accounts: accounts),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('۴۲۸,۵۰۰,۰۰۰'), findsOneWidget);
+      expect(find.textContaining('۱,۲۰۰,۰۰۰'), findsOneWidget);
+      expect(find.text('••••••'), findsNothing);
+
+      await container.read(hideBalancesProvider.notifier).setHidden(true);
+      await tester.pumpAndSettle();
+
+      expect(find.text('••••••'), findsNWidgets(2));
+      expect(find.textContaining('۴۲۸,۵۰۰,۰۰۰'), findsNothing);
+      expect(find.textContaining('۱,۲۰۰,۰۰۰'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('۴۲۸,۵۰۰,۰۰۰|۱,۲۰۰,۰۰۰')),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('مبلغ پنهان'), findsNWidgets(2));
+    } finally {
+      semantics.dispose();
     }
   });
 }

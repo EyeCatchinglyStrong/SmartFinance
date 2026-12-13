@@ -4,6 +4,8 @@ import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/settings/hide_balances_provider.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 import 'package:smartfinance/features/onboarding/onboarding_controller.dart';
@@ -42,16 +44,30 @@ void main() {
     fileName: 'dashboard_empty_permission_granted',
     builder: () => const _EmptyDashboardGolden(smsGranted: true),
   );
+  receiptGoldenTest(
+    description: 'S02 Calm v2 hidden balances Dashboard',
+    fileName: 'dashboard_calm_v2_hidden_balances',
+    builder: () => const _DashboardGolden(
+      reviewCount: 3,
+      hideBalances: true,
+      designVersion: AppDesignVersion.calmV2,
+    ),
+    size: const Size(420, 1320),
+  );
 }
 
 class _DashboardGolden extends StatefulWidget {
   const _DashboardGolden({
     required this.reviewCount,
     this.cryptoFreshness = DataFreshness.fresh,
+    this.hideBalances = false,
+    this.designVersion = AppDesignVersion.receiptV1,
   });
 
   final int reviewCount;
   final DataFreshness cryptoFreshness;
+  final bool hideBalances;
+  final AppDesignVersion designVersion;
 
   @override
   State<_DashboardGolden> createState() => _DashboardGoldenState();
@@ -71,6 +87,9 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
     overrides: [
       currencySettingsProvider.overrideWithValue(
         MemoryCurrencySettings(CurrencyMode.rial),
+      ),
+      hideBalancesSettingsProvider.overrideWithValue(
+        MemoryHideBalancesSettings(widget.hideBalances),
       ),
       dashboardAccountsProvider.overrideWithValue(
         AccountsSnapshot.available(
@@ -148,7 +167,10 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
         ),
       ),
     ],
-    child: SmartFinanceApp(router: _router),
+    child: SmartFinanceApp(
+      router: _router,
+      designVersion: widget.designVersion,
+    ),
   );
 }
 
@@ -175,6 +197,9 @@ class _EmptyDashboardGoldenState extends State<_EmptyDashboardGolden> {
     overrides: [
       currencySettingsProvider.overrideWithValue(
         MemoryCurrencySettings(CurrencyMode.rial),
+      ),
+      hideBalancesSettingsProvider.overrideWithValue(
+        MemoryHideBalancesSettings(false),
       ),
       permissionGatewayProvider.overrideWithValue(
         _GoldenPermissionGateway(smsGranted: widget.smsGranted),

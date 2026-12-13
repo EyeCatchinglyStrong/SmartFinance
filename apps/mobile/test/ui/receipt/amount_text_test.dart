@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/settings/hide_balances_provider.dart';
 import 'package:smartfinance/core/theme/receipt_theme.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/text/amount_text.dart';
@@ -208,4 +212,133 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
   });
+
+  testWidgets(
+    'isBalance masks with •••••• and localized semantics without leaking numbers while ordinary amounts stay readable',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        final hideSettings = MemoryHideBalancesSettings(true);
+        final container = ProviderContainer(
+          overrides: [
+            currencySettingsProvider.overrideWithValue(
+              MemoryCurrencySettings(CurrencyMode.rial),
+            ),
+            hideBalancesSettingsProvider.overrideWithValue(hideSettings),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              locale: Locale('fa'),
+              supportedLocales: [Locale('fa'), Locale('en')],
+              localizationsDelegates: [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    AmountText(
+                      key: ValueKey('balance-amount'),
+                      minor: 428500000,
+                      direction: AmountDirection.neutral,
+                      isBalance: true,
+                    ),
+                    AmountText(
+                      key: ValueKey('txn-amount'),
+                      minor: -2840000,
+                      direction: AmountDirection.debit,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('••••••'), findsOneWidget);
+        expect(find.textContaining('۴۲۸,۵۰۰,۰۰۰'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('۴۲۸,۵۰۰,۰۰۰')), findsNothing);
+        expect(
+          tester.getSemantics(find.byKey(const ValueKey('balance-amount'))).label,
+          'مبلغ پنهان',
+        );
+        expect(find.text('۲,۸۴۰,۰۰۰- ریال'), findsOneWidget);
+
+        await container.read(hideBalancesProvider.notifier).setHidden(false);
+        await tester.pump();
+        expect(find.text('••••••'), findsNothing);
+        expect(find.text('۴۲۸,۵۰۰,۰۰۰ ریال'), findsOneWidget);
+        expect(
+          tester.getSemantics(find.byKey(const ValueKey('balance-amount'))).label,
+          '۴۲۸,۵۰۰,۰۰۰ ریال',
+        );
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+
+  testWidgets('isBalance stays masked while hideBalancesProvider is loading', (
+    tester,
+  ) async {
+    final completer = Completer<bool>();
+    final settings = _LoadingHideBalancesSettings(completer.future);
+    final container = ProviderContainer(
+      overrides: [
+        currencySettingsProvider.overrideWithValue(
+          MemoryCurrencySettings(CurrencyMode.rial),
+        ),
+        hideBalancesSettingsProvider.overrideWithValue(settings),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          home: Scaffold(
+            body: AmountText(
+              key: ValueKey('loading-balance'),
+              minor: 950000,
+              direction: AmountDirection.neutral,
+              isBalance: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('••••••'), findsOneWidget);
+    expect(find.textContaining('950,000'), findsNothing);
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('loading-balance'))).label,
+      'Hidden balance',
+    );
+
+    completer.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('••••••'), findsNothing);
+    expect(find.textContaining('۹۵۰,۰۰۰'), findsOneWidget);
+  });
+}
+
+class _LoadingHideBalancesSettings implements HideBalancesSettings {
+  _LoadingHideBalancesSettings(this._future);
+  final Future<bool> _future;
+
+  @override
+  Future<bool> read() => _future;
+
+  @override
+  Future<void> write(bool hidden) async {}
 }
