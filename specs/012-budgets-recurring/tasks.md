@@ -38,7 +38,7 @@ description: "Task list for 012-budgets-recurring"
 
 - [ ] T003 [P] [front] Write tests (Farvardin 31-day, Mehr 30-day, Esfand leap/non-leap, 00:10 Tehran on the 1st, days-left inclusive), then implement `JalaliPeriod.month` and `periodYm` helpers if 004 does not already expose them (research R1)
 - [ ] T004 [front] Write a 20-case fixture matrix (splits across two budgets, child category, transfer, soft-deleted, `needs_review`, income, back-dated, overflow branch), then implement `budget_spend_query.dart` as one drift custom select and assert index use via `EXPLAIN QUERY PLAN` (FR-002, SC-001, research R2)
-- [ ] T005 [P] [front] Write tests, then implement basis-point percent, status mapping (stable/warning/over), remaining, over amount, and daily allowance with the BigInt guard (research R3)
+- [x] T005 [P] [front] Write tests, then implement basis-point percent, status mapping (stable/warning/over), remaining, over amount, and daily allowance with the BigInt guard (research R3)
 
 ---
 
