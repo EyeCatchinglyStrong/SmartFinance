@@ -17,12 +17,14 @@ class AppLockPersistedData {
     this.pinHash,
     this.failedAttempts = 0,
     this.cooldownUntil,
+    this.autoLockTimeoutSeconds = 60,
   });
 
   final bool enabled;
   final String? pinHash;
   final int failedAttempts;
   final DateTime? cooldownUntil;
+  final int autoLockTimeoutSeconds;
 
   AppLockPersistedData copyWith({
     bool? enabled,
@@ -31,6 +33,7 @@ class AppLockPersistedData {
     int? failedAttempts,
     DateTime? cooldownUntil,
     bool clearCooldown = false,
+    int? autoLockTimeoutSeconds,
   }) {
     return AppLockPersistedData(
       enabled: enabled ?? this.enabled,
@@ -39,6 +42,8 @@ class AppLockPersistedData {
       cooldownUntil: clearCooldown
           ? null
           : (cooldownUntil ?? this.cooldownUntil),
+      autoLockTimeoutSeconds:
+          autoLockTimeoutSeconds ?? this.autoLockTimeoutSeconds,
     );
   }
 }
@@ -56,6 +61,7 @@ class SecureAppLockStore implements AppLockStore {
       pinHash: data['hash'] as String?,
       failedAttempts: data['failed'] as int,
       cooldownUntil: DateTime.tryParse(data['until'] as String? ?? ''),
+      autoLockTimeoutSeconds: (data['timeout'] as int?) ?? 60,
     );
   }
 
@@ -67,6 +73,7 @@ class SecureAppLockStore implements AppLockStore {
       'hash': data.pinHash,
       'failed': data.failedAttempts,
       'until': data.cooldownUntil?.toIso8601String(),
+      'timeout': data.autoLockTimeoutSeconds,
     }),
   );
 }
@@ -89,12 +96,14 @@ class AppLockState {
     this.isLocked = false,
     this.failedAttempts = 0,
     this.cooldownUntil,
+    this.autoLockTimeoutSeconds = 60,
   });
 
   final bool enabled;
   final bool isLocked;
   final int failedAttempts;
   final DateTime? cooldownUntil;
+  final int autoLockTimeoutSeconds;
 
   Duration remainingCooldown(DateTime now) {
     final until = cooldownUntil;
@@ -108,6 +117,7 @@ class AppLockState {
     int? failedAttempts,
     DateTime? cooldownUntil,
     bool clearCooldown = false,
+    int? autoLockTimeoutSeconds,
   }) {
     return AppLockState(
       enabled: enabled ?? this.enabled,
@@ -116,6 +126,8 @@ class AppLockState {
       cooldownUntil: clearCooldown
           ? null
           : (cooldownUntil ?? this.cooldownUntil),
+      autoLockTimeoutSeconds:
+          autoLockTimeoutSeconds ?? this.autoLockTimeoutSeconds,
     );
   }
 }
@@ -132,6 +144,7 @@ class AppLockController extends StateNotifier<AppLockState> {
        super(const AppLockState());
 
   static const Duration backgroundGrace = Duration(seconds: 60);
+  static const Set<int> allowedTimeoutSeconds = <int>{0, 30, 60, 300};
   static const int maxAttemptsPerTier = 5;
   static const List<Duration> cooldownTiers = <Duration>[
     Duration(seconds: 30),
@@ -153,7 +166,21 @@ class AppLockController extends StateNotifier<AppLockState> {
       isLocked: data.enabled && data.pinHash != null,
       failedAttempts: data.failedAttempts,
       cooldownUntil: data.cooldownUntil,
+      autoLockTimeoutSeconds: data.autoLockTimeoutSeconds,
     );
+  }
+
+  Future<void> setAutoLockTimeout(int seconds) async {
+    if (!allowedTimeoutSeconds.contains(seconds)) {
+      throw ArgumentError.value(
+        seconds,
+        'seconds',
+        'must be one of $allowedTimeoutSeconds',
+      );
+    }
+    final data = await _store.read();
+    await _store.write(data.copyWith(autoLockTimeoutSeconds: seconds));
+    state = state.copyWith(autoLockTimeoutSeconds: seconds);
   }
 
   void onBackgrounded() {
@@ -167,7 +194,7 @@ class AppLockController extends StateNotifier<AppLockState> {
     _backgroundedAt = null;
     if (bgAt == null) return;
     final elapsed = _now().toUtc().difference(bgAt);
-    if (elapsed >= backgroundGrace) {
+    if (elapsed >= Duration(seconds: state.autoLockTimeoutSeconds)) {
       state = state.copyWith(isLocked: true);
     }
   }
@@ -193,6 +220,61 @@ class AppLockController extends StateNotifier<AppLockState> {
     await _store.write(const AppLockPersistedData(enabled: false));
     state = const AppLockState(enabled: false, isLocked: false);
     return true;
+  }
+
+  /// Changes the stored PIN after verifying [currentPin] (015 T002).
+  /// A wrong [currentPin] counts toward the escalating cooldown counter.
+  Future<bool> changePin(String currentPin, String newPin) async {
+    final now = _now().toUtc();
+    if (state.remainingCooldown(now) > Duration.zero) {
+      return false;
+    }
+
+    final data = await _store.read();
+    final hash = data.pinHash;
+    if (!data.enabled || hash == null) {
+      return false;
+    }
+
+    final ok = await _hasher.verifyPin(currentPin, hash);
+    if (!ok) {
+      await _recordFailedAttempt(data, now);
+      return false;
+    }
+
+    final newHash = await _hasher.hashPin(newPin);
+    await _store.write(
+      data.copyWith(pinHash: newHash, failedAttempts: 0, clearCooldown: true),
+    );
+    state = state.copyWith(failedAttempts: 0, clearCooldown: true);
+    return true;
+  }
+
+  Future<void> _recordFailedAttempt(
+    AppLockPersistedData data,
+    DateTime now,
+  ) async {
+    final nextAttempts = state.failedAttempts + 1;
+    DateTime? nextCooldown;
+    if (nextAttempts % maxAttemptsPerTier == 0) {
+      final tierIndex = ((nextAttempts ~/ maxAttemptsPerTier) - 1).clamp(
+        0,
+        cooldownTiers.length - 1,
+      );
+      nextCooldown = now.add(cooldownTiers[tierIndex]);
+    }
+    await _store.write(
+      data.copyWith(
+        failedAttempts: nextAttempts,
+        cooldownUntil: nextCooldown,
+        clearCooldown: nextCooldown == null,
+      ),
+    );
+    state = state.copyWith(
+      failedAttempts: nextAttempts,
+      cooldownUntil: nextCooldown,
+      clearCooldown: nextCooldown == null,
+    );
   }
 
   Future<bool> unlockWithPin(String pin) async {

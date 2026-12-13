@@ -34,7 +34,7 @@ description: "Task list for 015-settings-security"
 
 ## Phase 2: Foundational
 
-- [ ] T002 [front] Write tests (FakeClock: each timeout 0/30/60/300 s; change PIN with wrong current PIN counts toward cooldown; strong-biometric requirement), then add `setTimeout` and `changePin` to 005's `AppLockController` if missing (research R1)
+- [x] T002 [front] Write tests (FakeClock: each timeout 0/30/60/300 s; change PIN with wrong current PIN counts toward cooldown; strong-biometric requirement), then add `setTimeout` and `changePin` to 005's `AppLockController` if missing (research R1)
 - [ ] T003 [P] [front] Write tests, then add `core/sync/sync_status_provider.dart` (interface + `unavailable` stub) and `hide_balances_on_start` startup read in 009's provider (FR-010, FR-020, research R2)
 
 ---
