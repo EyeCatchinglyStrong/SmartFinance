@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../../ingestion/classify/template_hint_classifier.dart';
 import '../../../ingestion/classify/transaction_classifier.dart';
@@ -11,6 +12,7 @@ import '../../../ingestion/parse/template_engine.dart';
 import '../../remote/core_api_client.dart';
 import 'settings_repository.dart';
 import 'rule_repository.dart';
+import 'notification_repository.dart';
 import '../app_database.dart';
 import 'ingestion_repository.dart';
 
@@ -19,7 +21,27 @@ const _catalogPublicKey = 'WSufVRO8OQYZnVVxajfEnZCS8UeZUBRrjylctH6h87U';
 Future<IngestionRepository> openBundledIngestion(
   Future<AppDatabase> database, [
   CoreApiClient? api,
-]) async {
+]) => _openBundledIngestion(
+  database,
+  api,
+  const String.fromEnvironment('CATALOG_UPDATE_PUBLIC_KEY'),
+  const String.fromEnvironment('CATALOG_UPDATE_KEY_ID'),
+);
+
+@visibleForTesting
+Future<IngestionRepository> openBundledIngestionForTesting(
+  Future<AppDatabase> database,
+  CoreApiClient? api, {
+  required String updatePublicKey,
+  required String updateKeyId,
+}) => _openBundledIngestion(database, api, updatePublicKey, updateKeyId);
+
+Future<IngestionRepository> _openBundledIngestion(
+  Future<AppDatabase> database,
+  CoreApiClient? api,
+  String updatePublicKey,
+  String updateKeyId,
+) async {
   final loaded = await rootBundle.load('assets/catalog/bundle.v1.json');
   final bytes = loaded.buffer.asUint8List(
     loaded.offsetInBytes,
@@ -65,8 +87,8 @@ Future<IngestionRepository> openBundledIngestion(
       final current = catalog['bundle_version'] as int;
       final update = await api.getTemplateBundle(since: current);
       if (update != null && update.bundleVersion > current) {
-        const key = String.fromEnvironment('CATALOG_UPDATE_PUBLIC_KEY');
-        const keyId = String.fromEnvironment('CATALOG_UPDATE_KEY_ID');
+        final key = updatePublicKey;
+        final keyId = updateKeyId;
         if (key.isEmpty || keyId.isEmpty || update.keyId != keyId) {
           throw const FormatException('Unknown catalog signing key');
         }
@@ -185,6 +207,8 @@ Future<IngestionRepository> openBundledIngestion(
                   isActive: 1,
                 ),
               );
+          await NotificationRepository(db)
+              .addTemplateUpdated(update.bundleVersion);
           catalog = next;
         });
       }

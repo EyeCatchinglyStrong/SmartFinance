@@ -49,7 +49,7 @@ description: "Task list for 011-dashboard"
 
 - [ ] T008 [P] [US3] [front] Add ARB keys `notif_<kind>_title/body` (fa + en) for `review_needed`, `income_received`, `template_updated` and write tests, then implement `notification_renderer.dart` (kind → icon/ink/action, params formatted by `formatMoney` in the current mode) (FR-010)
 - [x] T009 [US3] [front] Write widget + golden tests against `m05_notifications_modal.png` (items, empty), then implement `notifications_sheet.dart` (unread count header, newest first, mark visible read on open, «پاک کردن همه» dismiss-all, actions only to `review` and `txnDetail`) (FR-010, US3 AS1–AS3)
-- [ ] T010 [US3] [front] Add the `template_updated` hook in 006 `bundle_service.dart` (one notification per activated version) with a test (FR-011, US3 AS4)
+- [x] T010 [US3] [front] Add the `template_updated` hook in 006 `bundle_service.dart` (one notification per activated version) with a test (FR-011, US3 AS4)
 
 ---
 

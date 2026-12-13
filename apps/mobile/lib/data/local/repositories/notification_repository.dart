@@ -39,6 +39,23 @@ class NotificationRepository implements NotificationDataSource {
         );
   }
 
+  /// Adds the single notification associated with activating [version].
+  /// The deterministic ID makes repeated or concurrent activation safe.
+  Future<void> addTemplateUpdated(int version) async {
+    await _db
+        .into(_db.notifications)
+        .insert(
+          NotificationsCompanion.insert(
+            id: 'template_updated:$version',
+            kind: 'template_updated',
+            paramsJson: jsonEncode({'version': '$version'}),
+            targetRoute: '',
+            createdAt: _timestamp,
+          ),
+          onConflict: DoNothing(),
+        );
+  }
+
   Future<int> markAllRead() =>
       (_db.update(_db.notifications)
             ..where((row) => row.readAt.isNull() & row.dismissedAt.isNull()))
