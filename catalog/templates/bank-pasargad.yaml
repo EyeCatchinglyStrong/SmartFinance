@@ -1,0 +1,135 @@
+templates:
+  - id: bank-pasargad.purchase.v1
+    bank_id: bank-pasargad
+    channel: sms
+    priority: 100
+    pattern: "بانک پاسارگاد\\s+(?P<dir>برداشت)\\s+مبلغ\\s+(?P<amount>[0-9۰-۹,]+)\\s+ریال\\s+کارت\\s+\\*{0,4}(?P<card_last>[0-9۰-۹]{4})\\s+پذیرنده\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankPasargad
+        input: "بانک پاسارگاد برداشت مبلغ 380,000 ریال کارت ****5022 پذیرنده کافه لمیز"
+        expect:
+          amount_minor: 380000
+          direction: debit
+          last4: "5022"
+      - sender: BankPasargad
+        input: "بانک پاسارگاد برداشت مبلغ 1,250,000 ریال کارت 5022 پذیرنده فروشگاه رفاه"
+        expect:
+          amount_minor: 1250000
+          direction: debit
+          last4: "5022"
+      - sender: "+9820005022"
+        input: "بانک پاسارگاد برداشت مبلغ ۷۴۰,۰۰۰ ریال کارت ****۵۰۲۲ پذیرنده داروخانه شبانه روزی"
+        expect:
+          amount_minor: 740000
+          direction: debit
+          last4: "5022"
+
+  - id: bank-pasargad.account_transfer.v1
+    bank_id: bank-pasargad
+    channel: sms
+    priority: 90
+    pattern: "بانک پاسارگاد\\nحساب:\\s*[0-9۰-۹./-]{4,24}(?P<card_last>[0-9۰-۹]{4})\\n(?P<dir>برداشت|واریز):\\s*(?P<amount>[0-9۰-۹,]+)\\s+ریال\\nمانده:\\s*(?P<balance>[0-9۰-۹,]+)\\s+ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+          "واریز": credit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: from_direction
+    fixtures:
+      - sender: BankPasargad
+        input: "بانک پاسارگاد\nحساب: 201.8000.12345678\nبرداشت: 5,000,000 ریال\nمانده: 42,500,000 ریال"
+        expect:
+          amount_minor: 5000000
+          direction: debit
+          last4: "5678"
+          balance_after_minor: 42500000
+      - sender: BankPasargad
+        input: "بانک پاسارگاد\nحساب: 201.8000.12345678\nواریز: 18,500,000 ریال\nمانده: 61,000,000 ریال"
+        expect:
+          amount_minor: 18500000
+          direction: credit
+          last4: "5678"
+          balance_after_minor: 61000000
+      - sender: "+9820005022"
+        input: "بانک پاسارگاد\nحساب: 305.8100.99884321\nبرداشت: 2,300,000 ریال\nمانده: 14,700,000 ریال"
+        expect:
+          amount_minor: 2300000
+          direction: debit
+          last4: "4321"
+          balance_after_minor: 14700000
+
+  - id: bank-pasargad.wepod_notification.v1
+    bank_id: bank-pasargad
+    channel: notification
+    priority: 100
+    pattern: "ویپاد\\s+(?P<dir>خرید|واریز|برداشت)\\s+(?P<amount>[0-9۰-۹,]+)\\s+ریال\\s+(?:از|در|به)\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "خرید": debit
+          "برداشت": debit
+          "واریز": credit
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: WePod
+        input: "ویپاد خرید 640,000 ریال در اسنپ فود"
+        expect:
+          amount_minor: 640000
+          direction: debit
+      - sender: WePod
+        input: "ویپاد واریز 12,000,000 ریال از حساب پس انداز"
+        expect:
+          amount_minor: 12000000
+          direction: credit
+      - sender: WePod
+        input: "ویپاد برداشت ۲۹۰,۰۰۰ ریال به دیجی کالا"
+        expect:
+          amount_minor: 290000
+          direction: debit

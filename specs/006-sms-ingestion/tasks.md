@@ -65,9 +65,9 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T015 [P] [US1] [back] Write `catalog/templates/bank-mellat.yaml`: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee, balance-only (ignore or balance update), each with ≥ 3 synthetic fixtures copied from real layouts (FR-030, FR-040)
 - [ ] T016 [P] [US1] [back] Write `catalog/templates/bank-melli.yaml` (same message-type coverage as T015)
 - [ ] T017 [P] [US1] [back] Write `catalog/templates/blubank.yaml` (SMS and in-app notification formats)
-- [ ] T018 [P] [US1] [back] Write `catalog/templates/bank-pasargad.yaml` (SMS + Vipod notification formats)
-- [ ] T019 [P] [US1] [back] Write `catalog/templates/bank-saderat.yaml`
-- [ ] T020 [P] [US1] [back] Write `catalog/templates/bank-tejarat.yaml`
+- [x] T018 [P] [US1] [back] Write `catalog/templates/bank-pasargad.yaml` (SMS + Vipod notification formats)
+- [x] T019 [P] [US1] [back] Write `catalog/templates/bank-saderat.yaml`
+- [x] T020 [P] [US1] [back] Write `catalog/templates/bank-tejarat.yaml`
 
 ### Dart engine & privacy (tests first)
 
