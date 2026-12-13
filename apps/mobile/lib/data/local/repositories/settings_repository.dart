@@ -14,6 +14,13 @@ class SettingsRepository {
   Future<CurrencyDisplay> currencyDisplay() => _read('currency_display').then(
     (value) => value == 'rial' ? CurrencyDisplay.rial : CurrencyDisplay.toman,
   );
+  Future<CurrencyDisplay?> readCurrencyDisplay() => _read('currency_display').then(
+    (value) => switch (value) {
+      'rial' => CurrencyDisplay.rial,
+      'toman' => CurrencyDisplay.toman,
+      _ => null,
+    },
+  );
   Future<void> setCurrencyDisplay(CurrencyDisplay value) =>
       _write('currency_display', value.name);
 
