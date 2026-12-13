@@ -23,6 +23,21 @@ if [ -t 1 ]; then G=$'\033[32m'; R=$'\033[31m'; N=$'\033[0m'; else G=""; R=""; N
 
 uuid() { uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid; }
 
+now_ms() {
+  local ns
+  ns=$(date +%s%N 2>/dev/null || true)
+  case "$ns" in
+    *[!0-9]*|"")
+      if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import time; print(int(time.time()*1000))'
+      else
+        printf '%d\n' "$(( $(date +%s) * 1000 ))"
+      fi
+      ;;
+    *) printf '%d\n' "$(( ns / 1000000 ))" ;;
+  esac
+}
+
 PASSED=0
 BODY=""; CODE="000"; MS=0
 
@@ -38,10 +53,10 @@ req() {
   if [ "$method" = POST ]; then
     args+=(-H "Content-Type: application/json" -H "Idempotency-Key: $(uuid)" --data-binary "$data")
   fi
-  t0=$(date +%s%N)
+  t0=$(now_ms)
   out=$(curl "${args[@]}" "$BASE$path" 2>&1)
-  t1=$(date +%s%N)
-  MS=$(( (t1 - t0) / 1000000 ))
+  t1=$(now_ms)
+  MS=$(( t1 - t0 ))
   CODE="${out##*$'\n'}"
   BODY="${out%$'\n'*}"
   case "$CODE" in [0-9][0-9][0-9]) ;; *) BODY="$out"; CODE="000" ;; esac
@@ -81,7 +96,7 @@ req POST /v1/classify "$CLASSIFY"
 check "5 POST classify [dep #854]" 200 '.predictions[0] | (.level|type=="string" and length>0) and (.confidence|type=="number" and .>=0 and .<=1) and (.model_id|type=="string" and length>0)'
 
 req GET "/v1/crypto/prices?symbols=USDT,BTC"
-check "6 GET crypto/prices" 200 '.usdt_irr_minor | type=="string" and test("^[0-9]+$") and tonumber>0'
+check "6 GET crypto/prices" 200 '.usdt_irr_minor | type=="string" and test("^[1-9][0-9]*$")'
 
 # SYNTHETIC DATA: this writes a fake vote (smoke-check), not a real user correction.
 FEEDBACK=$(jq -nc '{merchant_text:"اسنپ‌فود",merchant_key:"snappfood",to_category_id:"food",taxonomy_version:1}')

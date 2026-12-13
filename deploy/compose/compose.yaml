@@ -16,12 +16,13 @@ x-core-env: &core-env
   DEMO_CRYPTO_FALLBACK: ${DEMO_CRYPTO_FALLBACK:-false}
   NOBITEX_BASE_URL: ${NOBITEX_BASE_URL:-}
   SENTRY_DSN: ${SENTRY_DSN:-}
+  JWT_SIGNING_KEY_FILE: ${JWT_SIGNING_KEY_FILE:-/run/secrets/jwt_ed25519.pem}
   HTTP_PROXY: ${STACK_HTTP_PROXY:-}
   HTTPS_PROXY: ${STACK_HTTPS_PROXY:-}
-  NO_PROXY: ${STACK_NO_PROXY:-postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1}
+  NO_PROXY: postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1${STACK_NO_PROXY:+,${STACK_NO_PROXY}}
 
 x-ai-env: &ai-env
-  SF_AI_ENVIRONMENT: ${APP_ENV:-local}
+  SF_AI_ENVIRONMENT: ${SF_AI_ENVIRONMENT:-${APP_ENV:-local}}
   SF_AI_POSTGRES_DSN: postgresql://sf_ai_app:${SF_AI_APP_PASSWORD}@postgres:5432/smartfinance
   SF_AI_REDIS_URL: redis://redis:6379/0
   SF_AI_RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
@@ -33,7 +34,7 @@ x-ai-env: &ai-env
   SF_AI_LLM_FALLBACK_MODEL: ${SF_AI_LLM_FALLBACK_MODEL:-}
   HTTP_PROXY: ${STACK_HTTP_PROXY:-}
   HTTPS_PROXY: ${STACK_HTTPS_PROXY:-}
-  NO_PROXY: ${STACK_NO_PROXY:-postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1}
+  NO_PROXY: postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1${STACK_NO_PROXY:+,${STACK_NO_PROXY}}
 
 x-core-build: &core-build
   context: ../..
@@ -180,6 +181,8 @@ services:
     image: *core-image
     restart: always
     environment: *core-env
+    volumes:
+      - ./secrets:/run/secrets:ro
     networks: [edge, backend]
     depends_on:
       core-migrate: {condition: service_completed_successfully}
@@ -193,6 +196,8 @@ services:
     restart: always
     entrypoint: ["/app/worker"]
     environment: *core-env
+    volumes:
+      - ./secrets:/run/secrets:ro
     # The heartbeat file for `worker healthcheck` lives in /tmp.
     tmpfs:
       - /tmp:mode=1777

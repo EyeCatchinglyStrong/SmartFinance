@@ -36,12 +36,13 @@ server {
     ssl_stapling_verify on;
     resolver 1.1.1.1 8.8.8.8 valid=300s;
 
-    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     client_max_body_size 1m;
 
     location / {
         proxy_pass http://127.0.0.1:${EDGE_PORT};
+        proxy_hide_header Strict-Transport-Security;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

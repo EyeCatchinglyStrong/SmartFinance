@@ -35,7 +35,7 @@ Not applicable — no user-facing screens.
 - [ ] T003 [US1] [devops] Write `bats` tests (in an `ubuntu:24.04` container) for each guard, then implement `scripts/ops/provision.sh` calling `harden-ssh.sh`, `setup-ufw.sh`, `install-k3s.sh`: apt upgrade, Asia/Tehran timezone, `deploy` sudo user with keys, root + password SSH disabled, fail2ban, unattended-upgrades, Docker Engine + Compose plugin, Git, journald cap 1 GB, k3s with Traefik disabled (FR-001, research R1–R2)
 - [ ] T004 [US1] [devops] (Blocked by human inputs) Run provisioning on the VPS; commit `ufw status verbose`, `nmap` output, versions, and connection instructions to `docs/ops/server.md` (rubric #5, #33, SC-001)
 - [ ] T005 [US1] [devops] Implement `setup-edge-nginx.sh` + `deploy/edge-nginx/smartfinance.conf`: webroot ACME, certbot for three hosts, crontab renewal with reload hook, HTTP→HTTPS 301, HSTS, Mozilla intermediate TLS, OCSP stapling, `X-Forwarded-Proto`, proxy to ingress on 127.0.0.1; record expiry dates and SSL Labs grade in `docs/ops/server.md` (FR-002, rubric #23, #34, SC-002, research R3)
-- [ ] T006 [P] [US1] [back] Write a test that cookies set by core-api (admin refresh, any future cookie) carry `Secure` when `X-Forwarded-Proto=https` or `APP_ENV=production`, and fix if not (rubric #34)
+- [x] T006 [P] [US1] [back] Write a test that cookies set by core-api (admin refresh, any future cookie) carry `Secure` when `X-Forwarded-Proto=https` or `APP_ENV=production`, and fix if not (rubric #34)
 
 ---
 

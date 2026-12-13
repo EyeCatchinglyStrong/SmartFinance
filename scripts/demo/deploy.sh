@@ -45,21 +45,32 @@ rd="$(printf '%q' "$REMOTE_DIR")"
 echo "== preflight ($target, tag $tag)"
 run ssh "${sshopts[@]}" "$dest" true || die "ssh to $dest:$SSH_PORT failed"
 
-# Build the server .env from the local one, overriding per-target keys (values never printed).
-tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-chmod 600 "$tmp"
+# Build deploy-controlled overrides (values never printed).
+# If the server already has deploy/compose/.env, preserve its DB/RabbitMQ passwords
+# and patch only the deploy-controlled keys in place.
+tmp_full="$(mktemp)"; tmp_ov="$(mktemp)"; trap 'rm -f "$tmp_full" "$tmp_ov"' EXIT
+chmod 600 "$tmp_full" "$tmp_ov"
 keys=(IMAGE_TAG IMAGE_REGISTRY EDGE_BIND EDGE_PORT APP_ENV STACK_HTTP_PROXY STACK_HTTPS_PROXY STACK_NO_PROXY)
 EDGE_BIND=127.0.0.1; APP_ENV=staging
 pat="^($(IFS='|'; echo "${keys[*]}"))="
-{ grep -Ev "$pat" deploy/compose/.env || true; for k in "${keys[@]}"; do printf '%s=%s\n' "$k" "${!k:-}"; done; } >"$tmp"
+for k in "${keys[@]}"; do printf '%s=%s\n' "$k" "${!k:-}"; done >"$tmp_ov"
+{ grep -Ev "$pat" deploy/compose/.env || true; cat "$tmp_ov"; } >"$tmp_full"
 
 echo "== sync files"
 run ssh "${sshopts[@]}" "$dest" "mkdir -p $rd/deploy/compose $rd/scripts/db"
 rsh="ssh -o BatchMode=yes -o ConnectTimeout=8 -p $SSH_PORT"
 run rsync -az --delete --exclude=.env --exclude=secrets/ -e "$rsh" deploy/compose/ "$dest:$REMOTE_DIR/deploy/compose/"
 run rsync -az -e "$rsh" scripts/db/bootstrap.sql "$dest:$REMOTE_DIR/scripts/db/bootstrap.sql"
-run scp "${scpopts[@]}" "$tmp" "$dest:$REMOTE_DIR/deploy/compose/.env"
-run ssh "${sshopts[@]}" "$dest" "chmod 600 $rd/deploy/compose/.env"
+if ((DRY)); then
+  run scp "${scpopts[@]}" "$tmp_ov" "$dest:$REMOTE_DIR/deploy/compose/.env.overrides"
+  run ssh "${sshopts[@]}" "$dest" "patch-or-seed $rd/deploy/compose/.env"
+elif ssh "${sshopts[@]}" "$dest" "test -f $rd/deploy/compose/.env"; then
+  run scp "${scpopts[@]}" "$tmp_ov" "$dest:$REMOTE_DIR/deploy/compose/.env.overrides"
+  run ssh "${sshopts[@]}" "$dest" "set -euo pipefail; f=$rd/deploy/compose/.env; ov=$rd/deploy/compose/.env.overrides; tmp=\$(mktemp); trap 'rm -f \"\$tmp\" \"\$ov\"' EXIT; { grep -Ev $(printf '%q' "$pat") \"\$f\" || true; cat \"\$ov\"; } >\"\$tmp\"; chmod 600 \"\$tmp\"; mv \"\$tmp\" \"\$f\""
+else
+  run scp "${scpopts[@]}" "$tmp_full" "$dest:$REMOTE_DIR/deploy/compose/.env"
+  run ssh "${sshopts[@]}" "$dest" "chmod 600 $rd/deploy/compose/.env"
+fi
 
 echo "== deploy"
 remote="cd $rd && { [ -f .deployed-tag ] && cp .deployed-tag .deployed-tag.prev || true; } && \
