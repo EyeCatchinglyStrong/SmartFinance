@@ -4,10 +4,21 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 
-class NotificationRepository {
-  NotificationRepository(this._db);
+abstract interface class NotificationDataSource {
+  Stream<int> watchUnreadCount();
+  Stream<List<Notification>> watchVisible();
+  Future<List<Notification>> getVisible();
+  Future<int> markIdsRead(Iterable<String> ids);
+  Future<int> dismissAll();
+}
+
+class NotificationRepository implements NotificationDataSource {
+  NotificationRepository(this._db, {int Function()? now}) : _now = now;
 
   final AppDatabase _db;
+  final int Function()? _now;
+
+  int get _timestamp => _now?.call() ?? DateTime.now().millisecondsSinceEpoch;
 
   Future<void> add(
     String kind,
@@ -23,29 +34,22 @@ class NotificationRepository {
             kind: kind,
             paramsJson: jsonEncode(params),
             targetRoute: route,
-            createdAt: DateTime.now().millisecondsSinceEpoch,
+            createdAt: _timestamp,
           ),
         );
   }
 
   Future<int> markAllRead() =>
-      (_db.update(
-        _db.notifications,
-      )..where((row) => row.readAt.isNull() & row.dismissedAt.isNull())).write(
-        NotificationsCompanion(
-          readAt: Value(DateTime.now().millisecondsSinceEpoch),
-        ),
-      );
+      (_db.update(_db.notifications)
+            ..where((row) => row.readAt.isNull() & row.dismissedAt.isNull()))
+          .write(NotificationsCompanion(readAt: Value(_timestamp)));
 
+  @override
   Future<int> dismissAll() =>
-      (_db.update(
-        _db.notifications,
-      )..where((row) => row.dismissedAt.isNull())).write(
-        NotificationsCompanion(
-          dismissedAt: Value(DateTime.now().millisecondsSinceEpoch),
-        ),
-      );
+      (_db.update(_db.notifications)..where((row) => row.dismissedAt.isNull()))
+          .write(NotificationsCompanion(dismissedAt: Value(_timestamp)));
 
+  @override
   Stream<int> watchUnreadCount() {
     final count = _db.notifications.id.count();
     return (_db.selectOnly(_db.notifications)
@@ -56,5 +60,40 @@ class NotificationRepository {
           ))
         .watchSingle()
         .map((row) => row.read(count) ?? 0);
+  }
+
+  /// Active notifications ordered newest first, with an ID tie breaker.
+  @override
+  Stream<List<Notification>> watchVisible() =>
+      (_db.select(_db.notifications)
+            ..where((row) => row.dismissedAt.isNull())
+            ..orderBy([
+              (row) => OrderingTerm.desc(row.createdAt),
+              (row) => OrderingTerm.desc(row.id),
+            ]))
+          .watch();
+
+  @override
+  Future<List<Notification>> getVisible() =>
+      (_db.select(_db.notifications)
+            ..where((row) => row.dismissedAt.isNull())
+            ..orderBy([
+              (row) => OrderingTerm.desc(row.createdAt),
+              (row) => OrderingTerm.desc(row.id),
+            ]))
+          .get();
+
+  /// Marks only the captured active IDs read. Repeated calls are harmless.
+  @override
+  Future<int> markIdsRead(Iterable<String> ids) async {
+    final idSet = ids.toSet();
+    if (idSet.isEmpty) return 0;
+    return (_db.update(_db.notifications)..where(
+          (row) =>
+              row.id.isIn(idSet) &
+              row.readAt.isNull() &
+              row.dismissedAt.isNull(),
+        ))
+        .write(NotificationsCompanion(readAt: Value(_timestamp)));
   }
 }

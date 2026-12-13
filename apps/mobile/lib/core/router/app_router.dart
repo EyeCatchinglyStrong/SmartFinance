@@ -9,6 +9,7 @@ import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/crypto/portfolio_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
+import '../../features/dashboard/notifications_sheet.dart';
 import '../../features/ledger/presentation/ledger_screen.dart';
 import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
@@ -121,11 +122,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => ModalBottomSheetPage<void>(
                       key: state.pageKey,
-                      builder: (sheetContext) => const _KitPlaceholderSheet(
-                        title: 'اعلان‌ها',
-                        subtitle: 'اعلان‌ها و رویدادهای اخیر (M05)',
-                        routeCode: 'M05',
-                      ),
+                      builder: (sheetContext) => const NotificationsSheet(),
                     ),
                   ),
                   GoRoute(
