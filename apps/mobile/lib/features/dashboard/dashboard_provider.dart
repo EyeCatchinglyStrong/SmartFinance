@@ -208,6 +208,15 @@ final dashboardSpendProvider =
           );
     });
 
+/// Local eligible daily spending series; null means there is no verified chart.
+final dashboardSpendTrendProvider = Provider.family<List<int>?, JalaliMonth>((
+  ref,
+  month,
+) {
+  if (!ref.watch(monthSpendSupportsDatabaseProvider)) return null;
+  return ref.watch(monthSpendDailyStreamProvider(month)).valueOrNull;
+});
+
 /// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
 final dashboardRecentProvider = Provider<DashboardRecentSnapshot>((ref) {
   if (!_supportsLocalDatabase)
@@ -305,9 +314,7 @@ DashboardSpendSnapshot aggregateMonthlySpend(
 
 /// Converts SQL-grouped [SpendBucket] rows into a [DashboardSpendSnapshot]
 /// using checked signed int64 arithmetic for the cross-category total.
-DashboardSpendSnapshot spendSnapshotFromBuckets(
-  Iterable<SpendBucket> buckets,
-) {
+DashboardSpendSnapshot spendSnapshotFromBuckets(Iterable<SpendBucket> buckets) {
   final totals = <String, BigInt>{};
   for (final bucket in buckets) {
     if (bucket.amountRial <= 0) continue;

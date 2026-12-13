@@ -130,6 +130,10 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
       dashboardCurrentMonthProvider.overrideWithValue(
         const JalaliMonth(1405, 9),
       ),
+      if (widget.designVersion == AppDesignVersion.calmV2)
+        dashboardClockProvider.overrideWithValue(
+          _FixedDashboardClock(DateTime.utc(2026, 12, 6, 15)),
+        ),
       dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
         DashboardSpendSnapshot.available(
           totalSpendRial: 7_140_000,
@@ -141,46 +145,81 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
           ],
         ),
       ),
+      dashboardSpendTrendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
+        const [0, 1_900_000, 1_100_000, 2_400_000, 1_600_000, 1_250_000],
+      ),
       dashboardRecentProvider.overrideWithValue(
         DashboardRecentSnapshot.available(
           totalLedgerCount: 42,
           rows: [
-            RecentActivityRow(
-              transactionId: 'golden-food',
-              title: 'اسنپ‌فود',
-              categoryId: 'food',
-              amountRial: -284_000,
-              occurredAtUtc: DateTime.utc(2026, 12, 6, 8, 15),
-            ),
-            RecentActivityRow(
-              transactionId: 'golden-salary',
-              title: 'واریز حقوق ماهانه',
-              categoryId: 'salary',
-              amountRial: 8_500_000,
-              occurredAtUtc: DateTime.utc(2026, 12, 6, 6, 30),
-            ),
-            RecentActivityRow(
-              transactionId: 'golden-transfer',
-              title: 'انتقال به کارت ملت',
-              categoryId: 'transfer',
-              amountRial: -500_000,
-              occurredAtUtc: DateTime.utc(2026, 12, 5, 17, 20),
-              direction: RecentActivityDirection.neutral,
-            ),
-            RecentActivityRow(
-              transactionId: 'golden-crypto',
-              title: 'خرید تتر (USDT)',
-              categoryId: 'crypto',
-              amountRial: -1_250_000,
-              occurredAtUtc: DateTime.utc(2026, 12, 4, 12, 45),
-            ),
-            RecentActivityRow(
-              transactionId: 'golden-streaming',
-              title: 'اشتراک فیلیمو',
-              categoryId: 'entertainment',
-              amountRial: -180_000,
-              occurredAtUtc: DateTime.utc(2026, 12, 3, 9, 10),
-            ),
+            if (widget.designVersion == AppDesignVersion.calmV2) ...[
+              RecentActivityRow(
+                transactionId: 'golden-food',
+                title: 'اسنپ‌فود',
+                categoryId: 'food',
+                amountRial: -284_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 6, 11, 15),
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-transfer',
+                title: 'انتقال به کارت ملت',
+                categoryId: 'transfer',
+                amountRial: -500_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 6, 10, 20),
+                direction: RecentActivityDirection.neutral,
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-salary',
+                title: 'واریز حقوق ماهانه',
+                categoryId: 'salary',
+                amountRial: 8_500_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 5, 16, 30),
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-streaming',
+                title: 'اشتراک فیلیمو',
+                categoryId: 'entertainment',
+                amountRial: -180_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 5, 9, 10),
+              ),
+            ] else ...[
+              RecentActivityRow(
+                transactionId: 'golden-food',
+                title: 'اسنپ‌فود',
+                categoryId: 'food',
+                amountRial: -284_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 6, 8, 15),
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-salary',
+                title: 'واریز حقوق ماهانه',
+                categoryId: 'salary',
+                amountRial: 8_500_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 6, 6, 30),
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-transfer',
+                title: 'انتقال به کارت ملت',
+                categoryId: 'transfer',
+                amountRial: -500_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 5, 17, 20),
+                direction: RecentActivityDirection.neutral,
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-crypto',
+                title: 'خرید تتر (USDT)',
+                categoryId: 'crypto',
+                amountRial: -1_250_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 4, 12, 45),
+              ),
+              RecentActivityRow(
+                transactionId: 'golden-streaming',
+                title: 'اشتراک فیلیمو',
+                categoryId: 'entertainment',
+                amountRial: -180_000,
+                occurredAtUtc: DateTime.utc(2026, 12, 3, 9, 10),
+              ),
+            ],
           ],
         ),
       ),
@@ -190,6 +229,18 @@ class _DashboardGoldenState extends State<_DashboardGolden> {
       designVersion: widget.designVersion,
     ),
   );
+}
+
+class _FixedDashboardClock implements DashboardClock {
+  const _FixedDashboardClock(this.fixedNow);
+
+  final DateTime fixedNow;
+
+  @override
+  DateTime nowUtc() => fixedNow;
+
+  @override
+  void Function() schedule(Duration delay, void Function() callback) => () {};
 }
 
 class _EmptyDashboardGolden extends StatefulWidget {
@@ -225,9 +276,7 @@ class _EmptyDashboardGoldenState extends State<_EmptyDashboardGolden> {
       dashboardAccountsProvider.overrideWithValue(
         AccountsSnapshot.available(accounts: const []),
       ),
-      dashboardCryptoProvider.overrideWithValue(
-        const CryptoSnapshot.empty(),
-      ),
+      dashboardCryptoProvider.overrideWithValue(const CryptoSnapshot.empty()),
       dashboardReviewProvider.overrideWithValue(
         const DashboardReviewSnapshot.available(count: 0, sumRials: 0),
       ),
@@ -254,10 +303,8 @@ class _GoldenPermissionGateway implements PermissionGateway {
   final bool smsGranted;
 
   @override
-  Future<PermissionSnapshot> readCurrent() async => PermissionSnapshot(
-    smsGranted: smsGranted,
-    notificationGranted: false,
-  );
+  Future<PermissionSnapshot> readCurrent() async =>
+      PermissionSnapshot(smsGranted: smsGranted, notificationGranted: false);
 
   @override
   Future<PermissionSnapshot> requestAll() => readCurrent();

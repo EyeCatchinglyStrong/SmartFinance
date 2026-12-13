@@ -539,21 +539,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('dashboard-view-ledger')));
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/ledger');
-        // 008 LedgerScreen owns /ledger header layout and currently overflows at
-        // 390px across both 1.0x and 1.3x after origin/main added header actions;
-        // assert only that known RenderFlex overflow occurs cleanly without
-        // masking unrelated errors.
-        final ledgerExceptions = <Object>[];
-        while (true) {
-          final exc = tester.takeException();
-          if (exc == null) break;
-          ledgerExceptions.add(exc);
-        }
-        expect(ledgerExceptions, hasLength(1));
-        final exc = ledgerExceptions.single;
-        expect(exc, isA<FlutterError>());
-        expect(exc.toString(), contains('A RenderFlex overflowed by '));
-        expect(exc.toString(), contains('pixels on the right.'));
+        expect(tester.takeException(), isNull);
 
         await tester.tap(find.byKey(const ValueKey('receipt-tab-dashboard')));
         await tester.pumpAndSettle();
@@ -794,7 +780,7 @@ void main() {
         expect(
           find.descendant(
             of: reviewFinder,
-            matching: find.text('۳ تراکنش منتظر تأییدته'),
+            matching: find.text('تراکنش منتظر تأییدته'),
           ),
           findsOneWidget,
         );
@@ -931,6 +917,109 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Calm day subtotal excludes neutral internal transfers', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    final nowUtc = DateTime.utc(2026, 12, 6, 15);
+    final recent = DashboardRecentSnapshot.available(
+      totalLedgerCount: 2,
+      rows: [
+        RecentActivityRow(
+          transactionId: 'today-food',
+          title: 'خوراک روز',
+          categoryId: 'food',
+          amountRial: -284_000,
+          occurredAtUtc: DateTime.utc(2026, 12, 6, 11),
+        ),
+        RecentActivityRow(
+          transactionId: 'today-transfer',
+          title: 'انتقال داخلی',
+          categoryId: 'transfer',
+          amountRial: -500_000,
+          occurredAtUtc: DateTime.utc(2026, 12, 6, 10),
+          direction: RecentActivityDirection.neutral,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(recent: recent),
+          dashboardClockProvider.overrideWithValue(_TestDashboardClock(nowUtc)),
+        ],
+        child: SmartFinanceApp(
+          router: router,
+          designVersion: AppDesignVersion.calmV2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final todayNet = find.byKey(
+      const ValueKey('dashboard-recent-day-net-امروز'),
+    );
+    final amount = tester.widget<AmountText>(
+      find.descendant(of: todayNet, matching: find.byType(AmountText)),
+    );
+    expect(amount.minor, -284_000);
+  });
+
+  testWidgets('Calm quick actions use square tiles and truthful destinations', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: SmartFinanceApp(
+          router: router,
+          designVersion: AppDesignVersion.calmV2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final manualAction = find.text('ثبت دستی');
+    final manualTapTarget = find
+        .ancestor(of: manualAction, matching: find.byType(InkWell))
+        .first;
+    expect(tester.getSize(manualTapTarget).height, greaterThanOrEqualTo(48));
+
+    final glyphTile = find
+        .ancestor(
+          of: find.byIcon(Icons.add_rounded),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getSize(glyphTile), const Size(50, 50));
+    final tileDecoration = tester.widget<Container>(glyphTile).decoration!;
+    expect(tileDecoration, isA<BoxDecoration>());
+    expect((tileDecoration as BoxDecoration).borderRadius, isNotNull);
+    expect(tileDecoration.shape, BoxShape.rectangle);
+
+    await tester.ensureVisible(find.text('خرید روزانه'));
+    await tester.tap(find.text('خرید روزانه'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/ledger/synthetic-0');
+
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('گزارش ماه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('گزارش ماه'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/ledger');
+
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('دنگ و دونگ'));
+    await tester.pump();
+    expect(find.text('فضای اشتراکی هنوز در دسترس نیست'), findsOneWidget);
+  });
+
   testWidgets(
     'Calm v2 S02 review loading and unavailable states stay distinct from zero',
     (tester) async {
@@ -1054,7 +1143,7 @@ void main() {
         final reviewFinder = find.byKey(const ValueKey('dashboard-review'));
         expect(reviewFinder, findsOneWidget);
         expect(tester.widget<CountBadge>(find.byType(CountBadge)).count, 2);
-        expect(find.text('۲ تراکنش منتظر تأییدته'), findsOneWidget);
+        expect(find.text('تراکنش منتظر تأییدته'), findsOneWidget);
         expect(
           find.descendant(
             of: reviewFinder,
@@ -1088,7 +1177,7 @@ void main() {
         expect(router.state.uri.path, '/dashboard');
         expect(reviewFinder, findsOneWidget);
         expect(tester.widget<CountBadge>(find.byType(CountBadge)).count, 1);
-        expect(find.text('۱ تراکنش منتظر تأییدته'), findsOneWidget);
+        expect(find.text('تراکنش منتظر تأییدته'), findsOneWidget);
         expect(
           find.descendant(
             of: reviewFinder,
@@ -1122,6 +1211,18 @@ void main() {
       }
     },
   );
+}
+
+class _TestDashboardClock implements DashboardClock {
+  const _TestDashboardClock(this.fixedNowUtc);
+
+  final DateTime fixedNowUtc;
+
+  @override
+  DateTime nowUtc() => fixedNowUtc;
+
+  @override
+  void Function() schedule(Duration delay, void Function() callback) => () {};
 }
 
 final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(

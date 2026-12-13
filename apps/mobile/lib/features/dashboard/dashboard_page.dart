@@ -75,6 +75,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
     final hiddenBalances = ref.watch(hideBalancesProvider);
     final accounts = ref.watch(dashboardAccountsProvider);
     final crypto = ref.watch(dashboardCryptoProvider);
+    final currentMonth = ref.watch(dashboardCurrentMonthProvider);
+    final dailySpendRials = ref.watch(
+      dashboardSpendTrendProvider(currentMonth),
+    );
     final smsGranted = ref.watch(
       onboardingControllerProvider.select((s) => s.permissions.smsGranted),
     );
@@ -137,18 +141,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                           if (dashboard.review.status !=
                                   DashboardSectionStatus.ready ||
                               (dashboard.review.count ?? 0) > 0)
-                            const SizedBox(height: 16),
+                            SizedBox(height: context.isCalmV2 ? 8 : 16),
                           DashboardSpendingSection(
                             snapshot: dashboard.spend,
                             categoryLabel: _categoryLabel,
-                            jalaliMonth: ref.watch(
-                              dashboardCurrentMonthProvider,
-                            ),
+                            currencyMode: currency,
+                            dailySpendRials: dailySpendRials,
+                            jalaliMonth: currentMonth,
                             onDetailsTap: () => context.goNamed('ledger'),
                           ),
                           const SizedBox(height: 16),
                           _RecentActivity(
                             snapshot: dashboard.recent,
+                            nowUtc: ref.watch(dashboardClockProvider).nowUtc(),
                             onViewAll: () => context.goNamed('ledger'),
                           ),
                           if (supportsDemoSms && !AppConfig.demoMode)
@@ -420,51 +425,44 @@ class _DashboardHeader extends StatelessWidget {
                   onLockTap: () => unawaited(_handleLockTap(context)),
                 ),
                 child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: CalmTokens.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  width: 48,
+                  height: 48,
                   alignment: Alignment.center,
-                  child: const Text(
-                    'ح',
-                    style: TextStyle(
-                      color: CalmTokens.card,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: CalmTokens.primary50,
+                      borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.person_rounded,
+                      size: 20,
+                      color: CalmTokens.primary,
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'حسابچی',
-              maxLines: 1,
-              style: TextStyle(
-                color: CalmTokens.ink,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const Spacer(),
+            const SizedBox(width: 4),
             const Text(
               'سلام 👋',
+              maxLines: 1,
               style: TextStyle(
                 color: CalmTokens.ink2,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 12),
+            const Spacer(),
+            const SizedBox(width: 8),
             CalmCircleButton(
               icon: Icons.notifications_none_rounded,
               semanticLabel: 'اعلان‌ها',
               showBadge: unreadCount > 0,
               onTap: () => context.push('/dashboard/notifications'),
-              size: 40,
+              size: 48,
             ),
           ],
         ),
@@ -723,7 +721,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
 
     if (isV2) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusNav),
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -736,7 +734,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
           child: CustomPaint(
             painter: const _HeroRingsPainter(),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -790,7 +788,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   if (ready)
                     Row(
                       textDirection: TextDirection.rtl,
@@ -845,7 +843,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           : 'اطلاعات دارایی در دسترس نیست',
                       isV2: true,
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -873,7 +871,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Icon(
@@ -1186,14 +1184,14 @@ class _NetWorthCardState extends State<_NetWorthCard> {
         child: Ink(
           decoration: BoxDecoration(
             color: CalmTokens.whiteGlass,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(CalmTokens.radius),
           ),
           child: InkWell(
             key: ValueKey(destinationKey),
             onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(CalmTokens.radius),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1206,7 +1204,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       color: Colors.white.withValues(alpha: 0.82),
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 3),
                   if (hidden)
                     const Text(
                       '••••••',
@@ -1386,8 +1384,8 @@ class _ReviewBanner extends StatelessWidget {
     final count = snapshot.count ?? 0;
     final sumRials = snapshot.sumRials ?? 0;
 
-    final headline =
-        '${toPersianDigits(count.toString())} تراکنش منتظر تأییدته';
+    const headline = 'تراکنش منتظر تأییدته';
+    final accessibleHeadline = '${toPersianDigits(count.toString())} $headline';
     const guidance = 'هوش مصنوعی مطمئن نبود؛ یه نگاه بنداز';
     void openReview() => context.pushNamed('review');
 
@@ -1399,7 +1397,7 @@ class _ReviewBanner extends StatelessWidget {
         button: true,
         enabled: true,
         focusable: true,
-        label: '$headline. $guidance',
+        label: '$accessibleHeadline. $guidance',
         onTap: openReview,
         child: InkWell(
           onTap: openReview,
@@ -1410,37 +1408,18 @@ class _ReviewBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: 46,
-                    height: 46,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: CalmTokens.primary50,
-                            borderRadius: BorderRadius.circular(
-                              CalmTokens.radius,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome,
-                            size: 20,
-                            color: CalmTokens.primary,
-                          ),
-                        ),
-                        if (count > 0)
-                          PositionedDirectional(
-                            top: 0,
-                            end: 0,
-                            child: ExcludeSemantics(
-                              child: CountBadge(count: count),
-                            ),
-                          ),
-                      ],
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: CalmTokens.primary50,
+                      borderRadius: BorderRadius.circular(CalmTokens.radius),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome,
+                      size: 20,
+                      color: CalmTokens.primary,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1449,16 +1428,26 @@ class _ReviewBanner extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          headline,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: CalmTokens.ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            height: 1.4,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                headline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: CalmTokens.ink,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                            if (count > 0) ...[
+                              const SizedBox(width: 6),
+                              ExcludeSemantics(child: CountBadge(count: count)),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         const Text(
@@ -1647,9 +1636,14 @@ class _ReviewBanner extends StatelessWidget {
 }
 
 class _RecentActivity extends StatelessWidget {
-  const _RecentActivity({required this.snapshot, required this.onViewAll});
+  const _RecentActivity({
+    required this.snapshot,
+    required this.nowUtc,
+    required this.onViewAll,
+  });
 
   final DashboardRecentSnapshot snapshot;
+  final DateTime nowUtc;
   final VoidCallback onViewAll;
 
   @override
@@ -1732,7 +1726,7 @@ class _RecentActivity extends StatelessWidget {
           else if (isCalm)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: _buildCalmGroupedRecent(snapshot.rows),
+              child: _buildCalmGroupedRecent(context, snapshot.rows, nowUtc),
             )
           else
             Padding(
@@ -1750,7 +1744,7 @@ class _RecentActivity extends StatelessWidget {
                         color: ReceiptTokens.fadedInk,
                         thickness: .5,
                       ),
-                    _recentRow(snapshot.rows[index], isCalm: false),
+                    _recentRow(context, snapshot.rows[index], isCalm: false),
                   ],
                 ],
               ),
@@ -1788,8 +1782,12 @@ class _RecentActivity extends StatelessWidget {
     );
   }
 
-  Widget _buildCalmGroupedRecent(List<RecentActivityRow> rows) {
-    final now = DateTime.now();
+  Widget _buildCalmGroupedRecent(
+    BuildContext context,
+    List<RecentActivityRow> rows,
+    DateTime nowUtc,
+  ) {
+    final now = nowUtc.toLocal();
     final today = DateTime(now.year, now.month, now.day);
     final groups = <String, List<RecentActivityRow>>{};
     for (final row in rows) {
@@ -1808,35 +1806,48 @@ class _RecentActivity extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final entry in groups.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Row(
-              children: [
-                Text(
-                  entry.key,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: CalmTokens.faint,
+          if (_calmDailyNet(entry.value) case final dailyNet?)
+            Padding(
+              key: ValueKey('dashboard-recent-day-net-${entry.key}'),
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Row(
+                children: [
+                  Text(
+                    entry.key,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: CalmTokens.faint,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                AmountText(
-                  minor: entry.value.fold<int>(0, (s, r) => s + r.amountRial),
-                  direction:
-                      entry.value.fold<int>(0, (s, r) => s + r.amountRial) >= 0
-                      ? AmountDirection.credit
-                      : AmountDirection.debit,
-                  showCurrency: false,
+                  const Spacer(),
+                  AmountText(
+                    minor: dailyNet,
+                    direction: dailyNet >= 0
+                        ? AmountDirection.credit
+                        : AmountDirection.debit,
+                    showCurrency: false,
+                    color: CalmTokens.faint,
+                    size: AmountSize.s,
+                  ),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                entry.key,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
                   color: CalmTokens.faint,
-                  size: AmountSize.s,
                 ),
-              ],
+              ),
             ),
-          ),
           for (var i = 0; i < entry.value.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: CalmTokens.line),
-            _recentRow(entry.value[i], isCalm: true),
+            _recentRow(context, entry.value[i], isCalm: true),
           ],
         ],
       ],
@@ -1869,7 +1880,11 @@ class _RecentActivity extends StatelessWidget {
     );
   }
 
-  Widget _recentRow(RecentActivityRow row, {required bool isCalm}) {
+  Widget _recentRow(
+    BuildContext context,
+    RecentActivityRow row, {
+    required bool isCalm,
+  }) {
     final direction = switch (row.displayDirection) {
       RecentActivityDirection.debit => AmountDirection.debit,
       RecentActivityDirection.credit => AmountDirection.credit,
@@ -1878,49 +1893,66 @@ class _RecentActivity extends StatelessWidget {
     final badge = _categoryLabel(row.categoryId);
     final ink = _categoryInk(row.categoryId);
     if (isCalm) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            CalmCategoryIcon(categoryId: row.categoryId),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: CalmTokens.ink,
+      final radius = BorderRadius.circular(CalmTokens.radiusSm);
+      return Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => context.pushNamed(
+              'txnDetail',
+              pathParameters: {'id': row.transactionId},
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    CalmCategoryIcon(categoryId: row.categoryId),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: CalmTokens.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$badge · ${formatTime(row.occurredAtUtc)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: CalmTokens.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$badge · ${formatTime(row.occurredAtUtc)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: CalmTokens.muted,
+                    const SizedBox(width: 8),
+                    AmountText(
+                      minor: row.amountRial,
+                      direction: direction,
+                      color: direction == AmountDirection.credit
+                          ? CalmTokens.green
+                          : CalmTokens.ink,
+                      size: AmountSize.s,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            AmountText(
-              minor: row.amountRial,
-              direction: direction,
-              color: direction == AmountDirection.credit
-                  ? CalmTokens.green
-                  : CalmTokens.ink,
-              size: AmountSize.s,
-            ),
-          ],
+          ),
         ),
       );
     }
@@ -1942,21 +1974,22 @@ class _RecentActivity extends StatelessWidget {
   }
 }
 
+int? _calmDailyNet(Iterable<RecentActivityRow> rows) {
+  var total = BigInt.zero;
+  for (final row in rows) {
+    if (row.displayDirection != RecentActivityDirection.neutral) {
+      total += BigInt.from(row.amountRial);
+    }
+  }
+  if (total < BigInt.from(-9223372036854775808) ||
+      total > BigInt.from(9223372036854775807)) {
+    return null;
+  }
+  return total.toInt();
+}
+
 class _CalmQuickActions extends StatelessWidget {
   const _CalmQuickActions();
-
-  void _showSoon(BuildContext context, String label) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          '$label به‌زودی در نسخه بعدی فعال می‌شود',
-          textDirection: TextDirection.rtl,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1976,15 +2009,20 @@ class _CalmQuickActions extends StatelessWidget {
         _QuickActionTile(
           icon: Icons.groups_outlined,
           label: 'دنگ و دونگ',
-          onTap: () => _showSoon(context, 'دنگ و دونگ و فضاهای اشتراکی'),
+          onTap: () => _showUnavailable(context, 'فضای اشتراکی'),
         ),
         _QuickActionTile(
           icon: Icons.bar_chart_rounded,
           label: 'گزارش ماه',
-          onTap: () => _showSoon(context, 'گزارش‌های ماهانه'),
+          onTap: () => context.goNamed('ledger'),
         ),
       ],
     );
+  }
+
+  void _showUnavailable(BuildContext context, String label) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text('$label هنوز در دسترس نیست')));
   }
 }
 
@@ -2003,17 +2041,17 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 54,
-              height: 54,
-              decoration: const BoxDecoration(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
                 color: CalmTokens.card,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
                 boxShadow: CalmTokens.cardShadow,
               ),
               child: Icon(icon, color: CalmTokens.primary, size: 24),
