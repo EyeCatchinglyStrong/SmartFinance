@@ -19,6 +19,7 @@ import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/receipt.dart';
+import '../theme/app_design_system.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Compile-time flag enabling the `/_gallery` developer route in debug/staging.
@@ -122,6 +123,9 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => ModalBottomSheetPage<void>(
                       key: state.pageKey,
+                      backgroundColor: context.isCalmV2
+                          ? ReceiptTokens.transparent
+                          : null,
                       builder: (sheetContext) => const NotificationsSheet(),
                     ),
                   ),

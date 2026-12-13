@@ -118,6 +118,55 @@ void main() {
     expect(await repository.getVisible(), isEmpty);
   });
 
+  test(
+    'dismiss-all clears unread unsupported and malformed repository rows',
+    () async {
+      await seed(id: 'unsupported', kind: 'security', params: '{}');
+      await seed(id: 'malformed', kind: 'review_needed', params: '{broken');
+
+      expect(await repository.watchUnreadCount().first, 2);
+      expect(await repository.dismissAll(), 2);
+      expect(await repository.watchUnreadCount().first, 0);
+      expect(await repository.getVisible(), isEmpty);
+    },
+  );
+
+  testWidgets(
+    'clear all remains available when active rows are unsupported or malformed',
+    (tester) async {
+      source.add(_row(id: 'unsupported', kind: 'security', params: '{}'));
+      source.add(
+        _row(id: 'malformed', kind: 'review_needed', params: '{broken'),
+      );
+      final router = buildAppRouter(
+        initialLocation: '/dashboard/notifications',
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationDataSourceProvider.overrideWith((ref) async => source),
+          ],
+          child: SmartFinanceApp(
+            router: router,
+            designVersion: AppDesignVersion.calmV2,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('اعلانی وجود ندارد'), findsOneWidget);
+      final clearAll = find.widgetWithText(TextButton, 'پاک کردن همه');
+      expect(tester.widget<TextButton>(clearAll).onPressed, isNotNull);
+      await tester.tap(clearAll);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(source.dismissAllCalls, 1);
+      expect(source.rows, isEmpty);
+    },
+  );
+
   testWidgets(
     'opening captures unread count, reads only captured rendered IDs, and clear all empties sheet',
     (tester) async {
@@ -211,6 +260,16 @@ void main() {
           route: '/budget',
         ),
       );
+      for (final id in ['new', 'filter', 'trash', 'bad/id', 'bad%2Fsegment']) {
+        source.add(
+          _row(
+            id: 'unsafe-$id',
+            kind: 'income_received',
+            params: jsonEncode({'amount_rial': '2500', 'transaction_id': id}),
+            route: '/ledger/$id',
+          ),
+        );
+      }
       source.add(_row(id: 'bad-json', kind: 'review_needed', params: '{bad'));
       source.add(_row(id: 'bad-kind', kind: 'backup_completed', params: '{}'));
       final router = buildAppRouter(
@@ -228,10 +287,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('پیامک واریز حقوق پردازش شد'), findsNWidgets(2));
+      expect(find.text('پیامک واریز حقوق پردازش شد'), findsNWidgets(7));
       expect(
         find.byKey(const ValueKey('notification-action-blocked-income')),
         findsNothing,
+      );
+      for (final id in ['new', 'filter', 'trash', 'bad/id', 'bad%2Fsegment']) {
+        expect(
+          find.byKey(ValueKey('notification-action-unsafe-$id')),
+          findsNothing,
+        );
+      }
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('notification-action-income')))
+            .height,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('notification-action-income')))
+            .width,
+        greaterThanOrEqualTo(48),
       );
       expect(find.text('تراکنش‌های نیازمند بازبینی'), findsNothing);
       await tester.tap(

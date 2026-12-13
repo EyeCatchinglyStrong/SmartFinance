@@ -162,8 +162,25 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
     final id = json['transactionId'] ?? json['transaction_id'];
     return IncomeReceivedParams(
       amountRial: amount,
-      transactionId: id is String && id.trim().isNotEmpty ? id.trim() : null,
+      transactionId: _validTransactionId(id),
     );
+  }
+
+  String? _validTransactionId(Object? value) {
+    if (value is! String) return null;
+    final id = value.trim();
+    if (id == '.' ||
+        id == '..' ||
+        const {'new', 'filter', 'trash'}.contains(id.toLowerCase()) ||
+        !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._~-]*$').hasMatch(id)) {
+      return null;
+    }
+    try {
+      if (Uri.decodeComponent(id) != id) return null;
+    } on FormatException {
+      return null;
+    }
+    return id;
   }
 
   NotificationParams? _templateParams(Map<String, dynamic> json) {
@@ -205,6 +222,7 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
     final locale = Localizations.localeOf(context);
     final unread = _capturedUnread;
     final isEmpty = _rows.where(_renderable).isEmpty;
+    final hasActiveRows = _rows.isNotEmpty;
     final headerCount = unread == null
         ? null
         : NotificationsSheetLabels.unread(unread, locale);
@@ -236,7 +254,7 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
         onClose: () => Navigator.of(context).maybePop(),
         body: _ReceiptContent(
           content: content,
-          isEmpty: isEmpty,
+          hasActiveRows: hasActiveRows,
           onClearAll: _clearAll,
           onClose: () => Navigator.of(context).maybePop(),
           locale: locale,
@@ -250,7 +268,7 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
       onClose: () => Navigator.of(context).maybePop(),
       onClearAll: _clearAll,
       content: content,
-      isEmpty: isEmpty,
+      hasActiveRows: hasActiveRows,
     );
   }
 }
@@ -262,7 +280,7 @@ class _CalmNotificationsSheet extends StatelessWidget {
     required this.onClose,
     required this.onClearAll,
     required this.content,
-    required this.isEmpty,
+    required this.hasActiveRows,
   });
 
   final Locale locale;
@@ -270,7 +288,7 @@ class _CalmNotificationsSheet extends StatelessWidget {
   final VoidCallback onClose;
   final Future<void> Function() onClearAll;
   final Widget content;
-  final bool isEmpty;
+  final bool hasActiveRows;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -363,7 +381,7 @@ class _CalmNotificationsSheet extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: isEmpty ? null : onClearAll,
+                  onPressed: hasActiveRows ? onClearAll : null,
                   style: TextButton.styleFrom(
                     foregroundColor: CalmTokens.red,
                     minimumSize: const Size(48, 48),
@@ -377,7 +395,7 @@ class _CalmNotificationsSheet extends StatelessWidget {
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: ReceiptSlip(edge: ReceiptEdge.none, child: content),
+              child: content,
             ),
           ),
           Padding(
@@ -398,14 +416,14 @@ class _CalmNotificationsSheet extends StatelessWidget {
 class _ReceiptContent extends StatelessWidget {
   const _ReceiptContent({
     required this.content,
-    required this.isEmpty,
+    required this.hasActiveRows,
     required this.onClearAll,
     required this.onClose,
     required this.locale,
   });
 
   final Widget content;
-  final bool isEmpty;
+  final bool hasActiveRows;
   final Future<void> Function() onClearAll;
   final VoidCallback onClose;
   final Locale locale;
@@ -417,7 +435,7 @@ class _ReceiptContent extends StatelessWidget {
       Align(
         alignment: AlignmentDirectional.centerEnd,
         child: TextButton(
-          onPressed: isEmpty ? null : onClearAll,
+          onPressed: hasActiveRows ? onClearAll : null,
           child: Text(NotificationsSheetLabels.clearAll(locale)),
         ),
       ),
@@ -528,7 +546,10 @@ class _NotificationRow extends StatelessWidget {
                             ),
                             onTap: onAction,
                             child: Container(
-                              constraints: const BoxConstraints(minHeight: 40),
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 8,
