@@ -241,7 +241,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 child: RefreshIndicator(
                   color: CalmTokens.primary,
                   onRefresh: () async {
-                    ref.invalidate(ledgerProvider);
+                    await ref.read(ledgerProvider.notifier).refresh();
                   },
                   child: filtered.isEmpty
                       ? ListView(

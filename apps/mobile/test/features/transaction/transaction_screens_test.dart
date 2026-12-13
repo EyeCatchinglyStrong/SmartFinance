@@ -86,25 +86,22 @@ void main() {
     expect(errorFinder, findsOneWidget);
     expect(container.read(ledgerProvider).transactions.length, initialCount);
 
-    // Enter 250,000 Rials (25,000 Tomans) via keypad
+    // Enter 250,000 Rials (25,000 Tomans) via keypad (pinned near top beneath amount)
     for (final key in ['۲', '۵', '۰', '۰۰۰']) {
       final keyFinder = find.text(key);
       await tester.scrollUntilVisible(
         keyFinder,
-        200,
+        -200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(keyFinder);
+      await tester.pumpAndSettle();
       await tester.tap(keyFinder);
     }
     await tester.pumpAndSettle();
 
-    final tomanFinder = find.text('معادل: ۲۵,۰۰۰ تومان');
-    await tester.scrollUntilVisible(
-      tomanFinder,
-      -200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(tomanFinder, findsOneWidget);
+    // Amount display stays pinned at the top, immediately visible without scrolling.
+    expect(find.text('معادل: ۲۵,۰۰۰ تومان'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       saveFinder,
