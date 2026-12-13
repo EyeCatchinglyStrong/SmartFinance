@@ -1,0 +1,51 @@
+suite: NetworkPolicy isolation invariants (019 T010, INV-4)
+templates:
+  - templates/networkpolicies.yaml
+tests:
+  - it: creates default-deny-ingress policy
+    asserts:
+      - documentIndex: 0
+        isKind:
+          of: NetworkPolicy
+      - documentIndex: 0
+        equal:
+          path: metadata.name
+          value: default-deny-ingress
+      - documentIndex: 0
+        equal:
+          path: spec.podSelector
+          value: {}
+
+  - it: restricts ingress-nginx traffic to core-api and admin-web only (never ai-api)
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: metadata.name
+          value: allow-ingress-to-public-web
+      - documentIndex: 1
+        equal:
+          path: spec.podSelector.matchExpressions[0].values
+          value:
+            - core-api
+            - admin-web
+
+  - it: restricts ai-api gRPC ingress to core-api and core-worker
+    asserts:
+      - documentIndex: 2
+        equal:
+          path: metadata.name
+          value: allow-core-to-ai-grpc
+      - documentIndex: 2
+        equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: ai-api
+      - documentIndex: 2
+        equal:
+          path: spec.ingress[0].from[0].podSelector.matchExpressions[0].values
+          value:
+            - core-api
+            - core-worker
+      - documentIndex: 2
+        equal:
+          path: spec.ingress[0].ports[0].port
+          value: 50051

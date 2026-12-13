@@ -1,0 +1,95 @@
+{{- include "smartfinance.validateTag" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-api
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core-api
+spec:
+  replicas: {{ .Values.coreApi.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: core-api
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "smartfinance.labels" . | nindent 8 }}
+        app.kubernetes.io/component: core-api
+    spec:
+      containers:
+        - name: core-api
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.coreApi.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.coreApi.port }}
+            - name: metrics
+              containerPort: {{ .Values.coreApi.metricsPort }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.global.environment | quote }}
+            - name: HTTP_ADDR
+              value: ":{{ .Values.coreApi.port }}"
+            - name: METRICS_ADDR
+              value: ":{{ .Values.coreApi.metricsPort }}"
+            - name: AI_GRPC_ADDR
+              value: "ai-api:{{ .Values.aiApi.grpcPort }}"
+            - name: JWT_SIGNING_KEY_FILE
+              value: "{{ .Values.secrets.mountPath }}/jwt_ed25519.pem"
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.coreApi.resources | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: {{ .Values.secrets.mountPath }}
+              readOnly: true
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.secrets.existingSecretName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-api
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core-api
+spec:
+  selector:
+    app.kubernetes.io/component: core-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.coreApi.port }}
+      targetPort: http
+    - name: metrics
+      port: {{ .Values.coreApi.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: core-api
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core-api
+spec:
+  minAvailable: {{ .Values.coreApi.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: core-api
+      app.kubernetes.io/instance: {{ .Release.Name }}

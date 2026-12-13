@@ -1,0 +1,40 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smartfinance-ingress
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.hosts.api }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: core-api
+                port:
+                  number: {{ .Values.coreApi.port }}
+    - host: {{ .Values.ingress.hosts.admin }}
+      http:
+        paths:
+          - path: /api/admin/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: core-api
+                port:
+                  number: {{ .Values.coreApi.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-web
+                port:
+                  number: {{ .Values.adminWeb.port }}
+{{- end }}

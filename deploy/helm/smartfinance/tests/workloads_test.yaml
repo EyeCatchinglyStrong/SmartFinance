@@ -1,0 +1,57 @@
+suite: core-api and workload invariants (019 T007)
+templates:
+  - templates/core-api.yaml
+tests:
+  - it: configures staging replicas, /live and /ready probes, limits, secrets mount, and PDB
+    values:
+      - ../values-staging.yaml
+    asserts:
+      - documentIndex: 0
+        isKind:
+          of: Deployment
+      - documentIndex: 0
+        equal:
+          path: spec.replicas
+          value: 2
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /live
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /ready
+      - documentIndex: 0
+        isNotEmpty:
+          path: spec.template.spec.containers[0].resources.limits
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /run/secrets
+      - documentIndex: 2
+        isKind:
+          of: PodDisruptionBudget
+      - documentIndex: 2
+        equal:
+          path: spec.minAvailable
+          value: 1
+
+  - it: configures production replicas and PDB minAvailable=2
+    values:
+      - ../values-production.yaml
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: spec.replicas
+          value: 3
+      - documentIndex: 2
+        equal:
+          path: spec.minAvailable
+          value: 2
+
+  - it: rejects latest image tag
+    set:
+      image.tag: latest
+    asserts:
+      - failedTemplate:
+          errorPattern: "immutable tag"

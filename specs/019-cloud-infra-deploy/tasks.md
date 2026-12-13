@@ -26,7 +26,7 @@ Not applicable — no user-facing screens.
 ## Phase 1: Setup
 
 - [ ] T001 [devops] Add `deploy/inventory/production.env.example`, `.sops.yaml` (age recipients placeholders), git-ignore rules for decrypted files and `production.env`, and `docs/ops/server.md` skeleton; open an Agent Inbox request for the human inputs listed above
-- [ ] T002 [P] [devops] CI job `chart-ci.yml`: `shellcheck` + `bats` for `scripts/ops/`, `helm lint`, `helm unittest`, `kubeconform` (k8s 1.31 schemas), `promtool check rules` + `promtool test rules`, and a kind-cluster install smoke of the chart with fake secrets
+- [x] T002 [P] [devops] CI job `chart-ci.yml`: `shellcheck` + `bats` for `scripts/ops/`, `helm lint`, `helm unittest`, `kubeconform` (k8s 1.31 schemas), `promtool check rules` + `promtool test rules`, and a kind-cluster install smoke of the chart with fake secrets
 
 ---
 
@@ -41,12 +41,12 @@ Not applicable — no user-facing screens.
 
 ## Phase 3: User Story 2 - Kubernetes (Priority: P1)
 
-- [ ] T007 [US2] [devops] Write `helm unittest` cases (replica counts per env, probes on `/live` `/ready`, PDBs, resource limits, file-mounted secrets, no `latest` tags), then create `deploy/helm/smartfinance` workloads: core-api, core-worker, ai-api, ai-worker, admin-web Deployments + Services (FR-010, FR-011, rubric #36)
-- [ ] T008 [US2] [devops] Add data-store templates: Postgres (pgvector) StatefulSet + PVC + bootstrap Job (002 `bootstrap.sql`, owner/runtime roles), Redis StatefulSet (AOF), RabbitMQ StatefulSet with `rabbitmq_prometheus` (research R4)
-- [ ] T009 [US2] [devops] Add the pre-upgrade migrations Job (core `migrate` + AI runner, owner roles) and document the expand/contract rule in `docs/ops/runbook.md` (research R7)
-- [ ] T010 [US2] [devops] Add ingress-nginx (Helm, NodePort on localhost) and Ingress objects for `api.` and `admin.` (with `/api/admin/v1` → core-api), plus NetworkPolicies: default deny, ingress-nginx → core-api/admin-web only, core → ai gRPC, app pods → data stores, ai pods unreachable from ingress (INV-4); unit tests for the policies
-- [ ] T011 [US2] [devops] SOPS/age secrets: `deploy/helm/secrets/{staging,production}.enc.yaml` with placeholders, helm-secrets wiring, file mounts for KEK, catalog signing key, JWT keys, provider tokens (FR-012, research R5)
-- [ ] T012 [US2] [devops] Write `deploy/README.md`: cluster bootstrap from zero, install order (ingress → observability → data → app), values per env, common kubectl commands (rubric #36 README)
+- [x] T007 [US2] [devops] Write `helm unittest` cases (replica counts per env, probes on `/live` `/ready`, PDBs, resource limits, file-mounted secrets, no `latest` tags), then create `deploy/helm/smartfinance` workloads: core-api, core-worker, ai-api, ai-worker, admin-web Deployments + Services (FR-010, FR-011, rubric #36)
+- [x] T008 [US2] [devops] Add data-store templates: Postgres (pgvector) StatefulSet + PVC + bootstrap Job (002 `bootstrap.sql`, owner/runtime roles), Redis StatefulSet (AOF), RabbitMQ StatefulSet with `rabbitmq_prometheus` (research R4)
+- [x] T009 [US2] [devops] Add the pre-upgrade migrations Job (core `migrate` + AI runner, owner roles) and document the expand/contract rule in `docs/ops/runbook.md` (research R7)
+- [x] T010 [US2] [devops] Add ingress-nginx (Helm, NodePort on localhost) and Ingress objects for `api.` and `admin.` (with `/api/admin/v1` → core-api), plus NetworkPolicies: default deny, ingress-nginx → core-api/admin-web only, core → ai gRPC, app pods → data stores, ai pods unreachable from ingress (INV-4); unit tests for the policies
+- [x] T011 [US2] [devops] SOPS/age secrets: `deploy/helm/secrets/{staging,production}.enc.yaml` with placeholders, helm-secrets wiring, file mounts for KEK, catalog signing key, JWT keys, provider tokens (FR-012, research R5)
+- [x] T012 [US2] [devops] Write `deploy/README.md`: cluster bootstrap from zero, install order (ingress → observability → data → app), values per env, common kubectl commands (rubric #36 README)
 - [ ] T013 [US2] [devops] Resilience check on staging: k6 20 VUs for 60 s while deleting one core-api pod → 0 failed requests; record in quickstart "Measured" (SC-004)
 
 ---

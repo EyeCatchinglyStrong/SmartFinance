@@ -1,0 +1,77 @@
+{{- include "smartfinance.validateTag" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-worker
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core-worker
+spec:
+  replicas: {{ .Values.coreWorker.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: core-worker
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "smartfinance.labels" . | nindent 8 }}
+        app.kubernetes.io/component: core-worker
+    spec:
+      containers:
+        - name: core-worker
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.coreWorker.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command: ["/app/worker"]
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.coreWorker.metricsPort }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.global.environment | quote }}
+            - name: METRICS_ADDR
+              value: ":{{ .Values.coreWorker.metricsPort }}"
+            - name: AI_GRPC_ADDR
+              value: "ai-api:{{ .Values.aiApi.grpcPort }}"
+            - name: JWT_SIGNING_KEY_FILE
+              value: "{{ .Values.secrets.mountPath }}/jwt_ed25519.pem"
+          livenessProbe:
+            exec:
+              command: ["/app/worker", "healthcheck"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            exec:
+              command: ["/app/worker", "healthcheck"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.coreWorker.resources | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: {{ .Values.secrets.mountPath }}
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.secrets.existingSecretName }}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-worker
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core-worker
+spec:
+  selector:
+    app.kubernetes.io/component: core-worker
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: metrics
+      port: {{ .Values.coreWorker.metricsPort }}
+      targetPort: metrics

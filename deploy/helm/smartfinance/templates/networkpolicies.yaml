@@ -1,0 +1,93 @@
+{{- if .Values.networkPolicies.enabled }}
+# Default deny all ingress traffic in the application namespace (019 T010, INV-4).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# Allow ingress-nginx -> core-api and admin-web ONLY (INV-4: zero direct AI ingress).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-public-web
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["core-api", "admin-web"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicies.ingressNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.coreApi.port }}
+        - protocol: TCP
+          port: {{ .Values.adminWeb.port }}
+---
+# Allow core-api and core-worker -> ai-api gRPC only (INV-4).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-core-to-ai-grpc
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: ai-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: ["core-api", "core-worker"]
+      ports:
+        - protocol: TCP
+          port: {{ .Values.aiApi.grpcPort }}
+---
+# Allow app workloads and migration jobs -> data stores (postgres, redis, rabbitmq).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-apps-to-datastores
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["postgres", "redis", "rabbitmq"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: ["core-api", "core-worker", "ai-api", "ai-worker", "migrations"]
+      ports:
+        - protocol: TCP
+          port: {{ .Values.postgres.port }}
+        - protocol: TCP
+          port: {{ .Values.redis.port }}
+        - protocol: TCP
+          port: {{ .Values.rabbitmq.amqpPort }}
+{{- end }}

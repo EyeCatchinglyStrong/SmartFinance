@@ -1,0 +1,150 @@
+{{- include "smartfinance.validateTag" . -}}
+{{- $aiEnv := ternary "prod" .Values.global.environment (eq .Values.global.environment "production") -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-api
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-api
+spec:
+  replicas: {{ .Values.aiApi.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: ai-api
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "smartfinance.labels" . | nindent 8 }}
+        app.kubernetes.io/component: ai-api
+    spec:
+      containers:
+        - name: ai-api
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.aiApi.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["serve"]
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.aiApi.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.aiApi.metricsPort }}
+          env:
+            - name: SF_AI_ENVIRONMENT
+              value: {{ $aiEnv | quote }}
+            - name: SF_AI_GRPC_PORT
+              value: {{ .Values.aiApi.grpcPort | quote }}
+            - name: SF_AI_METRICS_PORT
+              value: {{ .Values.aiApi.metricsPort | quote }}
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.aiApi.resources | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: {{ .Values.secrets.mountPath }}
+              readOnly: true
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.secrets.existingSecretName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-api
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-api
+spec:
+  selector:
+    app.kubernetes.io/component: ai-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: grpc
+      port: {{ .Values.aiApi.grpcPort }}
+      targetPort: grpc
+    - name: metrics
+      port: {{ .Values.aiApi.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-worker
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-worker
+spec:
+  replicas: {{ .Values.aiWorker.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: ai-worker
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "smartfinance.labels" . | nindent 8 }}
+        app.kubernetes.io/component: ai-worker
+    spec:
+      containers:
+        - name: ai-worker
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.aiWorker.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["worker"]
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.aiWorker.metricsPort }}
+          env:
+            - name: SF_AI_ENVIRONMENT
+              value: {{ $aiEnv | quote }}
+            - name: SF_AI_METRICS_PORT
+              value: {{ .Values.aiWorker.metricsPort | quote }}
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.aiWorker.resources | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: {{ .Values.secrets.mountPath }}
+              readOnly: true
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.secrets.existingSecretName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-worker
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-worker
+spec:
+  selector:
+    app.kubernetes.io/component: ai-worker
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: metrics
+      port: {{ .Values.aiWorker.metricsPort }}
+      targetPort: metrics

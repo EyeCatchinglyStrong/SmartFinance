@@ -1,0 +1,63 @@
+{{- if .Values.migrations.enabled }}
+{{- include "smartfinance.validateTag" . -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: "{{ .Release.Name }}-migrations-{{ .Release.Revision }}"
+  labels:
+    {{- include "smartfinance.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrations
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        {{- include "smartfinance.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migrations
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: core-migrate
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.coreApi.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command: ["/app/migrate", "up"]
+          env:
+            - name: SF_CORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecretName }}
+                  key: sf_core_password
+            - name: CORE_MIGRATE_DATABASE_URL
+              value: "postgres://sf_core:$(SF_CORE_PASSWORD)@postgres:5432/smartfinance?sslmode=disable"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      containers:
+        - name: ai-migrate
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.aiApi.image }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["migrate"]
+          env:
+            - name: SF_AI_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecretName }}
+                  key: sf_ai_password
+            - name: SF_AI_POSTGRES_DSN
+              value: "postgresql://sf_ai:$(SF_AI_PASSWORD)@postgres:5432/smartfinance"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+{{- end }}

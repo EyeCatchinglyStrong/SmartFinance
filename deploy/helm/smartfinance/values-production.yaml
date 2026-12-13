@@ -1,0 +1,25 @@
+# Production overrides (019 T007).
+global:
+  environment: production
+
+ingress:
+  hosts:
+    api: api.example.com
+    admin: admin.example.com
+
+coreApi:
+  replicas: 3
+  pdb:
+    minAvailable: 2
+
+coreWorker:
+  replicas: 2
+
+aiApi:
+  replicas: 2
+
+adminWeb:
+  replicas: 2
+
+postgres:
+  storageSize: 50Gi

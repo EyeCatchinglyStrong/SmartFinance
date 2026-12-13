@@ -1,0 +1,16 @@
+# Staging overrides (019 T007).
+global:
+  environment: staging
+
+ingress:
+  hosts:
+    api: api-staging.example.com
+    admin: admin-staging.example.com
+
+coreApi:
+  replicas: 2
+  pdb:
+    minAvailable: 1
+
+aiApi:
+  replicas: 1

@@ -1,0 +1,140 @@
+# Default values for SmartFinance Helm chart (019 T007–T011).
+# Image tags MUST be explicit semver/SHA tags; "latest" is rejected by templates and tests.
+
+global:
+  environment: staging
+  imageRegistry: ghcr.io/eyecatchinglystrong
+  imagePullPolicy: IfNotPresent
+
+image:
+  tag: "0.1.0"
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+  hosts:
+    api: api-staging.example.com
+    admin: admin-staging.example.com
+
+secrets:
+  # Existing Kubernetes Secret mounted as files at /run/secrets (created via SOPS/helm-secrets)
+  existingSecretName: smartfinance-secrets
+  mountPath: /run/secrets
+
+networkPolicies:
+  enabled: true
+  ingressNamespace: ingress-nginx
+
+migrations:
+  enabled: true
+
+coreApi:
+  image: smartfinance-core
+  replicas: 2
+  port: 8080
+  metricsPort: 9090
+  pdb:
+    minAvailable: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+coreWorker:
+  image: smartfinance-core
+  replicas: 1
+  metricsPort: 9090
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+aiApi:
+  image: smartfinance-ai
+  replicas: 1
+  grpcPort: 50051
+  metricsPort: 9100
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+aiWorker:
+  image: smartfinance-ai
+  replicas: 1
+  metricsPort: 9100
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+adminWeb:
+  image: smartfinance-admin-web
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+postgres:
+  enabled: true
+  image: pgvector/pgvector:pg16
+  port: 5432
+  storageSize: 20Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+redis:
+  enabled: true
+  image: redis:7.4-alpine
+  port: 6379
+  storageSize: 2Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+
+rabbitmq:
+  enabled: true
+  image: rabbitmq:3.13-management-alpine
+  amqpPort: 5672
+  managementPort: 15672
+  metricsPort: 15692
+  storageSize: 5Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
