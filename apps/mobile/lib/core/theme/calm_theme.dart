@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'app_design_system.dart';
 import 'calm_tokens.dart';
-import 'receipt_tokens.dart';
 
 /// Builds the Calm money (v2) Material 3 ThemeData.
 abstract final class CalmTheme {
@@ -26,7 +25,7 @@ abstract final class CalmTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: CalmTokens.bg,
-      fontFamily: ReceiptTokens.fontFamilySans,
+      fontFamily: 'Vazirmatn',
       extensions: const [AppDesignExtension.calmV2],
       appBarTheme: const AppBarTheme(
         backgroundColor: CalmTokens.bg,
@@ -50,7 +49,7 @@ abstract final class CalmTheme {
           shape: const StadiumBorder(),
           elevation: 0,
           textStyle: const TextStyle(
-            fontFamily: ReceiptTokens.fontFamilySans,
+            fontFamily: 'Vazirmatn',
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -64,7 +63,7 @@ abstract final class CalmTheme {
           shape: const StadiumBorder(),
           side: BorderSide.none,
           textStyle: const TextStyle(
-            fontFamily: ReceiptTokens.fontFamilySans,
+            fontFamily: 'Vazirmatn',
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),

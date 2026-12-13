@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_database.dart';
+import '../balances.dart';
 
 class NotificationRepository {
   NotificationRepository(this._db);
@@ -27,6 +29,20 @@ class NotificationRepository {
           ),
         );
   }
+
+  Stream<List<Notification>> watchActive({int limit = 50}) =>
+      (_db.select(_db.notifications)
+            ..where((row) => row.dismissedAt.isNull())
+            ..orderBy([(row) => OrderingTerm.desc(row.createdAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> markRead(String id) =>
+      (_db.update(_db.notifications)..where((row) => row.id.equals(id))).write(
+        NotificationsCompanion(
+          readAt: Value(DateTime.now().millisecondsSinceEpoch),
+        ),
+      );
 
   Future<int> markAllRead() =>
       (_db.update(
@@ -58,3 +74,30 @@ class NotificationRepository {
         .map((row) => row.read(count) ?? 0);
   }
 }
+
+final notificationRepositoryProvider = FutureProvider<NotificationRepository>((
+  ref,
+) async {
+  final db = await ref.watch(localDatabaseProvider.future);
+  return NotificationRepository(db);
+});
+
+final activeNotificationsProvider = StreamProvider<List<Notification>>((
+  ref,
+) async* {
+  try {
+    final repo = await ref.watch(notificationRepositoryProvider.future);
+    yield* repo.watchActive();
+  } catch (_) {
+    yield const <Notification>[];
+  }
+});
+
+final unreadNotificationCountProvider = StreamProvider<int>((ref) async* {
+  try {
+    final repo = await ref.watch(notificationRepositoryProvider.future);
+    yield* repo.watchUnreadCount();
+  } catch (_) {
+    yield 0;
+  }
+});
