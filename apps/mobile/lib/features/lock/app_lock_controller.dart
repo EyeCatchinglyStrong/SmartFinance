@@ -172,6 +172,12 @@ class AppLockController extends StateNotifier<AppLockState> {
     }
   }
 
+  /// Immediately locks the application when PIN lock is enabled.
+  void lockNow() {
+    if (!state.enabled) return;
+    state = state.copyWith(isLocked: true);
+  }
+
   Future<void> enableLock(String pin) async {
     final hash = await _hasher.hashPin(pin);
     await _store.write(AppLockPersistedData(enabled: true, pinHash: hash));

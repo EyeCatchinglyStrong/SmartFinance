@@ -152,13 +152,13 @@ void main() {
         isFalse,
       );
       for (final label in [
-        'منو؛ به‌زودی',
-        'قفل؛ به‌زودی',
-        'اعلان‌ها؛ به‌زودی',
+        'منو',
+        'قفل برنامه',
+        'اعلان‌ها',
       ]) {
         final node = tester.getSemantics(find.bySemanticsLabel(label));
         expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
-        expect(node.hasFlag(SemanticsFlag.isEnabled), isFalse);
+        expect(node.hasFlag(SemanticsFlag.isEnabled), isTrue);
       }
 
       await tester.tap(find.byKey(tomanKey));

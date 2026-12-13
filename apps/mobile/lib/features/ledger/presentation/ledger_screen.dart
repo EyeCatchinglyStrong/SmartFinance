@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_components.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../monetization/pro_upgrade_sheet.dart';
 import '../data/ledger_repository.dart';
@@ -189,6 +192,19 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     return total;
   }
 
+  /// Sums credit amounts (excluding internal transfers) using integer math only.
+  int _filteredIncomeTotalMinor(List<LedgerTransaction> filtered) {
+    var total = 0;
+    for (final tx in filtered) {
+      if (tx.direction == TransactionDirection.credit &&
+          !tx.isInternalTransfer &&
+          !tx.isExcluded) {
+        total += tx.amountMinor;
+      }
+    }
+    return total;
+  }
+
   List<_JalaliDayGroup> _groupByJalaliDay(List<LedgerTransaction> items) {
     final groups = <String, List<LedgerTransaction>>{};
     for (final tx in items) {
@@ -208,40 +224,52 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         const <String>{};
     final filtered = _applyFilters(ledgerState.transactions, indexedMatches);
     final totalSpendMinor = _filteredSpendTotalMinor(filtered);
+    final totalIncomeMinor = _filteredIncomeTotalMinor(filtered);
     final groups = _groupByJalaliDay(filtered);
 
+    final isCalm = context.isCalmV2;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: ReceiptTokens.paper,
+        backgroundColor: isCalm ? CalmTokens.bg : ReceiptTokens.paper,
         body: SafeArea(
           child: Column(
             children: [
               _buildHeader(context, ledgerState.transactions.length),
-              _buildSummaryStrip(context, totalSpendMinor),
+              _buildSummaryStrip(context, totalSpendMinor, totalIncomeMinor),
               Expanded(
-                child: filtered.isEmpty
-                    ? _buildEmptyState()
-                    : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        itemCount: groups.length + 1,
-                        itemBuilder: (context, index) {
-                          if (index == groups.length) {
-                            return _buildBottomAddButton(context);
-                          }
-                          final group = groups[index];
-                          return _DayGroupSection(
-                            group: group,
-                            onTapRow: (tx) {
-                              if (widget.onSelectTransaction != null) {
-                                widget.onSelectTransaction!(tx);
-                              } else {
-                                context.push('/ledger/${tx.id}');
-                              }
-                            },
-                          );
-                        },
-                      ),
+                child: RefreshIndicator(
+                  color: CalmTokens.primary,
+                  onRefresh: () async {
+                    ref.invalidate(ledgerProvider);
+                  },
+                  child: filtered.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [_buildEmptyState()],
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.only(bottom: isCalm ? 104 : 16),
+                          itemCount: isCalm ? groups.length : groups.length + 1,
+                          itemBuilder: (context, index) {
+                            if (!isCalm && index == groups.length) {
+                              return _buildBottomAddButton(context);
+                            }
+                            final group = groups[index];
+                            return _DayGroupSection(
+                              group: group,
+                              onTapRow: (tx) {
+                                if (widget.onSelectTransaction != null) {
+                                  widget.onSelectTransaction!(tx);
+                                } else {
+                                  context.push('/ledger/${tx.id}');
+                                }
+                              },
+                            );
+                          },
+                        ),
+                ),
               ),
             ],
           ),
@@ -251,106 +279,208 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Widget _buildHeader(BuildContext context, int totalCount) {
+    final isCalm = context.isCalmV2;
     final categories = ref.watch(ledgerProvider).categories;
     final hasQuery = _searchController.text.trim().isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-      decoration: const BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 2)),
-      ),
+      padding: EdgeInsets.fromLTRB(16, isCalm ? 12 : 16, 16, 10),
+      decoration: isCalm
+          ? null
+          : const BoxDecoration(
+              color: ReceiptTokens.paper,
+              border: Border(
+                bottom: BorderSide(color: ReceiptTokens.ink, width: 2),
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Text(
-                'دفتر تراکنش‌ها',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: ReceiptTokens.ink,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: ReceiptTokens.ink.withValues(alpha: 0.4),
-                  ),
-                ),
+              Expanded(
                 child: Text(
-                  '[ ${MoneyFormat.formatGroupedInt(totalCount)} تراکنش ]',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: ReceiptTokens.fadedInk,
+                  isCalm ? 'تراکنش‌ها' : 'دفتر تراکنش‌ها',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
                   ),
                 ),
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'فیلتر تراکنش‌ها',
-                icon: const Icon(Icons.filter_list),
-                onPressed: () async {
-                  final result = await showLedgerFilters(
-                    context,
-                    ref.read(ledgerProvider),
-                    _advancedFilters,
-                  );
-                  if (mounted && result != null)
-                    setState(() => _advancedFilters = result);
-                },
-              ),
-              PopupMenuButton<String>(
-                tooltip: 'گزینه‌های دفتر تراکنش',
-                onSelected: (_) => context.push('/ledger/trash'),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'trash', child: Text('سطل زباله')),
-                ],
-              ),
-              InkWell(
-                onTap: () => ProUpgradeSheet.show(
-                  context,
-                  triggerReason: ProUpgradeSheet.defaultExportLimitReason,
-                ),
-                child: Container(
+              if (!isCalm) ...[
+                const SizedBox(width: 8),
+                Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                    horizontal: 6,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: ReceiptTokens.purpleTint,
-                    border: Border.all(color: ReceiptTokens.purple, width: 1.5),
+                    border: Border.all(
+                      color: ReceiptTokens.ink.withValues(alpha: 0.4),
+                    ),
                   ),
-                  child: const Text(
-                    'خروجی گزارش (Pro)',
-                    style: TextStyle(
+                  child: Text(
+                    '[ ${MoneyFormat.formatGroupedInt(totalCount)} تراکنش ]',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: ReceiptTokens.purple,
+                      color: ReceiptTokens.fadedInk,
                     ),
                   ),
                 ),
-              ),
+                const Spacer(),
+              ],
+              if (isCalm) ...[
+                Material(
+                  color: CalmTokens.primary50,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      if (widget.onAddManual != null) {
+                        widget.onAddManual!();
+                      } else {
+                        context.push('/ledger/new');
+                      }
+                    },
+                    child: const SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: CalmTokens.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                CalmCircleButton(
+                  icon: Icons.filter_alt_outlined,
+                  semanticLabel: 'فیلتر تراکنش‌ها',
+                  onTap: () async {
+                    final result = await showLedgerFilters(
+                      context,
+                      ref.read(ledgerProvider),
+                      _advancedFilters,
+                    );
+                    if (mounted && result != null) {
+                      setState(() => _advancedFilters = result);
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: CalmTokens.card,
+                  shape: const CircleBorder(),
+                  shadowColor: const Color(0x14101828),
+                  elevation: 2,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: PopupMenuButton<String>(
+                      tooltip: 'گزینه‌های دفتر تراکنش',
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.more_horiz_rounded,
+                        color: CalmTokens.ink,
+                        size: 20,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'trash') {
+                          context.push('/ledger/trash');
+                        } else if (value == 'export') {
+                          ProUpgradeSheet.show(
+                            context,
+                            triggerReason:
+                                ProUpgradeSheet.defaultExportLimitReason,
+                          );
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'trash', child: Text('سطل زباله')),
+                        PopupMenuItem(
+                          value: 'export',
+                          child: Text('خروجی گزارش (Pro)'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else ...[
+                IconButton(
+                  tooltip: 'فیلتر تراکنش‌ها',
+                  icon: const Icon(Icons.filter_list),
+                  onPressed: () async {
+                    final result = await showLedgerFilters(
+                      context,
+                      ref.read(ledgerProvider),
+                      _advancedFilters,
+                    );
+                    if (mounted && result != null)
+                      setState(() => _advancedFilters = result);
+                  },
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'گزینه‌های دفتر تراکنش',
+                  onSelected: (_) => context.push('/ledger/trash'),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'trash', child: Text('سطل زباله')),
+                  ],
+                ),
+                InkWell(
+                  onTap: () => ProUpgradeSheet.show(
+                    context,
+                    triggerReason: ProUpgradeSheet.defaultExportLimitReason,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ReceiptTokens.purpleTint,
+                      border: Border.all(
+                        color: ReceiptTokens.purple,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Text(
+                      'خروجی گزارش (Pro)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: ReceiptTokens.purple,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
           // Search Bar
           Container(
             decoration: BoxDecoration(
-              color: ReceiptTokens.paper,
-              border: Border.all(color: ReceiptTokens.ink, width: 2),
+              color: isCalm ? CalmTokens.card : ReceiptTokens.paper,
+              borderRadius: BorderRadius.circular(
+                isCalm ? CalmTokens.radiusPill : 0,
+              ),
+              border: isCalm
+                  ? null
+                  : Border.all(color: ReceiptTokens.ink, width: 2),
+              boxShadow: isCalm ? CalmTokens.cardShadow : null,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.search,
                   size: 20,
-                  color: ReceiptTokens.fadedInk,
+                  color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -358,26 +488,31 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                     controller: _searchController,
                     onChanged: _onSearchChanged,
                     onSubmitted: (_) => _runSmartSearch(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: ReceiptTokens.ink,
+                      color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'جستجو بر اساس پذیرنده، یادداشت یا مبلغ...',
                       hintStyle: TextStyle(
                         fontSize: 13,
-                        color: ReceiptTokens.fadedInk,
+                        color: isCalm
+                            ? CalmTokens.muted
+                            : ReceiptTokens.fadedInk,
                       ),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
                 ),
                 if (hasQuery) ...[
                   InkWell(
+                    borderRadius: BorderRadius.circular(
+                      isCalm ? CalmTokens.radiusPill : 0,
+                    ),
                     onTap: _runSmartSearch,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -385,24 +520,35 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: ReceiptTokens.blueTint,
-                        border: Border.all(color: ReceiptTokens.blue),
+                        color: isCalm
+                            ? CalmTokens.primary50
+                            : ReceiptTokens.blueTint,
+                        borderRadius: BorderRadius.circular(
+                          isCalm ? CalmTokens.radiusPill : 0,
+                        ),
+                        border: isCalm
+                            ? null
+                            : Border.all(color: ReceiptTokens.blue),
                       ),
                       child: _isSearchingAi
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: ReceiptTokens.blue,
+                                color: isCalm
+                                    ? CalmTokens.primary
+                                    : ReceiptTokens.blue,
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'جستجوی هوشمند',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: ReceiptTokens.blue,
+                                color: isCalm
+                                    ? CalmTokens.primary
+                                    : ReceiptTokens.blue,
                               ),
                             ),
                     ),
@@ -528,25 +674,40 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Widget _quickChip(LedgerQuickFilter filter, String label) {
+    final isCalm = context.isCalmV2;
     final selected = _quickFilter == filter;
     return InkWell(
+      borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusPill : 0),
       onTap: () => setState(() => _quickFilter = filter),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCalm ? 14 : 10,
+          vertical: isCalm ? 6 : 5,
+        ),
         decoration: BoxDecoration(
-          color: selected ? ReceiptTokens.ink : ReceiptTokens.paper,
-          border: Border.all(
-            color: selected
-                ? ReceiptTokens.ink
-                : ReceiptTokens.ink.withValues(alpha: 0.4),
+          color: isCalm
+              ? (selected ? CalmTokens.dark : CalmTokens.card)
+              : (selected ? ReceiptTokens.ink : ReceiptTokens.paper),
+          borderRadius: BorderRadius.circular(
+            isCalm ? CalmTokens.radiusPill : 0,
           ),
+          boxShadow: isCalm && !selected ? CalmTokens.cardShadow : null,
+          border: isCalm
+              ? null
+              : Border.all(
+                  color: selected
+                      ? ReceiptTokens.ink
+                      : ReceiptTokens.ink.withValues(alpha: 0.4),
+                ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? ReceiptTokens.paper : ReceiptTokens.ink,
+            color: isCalm
+                ? (selected ? CalmTokens.card : CalmTokens.ink2)
+                : (selected ? ReceiptTokens.paper : ReceiptTokens.ink),
           ),
         ),
       ),
@@ -554,19 +715,31 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Widget _categoryChip(LedgerCategory cat) {
+    final isCalm = context.isCalmV2;
     final selected = _selectedCategoryId == cat.id;
     return InkWell(
+      borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusPill : 0),
       onTap: () => setState(() {
         _selectedCategoryId = selected ? null : cat.id;
       }),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCalm ? 10 : 8,
+          vertical: isCalm ? 4 : 3,
+        ),
         decoration: BoxDecoration(
-          color: selected ? ReceiptTokens.yellow : ReceiptTokens.paper,
+          color: isCalm
+              ? (selected ? CalmTokens.primary50 : CalmTokens.card)
+              : (selected ? ReceiptTokens.yellow : ReceiptTokens.paper),
+          borderRadius: BorderRadius.circular(
+            isCalm ? CalmTokens.radiusPill : 0,
+          ),
           border: Border.all(
-            color: selected
-                ? ReceiptTokens.ink
-                : ReceiptTokens.fadedInk.withValues(alpha: 0.5),
+            color: isCalm
+                ? (selected ? CalmTokens.primary : CalmTokens.line)
+                : (selected
+                      ? ReceiptTokens.ink
+                      : ReceiptTokens.fadedInk.withValues(alpha: 0.5)),
           ),
         ),
         child: Text(
@@ -574,19 +747,100 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: ReceiptTokens.ink,
+            color: isCalm
+                ? (selected ? CalmTokens.primary : CalmTokens.muted)
+                : ReceiptTokens.ink,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildSummaryStrip(BuildContext context, int totalSpendMinor) {
+  Widget _buildSummaryStrip(
+    BuildContext context,
+    int totalSpendMinor,
+    int totalIncomeMinor,
+  ) {
+    final isCalm = context.isCalmV2;
     final hasActiveFilters =
         _quickFilter != LedgerQuickFilter.all ||
         _selectedCategoryId != null ||
         _smartFilter != null ||
         _searchController.text.trim().isNotEmpty;
+
+    if (isCalm) {
+      return Container(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: CalmTokens.card,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: CalmTokens.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'خرج (تومان)',
+                    style: TextStyle(fontSize: 11, color: CalmTokens.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    MoneyFormat.formatGroupedInt(totalSpendMinor ~/ 10),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: CalmTokens.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(width: 1, height: 32, color: CalmTokens.line),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'درآمد (تومان)',
+                    style: TextStyle(fontSize: 11, color: CalmTokens.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    MoneyFormat.formatGroupedInt(totalIncomeMinor ~/ 10),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: CalmTokens.green,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (hasActiveFilters) ...[
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+                onTap: () => setState(() {
+                  _quickFilter = LedgerQuickFilter.all;
+                  _selectedCategoryId = null;
+                  _smartFilter = null;
+                  _searchDebounce?.cancel();
+                  _localQuery = '';
+                  _searchController.clear();
+                  _searchStatusNotice = null;
+                }),
+                child: const CalmPillBadge(label: 'پاک کردن'),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -596,22 +850,28 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       ),
       child: Row(
         children: [
-          const Text(
+          Text(
             'مجموع هزینه‌های منتخب:',
-            style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
+            style: TextStyle(
+              fontSize: 12,
+              color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
+            ),
           ),
           const SizedBox(width: 6),
           Text(
             MoneyFormat.formatTomans(totalSpendMinor),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: ReceiptTokens.ink,
+              color: isCalm ? CalmTokens.primary : ReceiptTokens.ink,
             ),
           ),
           const Spacer(),
           if (hasActiveFilters)
             InkWell(
+              borderRadius: BorderRadius.circular(
+                isCalm ? CalmTokens.radiusPill : 0,
+              ),
               onTap: () => setState(() {
                 _quickFilter = LedgerQuickFilter.all;
                 _selectedCategoryId = null;
@@ -622,17 +882,22 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 _searchStatusNotice = null;
               }),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: ReceiptTokens.paper,
-                  border: Border.all(color: ReceiptTokens.ink),
+                  color: isCalm ? CalmTokens.card : ReceiptTokens.paper,
+                  borderRadius: BorderRadius.circular(
+                    isCalm ? CalmTokens.radiusPill : 0,
+                  ),
+                  border: isCalm
+                      ? Border.all(color: CalmTokens.primary100)
+                      : Border.all(color: ReceiptTokens.ink),
                 ),
-                child: const Text(
+                child: Text(
                   'پاک کردن فیلتر',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: ReceiptTokens.ink,
+                    color: isCalm ? CalmTokens.primary : ReceiptTokens.ink,
                   ),
                 ),
               ),
@@ -643,31 +908,39 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Widget _buildEmptyState() {
+    final isCalm = context.isCalmV2;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: ReceiptTokens.paper,
-            border: Border.all(color: ReceiptTokens.ink, width: 2),
+            color: isCalm ? CalmTokens.card : ReceiptTokens.paper,
+            borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radius : 0),
+            border: isCalm
+                ? null
+                : Border.all(color: ReceiptTokens.ink, width: 2),
+            boxShadow: isCalm ? CalmTokens.cardShadow : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'تراکنشی با این فیلتر یافت نشد',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: ReceiptTokens.ink,
+                  color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'فیلترهای فعال را پاک کنید یا یک تراکنش دستی ثبت نمایید.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: ReceiptTokens.fadedInk),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
+                ),
               ),
               const SizedBox(height: 14),
               OutlinedButton(
@@ -725,6 +998,66 @@ class _DayGroupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
+    if (isCalm) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    group.dayLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: CalmTokens.muted,
+                    ),
+                  ),
+                  Text(
+                    '${MoneyFormat.formatGroupedInt(group.transactions.length)} تراکنش',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: CalmTokens.faint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: CalmTokens.card,
+                borderRadius: BorderRadius.circular(CalmTokens.radius),
+                boxShadow: CalmTokens.cardShadow,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var i = 0; i < group.transactions.length; i++) ...[
+                    _LedgerRowTile(
+                      transaction: group.transactions[i],
+                      onTap: () => onTapRow(group.transactions[i]),
+                    ),
+                    if (i < group.transactions.length - 1)
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: CalmTokens.line,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -784,10 +1117,92 @@ class _LedgerRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
+    if (isCalm) {
+      final isAi =
+          transaction.level == ClassificationLevel.embedding ||
+          transaction.level == ClassificationLevel.llm;
+      final calmAmountColor = switch (transaction.direction) {
+        TransactionDirection.credit => CalmTokens.green,
+        TransactionDirection.debit ||
+        TransactionDirection.transfer => CalmTokens.ink,
+      };
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              CalmCategoryIcon(
+                categoryId: transaction.categoryId.isNotEmpty
+                    ? transaction.categoryId
+                    : transaction.categoryLabelFa,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            transaction.merchant,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: CalmTokens.ink,
+                            ),
+                          ),
+                        ),
+                        if (isAi) ...[
+                          const SizedBox(width: 6),
+                          const CalmPillBadge(
+                            label: 'حدس هوشمند',
+                            icon: Icons.auto_awesome,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${transaction.categoryLabelFa} · ${transaction.accountTitle} · ${transaction.timeText}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: CalmTokens.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                MoneyFormat.formatTomans(
+                  transaction.amountMinor,
+                  direction: transaction.direction,
+                ),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: calmAmountColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final amountColor = switch (transaction.direction) {
-      TransactionDirection.debit => ReceiptTokens.red,
-      TransactionDirection.credit => ReceiptTokens.green,
-      TransactionDirection.transfer => ReceiptTokens.ink,
+      TransactionDirection.debit =>
+        isCalm ? CalmTokens.red : ReceiptTokens.red,
+      TransactionDirection.credit =>
+        isCalm ? CalmTokens.green : ReceiptTokens.green,
+      TransactionDirection.transfer =>
+        isCalm ? CalmTokens.ink : ReceiptTokens.ink,
     };
 
     return InkWell(
@@ -808,57 +1223,76 @@ class _LedgerRowTile extends StatelessWidget {
                         child: Text(
                           transaction.merchant,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: ReceiptTokens.ink,
+                            color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isCalm ? 8 : 5,
+                          vertical: isCalm ? 2 : 1,
                         ),
                         decoration: BoxDecoration(
-                          color: transaction.isInternalTransfer
-                              ? ReceiptTokens.tealTint
-                              : ReceiptTokens.paper,
-                          border: Border.all(
-                            color: transaction.isInternalTransfer
-                                ? ReceiptTokens.teal
-                                : ReceiptTokens.ink.withValues(alpha: 0.4),
+                          color: isCalm
+                              ? (transaction.isInternalTransfer
+                                    ? CalmTokens.teal50
+                                    : CalmTokens.segBg)
+                              : (transaction.isInternalTransfer
+                                    ? ReceiptTokens.tealTint
+                                    : ReceiptTokens.paper),
+                          borderRadius: BorderRadius.circular(
+                            isCalm ? CalmTokens.radiusPill : 0,
                           ),
+                          border: isCalm
+                              ? null
+                              : Border.all(
+                                  color: transaction.isInternalTransfer
+                                      ? ReceiptTokens.teal
+                                      : ReceiptTokens.ink.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                ),
                         ),
                         child: Text(
                           transaction.categoryLabelFa,
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color: transaction.isInternalTransfer
-                                ? ReceiptTokens.tealText
-                                : ReceiptTokens.ink,
+                            color: isCalm
+                                ? (transaction.isInternalTransfer
+                                      ? CalmTokens.teal
+                                      : CalmTokens.ink2)
+                                : (transaction.isInternalTransfer
+                                      ? ReceiptTokens.tealText
+                                      : ReceiptTokens.ink),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '··········',
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: ReceiptTokens.ink.withValues(alpha: 0.45),
-                      fontWeight: FontWeight.w700,
+                if (isCalm)
+                  const Spacer()
+                else ...[
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '··········',
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: ReceiptTokens.ink.withValues(alpha: 0.45),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
+                  const SizedBox(width: 6),
+                ],
                 Text(
                   MoneyFormat.formatTomans(
                     transaction.amountMinor,
@@ -880,9 +1314,9 @@ class _LedgerRowTile extends StatelessWidget {
                   child: Text(
                     '${transaction.accountTitle} • ${transaction.timeText}',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: ReceiptTokens.fadedInk,
+                      color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
                     ),
                   ),
                 ),
@@ -904,18 +1338,27 @@ class _ProvenanceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     final isAi =
         transaction.level == ClassificationLevel.embedding ||
         transaction.level == ClassificationLevel.llm;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCalm ? 8 : 5,
+        vertical: isCalm ? 2 : 1,
+      ),
       decoration: BoxDecoration(
-        color: isAi ? ReceiptTokens.blueTint : ReceiptTokens.paper,
-        border: Border.all(
-          color: isAi
-              ? ReceiptTokens.blue
-              : ReceiptTokens.ink.withValues(alpha: 0.3),
-        ),
+        color: isCalm
+            ? (isAi ? CalmTokens.primary50 : CalmTokens.segBg)
+            : (isAi ? ReceiptTokens.blueTint : ReceiptTokens.paper),
+        borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusPill : 0),
+        border: isCalm
+            ? null
+            : Border.all(
+                color: isAi
+                    ? ReceiptTokens.blue
+                    : ReceiptTokens.ink.withValues(alpha: 0.3),
+              ),
       ),
       child: Text(
         isAi
@@ -924,7 +1367,9 @@ class _ProvenanceBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: isAi ? ReceiptTokens.blueText : ReceiptTokens.fadedInk,
+          color: isCalm
+              ? (isAi ? CalmTokens.primary : CalmTokens.muted)
+              : (isAi ? ReceiptTokens.blueText : ReceiptTokens.fadedInk),
         ),
       ),
     );

@@ -14,9 +14,9 @@ class SecureCurrencySettings implements CurrencySettings {
   final FlutterSecureStorage _store;
   static const _key = 'currency_display';
   @override
-  Future<CurrencyMode> read() async => (await _store.read(key: _key)) == 'toman'
-      ? CurrencyMode.toman
-      : CurrencyMode.rial;
+  Future<CurrencyMode> read() async => (await _store.read(key: _key)) == 'rial'
+      ? CurrencyMode.rial
+      : CurrencyMode.toman;
   @override
   Future<void> write(CurrencyMode mode) =>
       _store.write(key: _key, value: mode.name);
@@ -62,7 +62,7 @@ class CurrencyModeController extends Notifier<CurrencyMode> {
           }
         })
         .catchError((Object _) {});
-    return CurrencyMode.rial;
+    return CurrencyMode.toman;
   }
 
   Future<void> setMode(CurrencyMode mode) async {
