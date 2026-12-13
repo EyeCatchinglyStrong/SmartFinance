@@ -847,7 +847,197 @@ class _ReviewBanner extends StatelessWidget {
   final DashboardReviewSnapshot snapshot;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
+  Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      return _buildCalmV2(context);
+    }
+    return _buildReceiptV1(context);
+  }
+
+  Widget _buildCalmV2(BuildContext context) {
+    final radius = BorderRadius.circular(CalmTokens.radius);
+    if (snapshot.status != DashboardSectionStatus.ready) {
+      final isLoading = snapshot.status == DashboardSectionStatus.loading;
+      return _calmCardShell(
+        radius: radius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isLoading ? CalmTokens.primary50 : CalmTokens.slate50,
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                  ),
+                  child: isLoading
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: CalmTokens.primary,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.info_outline_rounded,
+                          size: 20,
+                          color: CalmTokens.muted,
+                        ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isLoading
+                        ? 'در حال بررسی تراکنش‌ها…'
+                        : 'صف بررسی در دسترس نیست',
+                    style: const TextStyle(
+                      color: CalmTokens.ink2,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final count = snapshot.count ?? 0;
+    final sumRials = snapshot.sumRials ?? 0;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return _calmCardShell(
+      radius: radius,
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: true,
+        child: InkWell(
+          key: const ValueKey('dashboard-review'),
+          onTap: () => context.pushNamed('review'),
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: CalmTokens.primary50,
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusSm,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.auto_awesome,
+                            size: 20,
+                            color: CalmTokens.primary,
+                          ),
+                        ),
+                        if (count > 0)
+                          PositionedDirectional(
+                            top: 0,
+                            end: 0,
+                            child: CountBadge(count: count),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${toPersianDigits(count.toString())} تراکنش منتظر تأییدته',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CalmTokens.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'مجموع نیازمند بررسی:',
+                              style: TextStyle(
+                                color: CalmTokens.muted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            AmountText(
+                              minor: sumRials,
+                              direction: _balanceDirection(sumRials),
+                              size: AmountSize.s,
+                              isBalance: false,
+                              color: sumRials < 0
+                                  ? CalmTokens.redDark
+                                  : CalmTokens.ink2,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    isRtl
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: CalmTokens.faint,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _calmCardShell({
+    required BorderRadius radius,
+    required Widget child,
+  }) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: CalmTokens.card,
+      borderRadius: radius,
+      boxShadow: CalmTokens.cardShadow,
+    ),
+    child: Material(
+      color: CalmTokens.card,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
+  Widget _buildReceiptV1(BuildContext context) => CustomPaint(
     foregroundPainter: const _DashedBorderPainter(
       color: ReceiptTokens.blue,
       strokeWidth: 2,

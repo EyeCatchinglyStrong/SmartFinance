@@ -54,6 +54,24 @@ void main() {
     ),
     size: const Size(420, 1320),
   );
+  receiptGoldenTest(
+    description: 'S02 Calm v2 review banner populated Dashboard',
+    fileName: 'dashboard_calm_v2_review_populated',
+    builder: () => const _DashboardGolden(
+      reviewCount: 3,
+      designVersion: AppDesignVersion.calmV2,
+    ),
+    size: const Size(420, 1320),
+  );
+  receiptGoldenTest(
+    description: 'S02 Calm v2 review banner zero state Dashboard',
+    fileName: 'dashboard_calm_v2_review_zero',
+    builder: () => const _DashboardGolden(
+      reviewCount: 0,
+      designVersion: AppDesignVersion.calmV2,
+    ),
+    size: const Size(420, 1320),
+  );
 }
 
 class _DashboardGolden extends StatefulWidget {

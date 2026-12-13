@@ -161,9 +161,16 @@ final dashboardCryptoProvider = Provider<CryptoSnapshot>((ref) {
       );
 });
 
+/// Controls whether the local SQLite database backs [dashboardReviewProvider].
+/// Kept overridable so non-Android tests default to unavailable unless enabled.
+final dashboardReviewSupportsDatabaseProvider = Provider<bool>(
+  (ref) => !kIsWeb && Platform.isAndroid,
+);
+
 final dashboardReviewProvider = Provider<DashboardReviewSnapshot>((ref) {
-  if (!_supportsLocalDatabase)
+  if (!ref.watch(dashboardReviewSupportsDatabaseProvider)) {
     return const DashboardReviewSnapshot.unavailable();
+  }
   return ref
       .watch(reviewItemsProvider)
       .when(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsFlag;
 
 import 'package:flutter/material.dart';
@@ -9,11 +10,15 @@ import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
 import 'package:smartfinance/core/settings/hide_balances_provider.dart';
 import 'package:smartfinance/core/theme/app_design_system.dart';
+import 'package:smartfinance/core/theme/calm_tokens.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
+import 'package:smartfinance/data/local/repositories/review_repository.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_page.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
+import 'package:smartfinance/features/review/review_queue_page.dart';
+import 'package:smartfinance/ui/receipt/data/count_badge.dart';
 import 'package:smartfinance/ui/receipt/text/amount_text.dart';
 
 void main() {
@@ -750,6 +755,274 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets(
+    'Calm v2 S02 review row renders compact card, CountBadge, readable amount, and RTL chevron, and hides at zero',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      final hideSettings = MemoryHideBalancesSettings(false);
+      final container = ProviderContainer(
+        overrides: _populatedOverrides(
+          hideBalancesSettings: hideSettings,
+          reviewOverride: dashboardReviewProvider.overrideWith(
+            (ref) => ref.watch(_reviewFixtureProvider),
+          ),
+        ),
+      );
+      try {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: SmartFinanceApp(
+              router: router,
+              designVersion: AppDesignVersion.calmV2,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final reviewFinder = find.byKey(const ValueKey('dashboard-review'));
+        expect(reviewFinder, findsOneWidget);
+        expect(tester.getSize(reviewFinder).height, greaterThanOrEqualTo(48));
+
+        final badgeFinder = find.descendant(
+          of: reviewFinder,
+          matching: find.byType(CountBadge),
+        );
+        expect(badgeFinder, findsOneWidget);
+        expect(tester.widget<CountBadge>(badgeFinder).count, 3);
+
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.text('۳ تراکنش منتظر تأییدته'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.textContaining('۶۵۰,۰۰۰ ریال'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.byIcon(Icons.auto_awesome),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.byIcon(Icons.chevron_left_rounded),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text('۳ تراکنش مبهم نیازمند بازبینی شماست'),
+          findsNothing,
+        );
+        expect(find.text('بررسی لازم'), findsNothing);
+
+        final cardMaterial = tester.widget<Material>(
+          find
+              .ancestor(of: reviewFinder, matching: find.byType(Material))
+              .first,
+        );
+        expect(cardMaterial.color, CalmTokens.card);
+
+        // Hiding balances keeps the review amount readable (isBalance: false).
+        await tester.tap(
+          find.byKey(const ValueKey('dashboard-hide-balances-toggle')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.textContaining('۶۵۰,۰۰۰ ریال'),
+          ),
+          findsOneWidget,
+        );
+
+        // Zero count hides the review banner completely.
+        container.read(_reviewFixtureProvider.notifier).state =
+            const DashboardReviewSnapshot.available(count: 0, sumRials: 0);
+        await tester.pumpAndSettle();
+        expect(reviewFinder, findsNothing);
+        expect(find.byType(CountBadge), findsNothing);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        container.dispose();
+        router.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'Calm v2 S02 review loading and unavailable states stay distinct from zero',
+    (tester) async {
+      for (final scenario in [
+        (
+          snapshot: const DashboardReviewSnapshot.loading(),
+          expectedText: 'در حال بررسی تراکنش‌ها…',
+          expectSpinner: true,
+        ),
+        (
+          snapshot: const DashboardReviewSnapshot.unavailable(),
+          expectedText: 'صف بررسی در دسترس نیست',
+          expectSpinner: false,
+        ),
+      ]) {
+        final router = buildAppRouter(initialLocation: '/dashboard');
+        try {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _populatedOverrides(
+                reviewOverride: dashboardReviewProvider.overrideWithValue(
+                  scenario.snapshot,
+                ),
+              ),
+              child: SmartFinanceApp(
+                router: router,
+                designVersion: AppDesignVersion.calmV2,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text(scenario.expectedText), findsOneWidget);
+          expect(find.byKey(const ValueKey('dashboard-review')), findsNothing);
+          expect(find.byType(CountBadge), findsNothing);
+          expect(find.text('بررسی لازم'), findsNothing);
+          final statusMaterial = tester.widget<Material>(
+            find
+                .ancestor(
+                  of: find.text(scenario.expectedText),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(statusMaterial.color, CalmTokens.card);
+          if (scenario.expectSpinner) {
+            expect(find.byType(CircularProgressIndicator), findsWidgets);
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          router.dispose();
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'live review stream triages 2 -> 1 -> 0 through named review route without relaunch',
+    (tester) async {
+      final fakeRepo = _FakeReviewRepository([
+        const ReviewItem(
+          id: 'rev-1',
+          merchant: 'فروشگاه تست اول',
+          amountMinor: 250_000,
+          level: 'llm',
+          categoryId: 'food',
+          confidence: 0.62,
+        ),
+        const ReviewItem(
+          id: 'rev-2',
+          merchant: 'فروشگاه تست دوم',
+          amountMinor: 400_000,
+          level: 'llm',
+          categoryId: 'shopping',
+          confidence: 0.58,
+        ),
+      ]);
+      addTearDown(fakeRepo.dispose);
+
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ..._populatedOverrides(includeReviewOverride: false),
+              dashboardReviewSupportsDatabaseProvider.overrideWithValue(true),
+              reviewRepositoryProvider.overrideWith((ref) async => fakeRepo),
+            ],
+            child: SmartFinanceApp(
+              router: router,
+              designVersion: AppDesignVersion.calmV2,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final reviewFinder = find.byKey(const ValueKey('dashboard-review'));
+        expect(reviewFinder, findsOneWidget);
+        expect(
+          tester.widget<CountBadge>(find.byType(CountBadge)).count,
+          2,
+        );
+        expect(find.text('۲ تراکنش منتظر تأییدته'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.textContaining('۶۵۰,۰۰۰ ریال'),
+          ),
+          findsOneWidget,
+        );
+
+        // Navigate to named review route and confirm the first item (2 -> 1).
+        await tester.tap(reviewFinder);
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, '/dashboard/review');
+        expect(find.byType(ReviewQueuePage), findsOneWidget);
+        expect(find.text('فروشگاه تست اول'), findsOneWidget);
+        expect(find.text('فروشگاه تست دوم'), findsOneWidget);
+
+        await tester.tap(find.text('تأیید').first);
+        await tester.pump();
+
+        // Pop back to S02 without relaunch: count updates 2 -> 1 immediately.
+        router.pop();
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, '/dashboard');
+        expect(reviewFinder, findsOneWidget);
+        expect(
+          tester.widget<CountBadge>(find.byType(CountBadge)).count,
+          1,
+        );
+        expect(find.text('۱ تراکنش منتظر تأییدته'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: reviewFinder,
+            matching: find.textContaining('۴۰۰,۰۰۰ ریال'),
+          ),
+          findsOneWidget,
+        );
+
+        // Navigate again and confirm the remaining item (1 -> 0).
+        await tester.tap(reviewFinder);
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, '/dashboard/review');
+        await tester.tap(find.text('تأیید').first);
+        await tester.pump();
+
+        // Pop back to S02 without relaunch: banner disappears at zero.
+        router.pop();
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, '/dashboard');
+        expect(reviewFinder, findsNothing);
+        expect(find.byType(CountBadge), findsNothing);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+      }
+    },
+  );
 }
 
 final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(
@@ -758,6 +1031,7 @@ final _reviewFixtureProvider = StateProvider<DashboardReviewSnapshot>(
 
 List<Override> _populatedOverrides({
   Override? reviewOverride,
+  bool includeReviewOverride = true,
   DashboardRecentSnapshot? recent,
   CurrencySettings? currencySettings,
   HideBalancesSettings? hideBalancesSettings,
@@ -776,10 +1050,11 @@ List<Override> _populatedOverrides({
   dashboardCryptoProvider.overrideWithValue(
     const CryptoSnapshot.available(valuationRials: 4_000_000),
   ),
-  reviewOverride ??
-      dashboardReviewProvider.overrideWithValue(
-        const DashboardReviewSnapshot.available(count: 3, sumRials: 650_000),
-      ),
+  if (includeReviewOverride)
+    reviewOverride ??
+        dashboardReviewProvider.overrideWithValue(
+          const DashboardReviewSnapshot.available(count: 3, sumRials: 650_000),
+        ),
   dashboardCurrentMonthProvider.overrideWithValue(const JalaliMonth(1405, 9)),
   dashboardSpendProvider(const JalaliMonth(1405, 9)).overrideWithValue(
     DashboardSpendSnapshot.available(
@@ -816,3 +1091,72 @@ const _merchants = [
   'خرید تتر (USDT)',
   'اشتراک فیلیمو',
 ];
+
+class _FakeReviewRepository implements ReviewRepository {
+  _FakeReviewRepository(List<ReviewItem> initial)
+    : _items = List<ReviewItem>.of(initial);
+
+  final List<ReviewItem> _items;
+  final _controller = StreamController<List<ReviewItem>>.broadcast();
+  bool _consent = false;
+
+  @override
+  Stream<List<ReviewItem>> watchItems() async* {
+    yield List<ReviewItem>.unmodifiable(_items);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<List<ReviewCategory>> categories() async => const [
+    ReviewCategory('food', 'خوراک'),
+    ReviewCategory('shopping', 'خرید'),
+  ];
+
+  @override
+  Future<int> confirm(String id) async {
+    final before = _items.length;
+    _items.removeWhere((item) => item.id == id);
+    final removed = before - _items.length;
+    if (removed > 0) {
+      _controller.add(List<ReviewItem>.unmodifiable(_items));
+    }
+    return removed;
+  }
+
+  @override
+  Future<int> exclude(String id) => confirm(id);
+
+  @override
+  Future<int> confirmAll(Iterable<String> ids) async {
+    final set = ids.toSet();
+    final before = _items.length;
+    _items.removeWhere((item) => set.contains(item.id));
+    final removed = before - _items.length;
+    if (removed > 0) {
+      _controller.add(List<ReviewItem>.unmodifiable(_items));
+    }
+    return removed;
+  }
+
+  @override
+  Future<bool> feedbackConsent() async => _consent;
+
+  @override
+  Future<void> setFeedbackConsent(bool consent) async {
+    _consent = consent;
+  }
+
+  @override
+  Future<void> undoLastResolution() async {}
+
+  @override
+  Future<void> changeCategory(
+    String id,
+    String categoryId, {
+    required String ruleId,
+  }) async {
+    await confirm(id);
+  }
+
+  Future<void> dispose() => _controller.close();
+}
