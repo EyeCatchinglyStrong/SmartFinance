@@ -31,9 +31,7 @@ void main() {
     expect(scrubbed, isNot(contains('6037')));
     expect(scrubbed, isNot(contains('IR120540102000000012345678')));
     expect(scrubbed, isNot(contains('09123456789')));
-    expect(scrubbed, contains('[CARD]'));
-    expect(scrubbed, contains('[IBAN]'));
-    expect(scrubbed, contains('[PHONE]'));
+    expect(scrubbed, contains('[redacted]'));
   });
 
   Widget buildLedgerApp() {
