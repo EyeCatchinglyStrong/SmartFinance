@@ -4,57 +4,84 @@
 
 `apps/mobile/integration_test/dashboard_test.dart` mounts the production `SmartFinanceApp` on `/dashboard` over the real SQLCipher vault and Android capture receiver. Its setup inserts exactly 2,000 deterministic synthetic ledger rows into an empty vault and verifies the production `transactions_recent` index exists. It refuses to seed if any transaction is present. The startup clock covers app mount through the first populated S02 balance frame; it excludes fixture creation and is a profile-test frame measure, not Android process cold-start time. S02 is the approved Calm v2 dashboard shown in [`s02_dashboard_v2.png`](../../docs/design-system/screens/s02_dashboard_v2.png).
 
-Run only against a new, disposable Android emulator/user profile. Never point this at a personal device, an existing SmartFinance install, or a vault with data. Do not clear app data to prepare a device. Recreate a disposable AVD instead. Before seeding, the test checks row counts for accounts, transactions, raw messages, crypto wallets/assets and notifications, without selecting their contents, and refuses a nonempty vault.
+Run only against a newly created AVD named `T005-Disposable-<model-and-api>`. Never use a physical device, personal profile, existing SmartFinance install, or existing vault. Do not uninstall, clear app data, or reset an emulator to prepare it; create a fresh disposable AVD for every run. Before seeding, the test reads only row counts for accounts, transactions, raw messages, crypto wallets/assets and notifications and refuses a nonempty vault. Install pinned Patrol CLI 4.10.0 (`dart pub global activate patrol_cli 4.10.0`) and add its `bin` directory to the current process `PATH`; the run script resolves the command from `PATH` and rejects any other version.
 
-From `apps/mobile` in PowerShell, with the emulator booted and `adb devices` showing its serial:
+Run the following single PowerShell script from `apps/mobile`. It requires an explicitly selected `emulator-NNNN`, verifies it is a running emulator with the required disposable AVD name and no existing SmartFinance app/install package, then routes every ADB write and Patrol run to that same serial. Any failed preflight stops before a device write.
 
 ```powershell
 $env:ANDROID_SDK_ROOT = 'D:\android\sdk'
 $env:PATH = "E:\flutter\bin;D:\android\sdk\platform-tools;$env:PATH"
-adb devices
-E:\flutter\bin\flutter.bat pub get
-E:\flutter\bin\flutter.bat analyze integration_test/dashboard_test.dart
-E:\flutter\bin\flutter.bat build apk --profile
-adb install build\app\outputs\flutter-apk\app-profile.apk
-adb shell pm grant ir.smartfinance.smartfinance android.permission.RECEIVE_SMS
-```
-
-Use this host watcher to trigger the actual emulator SMS as soon as the test emits its synthetic fixture. Set `$serial` to the emulator shown by `adb devices`:
-
-```powershell
-$env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType = 'profile'
-$serial = '<emulator-serial>'
-$appSha = git rev-parse HEAD
-$model = & 'D:\android\sdk\platform-tools\adb.exe' -s $serial shell getprop ro.product.model
-$api = & 'D:\android\sdk\platform-tools\adb.exe' -s $serial shell getprop ro.build.version.sdk
-"T005_DEVICE app_sha=$appSha model=$model android_api=$api serial=$serial fixture=dashboard-2000-v1 patrol=4.12.0 cli=4.10.0"
-$patrol = 'C:\Users\NooraGP\AppData\Local\Temp\smartfinance-patrol-01a26f34\bin\patrol.bat'
 $adb = 'D:\android\sdk\platform-tools\adb.exe'
-$stdout = Join-Path $env:TEMP 't005-patrol.stdout.log'
-$stderr = Join-Path $env:TEMP 't005-patrol.stderr.log'
-Remove-Item $stdout, $stderr -ErrorAction SilentlyContinue
+$patrolCommand = Get-Command patrol -ErrorAction Stop
+$patrol = $patrolCommand.Source
+$patrolVersion = (& $patrol --version | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $patrolVersion -notmatch 'patrol_cli v4\.10\.0') {
+  throw "Expected Patrol CLI 4.10.0, found '$patrolVersion'. No device writes made."
+}
+$available = & $adb devices -l
+if ($LASTEXITCODE -ne 0) { throw 'adb devices -l failed. No device writes made.' }
+$available
+$serial = Read-Host 'Enter the selected disposable emulator serial (emulator-NNNN)'
+if ($serial -notmatch '^emulator-[0-9]+$') { throw 'T005 accepts only an explicit emulator-NNNN serial.' }
+$escapedSerial = [regex]::Escape($serial)
+if (-not ($available | Where-Object { $_ -match "^\s*$escapedSerial\s+device\s" })) {
+  throw "Selected serial $serial is not in adb devices -l in state=device. No device writes made."
+}
+$qemu = (& $adb -s $serial shell getprop ro.kernel.qemu | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $qemu -ne '1') { throw 'Selected target is not a running Android emulator. No device writes made.' }
+$avdLines = & $adb -s $serial emu avd name
+if ($LASTEXITCODE -ne 0) { throw 'Could not verify the selected emulator AVD name. No device writes made.' }
+$avdName = ($avdLines | Select-Object -First 1).Trim()
+if ($avdName -notmatch '^T005-Disposable-.+') { throw "AVD name '$avdName' is not a dedicated T005-Disposable-* AVD. No device writes made." }
+$confirmation = Read-Host "Confirm this disposable AVD by typing T005-DISPOSABLE:$avdName"
+if ($confirmation -cne "T005-DISPOSABLE:$avdName") { throw 'Disposable AVD confirmation did not match. No device writes made.' }
+$packages = & $adb -s $serial shell pm list packages 2>&1
+if ($LASTEXITCODE -ne 0 -or $packages -match '(^|\s)(Error|Exception):') {
+  throw 'Could not verify installed packages on the selected emulator. No device writes made.'
+}
+$existingPackages = $packages | Where-Object { $_ -in @('package:ir.smartfinance.smartfinance', 'package:ir.smartfinance.smartfinance.test') }
+if ($existingPackages) { throw "SmartFinance package already exists on $serial. Use a fresh disposable AVD; no app data was changed." }
+$model = (& $adb -s $serial shell getprop ro.product.model | Out-String).Trim()
+$api = (& $adb -s $serial shell getprop ro.build.version.sdk | Out-String).Trim()
+$appSha = git rev-parse HEAD
+"T005_DEVICE app_sha=$appSha avd=$avdName model=$model android_api=$api serial=$serial fixture=dashboard-2000-v1 patrol=4.12.0 cli=4.10.0"
+
+E:\flutter\bin\flutter.bat pub get
+if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed.' }
+E:\flutter\bin\flutter.bat analyze integration_test/dashboard_test.dart
+if ($LASTEXITCODE -ne 0) { throw 'Harness analysis failed.' }
+E:\flutter\bin\flutter.bat build apk --profile
+if ($LASTEXITCODE -ne 0) { throw 'Profile APK build failed.' }
+& $adb -s $serial install build\app\outputs\flutter-apk\app-profile.apk
+if ($LASTEXITCODE -ne 0) { throw 'Profile APK installation failed.' }
+& $adb -s $serial shell pm grant ir.smartfinance.smartfinance android.permission.RECEIVE_SMS
+if ($LASTEXITCODE -ne 0) { throw 'Could not grant SMS capture permission on the selected disposable emulator.' }
+
+$env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType = 'profile'
+$runId = [Guid]::NewGuid().ToString('N')
+$stdout = Join-Path $env:TEMP "t005-patrol-$runId.stdout.log"
+$stderr = Join-Path $env:TEMP "t005-patrol-$runId.stderr.log"
 $run = Start-Process -FilePath $patrol `
-  -ArgumentList @('test', '--target', 'integration_test/dashboard_test.dart', '--profile', '--device', $serial) `
+  -ArgumentList @('test', '--target', 'integration_test/dashboard_test.dart', '--profile', '--device', $serial, '--show-flutter-logs', '--no-uninstall') `
   -WorkingDirectory (Get-Location).Path -NoNewWindow -PassThru `
   -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 $sent = $false
 while ($true) {
   $run.Refresh()
-  if (Test-Path $stdout) {
-    $ready = Get-Content $stdout | Select-String 'T005_SMS_READY sender=(\S+) body="([^"]+)"' | Select-Object -Last 1
-    if ($ready) {
-      $sender = $ready.Matches[0].Groups[1].Value
-      $body = $ready.Matches[0].Groups[2].Value
-      $injectStarted = [Diagnostics.Stopwatch]::StartNew()
-      & $adb -s $serial emu sms send $sender $body
-      if ($LASTEXITCODE -ne 0) { throw "adb emu sms send failed: $LASTEXITCODE" }
-      $injectCommandMs = $injectStarted.ElapsedMilliseconds
-      $injectUtc = [DateTime]::UtcNow.ToString('o')
-      "T005_HOST_SMS_INJECTED_AT_UTC=$injectUtc"
-      "T005_HOST_SMS_INJECT_COMMAND_MS=$injectCommandMs"
-      $sent = $true
-      break
-    }
+  $logFiles = @($stdout, $stderr) | Where-Object { Test-Path $_ }
+  $ready = $logFiles | ForEach-Object { Get-Content $_ } | Select-String 'T005_SMS_READY sender=(\S+) body="([^"]+)"' | Select-Object -Last 1
+  if ($ready) {
+    $sender = $ready.Matches[0].Groups[1].Value
+    $body = $ready.Matches[0].Groups[2].Value
+    $injectStarted = [Diagnostics.Stopwatch]::StartNew()
+    & $adb -s $serial emu sms send $sender $body
+    if ($LASTEXITCODE -ne 0) { throw "adb -s $serial emu sms send failed: $LASTEXITCODE" }
+    $injectCommandMs = $injectStarted.ElapsedMilliseconds
+    $injectUtc = [DateTime]::UtcNow.ToString('o')
+    "T005_HOST_SMS_INJECTED_AT_UTC=$injectUtc"
+    "T005_HOST_SMS_INJECT_COMMAND_MS=$injectCommandMs"
+    $sent = $true
+    break
   }
   if ($run.HasExited) { break }
   Start-Sleep -Milliseconds 25
@@ -62,9 +89,9 @@ while ($true) {
 $run.WaitForExit()
 Get-Content $stdout
 if (Test-Path $stderr) { Get-Content $stderr }
+Remove-Item Env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType
 if (-not $sent) { throw 'Patrol exited before the SMS ready marker; no SMS sample was injected.' }
 if ($run.ExitCode -ne 0) { throw "Patrol failed with exit code $($run.ExitCode)." }
-Remove-Item Env:ORG_GRADLE_PROJECT_smartfinanceDashboardTestBuildType
 ```
 
 Before the run, the harness parses the exact synthetic SMS body through the bundled Mellat template and checks its merchant, amount and debit direction. The numeric synthetic sender is included in that bundle and works with the emulator SMS console. The watcher triggers only the generated marker once, avoiding manual copy/paste delay. The test waits for the marker in the actual S02 recent-transaction row, prints `T005_SMS_READY_TO_VISIBLE_MS`, and fails with `T005_SMS_SAMPLE_MISSING` if no row arrives; the ready-to-visible clock starts immediately before the host notification and remains a conservative orchestration-to-visible upper bound. Preserve both Patrol logs and host timing lines together. A run with no marker is a missing sample, never a zero-millisecond result.
