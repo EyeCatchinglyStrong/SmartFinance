@@ -26,7 +26,7 @@ description: "Task list for 011-dashboard"
 ## Phase 1: Foundational — providers (TDD)
 
 - [ ] T001 [front] Write `test/features/dashboard/fixtures/dashboard_expected.json` + a 20-case matrix test, then implement `net_worth_provider.dart` (non-archived bank/deposit display balances + cash + crypto IRR excluding unavailable, stale flag, int math) (FR-002, SC-001)
-- [ ] T002 [P] [front] Write tests (month boundary on the 1st, only one/two categories, transfers/excluded/splits), then implement `month_spend_provider.dart` (Tehran Jalali month window, root grouping in SQL, top 3 + «سایر», largest-remainder percentages summing to 100) (FR-003)
+- [x] T002 [P] [front] Write tests (month boundary on the 1st, only one/two categories, transfers/excluded/splits), then implement `month_spend_provider.dart` (Tehran Jalali month window, root grouping in SQL, top 3 + «سایر», largest-remainder percentages summing to 100) (FR-003)
 
 ---
 
@@ -41,7 +41,7 @@ description: "Task list for 011-dashboard"
 
 ## Phase 3: User Story 2 - Review banner (Priority: P1)
 
-- [ ] T007 [US2] [front] Write widget + golden tests (count > 0, count 0 hidden), then add the review banner slice bound to 007 `reviewBannerProvider` with «بررسی و تأیید» → `review` route and live update after triage (FR-004, US2 AS1–AS3)
+- [x] T007 [US2] [front] Write widget + golden tests (count > 0, count 0 hidden), then add the review banner slice bound to 007 `reviewBannerProvider` with «بررسی و تأیید» → `review` route and live update after triage (FR-004, US2 AS1–AS3)
 
 ---
 

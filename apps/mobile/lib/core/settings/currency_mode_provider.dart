@@ -56,6 +56,7 @@ class DriftCurrencySettings implements CurrencySettings {
   final CurrencySettings _legacy;
   Future<void> _queue = Future<void>.value();
   CurrencyMode? _lastKnownMode;
+  CurrencyMode? _pendingMigrationMode;
   bool _migrationCompleted = false;
 
   @visibleForTesting
@@ -67,16 +68,18 @@ class DriftCurrencySettings implements CurrencySettings {
     return next;
   }
 
-  Future<CurrencyMode?> _readLegacyStored() async {
+  Future<_LegacyReadResult> _readLegacyStored() async {
     try {
       final legacy = _legacy;
       if (legacy is SecureCurrencySettings) {
-        return await legacy.readStored();
+        return _LegacyReadResult(mode: await legacy.readStored());
       }
       final mode = await legacy.read();
-      return mode == CurrencyMode.toman ? CurrencyMode.toman : null;
+      return _LegacyReadResult(
+        mode: mode == CurrencyMode.toman ? CurrencyMode.toman : null,
+      );
     } on Object catch (_) {
-      return null;
+      return const _LegacyReadResult.failed();
     }
   }
 
@@ -93,21 +96,26 @@ class DriftCurrencySettings implements CurrencySettings {
         return mode;
       }
       if (!_migrationCompleted) {
-        final legacyMode = await _readLegacyStored();
+        final legacyRead = _pendingMigrationMode == null
+            ? await _readLegacyStored()
+            : null;
+        final legacyMode = _pendingMigrationMode ?? legacyRead?.mode;
         if (legacyMode != null) {
+          _pendingMigrationMode = legacyMode;
+          _lastKnownMode = legacyMode;
           try {
-            await repo.setCurrencyDisplay(
-              _currencyDisplayFromMode(legacyMode),
-            );
+            await repo.setCurrencyDisplay(_currencyDisplayFromMode(legacyMode));
             _migrationCompleted = true;
+            _pendingMigrationMode = null;
           } on Object catch (_) {
             // Keep migration incomplete so persistence retries later without
             // resetting an explicit legacy preference.
           }
-          _lastKnownMode = legacyMode;
           return legacyMode;
         }
-        _migrationCompleted = true;
+        if (legacyRead?.failed != true) {
+          _migrationCompleted = true;
+        }
       }
       _lastKnownMode ??= CurrencyMode.rial;
       return _lastKnownMode!;
@@ -115,19 +123,33 @@ class DriftCurrencySettings implements CurrencySettings {
       if (_lastKnownMode != null) {
         return _lastKnownMode!;
       }
-      return (await _readLegacyStored()) ?? CurrencyMode.rial;
+      final legacyRead = await _readLegacyStored();
+      final legacyMode = legacyRead.mode;
+      if (legacyMode != null) {
+        _pendingMigrationMode = legacyMode;
+        _lastKnownMode = legacyMode;
+      }
+      return legacyMode ?? CurrencyMode.rial;
     }
   });
 
   @override
   Future<void> write(CurrencyMode mode) => _enqueue(() async {
     final db = await _openDatabase();
-    await SettingsRepository(db).setCurrencyDisplay(
-      _currencyDisplayFromMode(mode),
-    );
+    await SettingsRepository(db)
+        .setCurrencyDisplay(_currencyDisplayFromMode(mode));
     _lastKnownMode = mode;
+    _pendingMigrationMode = null;
     _migrationCompleted = true;
   });
+}
+
+class _LegacyReadResult {
+  const _LegacyReadResult({this.mode}) : failed = false;
+  const _LegacyReadResult.failed() : mode = null, failed = true;
+
+  final CurrencyMode? mode;
+  final bool failed;
 }
 
 CurrencyMode _currencyModeFromDisplay(CurrencyDisplay display) =>

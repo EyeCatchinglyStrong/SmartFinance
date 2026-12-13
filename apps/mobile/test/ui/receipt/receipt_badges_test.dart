@@ -355,6 +355,19 @@ void main() {
       expect(find.text('تأیید خودکار · ۱۰۰٪'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('non-finite confidence is zero and needs review', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapTest(child: const ConfidenceMeter(confidence: double.nan)),
+      );
+
+      expect(find.text('نیاز به بررسی · ۰٪'), findsOneWidget);
+      final stamp = tester.widget<ReceiptStamp>(find.byType(ReceiptStamp));
+      expect(stamp.ink, ReceiptInk.amber);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('CountBadge', () {

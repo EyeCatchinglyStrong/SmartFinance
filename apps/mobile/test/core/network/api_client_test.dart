@@ -110,6 +110,16 @@ void main() {
       'GET /v1/catalog/taxonomy',
     ]);
     expect(rows.map((row) => row.responseStatus).toList(), [401, 200, 200]);
+    expect(rows[1].fieldPaths, ['refresh_token']);
+    final serialized = jsonEncode(rows.map((row) => row.toJson()).toList());
+    for (final secret in [
+      'synthetic-refresh-token',
+      'expired-access-token',
+      'fresh-access-token',
+      'fresh-refresh-token',
+    ]) {
+      expect(serialized, isNot(contains(secret)));
+    }
   });
 
   test(

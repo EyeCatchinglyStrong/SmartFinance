@@ -15,7 +15,8 @@ class ConfidenceMeter extends StatelessWidget {
   final double confidence;
   final double threshold;
 
-  double get _clampedConfidence => confidence.clamp(0.0, 1.0);
+  double get _clampedConfidence =>
+      confidence.isFinite ? confidence.clamp(0.0, 1.0) : 0.0;
 
   bool get needsReview => _clampedConfidence < threshold;
 
@@ -23,7 +24,8 @@ class ConfidenceMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEnglish = Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+    final isEnglish =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'en';
     final percentText = isEnglish
         ? '$percent%'
         : '${toPersianDigits('$percent')}٪';

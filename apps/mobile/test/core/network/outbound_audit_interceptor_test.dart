@@ -209,6 +209,73 @@ void main() {
   });
 
   test(
+    'records fixed auth serializer field names and excludes values',
+    () async {
+      final rows = <OutboundAuditRecord>[];
+      final dio = _dioWithAudit(
+        sink: (row) async => rows.add(row),
+        adapter: _Adapter((_) async => ResponseBody.fromString('{}', 200)),
+      );
+
+      await dio.post(
+        '/v1/devices/register',
+        data: {
+          'public_key': 'SYNTHETIC_PUBLIC_KEY',
+          'nonce': 'SYNTHETIC_NONCE',
+          'signature': 'SYNTHETIC_SIGNATURE',
+          'platform': 'android',
+          'app_version': '0.1.0',
+          'dynamic_field': 'SECRET_DYNAMIC',
+        },
+      );
+      await dio.post(
+        '/v1/auth/otp/send',
+        data: {
+          'phone': '+989123456789',
+          'channel': 'sms',
+          'captcha': 'SYNTHETIC_CAPTCHA',
+        },
+      );
+      await dio.post(
+        '/v1/auth/otp/verify',
+        data: {'phone': '+989123456789', 'code': '48213'},
+      );
+      await dio.post(
+        '/admin/v1/auth/login',
+        data: {
+          'email': 'SYNTHETIC_EMAIL',
+          'password': 'SYNTHETIC_PASSWORD',
+          'totp': 'SYNTHETIC_TOTP',
+        },
+      );
+      await dio.post('/admin/v1/auth/refresh');
+
+      expect(rows.map((row) => row.fieldPaths).toList(), [
+        ['app_version', 'nonce', 'platform', 'public_key', 'signature'],
+        ['captcha', 'channel', 'phone'],
+        ['code', 'phone'],
+        ['email', 'password', 'totp'],
+        <String>[],
+      ]);
+      final serialized = jsonEncode(rows.map((row) => row.toJson()).toList());
+      for (final secret in [
+        'SYNTHETIC_PUBLIC_KEY',
+        'SYNTHETIC_NONCE',
+        'SYNTHETIC_SIGNATURE',
+        'SYNTHETIC_CAPTCHA',
+        '+989123456789',
+        '48213',
+        'SYNTHETIC_EMAIL',
+        'SYNTHETIC_PASSWORD',
+        'SYNTHETIC_TOTP',
+        'SECRET_DYNAMIC',
+      ]) {
+        expect(serialized, isNot(contains(secret)));
+      }
+    },
+  );
+
+  test(
     'uses Dio encoded content length for form data and custom encoders',
     () async {
       final rows = <OutboundAuditRecord>[];

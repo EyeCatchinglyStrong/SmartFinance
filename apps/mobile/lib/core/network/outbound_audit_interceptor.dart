@@ -200,10 +200,25 @@ class OutboundAuditInterceptor extends Interceptor {
   };
   static const _routes = <_Route>[
     _Route('POST', '/v1/devices/challenge', 'auth', _leaf),
-    _Route('POST', '/v1/devices/register', 'auth', _leaf),
-    _Route('POST', '/v1/auth/token/refresh', 'auth', _leaf),
-    _Route('POST', '/v1/auth/otp/send', 'auth', _leaf),
-    _Route('POST', '/v1/auth/otp/verify', 'auth', _leaf),
+    _Route('POST', '/v1/devices/register', 'auth', <String, Object>{
+      'public_key': _leaf,
+      'nonce': _leaf,
+      'signature': _leaf,
+      'platform': _leaf,
+      'app_version': _leaf,
+    }),
+    _Route('POST', '/v1/auth/token/refresh', 'auth', <String, Object>{
+      'refresh_token': _leaf,
+    }),
+    _Route('POST', '/v1/auth/otp/send', 'auth', <String, Object>{
+      'phone': _leaf,
+      'channel': _leaf,
+      'captcha': _leaf,
+    }),
+    _Route('POST', '/v1/auth/otp/verify', 'auth', <String, Object>{
+      'phone': _leaf,
+      'code': _leaf,
+    }),
     _Route('GET', '/v1/auth/captcha', 'auth', _leaf),
     _Route('POST', '/v1/auth/logout', 'auth', _leaf),
     _Route('GET', '/v1/me', 'auth', _leaf),
@@ -257,7 +272,11 @@ class OutboundAuditInterceptor extends Interceptor {
     _Route('DELETE', '/v1/spaces/{id}', 'spaces', _leaf),
     _Route('GET', '/v1/spaces/{id}/settlement-plan', 'spaces', _leaf),
     _Route('POST', '/v1/spaces/{id}/settlements/{id}:confirm', 'spaces', _leaf),
-    _Route('POST', '/admin/v1/auth/login', 'auth', _leaf),
+    _Route('POST', '/admin/v1/auth/login', 'auth', <String, Object>{
+      'email': _leaf,
+      'password': _leaf,
+      'totp': _leaf,
+    }),
     _Route('POST', '/admin/v1/auth/refresh', 'auth', _leaf),
     _Route('POST', '/admin/v1/auth/logout', 'auth', _leaf),
     _Route('GET', '/admin/v1/templates', 'catalog', _leaf),

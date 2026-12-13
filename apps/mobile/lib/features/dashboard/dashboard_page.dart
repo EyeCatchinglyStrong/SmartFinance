@@ -910,7 +910,6 @@ class _ReviewBanner extends StatelessWidget {
 
     final count = snapshot.count ?? 0;
     final sumRials = snapshot.sumRials ?? 0;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     final headline =
         '${toPersianDigits(count.toString())} تراکنش منتظر تأییدته';
@@ -1025,9 +1024,7 @@ class _ReviewBanner extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Icon(
-                    isRtl
-                        ? Icons.chevron_left_rounded
-                        : Icons.chevron_right_rounded,
+                    Icons.chevron_right_rounded,
                     size: 20,
                     color: CalmTokens.faint,
                   ),

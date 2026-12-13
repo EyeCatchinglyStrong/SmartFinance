@@ -114,6 +114,17 @@ make mobile-e2e TEST=dashboard
 
 ## Measured
 
+### Current verified outcomes (`sprint1/feat/aria-ready-mobile-tasks`)
+
+- **Toolchain**: Windows Flutter 3.50.2 / Dart 3.14.2 (`E:\flutter\bin\flutter.bat`).
+- **S02 Calm v2 review dock**: one `chevron_right_rounded` icon lets Flutter mirror the forward chevron in RTL. Widget coverage passes at 375×812 portrait and 812×375 landscape; the RTL review-row test asserts the logical icon.
+- **S02 golden matrix**: all six Calm v2 cases (`hidden_balances`, `review_populated`, `review_zero`, at 1.0× and 1.3×) captured at 420×1350 and verified without update mode. Receipt v1 populated, zero-review, and stale-crypto cases (six snapshots at 1.0× and 1.3×) remain at 420×1320; all six were regenerated and verified without update mode.
+- **S02 masking and M05**: the Drift-backed `AmountText` masking test passes. M05 populated and empty Calm v2 goldens at 1.0× and 1.3× and the complete `notifications_sheet_test.dart` pass.
+- **Focused commands passed**: `test/features/dashboard/dashboard_golden_test.dart` with the six exact case names (12 assertions); `test/features/dashboard/dashboard_page_test.dart` for RTL review row and 375px portrait/landscape; `test/data/local/account_archive_test.dart` (+6, including reopening v2 with existing `archived_at`); `test/features/accounts/bin_lookup_test.dart` (+7); `test/features/dashboard/month_spend_provider_test.dart` (+10); `test/features/dashboard/notifications_sheet_test.dart` (+10); `test/core/settings/hide_balances_provider_test.dart` (+12, including Drift-backed `AmountText` masking).
+- **Still pending**: native Android APK/startup and SMS ready-to-visible timings, device TalkBack checks, and the three-person usability study (`011/T005`, `011/T012`). No native-device result is claimed here.
+
+### Historical evidence from `sprint1/feat/aria-sprint1-receipt`
+
 - **Task**: `011/T011` on branch `sprint1/feat/aria-sprint1-receipt` (checkbox remains `[ ]` in `specs/011-dashboard/tasks.md` until unavailable `S02`/`M05` states land).
 - **Toolchain**: `Flutter 3.50.2` / `Dart 3.14.2` (`E:\flutter\bin\flutter.bat`).
 - **Verified Commands**:

@@ -52,7 +52,7 @@ void main() {
       hideBalances: true,
       designVersion: AppDesignVersion.calmV2,
     ),
-    size: const Size(420, 1320),
+    size: const Size(420, 1350),
   );
   receiptGoldenTest(
     description: 'S02 Calm v2 review banner populated Dashboard',
@@ -61,7 +61,7 @@ void main() {
       reviewCount: 3,
       designVersion: AppDesignVersion.calmV2,
     ),
-    size: const Size(420, 1320),
+    size: const Size(420, 1350),
   );
   receiptGoldenTest(
     description: 'S02 Calm v2 review banner zero state Dashboard',
@@ -70,7 +70,7 @@ void main() {
       reviewCount: 0,
       designVersion: AppDesignVersion.calmV2,
     ),
-    size: const Size(420, 1320),
+    size: const Size(420, 1350),
   );
 }
 

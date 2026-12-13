@@ -245,6 +245,51 @@ void main() {
       expect(await readRawCurrencySetting(db), 'toman');
     });
 
+    test('retries legacy read after a secure-store read failure', () async {
+      final db = await openInMemoryDb();
+      var failLegacyRead = true;
+      final settings = DriftCurrencySettings(
+        openDatabase: () async => db,
+        legacy: _FlakyLegacySettings(() {
+          if (failLegacyRead) throw StateError('secure store unavailable');
+          return CurrencyMode.toman;
+        }),
+      );
+
+      expect(await settings.read(), CurrencyMode.rial);
+      expect(settings.migrationCompleted, isFalse);
+      expect(await readRawCurrencySetting(db), isNull);
+
+      failLegacyRead = false;
+      expect(await settings.read(), CurrencyMode.toman);
+      expect(settings.migrationCompleted, isTrue);
+      expect(await readRawCurrencySetting(db), 'toman');
+    });
+
+    test('retains explicit legacy mode and retries failed migration write', () async {
+      final db = await openInMemoryDb();
+      await db.customStatement('''
+        CREATE TRIGGER reject_currency_setting
+        BEFORE INSERT ON app_settings
+        WHEN NEW.key = 'currency_display'
+        BEGIN SELECT RAISE(FAIL, 'synthetic migration write failure'); END
+      ''');
+      var legacyMode = CurrencyMode.toman;
+      final settings = DriftCurrencySettings(
+        openDatabase: () async => db,
+        legacy: _FlakyLegacySettings(() => legacyMode),
+      );
+
+      expect(await settings.read(), CurrencyMode.toman);
+      expect(settings.migrationCompleted, isFalse);
+      legacyMode = CurrencyMode.rial; // legacy read now looks absent
+      await db.customStatement('DROP TRIGGER reject_currency_setting');
+
+      expect(await settings.read(), CurrencyMode.toman);
+      expect(settings.migrationCompleted, isTrue);
+      expect(await readRawCurrencySetting(db), 'toman');
+    });
+
     test('unsupported platform uses SecureCurrencySettings without touching localDatabaseProvider', () async {
       FlutterSecureStorage.setMockInitialValues({'currency_display': 'toman'});
       var databaseOpened = false;
@@ -335,4 +380,15 @@ class _DelayedSettings implements CurrencySettings {
     writes.add(completer);
     return completer.future;
   }
+}
+
+class _FlakyLegacySettings implements CurrencySettings {
+  _FlakyLegacySettings(this.readMode);
+  final CurrencyMode Function() readMode;
+
+  @override
+  Future<CurrencyMode> read() async => readMode();
+
+  @override
+  Future<void> write(CurrencyMode mode) async {}
 }

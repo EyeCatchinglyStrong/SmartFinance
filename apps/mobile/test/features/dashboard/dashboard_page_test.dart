@@ -824,7 +824,7 @@ void main() {
         expect(
           find.descendant(
             of: reviewFinder,
-            matching: find.byIcon(Icons.chevron_left_rounded),
+            matching: find.byIcon(Icons.chevron_right_rounded),
           ),
           findsOneWidget,
         );
@@ -907,6 +907,32 @@ void main() {
       }
     },
   );
+
+  testWidgets('Calm v2 review dock fits 375px portrait and landscape', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(375, 812));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: SmartFinanceApp(
+          router: router,
+          designVersion: AppDesignVersion.calmV2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dashboard-review')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.setSurfaceSize(const Size(812, 375));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dashboard-review')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Calm v2 S02 review loading and unavailable states stay distinct from zero',
