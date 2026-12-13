@@ -333,9 +333,13 @@ class CalmPillButton extends StatelessWidget {
               Icon(icon, size: 18),
               const SizedBox(width: 6),
             ],
-            Text(
-              label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

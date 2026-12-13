@@ -184,11 +184,12 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
             children: [
               _buildTopBar(context),
               _buildDirectionTabs(),
+              _buildAmountDisplay(),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.only(bottom: isCalm ? 104 : 20),
                   children: [
-                    _buildAmountDisplay(),
+                    _buildNumericKeypad(),
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -325,7 +326,6 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                         ],
                       ),
                     ),
-                    _buildNumericKeypad(),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                       child: isCalm
@@ -519,25 +519,32 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   Widget _buildAmountDisplay() {
     final isCalm = context.isCalmV2;
     if (isCalm) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(
+          color: CalmTokens.bg,
+          border: Border(
+            bottom: BorderSide(color: CalmTokens.line, width: 1),
+          ),
+        ),
         child: Column(
           children: [
             Text(
               MoneyFormat.formatRials(_amountMinor, direction: _direction),
               style: TextStyle(
-                fontSize: 30,
+                fontSize: 28,
                 fontWeight: FontWeight.w800,
                 color: _direction == TransactionDirection.credit
                     ? CalmTokens.green
                     : CalmTokens.ink,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(
               'معادل: ${MoneyFormat.formatTomans(_amountMinor)}',
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: CalmTokens.muted,
               ),
