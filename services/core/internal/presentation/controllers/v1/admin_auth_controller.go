@@ -118,6 +118,7 @@ func (ctrl *AdminAuthController) Logout(c *gin.Context) {
 		}
 	}
 	_ = ctrl.svc.Logout(c.Request.Context(), tok)
+	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(middleware.AdminRefreshCookie, "", -1, "/admin/v1/auth", "", true, true)
 	c.Status(http.StatusNoContent)
 }

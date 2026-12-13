@@ -55,6 +55,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	r.Use(middleware.Localization())
 	r.Use(middleware.AccessLog())
 	r.Use(middleware.Recovery())
+	r.Use(middleware.SecureCookies(cfg.Env))
 	r.Use(middleware.MaxBodyBytes(middleware.DefaultMaxBodyBytes))
 
 	// NoRoute and NoMethod RFC 7807 problem handlers
