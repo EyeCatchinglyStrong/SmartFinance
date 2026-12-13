@@ -1,9 +1,10 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 typedef OutboundAuditSink = Future<void> Function(OutboundAuditRecord record);
+
+const _auditDescriptorKey = '_sf_outbound_audit_descriptor';
 
 /// A value-free description of one actual HTTP transport attempt.
 class OutboundAuditRecord {
@@ -50,32 +51,53 @@ class OutboundAuditInterceptor extends Interceptor {
   final DateTime Function() _now;
 
   @override
-  void onResponse(
-    Response<dynamic> response,
-    ResponseInterceptorHandler handler,
-  ) {
-    _record(response.requestOptions, response.statusCode);
-    handler.next(response);
-  }
-
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    _record(err.requestOptions, err.response?.statusCode);
-    handler.next(err);
-  }
-
-  void _record(RequestOptions options, int? status) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     try {
-      final normalized = _normalize(options.method, options.path);
-      final record = OutboundAuditRecord(
+      options.extra[_auditDescriptorKey] = _descriptor(options);
+    } on Object {
+      options.extra[_auditDescriptorKey] = _AuditDescriptor(
         at: _safeNow(),
-        method: normalized == null ? 'OTHER' : options.method.toUpperCase(),
-        pathTemplate: normalized?.path ?? unknownRoute,
-        purpose: normalized?.purpose ?? 'other',
-        fieldPaths: normalized == null
-            ? const <String>[]
-            : _extract(options.data, normalized.fields),
-        requestBytes: _size(options),
+        method: 'OTHER',
+        pathTemplate: unknownRoute,
+        purpose: 'other',
+        fieldPaths: const <String>[],
+      );
+    }
+    handler.next(options);
+  }
+
+  HttpClientAdapter wrap(HttpClientAdapter delegate) =>
+      _OutboundAuditTransportAdapter(delegate, _recordTransport);
+
+  _AuditDescriptor _descriptor(RequestOptions options) {
+    final normalized = _normalize(options.method, options.path);
+    return _AuditDescriptor(
+      at: _safeNow(),
+      method: normalized == null ? 'OTHER' : options.method.toUpperCase(),
+      pathTemplate: normalized?.path ?? unknownRoute,
+      purpose: normalized?.purpose ?? 'other',
+      fieldPaths: normalized == null
+          ? const <String>[]
+          : _extract(options.data, normalized.fields),
+    );
+  }
+
+  void _recordTransport(
+    RequestOptions options,
+    int? status,
+    int? requestBytes,
+  ) {
+    try {
+      final descriptor = options.extra[_auditDescriptorKey] is _AuditDescriptor
+          ? options.extra[_auditDescriptorKey] as _AuditDescriptor
+          : _descriptor(options);
+      final record = OutboundAuditRecord(
+        at: descriptor.at,
+        method: descriptor.method,
+        pathTemplate: descriptor.pathTemplate,
+        purpose: descriptor.purpose,
+        fieldPaths: descriptor.fieldPaths,
+        requestBytes: requestBytes,
         responseStatus: status,
       );
       // Isolate both a synchronously throwing sink and an asynchronously failing one.
@@ -95,23 +117,6 @@ class OutboundAuditInterceptor extends Interceptor {
     } on Object {
       return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     }
-  }
-
-  int? _size(RequestOptions options) {
-    final body = options.data;
-    if (body == null) return 0;
-    try {
-      // Dio sends Uint8List directly, before its regular request transformer.
-      if (body is Uint8List) return body.length;
-      if (body is Map || body is List) {
-        return utf8.encode(jsonEncode(body)).length;
-      }
-      if (body is String) return utf8.encode(body).length;
-      if (body is List<int>) return body.length;
-    } on Object {
-      // Unsupported or non-JSON bodies have no trustworthy measured size here.
-    }
-    return null;
   }
 
   List<String> _extract(Object? body, Map<String, Object> schema) {
@@ -210,9 +215,13 @@ class OutboundAuditInterceptor extends Interceptor {
       'items': <String, Object>{'[]': _classifyItem},
     }),
     _Route('POST', '/v1/feedback', 'classify', <String, Object>{
-      'item_id': _leaf,
-      'category_id': _leaf,
-      'correct': _leaf,
+      'merchant_text': _leaf,
+      'merchant_key': _leaf,
+      'from_category_id': _leaf,
+      'to_category_id': _leaf,
+      'from_level': _leaf,
+      'model_ref': _leaf,
+      'taxonomy_version': _leaf,
     }),
     _Route('POST', '/v1/search/interpret', 'search', <String, Object>{
       'query': _leaf,
@@ -237,11 +246,12 @@ class OutboundAuditInterceptor extends Interceptor {
     _Route('GET', '/v1/spaces', 'spaces', _leaf),
     _Route('POST', '/v1/spaces', 'spaces', <String, Object>{
       'name': _leaf,
-      'currency': _leaf,
-      'members': _leaf,
+      'my_nickname': _leaf,
     }),
     _Route('POST', '/v1/spaces/join', 'spaces', <String, Object>{
       'invite_code': _leaf,
+      'nickname': _leaf,
+      'claim_member_id': _leaf,
     }),
     _Route('GET', '/v1/spaces/{id}', 'spaces', _leaf),
     _Route('DELETE', '/v1/spaces/{id}', 'spaces', _leaf),
@@ -252,8 +262,9 @@ class OutboundAuditInterceptor extends Interceptor {
     _Route('POST', '/admin/v1/auth/logout', 'auth', _leaf),
     _Route('GET', '/admin/v1/templates', 'catalog', _leaf),
     _Route('POST', '/v1/catalog/skeletons', 'catalog', <String, Object>{
-      'taxonomy_version': _leaf,
-      'skeletons': _leaf,
+      'items': <String, Object>{
+        '[]': <String, Object>{'bank_id': _leaf, 'skeleton': _leaf},
+      },
     }),
   ];
 }
@@ -264,4 +275,73 @@ class _Route {
   final String path;
   final String purpose;
   final Map<String, Object> fields;
+}
+
+class _AuditDescriptor {
+  _AuditDescriptor({
+    required this.at,
+    required this.method,
+    required this.pathTemplate,
+    required this.purpose,
+    required Iterable<String> fieldPaths,
+  }) : fieldPaths = List<String>.unmodifiable(fieldPaths);
+
+  final DateTime at;
+  final String method;
+  final String pathTemplate;
+  final String purpose;
+  final List<String> fieldPaths;
+}
+
+/// Captures Dio's post-transform content length and adapter status without
+/// consuming or retaining request/response bytes.
+class _OutboundAuditTransportAdapter implements HttpClientAdapter {
+  _OutboundAuditTransportAdapter(this._delegate, this._record);
+
+  final HttpClientAdapter _delegate;
+  final void Function(RequestOptions, int?, int?) _record;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final size = _knownEncodedSize(options);
+    try {
+      final response = await _delegate.fetch(
+        options,
+        requestStream,
+        cancelFuture,
+      );
+      _record(options, response.statusCode, size);
+      return response;
+    } on Object {
+      _record(options, null, size);
+      rethrow;
+    }
+  }
+
+  int? _knownEncodedSize(RequestOptions options) {
+    if (options.data == null) return 0;
+    // Dio accepts caller supplied length for streams without validating it.
+    if (options.data is Stream) return null;
+    Object? rawLength;
+    for (final entry in options.headers.entries) {
+      if (entry.key.toLowerCase() == Headers.contentLengthHeader) {
+        rawLength = entry.value;
+        break;
+      }
+    }
+    if (rawLength is int) return rawLength >= 0 ? rawLength : null;
+    if (rawLength is String &&
+        RegExp(r'^(0|[1-9][0-9]*)$').hasMatch(rawLength)) {
+      final parsed = int.tryParse(rawLength);
+      return parsed != null && parsed >= 0 ? parsed : null;
+    }
+    return null;
+  }
+
+  @override
+  void close({bool force = false}) => _delegate.close(force: force);
 }

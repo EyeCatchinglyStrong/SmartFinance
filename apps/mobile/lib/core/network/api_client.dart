@@ -45,11 +45,18 @@ Dio buildCoreDio({
     refreshDio.httpClientAdapter = httpClientAdapter;
   }
 
-  final OutboundAuditSink auditSink = outboundAuditSink ?? ((_) async {});
-  // Register before auth handling so the original 401 is recorded before the
-  // auth interceptor starts refresh and retry transport attempts.
-  dio.interceptors.add(OutboundAuditInterceptor(sink: auditSink));
-  refreshDio.interceptors.add(OutboundAuditInterceptor(sink: auditSink));
+  if (outboundAuditSink != null) {
+    final mainAudit = OutboundAuditInterceptor(sink: outboundAuditSink);
+    final refreshAudit = OutboundAuditInterceptor(sink: outboundAuditSink);
+    dio.httpClientAdapter = mainAudit.wrap(dio.httpClientAdapter);
+    refreshDio.httpClientAdapter = refreshAudit.wrap(
+      refreshDio.httpClientAdapter,
+    );
+    // Register before auth handling so the original 401 is recorded before
+    // auth starts refresh and retry transport attempts.
+    dio.interceptors.add(mainAudit);
+    refreshDio.interceptors.add(refreshAudit);
+  }
 
   Future<DeviceSession?>? inflightRefresh;
 

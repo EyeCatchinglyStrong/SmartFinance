@@ -70,6 +70,20 @@ class _AuthTestAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  test(
+    'does not wrap the default transport when audit sink is absent',
+    () async {
+      final adapter = _AuthTestAdapter(failRefresh: false);
+      final dio = buildCoreDio(
+        tokenStore: InMemoryTokenStore(),
+        baseUrl: 'https://demo.smartfinance.ir',
+        httpClientAdapter: adapter,
+      );
+
+      expect(identical(dio.httpClientAdapter, adapter), isTrue);
+    },
+  );
+
   test('audit sink sees initial 401, refresh and retry exactly once', () async {
     final store = InMemoryTokenStore();
     await store.saveSession(
