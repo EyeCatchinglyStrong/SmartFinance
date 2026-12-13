@@ -83,5 +83,17 @@
   "@notif_income_received_body": { "placeholders": { "amount": { "type": "String" } } },
   "notif_template_updated_title": "Bank SMS templates updated",
   "notif_template_updated_body": "Bank SMS templates updated (version {version})",
-  "@notif_template_updated_body": { "placeholders": { "version": { "type": "String" } } }
+  "@notif_template_updated_body": { "placeholders": { "version": { "type": "String" } } },
+  "navTabPosition": "tab {index} of {total}",
+  "@navTabPosition": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "navVoiceEntry": "Voice entry"
 }
