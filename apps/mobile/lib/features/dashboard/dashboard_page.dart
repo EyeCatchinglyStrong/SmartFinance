@@ -912,15 +912,23 @@ class _ReviewBanner extends StatelessWidget {
     final sumRials = snapshot.sumRials ?? 0;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
+    final headline =
+        '${toPersianDigits(count.toString())} تراکنش منتظر تأییدته';
+    const guidance = 'هوش مصنوعی مطمئن نبود؛ یه نگاه بنداز';
+    void openReview() => context.pushNamed('review');
+
     return _calmCardShell(
       radius: radius,
       child: Semantics(
+        key: const ValueKey('dashboard-review'),
         container: true,
         button: true,
         enabled: true,
+        focusable: true,
+        label: '$headline. $guidance',
+        onTap: openReview,
         child: InkWell(
-          key: const ValueKey('dashboard-review'),
-          onTap: () => context.pushNamed('review'),
+          onTap: openReview,
           borderRadius: radius,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
@@ -941,7 +949,7 @@ class _ReviewBanner extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: CalmTokens.primary50,
                             borderRadius: BorderRadius.circular(
-                              CalmTokens.radiusSm,
+                              CalmTokens.radius,
                             ),
                           ),
                           child: const Icon(
@@ -954,7 +962,9 @@ class _ReviewBanner extends StatelessWidget {
                           PositionedDirectional(
                             top: 0,
                             end: 0,
-                            child: CountBadge(count: count),
+                            child: ExcludeSemantics(
+                              child: CountBadge(count: count),
+                            ),
                           ),
                       ],
                     ),
@@ -966,7 +976,7 @@ class _ReviewBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${toPersianDigits(count.toString())} تراکنش منتظر تأییدته',
+                          headline,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -974,6 +984,16 @@ class _ReviewBanner extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          guidance,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: CalmTokens.muted,
+                            fontSize: 11,
                           ),
                         ),
                         const SizedBox(height: 2),

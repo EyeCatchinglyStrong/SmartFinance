@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:ui' show SemanticsFlag;
 
 import 'package:flutter/material.dart';
@@ -809,6 +810,13 @@ void main() {
         expect(
           find.descendant(
             of: reviewFinder,
+            matching: find.text('هوش مصنوعی مطمئن نبود؛ یه نگاه بنداز'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: reviewFinder,
             matching: find.byIcon(Icons.auto_awesome),
           ),
           findsOneWidget,
@@ -825,6 +833,46 @@ void main() {
           findsNothing,
         );
         expect(find.text('بررسی لازم'), findsNothing);
+
+        final accent = tester.widget<Container>(
+          find.ancestor(
+            of: find.byIcon(Icons.auto_awesome),
+            matching: find.byType(Container),
+          ).first,
+        );
+        expect(
+          (accent.decoration! as BoxDecoration).borderRadius,
+          BorderRadius.circular(CalmTokens.radius),
+        );
+
+        final semantics = tester.ensureSemantics();
+        try {
+          final actionNode = tester.getSemantics(reviewFinder);
+          expect(actionNode.hasFlag(SemanticsFlag.isButton), isTrue);
+          expect(actionNode.hasFlag(SemanticsFlag.isFocusable), isTrue);
+          expect(
+            actionNode.getSemanticsData().hasAction(ui.SemanticsAction.tap),
+            isTrue,
+          );
+          expect(
+            find.bySemanticsLabel('۶۵۰,۰۰۰ ریال'),
+            findsOneWidget,
+            reason: 'The review sum remains available to screen readers.',
+          );
+          expect(
+            find.bySemanticsLabel('۳ تراکنش منتظر تأییدته'),
+            findsNothing,
+            reason: 'The decorative badge must not repeat the headline count.',
+          );
+          expect(
+            find.bySemanticsLabel(
+              '۳ تراکنش منتظر تأییدته. هوش مصنوعی مطمئن نبود؛ یه نگاه بنداز',
+            ),
+            findsOneWidget,
+          );
+        } finally {
+          semantics.dispose();
+        }
 
         final cardMaterial = tester.widget<Material>(
           find
@@ -906,7 +954,27 @@ void main() {
           );
           expect(statusMaterial.color, CalmTokens.card);
           if (scenario.expectSpinner) {
-            expect(find.byType(CircularProgressIndicator), findsWidgets);
+            expect(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text(scenario.expectedText),
+                  matching: find.byType(Material),
+                ).first,
+                matching: find.byType(CircularProgressIndicator),
+              ),
+              findsOneWidget,
+            );
+          } else {
+            expect(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text(scenario.expectedText),
+                  matching: find.byType(Material),
+                ).first,
+                matching: find.byType(CircularProgressIndicator),
+              ),
+              findsNothing,
+            );
           }
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());
