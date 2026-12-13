@@ -35,7 +35,7 @@ description: "Task list for 014-analytics-export"
 ## Phase 2: Foundational
 
 - [ ] T002 [front] Write tests, then extract 011's spend predicate into a shared drift fragment `spendWhere()` and switch S02 (011) to it without behaviour change (golden + provider tests stay green) (research R2)
-- [ ] T003 [P] [front] Write tests (Saturday-start week, season boundaries, year, week crossing Jalali year end, future anchor rejected), then implement `reports/period.dart` (research R1)
+- [x] T003 [P] [front] Write tests (Saturday-start week, season boundaries, year, week crossing Jalali year end, future anchor rejected), then implement `reports/period.dart` (research R1)
 - [ ] T004 [P] [front] Write tests, then implement `export/cell_escape.dart` (`=`, `+`, `-`, `@`, tab, CR prefixed with `'`; numbers untouched) (research R4)
 
 ---
