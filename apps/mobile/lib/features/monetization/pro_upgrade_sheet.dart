@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_design_system.dart';
+import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 
 /// Reusable Receipt-styled Pro plan monetization hook modal (`c09_pro_plan_modal`).
@@ -92,6 +94,7 @@ class ProUpgradeSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
 
     return Directionality(
@@ -107,8 +110,14 @@ class ProUpgradeSheet extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: ReceiptTokens.paper,
-                    border: Border.all(color: ReceiptTokens.ink, width: 2),
+                    color: isCalm ? CalmTokens.card : ReceiptTokens.paper,
+                    borderRadius: BorderRadius.circular(
+                      isCalm ? CalmTokens.radiusDialog : 0,
+                    ),
+                    border: isCalm
+                        ? null
+                        : Border.all(color: ReceiptTokens.ink, width: 2),
+                    boxShadow: isCalm ? CalmTokens.sheetShadow : null,
                   ),
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
                   child: Column(
@@ -132,9 +141,14 @@ class ProUpgradeSheet extends StatelessWidget {
                       ],
                       const SizedBox(height: 12),
                       Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(color: ReceiptTokens.ink, width: 2),
+                            top: BorderSide(
+                              color: isCalm
+                                  ? CalmTokens.line
+                                  : ReceiptTokens.ink,
+                              width: isCalm ? 1 : 2,
+                            ),
                           ),
                         ),
                         padding: const EdgeInsets.only(top: 14),
@@ -147,12 +161,14 @@ class ProUpgradeSheet extends StatelessWidget {
                                   () => Navigator.of(context).maybePop(),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'اتصال درگاه پرداخت در اسپرینت ۴',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: ReceiptTokens.fadedInk,
+                                color: isCalm
+                                    ? CalmTokens.muted
+                                    : ReceiptTokens.fadedInk,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -160,13 +176,19 @@ class ProUpgradeSheet extends StatelessWidget {
                               onPressed: () => Navigator.of(context).maybePop(),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(44),
-                                foregroundColor: ReceiptTokens.ink,
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.zero,
+                                foregroundColor: isCalm
+                                    ? CalmTokens.ink2
+                                    : ReceiptTokens.ink,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    isCalm ? CalmTokens.radiusSm : 0,
+                                  ),
                                 ),
-                                side: const BorderSide(
-                                  color: ReceiptTokens.ink,
-                                  width: 2,
+                                side: BorderSide(
+                                  color: isCalm
+                                      ? CalmTokens.line
+                                      : ReceiptTokens.ink,
+                                  width: isCalm ? 1 : 2,
                                 ),
                               ),
                               child: const Text(
@@ -183,11 +205,12 @@ class ProUpgradeSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(
-                  height: 8,
-                  width: double.infinity,
-                  child: CustomPaint(painter: _ZigzagEdgePainter()),
-                ),
+                if (!isCalm)
+                  const SizedBox(
+                    height: 8,
+                    width: double.infinity,
+                    child: CustomPaint(painter: _ZigzagEdgePainter()),
+                  ),
               ],
             ),
           ),
@@ -200,15 +223,21 @@ class ProUpgradeSheet extends StatelessWidget {
 class _HeaderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     return Container(
       padding: const EdgeInsets.only(bottom: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: ReceiptTokens.ink, width: 2)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isCalm ? CalmTokens.line : ReceiptTokens.ink,
+            width: isCalm ? 1 : 2,
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -217,37 +246,60 @@ class _HeaderSection extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
-                    color: ReceiptTokens.ink,
+                    color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
                     height: 1.4,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'حسابچی · مدیریت یکپارچه دارایی‌ها',
-                  style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Transform.rotate(
-            angle: -5 * math.pi / 180,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          if (isCalm)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: ReceiptTokens.purpleTint,
-                border: Border.all(color: ReceiptTokens.purple, width: 2),
+                color: CalmTokens.purple50,
+                borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
               ),
               child: const Text(
                 'PRO · ویژه',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ReceiptTokens.purple,
+                  color: CalmTokens.purple,
+                ),
+              ),
+            )
+          else
+            Transform.rotate(
+              angle: -5 * math.pi / 180,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: ReceiptTokens.purpleTint,
+                  border: Border.all(color: ReceiptTokens.purple, width: 2),
+                ),
+                child: const Text(
+                  'PRO · ویژه',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: ReceiptTokens.purple,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -261,18 +313,22 @@ class _TriggerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: ReceiptTokens.softYellow,
-        border: Border.all(color: ReceiptTokens.purple, width: 1.5),
+        color: isCalm ? CalmTokens.primary50 : ReceiptTokens.softYellow,
+        borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusSm : 0),
+        border: isCalm
+            ? null
+            : Border.all(color: ReceiptTokens.purple, width: 1.5),
       ),
       child: Text(
         reason,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: ReceiptTokens.ink,
+          color: isCalm ? CalmTokens.primary : ReceiptTokens.ink,
           height: 1.5,
         ),
       ),
@@ -285,14 +341,26 @@ class _ComparisonTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: ReceiptTokens.ink, width: 2),
+        borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusSm : 0),
+        border: Border.all(
+          color: isCalm ? CalmTokens.line : ReceiptTokens.ink,
+          width: isCalm ? 1 : 2,
+        ),
       ),
+      clipBehavior: isCalm ? Clip.antiAlias : Clip.none,
       child: Table(
-        border: const TableBorder(
-          horizontalInside: BorderSide(color: ReceiptTokens.ink, width: 1),
-          verticalInside: BorderSide(color: ReceiptTokens.ink, width: 1),
+        border: TableBorder(
+          horizontalInside: BorderSide(
+            color: isCalm ? CalmTokens.line : ReceiptTokens.ink,
+            width: 1,
+          ),
+          verticalInside: BorderSide(
+            color: isCalm ? CalmTokens.line : ReceiptTokens.ink,
+            width: 1,
+          ),
         ),
         columnWidths: const {
           0: FlexColumnWidth(1.1),
@@ -302,9 +370,21 @@ class _ComparisonTable extends StatelessWidget {
         children: [
           TableRow(
             children: [
-              _headerCell('ویژگی', ReceiptTokens.ink),
-              _headerCell('رایگان', ReceiptTokens.ink),
-              _headerCell('حرفه‌ای (Pro)', ReceiptTokens.purple),
+              _headerCell(
+                'ویژگی',
+                isCalm ? CalmTokens.segBg : ReceiptTokens.ink,
+                textColor: isCalm ? CalmTokens.ink : ReceiptTokens.paper,
+              ),
+              _headerCell(
+                'رایگان',
+                isCalm ? CalmTokens.segBg : ReceiptTokens.ink,
+                textColor: isCalm ? CalmTokens.ink : ReceiptTokens.paper,
+              ),
+              _headerCell(
+                'حرفه‌ای (Pro)',
+                isCalm ? CalmTokens.primary : ReceiptTokens.purple,
+                textColor: CalmTokens.card,
+              ),
             ],
           ),
           TableRow(
@@ -312,12 +392,12 @@ class _ComparisonTable extends StatelessWidget {
               _bodyCell('هزینه اشتراک'),
               _bodyCell('۰ تومان'),
               Container(
-                color: ReceiptTokens.yellow,
+                color: isCalm ? CalmTokens.primary50 : ReceiptTokens.yellow,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 8,
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -325,16 +405,18 @@ class _ComparisonTable extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: ReceiptTokens.ink,
+                        color: isCalm ? CalmTokens.primary : ReceiptTokens.ink,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'یا ۸۹۰,۰۰۰ تومان/سال',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: ReceiptTokens.purpleText,
+                        color: isCalm
+                            ? CalmTokens.muted
+                            : ReceiptTokens.purpleText,
                       ),
                     ),
                   ],
@@ -361,16 +443,20 @@ class _ComparisonTable extends StatelessWidget {
     );
   }
 
-  static Widget _headerCell(String text, Color bgColor) {
+  static Widget _headerCell(
+    String text,
+    Color bgColor, {
+    Color textColor = ReceiptTokens.paper,
+  }) {
     return Container(
       color: bgColor,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
-          color: ReceiptTokens.paper,
+          color: textColor,
         ),
       ),
     );
@@ -455,18 +541,30 @@ class _FeatureLeaderRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.isCalmV2 ? 8 : 6,
+            vertical: context.isCalmV2 ? 3 : 1,
+          ),
           decoration: BoxDecoration(
-            color: ReceiptTokens.purpleTint,
-            border: Border.all(color: ReceiptTokens.purple, width: 1),
+            color: context.isCalmV2
+                ? CalmTokens.primary50
+                : ReceiptTokens.purpleTint,
+            borderRadius: BorderRadius.circular(
+              context.isCalmV2 ? CalmTokens.radiusPill : 0,
+            ),
+            border: context.isCalmV2
+                ? null
+                : Border.all(color: ReceiptTokens.purple, width: 1),
           ),
           child: Text(
             tag,
             textDirection: TextDirection.ltr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: ReceiptTokens.purple,
+              color: context.isCalmV2
+                  ? CalmTokens.primary
+                  : ReceiptTokens.purple,
             ),
           ),
         ),
@@ -482,18 +580,23 @@ class _ProPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: ReceiptTokens.purple,
-          foregroundColor: ReceiptTokens.paper,
+          backgroundColor: isCalm ? CalmTokens.primary : ReceiptTokens.purple,
+          foregroundColor: isCalm ? CalmTokens.card : ReceiptTokens.paper,
           minimumSize: const Size.fromHeight(52),
           elevation: 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.zero,
-            side: BorderSide(color: ReceiptTokens.ink, width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              isCalm ? CalmTokens.radiusPill : 0,
+            ),
+            side: isCalm
+                ? BorderSide.none
+                : const BorderSide(color: ReceiptTokens.ink, width: 2),
           ),
         ),
         child: const Text(

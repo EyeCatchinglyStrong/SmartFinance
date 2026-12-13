@@ -7,6 +7,7 @@ import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
+import '../../features/crypto/add_address_page.dart';
 import '../../features/crypto/portfolio_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/dashboard/notifications_sheet.dart';
@@ -15,11 +16,13 @@ import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
 import '../../features/onboarding/onboarding_controller.dart';
 import '../../features/onboarding/sms_rationale_sheet.dart';
+import '../../features/privacy/privacy_shredding_page.dart';
 import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
 import '../../ui/receipt/receipt.dart';
 import '../theme/app_design_system.dart';
+import '../theme/calm_tokens.dart';
 import '../theme/receipt_tokens.dart';
 
 /// Compile-time flag enabling the `/_gallery` developer route in debug/staging.
@@ -73,6 +76,11 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         builder: (context, state) => const LockPage(),
       ),
       GoRoute(
+        path: '/privacy',
+        name: 'privacy',
+        builder: (context, state) => const PrivacyShreddingPage(),
+      ),
+      GoRoute(
         path: '/pick/category',
         name: 'categoryPicker',
         pageBuilder: (context, state) => ModalBottomSheetPage<String>(
@@ -123,9 +131,6 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => ModalBottomSheetPage<void>(
                       key: state.pageKey,
-                      backgroundColor: context.isCalmV2
-                          ? ReceiptTokens.transparent
-                          : null,
                       builder: (sheetContext) => const NotificationsSheet(),
                     ),
                   ),
@@ -259,12 +264,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                   GoRoute(
                     path: 'add',
                     name: 'cryptoAdd',
-                    builder: (context, state) => const _KitPlaceholderPage(
-                      title: 'افزودن دارایی رمزارز',
-                      subtitle: 'ثبت آدرس یا دارایی جدید (S09)',
-                      routeCode: 'S09',
-                      showBack: true,
-                    ),
+                    builder: (context, state) => const AddAddressPage(),
                   ),
                 ],
               ),
@@ -295,6 +295,18 @@ class _ReceiptShell extends StatelessWidget {
       bottomNavigationBar: ReceiptTapeNav(
         currentIndex: shell.currentIndex,
         onTap: (index) => shell.goBranch(index),
+        onMicTap: () {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          messenger?.hideCurrentSnackBar();
+          messenger?.showSnackBar(
+            const SnackBar(
+              content: Text(
+                'ثبت صوتی تراکنش به‌زودی در نسخه بعدی فعال می‌شود',
+                textDirection: TextDirection.rtl,
+              ),
+            ),
+          );
+        },
       ),
     ),
   );
@@ -313,52 +325,55 @@ class _KitPlaceholderPage extends StatelessWidget {
   final bool showBack;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: ReceiptTokens.desk,
-    appBar: ReceiptTopBar(
-      title: title,
-      subtitle: subtitle,
-      leading: showBack
-          ? ReceiptIconButton(
-              icon: Icons.arrow_back,
-              semanticLabel: 'بازگشت',
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                }
-              },
-            )
-          : null,
-    ),
-    body: SingleChildScrollView(
-      padding: ReceiptTokens.slipPadding,
-      child: ReceiptSlip(
-        edge: ReceiptEdge.both,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SectionHeader(title: title),
-            const SizedBox(height: ReceiptTokens.containerGap),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 13,
-                color: ReceiptTokens.fadedInk,
+  Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
+    return Scaffold(
+      backgroundColor: isCalm ? CalmTokens.bg : ReceiptTokens.desk,
+      appBar: ReceiptTopBar(
+        title: title,
+        subtitle: subtitle,
+        leading: showBack
+            ? ReceiptIconButton(
+                icon: Icons.arrow_back,
+                semanticLabel: 'بازگشت',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  }
+                },
+              )
+            : null,
+      ),
+      body: SingleChildScrollView(
+        padding: ReceiptTokens.slipPadding,
+        child: ReceiptSlip(
+          edge: ReceiptEdge.both,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(title: title),
+              const SizedBox(height: ReceiptTokens.containerGap),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
+                ),
               ),
-            ),
-            const SizedBox(height: ReceiptTokens.containerSectionGap),
-            const ReceiptDivider(style: ReceiptDividerStyle.dashed),
-            const SizedBox(height: ReceiptTokens.containerGap),
-            LeaderRow(
-              label: const Text('شناسه نما'),
-              value: Text(routeCode),
-            ),
-          ],
+              const SizedBox(height: ReceiptTokens.containerSectionGap),
+              const ReceiptDivider(style: ReceiptDividerStyle.dashed),
+              const SizedBox(height: ReceiptTokens.containerGap),
+              LeaderRow(
+                label: const Text('شناسه نما'),
+                value: Text(routeCode),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SmsRationaleRouteSheet extends ConsumerStatefulWidget {

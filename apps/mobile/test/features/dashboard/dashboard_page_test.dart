@@ -161,14 +161,10 @@ void main() {
             .hasFlag(SemanticsFlag.isSelected),
         isFalse,
       );
-      for (final label in [
-        'منو؛ به‌زودی',
-        'قفل؛ به‌زودی',
-        'اعلان‌ها؛ به‌زودی',
-      ]) {
+      for (final label in ['منو', 'قفل برنامه', 'اعلان‌ها']) {
         final node = tester.getSemantics(find.bySemanticsLabel(label));
         expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
-        expect(node.hasFlag(SemanticsFlag.isEnabled), isFalse);
+        expect(node.hasFlag(SemanticsFlag.isEnabled), isTrue);
       }
 
       await tester.tap(find.byKey(tomanKey));
@@ -685,77 +681,79 @@ void main() {
     },
   );
 
-  testWidgets('Calm v2 S02 eye toggle has accessible target and masks balances', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    final router = buildAppRouter(initialLocation: '/dashboard');
-    try {
-      final hideSettings = MemoryHideBalancesSettings(false);
+  testWidgets(
+    'Calm v2 S02 eye toggle has accessible target and masks balances',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final router = buildAppRouter(initialLocation: '/dashboard');
+      try {
+        final hideSettings = MemoryHideBalancesSettings(false);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _populatedOverrides(hideBalancesSettings: hideSettings),
-          child: SmartFinanceApp(
-            router: router,
-            designVersion: AppDesignVersion.calmV2,
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _populatedOverrides(hideBalancesSettings: hideSettings),
+            child: SmartFinanceApp(
+              router: router,
+              designVersion: AppDesignVersion.calmV2,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      const eyeKey = ValueKey('dashboard-hide-balances-toggle');
-      expect(find.byKey(eyeKey), findsOneWidget);
-      expect(
-        tester.getSize(find.byKey(eyeKey)).width,
-        greaterThanOrEqualTo(48),
-      );
-      expect(
-        tester.getSize(find.byKey(eyeKey)).height,
-        greaterThanOrEqualTo(48),
-      );
+        const eyeKey = ValueKey('dashboard-hide-balances-toggle');
+        expect(find.byKey(eyeKey), findsOneWidget);
+        expect(
+          tester.getSize(find.byKey(eyeKey)).width,
+          greaterThanOrEqualTo(48),
+        );
+        expect(
+          tester.getSize(find.byKey(eyeKey)).height,
+          greaterThanOrEqualTo(48),
+        );
 
-      await tester.tap(find.byKey(eyeKey));
-      await tester.pumpAndSettle();
-      expect(find.text('••••••'), findsNWidgets(3));
-      expect(find.bySemanticsLabel('نمایش موجودی'), findsOneWidget);
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      router.dispose();
-      semantics.dispose();
-    }
-  });
+        await tester.tap(find.byKey(eyeKey));
+        await tester.pumpAndSettle();
+        expect(find.text('••••••'), findsNWidgets(3));
+        expect(find.bySemanticsLabel('نمایش موجودی'), findsOneWidget);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        semantics.dispose();
+      }
+    },
+  );
 
-  testWidgets('English locale uses Hide/Show balances semantics on eye toggle', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    try {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _populatedOverrides(
-            hideBalancesSettings: MemoryHideBalancesSettings(false),
+  testWidgets(
+    'English locale uses Hide/Show balances semantics on eye toggle',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _populatedOverrides(
+              hideBalancesSettings: MemoryHideBalancesSettings(false),
+            ),
+            child: const MaterialApp(
+              locale: Locale('en'),
+              home: Scaffold(body: DashboardPage()),
+            ),
           ),
-          child: const MaterialApp(
-            locale: Locale('en'),
-            home: Scaffold(body: DashboardPage()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      const eyeKey = ValueKey('dashboard-hide-balances-toggle');
-      expect(find.bySemanticsLabel('Hide balances'), findsOneWidget);
+        const eyeKey = ValueKey('dashboard-hide-balances-toggle');
+        expect(find.bySemanticsLabel('Hide balances'), findsOneWidget);
 
-      await tester.tap(find.byKey(eyeKey));
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Show balances'), findsOneWidget);
-      expect(find.bySemanticsLabel('Hidden balance'), findsNWidgets(3));
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      semantics.dispose();
-    }
-  });
+        await tester.tap(find.byKey(eyeKey));
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('Show balances'), findsOneWidget);
+        expect(find.bySemanticsLabel('Hidden balance'), findsNWidgets(3));
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        semantics.dispose();
+      }
+    },
+  );
 
   testWidgets(
     'Calm v2 S02 review row renders compact card, CountBadge, readable amount, and RTL chevron, and hides at zero',
@@ -828,17 +826,16 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(
-          find.text('۳ تراکنش مبهم نیازمند بازبینی شماست'),
-          findsNothing,
-        );
+        expect(find.text('۳ تراکنش مبهم نیازمند بازبینی شماست'), findsNothing);
         expect(find.text('بررسی لازم'), findsNothing);
 
         final accent = tester.widget<Container>(
-          find.ancestor(
-            of: find.byIcon(Icons.auto_awesome),
-            matching: find.byType(Container),
-          ).first,
+          find
+              .ancestor(
+                of: find.byIcon(Icons.auto_awesome),
+                matching: find.byType(Container),
+              )
+              .first,
         );
         expect(
           (accent.decoration! as BoxDecoration).borderRadius,
@@ -982,10 +979,12 @@ void main() {
           if (scenario.expectSpinner) {
             expect(
               find.descendant(
-                of: find.ancestor(
-                  of: find.text(scenario.expectedText),
-                  matching: find.byType(Material),
-                ).first,
+                of: find
+                    .ancestor(
+                      of: find.text(scenario.expectedText),
+                      matching: find.byType(Material),
+                    )
+                    .first,
                 matching: find.byType(CircularProgressIndicator),
               ),
               findsOneWidget,
@@ -993,10 +992,12 @@ void main() {
           } else {
             expect(
               find.descendant(
-                of: find.ancestor(
-                  of: find.text(scenario.expectedText),
-                  matching: find.byType(Material),
-                ).first,
+                of: find
+                    .ancestor(
+                      of: find.text(scenario.expectedText),
+                      matching: find.byType(Material),
+                    )
+                    .first,
                 matching: find.byType(CircularProgressIndicator),
               ),
               findsNothing,
@@ -1052,10 +1053,7 @@ void main() {
 
         final reviewFinder = find.byKey(const ValueKey('dashboard-review'));
         expect(reviewFinder, findsOneWidget);
-        expect(
-          tester.widget<CountBadge>(find.byType(CountBadge)).count,
-          2,
-        );
+        expect(tester.widget<CountBadge>(find.byType(CountBadge)).count, 2);
         expect(find.text('۲ تراکنش منتظر تأییدته'), findsOneWidget);
         expect(
           find.descendant(
@@ -1072,10 +1070,16 @@ void main() {
         expect(router.state.uri.path, '/dashboard/review');
         expect(find.byType(ReviewQueuePage), findsOneWidget);
         expect(find.text('فروشگاه تست اول'), findsOneWidget);
-        expect(find.text('فروشگاه تست دوم'), findsOneWidget);
+        expect(find.text('فروشگاه تست دوم'), findsNothing);
 
-        await tester.tap(find.text('تأیید').first);
-        await tester.pump();
+        // Calm review presents one actionable card at a time.
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('review-confirm')),
+        );
+        await tester.tap(find.byKey(const ValueKey('review-confirm')));
+        await tester.pumpAndSettle();
+        expect(find.text('فروشگاه تست اول'), findsNothing);
+        expect(find.text('فروشگاه تست دوم'), findsOneWidget);
 
         // Pop back to S02 without relaunch: count updates 2 -> 1 immediately.
         router.pop();
@@ -1083,10 +1087,7 @@ void main() {
 
         expect(router.state.uri.path, '/dashboard');
         expect(reviewFinder, findsOneWidget);
-        expect(
-          tester.widget<CountBadge>(find.byType(CountBadge)).count,
-          1,
-        );
+        expect(tester.widget<CountBadge>(find.byType(CountBadge)).count, 1);
         expect(find.text('۱ تراکنش منتظر تأییدته'), findsOneWidget);
         expect(
           find.descendant(
@@ -1101,8 +1102,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(router.state.uri.path, '/dashboard/review');
-        await tester.tap(find.text('تأیید').first);
-        await tester.pump();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('review-confirm')),
+        );
+        await tester.tap(find.byKey(const ValueKey('review-confirm')));
+        await tester.pumpAndSettle();
+        expect(find.text('فروشگاه تست دوم'), findsNothing);
 
         // Pop back to S02 without relaunch: banner disappears at zero.
         router.pop();

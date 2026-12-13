@@ -280,13 +280,20 @@ class BankCardSlip extends ConsumerWidget {
                     horizontal: 10,
                     vertical: 8,
                   ),
-                  decoration: BoxDecoration(
-                    color: ReceiptTokens.ink.withValues(alpha: 0.03),
-                    border: Border.all(
-                      color: ReceiptTokens.fadedInk,
-                      style: BorderStyle.solid,
-                    ),
-                  ),
+                  decoration: isV2
+                      ? BoxDecoration(
+                          color: CalmTokens.bg,
+                          borderRadius: BorderRadius.circular(
+                            CalmTokens.radiusSm,
+                          ),
+                        )
+                      : BoxDecoration(
+                          color: ReceiptTokens.ink.withValues(alpha: 0.03),
+                          border: Border.all(
+                            color: ReceiptTokens.fadedInk,
+                            style: BorderStyle.solid,
+                          ),
+                        ),
                   child: Row(
                     children: [
                       const Expanded(

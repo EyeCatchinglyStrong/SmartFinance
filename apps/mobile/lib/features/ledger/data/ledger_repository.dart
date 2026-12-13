@@ -70,19 +70,34 @@ class LedgerNotifier extends Notifier<LedgerState> {
     final seed = _seedArashState();
     if (_durable) {
       ref.listen(_storedTransactionsProvider, (_, next) {
-        next.whenData((transactions) {
-          final samples = state.transactions.where((tx) => !_persistedIds.contains(tx.id)).toList();
-          _persistedIds
-            ..clear()
-            ..addAll(transactions.map((tx) => tx.id));
-          state = state.copyWith(transactions: [
-            ...transactions,
-            ...samples.where((tx) => !_persistedIds.contains(tx.id)),
-          ]);
-        });
-      });
+        next.whenData(_mergePersistedTransactions);
+      }, fireImmediately: true);
     }
     return seed;
+  }
+
+  void _mergePersistedTransactions(List<LedgerTransaction> transactions) {
+    final samples = state.transactions
+        .where((tx) => !_persistedIds.contains(tx.id))
+        .toList();
+    _persistedIds
+      ..clear()
+      ..addAll(transactions.map((tx) => tx.id));
+    state = state.copyWith(
+      transactions: [
+        ...transactions,
+        ...samples.where((tx) => !_persistedIds.contains(tx.id)),
+      ],
+    );
+  }
+
+  /// Refreshes transactions from durable local storage without discarding
+  /// newly saved or in-memory entries.
+  Future<void> refresh() async {
+    if (!_durable) return;
+    final storage = await ref.read(_ledgerStorageProvider.future);
+    final latest = await storage.watchTransactions().first;
+    _mergePersistedTransactions(latest);
   }
 
   /// Adds a single manual or ingested transaction and updates account balance.
@@ -104,9 +119,15 @@ class LedgerNotifier extends Notifier<LedgerState> {
         else
           acc,
     ];
+    if (_durable) {
+      _persistedIds.add(tx.id);
+    }
     state = state.copyWith(
       accounts: updatedAccounts,
-      transactions: _durable ? state.transactions : [tx, ...state.transactions],
+      transactions: [
+        tx,
+        ...state.transactions.where((existing) => existing.id != tx.id),
+      ],
     );
   }
 
@@ -171,9 +192,15 @@ class LedgerNotifier extends Notifier<LedgerState> {
           acc,
     ];
 
+    if (_durable) {
+      _persistedIds.add(outTx.id);
+    }
     state = state.copyWith(
       accounts: updatedAccounts,
-      transactions: _durable ? state.transactions : [outTx, ...state.transactions],
+      transactions: [
+        outTx,
+        ...state.transactions.where((existing) => existing.id != outTx.id),
+      ],
     );
   }
 

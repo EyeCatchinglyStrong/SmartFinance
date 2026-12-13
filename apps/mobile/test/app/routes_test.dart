@@ -6,6 +6,7 @@ import 'package:smartfinance/core/router/app_router.dart';
 import 'package:smartfinance/features/accounts/accounts_page.dart';
 import 'package:smartfinance/features/auth/presentation/login_page.dart';
 import 'package:smartfinance/features/budget/budget_placeholder_page.dart';
+import 'package:smartfinance/features/crypto/add_address_page.dart';
 import 'package:smartfinance/features/crypto/portfolio_page.dart';
 import 'package:smartfinance/features/ledger/presentation/ledger_screen.dart';
 import 'package:smartfinance/features/review/review_queue_page.dart';
@@ -248,7 +249,7 @@ void main() {
     expect(find.byType(TransactionDetailScreen), findsOneWidget);
   });
 
-  testWidgets('Crypto /crypto mounts PortfolioPage and /crypto/add renders placeholder', (
+  testWidgets('Crypto /crypto mounts PortfolioPage and /crypto/add mounts AddAddressPage', (
     tester,
   ) async {
     final router = buildAppRouter(initialLocation: '/crypto');
@@ -276,6 +277,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(ReceiptSlip), findsWidgets);
+    expect(find.byType(AddAddressPage), findsOneWidget);
   });
 }

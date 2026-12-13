@@ -1,0 +1,96 @@
+templates:
+  - id: bank-saderat.purchase.v1
+    bank_id: bank-saderat
+    channel: sms
+    priority: 100
+    pattern: "بانک صادرات\\s+(?P<dir>خرید|برداشت)\\s+(?P<amount>[0-9۰-۹,]+)\\s+ریال\\s+کارت\\s+\\*{0,4}(?P<card_last>[0-9۰-۹]{4})\\s+پذیرنده\\s+(?P<merchant>[^\\n]+)"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "خرید": debit
+          "برداشت": debit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      merchant:
+        group: merchant
+        normalize:
+          - trim
+    unit: rial
+    type: purchase
+    fixtures:
+      - sender: BankSaderat
+        input: "بانک صادرات خرید 420,000 ریال کارت ****6037 پذیرنده فروشگاه شهروند"
+        expect:
+          amount_minor: 420000
+          direction: debit
+          last4: "6037"
+      - sender: BankSaderat
+        input: "بانک صادرات برداشت 1,850,000 ریال کارت 6037 پذیرنده سوپرمارکت بهار"
+        expect:
+          amount_minor: 1850000
+          direction: debit
+          last4: "6037"
+      - sender: "+9820006037"
+        input: "بانک صادرات خرید ۹۵۰,۰۰۰ ریال کارت ****۶۰۳۷ پذیرنده کافه ویونا"
+        expect:
+          amount_minor: 950000
+          direction: debit
+          last4: "6037"
+
+  - id: bank-saderat.account_alert.v1
+    bank_id: bank-saderat
+    channel: sms
+    priority: 90
+    pattern: "بانک صادرات ایران\\nحساب:\\s*[0-9۰-۹]{4,20}(?P<card_last>[0-9۰-۹]{4})\\n(?P<dir>برداشت|واریز):\\s*(?P<amount>[0-9۰-۹,]+)\\s+ریال\\nمانده:\\s*(?P<balance>[0-9۰-۹,]+)\\s+ریال"
+    fields:
+      amount:
+        group: amount
+        normalize:
+          - persian_digits
+          - strip_separators
+      direction:
+        group: dir
+        map:
+          "برداشت": debit
+          "واریز": credit
+      last4:
+        group: card_last
+        normalize:
+          - persian_digits
+      balance:
+        group: balance
+        normalize:
+          - persian_digits
+          - strip_separators
+    unit: rial
+    type: from_direction
+    fixtures:
+      - sender: BankSaderat
+        input: "بانک صادرات ایران\nحساب: 010512345678\nبرداشت: 3,200,000 ریال\nمانده: 28,400,000 ریال"
+        expect:
+          amount_minor: 3200000
+          direction: debit
+          last4: "5678"
+          balance_after_minor: 28400000
+      - sender: BankSaderat
+        input: "بانک صادرات ایران\nحساب: 010512345678\nواریز: 25,000,000 ریال\nمانده: 53,400,000 ریال"
+        expect:
+          amount_minor: 25000000
+          direction: credit
+          last4: "5678"
+          balance_after_minor: 53400000
+      - sender: "+9820006037"
+        input: "بانک صادرات ایران\nحساب: 020999884321\nبرداشت: 1,100,000 ریال\nمانده: 9,900,000 ریال"
+        expect:
+          amount_minor: 1100000
+          direction: debit
+          last4: "4321"
+          balance_after_minor: 9900000

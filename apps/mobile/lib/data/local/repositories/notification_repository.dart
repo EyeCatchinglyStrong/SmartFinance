@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_database.dart';
+import '../balances.dart';
 
 abstract interface class NotificationDataSource {
   Stream<int> watchUnreadCount();
@@ -114,3 +116,19 @@ class NotificationRepository implements NotificationDataSource {
         .write(NotificationsCompanion(readAt: Value(_timestamp)));
   }
 }
+
+final notificationRepositoryProvider = FutureProvider<NotificationRepository>((
+  ref,
+) async {
+  final db = await ref.watch(localDatabaseProvider.future);
+  return NotificationRepository(db);
+});
+
+final unreadNotificationCountProvider = StreamProvider<int>((ref) async* {
+  try {
+    final repo = await ref.watch(notificationRepositoryProvider.future);
+    yield* repo.watchUnreadCount();
+  } catch (_) {
+    yield 0;
+  }
+});

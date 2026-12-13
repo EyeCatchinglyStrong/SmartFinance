@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_design_system.dart';
+import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../ledger/domain/money_format.dart';
 
@@ -20,12 +22,19 @@ Future<void> showAssetDetail(
   final quantity = fraction.isEmpty
       ? digits.substring(0, split)
       : '${digits.substring(0, split)}.$fraction';
+  final isCalm = context.isCalmV2;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: ReceiptTokens.paper,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+    backgroundColor: isCalm ? CalmTokens.card : ReceiptTokens.paper,
+    shape: RoundedRectangleBorder(
+      borderRadius: isCalm
+          ? const BorderRadius.vertical(
+              top: Radius.circular(CalmTokens.radiusSheet),
+            )
+          : BorderRadius.zero,
+    ),
     builder: (sheetContext) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

@@ -17,6 +17,20 @@ Future<File> _vaultFile() async {
 
 Future<bool> localVaultExists() async => (await _vaultFile()).exists();
 
+/// Destroys the local SQLCipher encryption key, app lock, and database files (017 crypto-shredding).
+Future<void> shredLocalVault() async {
+  const storage = FlutterSecureStorage();
+  await storage.delete(key: 'smartfinance.local_database_key');
+  await storage.delete(key: 'sf_app_lock');
+  final file = await _vaultFile();
+  for (final path in [file.path, '${file.path}-wal', '${file.path}-shm']) {
+    final target = File(path);
+    if (await target.exists()) {
+      await target.delete();
+    }
+  }
+}
+
 /// Opens the encrypted device database. Call once and share the returned DB.
 Future<AppDatabase> openLocalVault() async {
   if (!Platform.isAndroid) {

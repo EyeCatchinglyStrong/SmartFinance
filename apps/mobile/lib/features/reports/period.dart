@@ -1,9 +1,10 @@
-import '../../core/format/jalali.dart';
+import '../../../core/format/jalali.dart';
+import 'domain/report_period.dart';
 
-/// Calendar units supported by analytics reports.
+/// Compatibility names for the original report-period API.
 enum ReportPeriodKind { week, month, season, year }
 
-/// Half-open reporting bounds in UTC, anchored to the Tehran Jalali calendar.
+/// Compatibility wrapper around the canonical [ReportPeriodRange] resolver.
 class ReportPeriod {
   factory ReportPeriod({
     required ReportPeriodKind kind,
@@ -11,68 +12,27 @@ class ReportPeriod {
     required DateTime now,
   }) {
     final anchorDate = toJalali(anchor);
-    final today = toJalali(now);
-    if (_isAfter(anchorDate, today)) {
+    final nowDate = toJalali(now);
+    if (anchorDate.year > nowDate.year ||
+        (anchorDate.year == nowDate.year && anchorDate.month > nowDate.month) ||
+        (anchorDate.year == nowDate.year &&
+            anchorDate.month == nowDate.month &&
+            anchorDate.day > nowDate.day)) {
       throw ArgumentError.value(
         anchor,
         'anchor',
         'cannot be after Tehran today',
       );
     }
-
-    final start = switch (kind) {
-      ReportPeriodKind.week => _weekStart(anchorDate),
-      ReportPeriodKind.month => jalaliToUtc(
-        anchorDate.year,
-        anchorDate.month,
-        1,
-      ),
-      ReportPeriodKind.season => _seasonStart(anchorDate),
-      ReportPeriodKind.year => jalaliToUtc(anchorDate.year, 1, 1),
-    };
-    final end = switch (kind) {
-      ReportPeriodKind.week => start.add(const Duration(days: 7)),
-      ReportPeriodKind.month => _nextMonthStart(
-        anchorDate.year,
-        anchorDate.month,
-      ),
-      ReportPeriodKind.season => _nextSeasonStart(anchorDate),
-      ReportPeriodKind.year => jalaliToUtc(anchorDate.year + 1, 1, 1),
-    };
-    return ReportPeriod._(start.toUtc(), end.toUtc());
+    final range = ReportPeriodRange.resolve(
+      granularity: ReportGranularity.values[kind.index],
+      anchorUtc: anchor.toUtc(),
+      nowUtc: now.toUtc(),
+    );
+    return ReportPeriod._(range.startUtc, range.endExclusiveUtc);
   }
 
   const ReportPeriod._(this.startUtc, this.endUtcExclusive);
-
   final DateTime startUtc;
   final DateTime endUtcExclusive;
-
-  static bool _isAfter(JalaliDate left, JalaliDate right) =>
-      left.year > right.year ||
-      (left.year == right.year && left.month > right.month) ||
-      (left.year == right.year &&
-          left.month == right.month &&
-          left.day > right.day);
-
-  static DateTime _weekStart(JalaliDate date) => jalaliToUtc(
-    date.year,
-    date.month,
-    date.day,
-  ).subtract(Duration(days: jalaliWeekday(date.year, date.month, date.day)));
-
-  static DateTime _seasonStart(JalaliDate date) {
-    final month = ((date.month - 1) ~/ 3) * 3 + 1;
-    return jalaliToUtc(date.year, month, 1);
-  }
-
-  static DateTime _nextMonthStart(int year, int month) => month == 12
-      ? jalaliToUtc(year + 1, 1, 1)
-      : jalaliToUtc(year, month + 1, 1);
-
-  static DateTime _nextSeasonStart(JalaliDate date) {
-    final month = ((date.month - 1) ~/ 3) * 3 + 4;
-    return month > 12
-        ? jalaliToUtc(date.year + 1, 1, 1)
-        : jalaliToUtc(date.year, month, 1);
-  }
 }
