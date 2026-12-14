@@ -121,7 +121,10 @@ void main() {
     // retained in Patrol's device log.
     // ignore: avoid_print
     print('T005_STARTUP_MS=$startupMs fixture=$_fixtureVersion rows=2000');
-    expect(find.text('مجموع دارایی‌های شما'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('dashboard-net-worth-ready')),
+      findsOneWidget,
+    );
     expect(find.text(_startupMarker), findsOneWidget);
     expect(startupMs, lessThan(500), reason: 'FR-020 startup budget');
 
