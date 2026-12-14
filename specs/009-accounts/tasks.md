@@ -25,9 +25,9 @@ description: "Task list for 009-accounts"
 
 ## Phase 1: Foundational
 
-- [ ] T001 [front] Write the migration test v2 → v3, then add `archived_at` to the drift `accounts` table (schema step v3, snapshot `drift_schemas/drift_schema_v3.json`) and `archive(id)`/`unarchive(id)` plus `includeArchived` to `AccountRepository` (FR-030)
-- [ ] T002 [P] [front] Write tests, then implement `lib/features/accounts/luhn.dart` and `bin_lookup.dart` (map built from the active bundle on activation; all bundle BINs for the 6 MVP banks resolve) (FR-010, SC-004)
-- [ ] T003 [P] [front] Write tests, then implement `lib/core/settings/hide_balances_provider.dart` and make 004 `AmountText` render `••••••` when it is on (S07, M08, S02) (FR-003)
+- [x] T001 [front] Test opening and reusing a legacy v2 database with existing `archived_at`; implement `archive(id)`/`unarchive(id)` plus `includeArchived` in `AccountRepository` against schema v2 (no schema change or v3 migration) (FR-030)
+- [x] T002 [P] [front] Write tests, then implement `lib/features/accounts/luhn.dart` and `bin_lookup.dart` (map built from the active bundle on activation; all bundle BINs for the 6 MVP banks resolve) (FR-010, SC-004)
+- [x] T003 [P] [front] Write tests, then implement `lib/core/settings/hide_balances_provider.dart` and make 004 `AmountText` render `••••••` when it is on (S07, M08, S02) (FR-003)
 
 ---
 

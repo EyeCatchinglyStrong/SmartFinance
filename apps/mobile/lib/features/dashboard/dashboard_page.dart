@@ -8,6 +8,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_components.dart';
 import '../../core/theme/calm_tokens.dart';
+import '../../core/settings/hide_balances_provider.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
 import '../../data/local/repositories/notification_repository.dart';
@@ -54,6 +55,72 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
     }
   }
 
+  void _showMonthBreakdown(DashboardSpendSnapshot snapshot, JalaliMonth month) {
+    final monthName = _jalaliMonthName(month.month);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .85,
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'گزارش خرج‌های $monthName ${toPersianDigits('${month.year}')}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (snapshot.status != DashboardSectionStatus.ready)
+                    const Text('ریز هزینه‌های این ماه در دسترس نیست')
+                  else ...[
+                    const Text('مجموع خرج‌های ثبت‌شده'),
+                    AmountText(
+                      minor: snapshot.totalSpendRial!,
+                      direction: AmountDirection.neutral,
+                      size: AmountSize.l,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final bucket in snapshot.categories)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(_categoryLabel(bucket.categoryId)),
+                        trailing: AmountText(
+                          minor: bucket.amountRial,
+                          direction: AmountDirection.debit,
+                          size: AmountSize.s,
+                        ),
+                      ),
+                  ],
+                  TextButton(
+                    key: const ValueKey(
+                      'dashboard-month-report-general-ledger',
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      context.goNamed('ledger');
+                    },
+                    child: const Text('رفتن به دفتر کل'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -71,8 +138,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
     final currency = ref.watch(currencyModeProvider);
+    final hiddenBalances = ref.watch(hideBalancesProvider);
     final accounts = ref.watch(dashboardAccountsProvider);
     final crypto = ref.watch(dashboardCryptoProvider);
+    final currentMonth = ref.watch(dashboardCurrentMonthProvider);
+    final dailySpendRials = ref.watch(
+      dashboardSpendTrendProvider(currentMonth),
+    );
     final smsGranted = ref.watch(
       onboardingControllerProvider.select((s) => s.permissions.smsGranted),
     );
@@ -118,10 +190,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                             accountsStatus: accounts.status,
                             cryptoStatus: crypto.status,
                             currency: currency,
+                            hidden: hiddenBalances,
+                            onToggleHidden: () => ref
+                                .read(hideBalancesProvider.notifier)
+                                .toggle(),
                           ),
                           const SizedBox(height: 16),
                           if (context.isCalmV2) ...[
-                            const _CalmQuickActions(),
+                            _CalmQuickActions(
+                              onMonthReportTap: () => _showMonthBreakdown(
+                                dashboard.spend,
+                                currentMonth,
+                              ),
+                            ),
                             const SizedBox(height: 16),
                           ],
                           if (dashboard.review.status !=
@@ -131,189 +212,194 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                           if (dashboard.review.status !=
                                   DashboardSectionStatus.ready ||
                               (dashboard.review.count ?? 0) > 0)
-                            const SizedBox(height: 16),
+                            SizedBox(height: context.isCalmV2 ? 8 : 16),
                           DashboardSpendingSection(
                             snapshot: dashboard.spend,
                             categoryLabel: _categoryLabel,
-                            jalaliMonth: ref.watch(
-                              dashboardCurrentMonthProvider,
+                            currencyMode: currency,
+                            dailySpendRials: dailySpendRials,
+                            jalaliMonth: currentMonth,
+                            onDetailsTap: () => _showMonthBreakdown(
+                              dashboard.spend,
+                              currentMonth,
                             ),
-                            onDetailsTap: () => context.goNamed('ledger'),
                           ),
-                        const SizedBox(height: 16),
-                        _RecentActivity(
-                          snapshot: dashboard.recent,
-                          onViewAll: () => context.goNamed('ledger'),
-                        ),
-                        if (supportsDemoSms && !AppConfig.demoMode)
-                          TextButton.icon(
-                            icon: const Icon(Icons.notifications_outlined),
-                            label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
-                            onPressed: () async {
-                              try {
-                                await ref
-                                    .read(nativeCaptureProvider)
-                                    .openNotificationAccess();
-                              } catch (_) {
-                                if (context.mounted) {
+                          const SizedBox(height: 16),
+                          _RecentActivity(
+                            snapshot: dashboard.recent,
+                            nowUtc: ref.watch(dashboardClockProvider).nowUtc(),
+                            onViewAll: () => context.goNamed('ledger'),
+                          ),
+                          if (supportsDemoSms && !AppConfig.demoMode)
+                            TextButton.icon(
+                              icon: const Icon(Icons.notifications_outlined),
+                              label: const Text('تنظیم دسترسی اعلان‌های بانکی'),
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(nativeCaptureProvider)
+                                      .openNotificationAccess();
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('تنظیمات اعلان باز نشد'),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                            ),
+                          if (supportsDemoSms && !AppConfig.demoMode)
+                            TextButton.icon(
+                              icon: const Icon(Icons.sms_outlined),
+                              label: const Text('فعال‌سازی دریافت پیامک بانکی'),
+                              onPressed: () async {
+                                try {
+                                  final enabled = await ref
+                                      .read(nativeCaptureProvider)
+                                      .enableSms();
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        enabled
+                                            ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                            : 'مجوز دریافت پیامک داده نشد.',
+                                      ),
+                                    ),
+                                  );
+                                } catch (_) {
+                                  if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('تنظیمات اعلان باز نشد'),
+                                      content: Text(
+                                        'فعال‌سازی دریافت پیامک انجام نشد.',
+                                      ),
                                     ),
                                   );
                                 }
-                              }
-                            },
-                          ),
-                        if (supportsDemoSms && !AppConfig.demoMode)
-                          TextButton.icon(
-                            icon: const Icon(Icons.sms_outlined),
-                            label: const Text('فعال‌سازی دریافت پیامک بانکی'),
-                            onPressed: () async {
-                              try {
-                                final enabled = await ref
+                              },
+                            ),
+                          if (AppConfig.demoMode && supportsDemoSms)
+                            TextButton.icon(
+                              icon: const Icon(Icons.restore),
+                              label: const Text('بازنشانی داده‌های آرش'),
+                              onPressed: () async {
+                                var message = 'داده‌های آرش بازنشانی شد';
+                                try {
+                                  await resetDemoPersona(
+                                    await ref.read(
+                                      localDatabaseProvider.future,
+                                    ),
+                                  );
+                                } catch (_) {
+                                  message = 'بازنشانی انجام نشد';
+                                }
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(message)),
+                                  );
+                                }
+                              },
+                            ),
+                          if (AppConfig.demoMode && supportsDemoSms)
+                            TextButton.icon(
+                              icon: const Icon(Icons.sms_outlined),
+                              label: const Text('فعال‌سازی دریافت پیامک زنده'),
+                              onPressed: () async {
+                                final granted = await ref
                                     .read(nativeCaptureProvider)
                                     .enableSms();
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      enabled
-                                          ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
+                                      granted
+                                          ? 'دریافت پیامک زنده فعال شد.'
                                           : 'مجوز دریافت پیامک داده نشد.',
                                     ),
                                   ),
                                 );
-                              } catch (_) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'فعال‌سازی دریافت پیامک انجام نشد.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        if (AppConfig.demoMode && supportsDemoSms)
-                          TextButton.icon(
-                            icon: const Icon(Icons.restore),
-                            label: const Text('بازنشانی داده‌های آرش'),
-                            onPressed: () async {
-                              var message = 'داده‌های آرش بازنشانی شد';
-                              try {
-                                await resetDemoPersona(
-                                  await ref.read(localDatabaseProvider.future),
-                                );
-                              } catch (_) {
-                                message = 'بازنشانی انجام نشد';
-                              }
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(message)));
-                              }
-                            },
-                          ),
-                        if (AppConfig.demoMode && supportsDemoSms)
-                          TextButton.icon(
-                            icon: const Icon(Icons.sms_outlined),
-                            label: const Text('فعال‌سازی دریافت پیامک زنده'),
-                            onPressed: () async {
-                              final granted = await ref
-                                  .read(nativeCaptureProvider)
-                                  .enableSms();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    granted
-                                        ? 'دریافت پیامک زنده فعال شد.'
-                                        : 'مجوز دریافت پیامک داده نشد.',
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        if (AppConfig.demoMode && supportsDemoSms)
-                          TextButton.icon(
-                            icon: const Icon(Icons.message_outlined),
-                            label: const Text('شبیه‌سازی پیامک بانکی'),
-                            onPressed: () async {
-                              try {
-                                final repository = await ref.read(
-                                  demoIngestionProvider.future,
-                                );
-                                final now = DateTime.now();
-                                final result = await repository.ingest(
-                                  id: 'demo-sms-${now.microsecondsSinceEpoch}',
-                                  sender: 'BankMellat',
-                                  body:
-                                      'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
-                                  receivedAt: now.millisecondsSinceEpoch,
-                                );
-                                if (!context.mounted) return;
-                                if (result != null) {
-                                  unawaited(_syncDemoClassification(ref));
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      result == null
-                                          ? 'پیامک جدیدی ثبت نشد.'
-                                          : 'تراکنش آزمایشی ثبت شد.',
-                                    ),
-                                  ),
-                                );
-                              } catch (_) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'پردازش پیامک آزمایشی انجام نشد.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        if (supportsDemoSms && !AppConfig.demoMode)
-                          TextButton.icon(
-                            icon: const Icon(Icons.history),
-                            label: const Text(
-                              'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
+                              },
                             ),
-                            onPressed: () async {
-                              try {
-                                final count = await ref
-                                    .read(nativeCaptureProvider)
-                                    .importHistory();
-                                if (!context.mounted) return;
-                                final message = count == null
-                                    ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
-                                    : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(message)));
-                              } catch (_) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
+                          if (AppConfig.demoMode && supportsDemoSms)
+                            TextButton.icon(
+                              icon: const Icon(Icons.message_outlined),
+                              label: const Text('شبیه‌سازی پیامک بانکی'),
+                              onPressed: () async {
+                                try {
+                                  final repository = await ref.read(
+                                    demoIngestionProvider.future,
+                                  );
+                                  final now = DateTime.now();
+                                  final result = await repository.ingest(
+                                    id: 'demo-sms-${now.microsecondsSinceEpoch}',
+                                    sender: 'BankMellat',
+                                    body: 'برداشت از حساب 4567 مبلغ 2,840,000 ریال فروشگاه اسنپ‌فود',
+                                    receivedAt: now.millisecondsSinceEpoch,
+                                  );
+                                  if (!context.mounted) return;
+                                  if (result != null) {
+                                    unawaited(_syncDemoClassification(ref));
+                                  }
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        result == null
+                                            ? 'پیامک جدیدی ثبت نشد.'
+                                            : 'تراکنش آزمایشی ثبت شد.',
+                                      ),
                                     ),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        if (!context.isCalmV2) ...[
-                          const SizedBox(height: 24),
-                          const Center(child: _ReceiptBarcode()),
+                                  );
+                                } catch (_) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'پردازش پیامک آزمایشی انجام نشد.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          if (supportsDemoSms && !AppConfig.demoMode)
+                            TextButton.icon(
+                              icon: const Icon(Icons.history),
+                              label: const Text(
+                                'وارد کردن پیامک‌های بانکی ۹۰ روز گذشته',
+                              ),
+                              onPressed: () async {
+                                try {
+                                  final count = await ref
+                                      .read(nativeCaptureProvider)
+                                      .importHistory();
+                                  if (!context.mounted) return;
+                                  final message = count == null
+                                      ? 'مجوز خواندن پیامک‌های قبلی داده نشد.'
+                                      : '${MoneyFormat.toPersianDigits(count.toString())} تراکنش از پیامک‌ها وارد شد.';
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(message)),
+                                  );
+                                } catch (_) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'وارد کردن پیامک‌ها متوقف شد. دوباره تلاش کنید.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          if (!context.isCalmV2) ...[
+                            const SizedBox(height: 24),
+                            const Center(child: _ReceiptBarcode()),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
               ),
             ),
           ),
@@ -357,9 +443,7 @@ class _DashboardHeader extends StatelessWidget {
             maxLength: 6,
             obscureText: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'رمز ۴ تا ۶ رقمی',
-            ),
+            decoration: const InputDecoration(labelText: 'رمز ۴ تا ۶ رقمی'),
             onChanged: (value) => setDialogState(() => pin = value.trim()),
           ),
           actions: [
@@ -381,15 +465,13 @@ class _DashboardHeader extends StatelessWidget {
     try {
       await ref.read(appLockControllerProvider.notifier).enableLock(pin);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('قفل برنامه فعال شد')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('قفل برنامه فعال شد')));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ذخیره رمز انجام نشد')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('ذخیره رمز انجام نشد')));
       }
     }
   }
@@ -398,7 +480,8 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCalm = context.isCalmV2;
     final lockEnabled = ref.watch(appLockControllerProvider).enabled;
-    final unreadCount = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+    final unreadCount =
+        ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
 
     if (isCalm) {
       return Padding(
@@ -416,51 +499,44 @@ class _DashboardHeader extends StatelessWidget {
                   onLockTap: () => unawaited(_handleLockTap(context)),
                 ),
                 child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: CalmTokens.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  width: 48,
+                  height: 48,
                   alignment: Alignment.center,
-                  child: const Text(
-                    'ح',
-                    style: TextStyle(
-                      color: CalmTokens.card,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: CalmTokens.primary50,
+                      borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.person_rounded,
+                      size: 20,
+                      color: CalmTokens.primary,
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'حسابچی',
-              maxLines: 1,
-              style: TextStyle(
-                color: CalmTokens.ink,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const Spacer(),
+            const SizedBox(width: 4),
             const Text(
               'سلام 👋',
+              maxLines: 1,
               style: TextStyle(
                 color: CalmTokens.ink2,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 12),
+            const Spacer(),
+            const SizedBox(width: 8),
             CalmCircleButton(
               icon: Icons.notifications_none_rounded,
               semanticLabel: 'اعلان‌ها',
               showBadge: unreadCount > 0,
               onTap: () => context.push('/dashboard/notifications'),
-              size: 40,
+              size: 48,
             ),
           ],
         ),
@@ -669,8 +745,8 @@ class _CurrencyChoice extends StatelessWidget {
                       color: selected
                           ? (isCalm ? CalmTokens.primary : ReceiptTokens.paper)
                           : (isCalm
-                              ? CalmTokens.muted
-                              : ReceiptTokens.fadedInk),
+                                ? CalmTokens.muted
+                                : ReceiptTokens.fadedInk),
                       fontSize: 10,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                     ),
@@ -691,20 +767,22 @@ class _NetWorthCard extends StatefulWidget {
     required this.accountsStatus,
     required this.cryptoStatus,
     required this.currency,
+    required this.hidden,
+    required this.onToggleHidden,
   });
 
   final NetWorthState state;
   final DashboardSectionStatus accountsStatus;
   final DashboardSectionStatus cryptoStatus;
   final CurrencyMode currency;
+  final bool hidden;
+  final VoidCallback onToggleHidden;
 
   @override
   State<_NetWorthCard> createState() => _NetWorthCardState();
 }
 
 class _NetWorthCardState extends State<_NetWorthCard> {
-  bool _hidden = false;
-
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -717,7 +795,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
 
     if (isV2) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusNav),
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -730,7 +808,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
           child: CustomPaint(
             painter: const _HeroRingsPainter(),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -744,63 +822,96 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                         ),
                       ),
                       const Spacer(),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => setState(() => _hidden = !_hidden),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            _hidden
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            color: Colors.white.withValues(alpha: 0.9),
-                            size: 20,
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label:
+                            Localizations.localeOf(context).languageCode == 'en'
+                            ? (widget.hidden
+                                  ? 'Show balances'
+                                  : 'Hide balances')
+                            : (widget.hidden
+                                  ? 'نمایش موجودی'
+                                  : 'پنهان کردن موجودی'),
+                        onTap: widget.onToggleHidden,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            key: const ValueKey(
+                              'dashboard-hide-balances-toggle',
+                            ),
+                            onTap: widget.onToggleHidden,
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Center(
+                                child: ExcludeSemantics(
+                                  child: Icon(
+                                    widget.hidden
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   if (ready)
-                    Row(
-                      textDirection: TextDirection.rtl,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        if (_hidden)
-                          const Text(
-                            '••••••••',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2,
-                            ),
-                          )
-                        else
-                          Flexible(
-                            fit: FlexFit.loose,
-                            child: AmountText(
-                              minor: state.displayedTotalRials!,
-                              direction: _balanceDirection(
-                                state.displayedTotalRials!,
+                    KeyedSubtree(
+                      key: const ValueKey('dashboard-net-worth-ready'),
+                      child: Row(
+                        textDirection: TextDirection.rtl,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          if (widget.hidden)
+                            Semantics(
+                              container: true,
+                              label: 'مبلغ پنهان',
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  '••••••',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
                               ),
-                              showCurrency: false,
-                              size: AmountSize.display,
-                              color: Colors.white,
+                            )
+                          else
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: AmountText(
+                                minor: state.displayedTotalRials!,
+                                direction: _balanceDirection(
+                                  state.displayedTotalRials!,
+                                ),
+                                showCurrency: false,
+                                size: AmountSize.display,
+                                color: Colors.white,
+                              ),
+                            ),
+                          const SizedBox(width: 6),
+                          Text(
+                            currency == CurrencyMode.rial ? 'ریال' : 'تومان',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        const SizedBox(width: 6),
-                        Text(
-                          currency == CurrencyMode.rial ? 'ریال' : 'تومان',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     )
                   else
                     _summaryMessage(
@@ -809,7 +920,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           : 'اطلاعات دارایی در دسترس نیست',
                       isV2: true,
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -819,7 +930,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           amount: state.bankSubtotalRials,
                           sourceStatus: accountsStatus,
                           destinationKey: 'dashboard-accounts',
-                          hidden: _hidden,
+                          hidden: widget.hidden,
                           onTap: () => context.pushNamed('accounts'),
                         ),
                       ),
@@ -831,13 +942,13 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           amount: state.cryptoSubtotalRials,
                           sourceStatus: cryptoStatus,
                           destinationKey: 'dashboard-crypto',
-                          hidden: _hidden,
+                          hidden: widget.hidden,
                           onTap: () => context.goNamed('crypto'),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Icon(
@@ -883,6 +994,35 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                 style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
               ),
               const Spacer(),
+              Semantics(
+                container: true,
+                button: true,
+                label: Localizations.localeOf(context).languageCode == 'en'
+                    ? (widget.hidden ? 'Show balances' : 'Hide balances')
+                    : (widget.hidden ? 'نمایش موجودی' : 'پنهان کردن موجودی'),
+                onTap: widget.onToggleHidden,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const ValueKey('dashboard-hide-balances-toggle'),
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onToggleHidden,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: Icon(
+                          widget.hidden
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: ReceiptTokens.ink,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               if (partial)
                 Container(
                   key: const ValueKey('dashboard-networth-partial'),
@@ -951,6 +1091,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           direction: _balanceDirection(
                             state.displayedTotalRials!,
                           ),
+                          isBalance: true,
                           showCurrency: false,
                           size: AmountSize.display,
                           color: isV2
@@ -1120,14 +1261,14 @@ class _NetWorthCardState extends State<_NetWorthCard> {
         child: Ink(
           decoration: BoxDecoration(
             color: CalmTokens.whiteGlass,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(CalmTokens.radius),
           ),
           child: InkWell(
             key: ValueKey(destinationKey),
             onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(CalmTokens.radius),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1140,7 +1281,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       color: Colors.white.withValues(alpha: 0.82),
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 3),
                   if (hidden)
                     const Text(
                       '••••••',
@@ -1221,6 +1362,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
           AmountText(
             minor: amount,
             direction: _balanceDirection(amount),
+            isBalance: true,
             color: amount < 0 ? ReceiptTokens.red : null,
             size: AmountSize.s,
           ),
@@ -1255,104 +1397,59 @@ class _ReviewBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.isCalmV2) {
-      final ready = snapshot.status == DashboardSectionStatus.ready;
-      return Material(
-        color: CalmTokens.card,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          key: const ValueKey('dashboard-review'),
-          borderRadius: BorderRadius.circular(20),
-          onTap: ready ? () => context.pushNamed('review') : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: CalmTokens.card,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: CalmTokens.cardShadow,
-            ),
+      return _buildCalmV2(context);
+    }
+    return _buildReceiptV1(context);
+  }
+
+  Widget _buildCalmV2(BuildContext context) {
+    final radius = BorderRadius.circular(CalmTokens.radius);
+    if (snapshot.status != DashboardSectionStatus.ready) {
+      final isLoading = snapshot.status == DashboardSectionStatus.loading;
+      return _calmCardShell(
+        radius: radius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: CalmTokens.primary50,
-                    shape: BoxShape.circle,
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isLoading
+                        ? CalmTokens.primary50
+                        : CalmTokens.slate50,
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
                   ),
-                  child: const Icon(
-                    Icons.auto_awesome,
-                    size: 18,
-                    color: CalmTokens.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ready
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: CalmTokens.primary,
-                                    borderRadius: BorderRadius.circular(
-                                      CalmTokens.radiusPill,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    toPersianDigits(snapshot.count!.toString()),
-                                    style: const TextStyle(
-                                      color: CalmTokens.card,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Flexible(
-                                  child: Text(
-                                    'تراکنش منتظر تأییدته',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: CalmTokens.ink,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            const Text(
-                              'دسته‌بندی‌شون رو مطمئن نیستم؛ یه نگاه بنداز',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: CalmTokens.muted,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          snapshot.status == DashboardSectionStatus.loading
-                              ? 'در حال بررسی تراکنش‌ها…'
-                              : 'صف بررسی در دسترس نیست',
-                          style: const TextStyle(
-                            color: CalmTokens.muted,
-                            fontSize: 12,
+                  child: isLoading
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: CalmTokens.primary,
                           ),
+                        )
+                      : const Icon(
+                          Icons.info_outline_rounded,
+                          size: 20,
+                          color: CalmTokens.muted,
                         ),
                 ),
-                const Icon(
-                  Icons.keyboard_arrow_left_rounded,
-                  color: CalmTokens.muted,
-                  size: 22,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isLoading
+                        ? 'در حال بررسی تراکنش‌ها…'
+                        : 'صف بررسی در دسترس نیست',
+                    style: const TextStyle(
+                      color: CalmTokens.ink2,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1361,128 +1458,269 @@ class _ReviewBanner extends StatelessWidget {
       );
     }
 
-    return CustomPaint(
-      foregroundPainter: const _DashedBorderPainter(
-        color: ReceiptTokens.blue,
-        strokeWidth: 2,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        color: ReceiptTokens.softYellow,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.auto_awesome, size: 14, color: ReceiptTokens.blue),
-                    SizedBox(width: 4),
-                    Text(
-                      'هوش مصنوعی',
-                      style: TextStyle(
-                        color: ReceiptTokens.blueText,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                if (snapshot.status == DashboardSectionStatus.ready &&
-                    (snapshot.count ?? 0) > 0)
-                  const ReceiptStamp(text: 'بررسی لازم', ink: ReceiptInk.blue),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (snapshot.status == DashboardSectionStatus.ready) ...[
-              Text(
-                '${toPersianDigits(snapshot.count!.toString())} تراکنش مبهم نیازمند بازبینی شماست',
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  color: ReceiptTokens.blueText,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 3),
-              const Text(
-                'بررسی و تعیین دسته‌بندی اقلام نامشخص کارت و درگاه پرداخت',
-                textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 11, color: ReceiptTokens.ink),
-              ),
-              const SizedBox(height: 10),
-              Row(
+    final count = snapshot.count ?? 0;
+    final sumRials = snapshot.sumRials ?? 0;
+
+    const headline = 'تراکنش منتظر تأییدته';
+    final accessibleHeadline = '${toPersianDigits(count.toString())} $headline';
+    const guidance = 'هوش مصنوعی مطمئن نبود؛ یه نگاه بنداز';
+    void openReview() => context.pushNamed('review');
+
+    return _calmCardShell(
+      radius: radius,
+      child: Semantics(
+        key: const ValueKey('dashboard-review'),
+        container: true,
+        button: true,
+        enabled: true,
+        focusable: true,
+        label: '$accessibleHeadline. $guidance',
+        onTap: openReview,
+        child: InkWell(
+          onTap: openReview,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
                 children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: CalmTokens.primary50,
+                      borderRadius: BorderRadius.circular(CalmTokens.radius),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome,
+                      size: 20,
+                      color: CalmTokens.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AmountText(
-                          minor: snapshot.sumRials ?? 0,
-                          direction: _balanceDirection(snapshot.sumRials ?? 0),
-                          size: AmountSize.s,
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                headline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: CalmTokens.ink,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                            if (count > 0) ...[
+                              const SizedBox(width: 6),
+                              ExcludeSemantics(child: CountBadge(count: count)),
+                            ],
+                          ],
                         ),
+                        const SizedBox(height: 2),
                         const Text(
-                          'مجموع نامشخص:',
+                          guidance,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10,
-                            color: ReceiptTokens.fadedInk,
+                            color: CalmTokens.muted,
+                            fontSize: 11,
                           ),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'مجموع نیازمند بررسی:',
+                              style: TextStyle(
+                                color: CalmTokens.muted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            AmountText(
+                              minor: sumRials,
+                              direction: _balanceDirection(sumRials),
+                              size: AmountSize.s,
+                              isBalance: false,
+                              color: sumRials < 0
+                                  ? CalmTokens.redDark
+                                  : CalmTokens.ink2,
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      key: const ValueKey('dashboard-review'),
-                      onPressed: () => context.pushNamed('review'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ReceiptTokens.ink,
-                        foregroundColor: ReceiptTokens.paper,
-                        minimumSize: const Size(0, 48),
-                        maximumSize: const Size(160, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: const RoundedRectangleBorder(),
-                      ),
-                      child: const Text('بررسی و تأیید'),
-                    ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: CalmTokens.faint,
                   ),
                 ],
               ),
-            ] else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  children: [
-                    if (snapshot.status == DashboardSectionStatus.loading)
-                      const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    const SizedBox(width: 8),
-                    Text(
-                      snapshot.status == DashboardSectionStatus.loading
-                          ? 'در حال بررسی تراکنش‌ها…'
-                          : 'صف بررسی در دسترس نیست',
-                      style: const TextStyle(color: ReceiptTokens.blueText),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _calmCardShell({
+    required BorderRadius radius,
+    required Widget child,
+  }) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: CalmTokens.card,
+      borderRadius: radius,
+      boxShadow: CalmTokens.cardShadow,
+    ),
+    child: Material(
+      color: CalmTokens.card,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
+  Widget _buildReceiptV1(BuildContext context) => CustomPaint(
+    foregroundPainter: const _DashedBorderPainter(
+      color: ReceiptTokens.blue,
+      strokeWidth: 2,
+    ),
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      color: ReceiptTokens.softYellow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.auto_awesome, size: 14, color: ReceiptTokens.blue),
+                  SizedBox(width: 4),
+                  Text(
+                    'هوش مصنوعی',
+                    style: TextStyle(
+                      color: ReceiptTokens.blueText,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              if (snapshot.status == DashboardSectionStatus.ready &&
+                  (snapshot.count ?? 0) > 0)
+                const ReceiptStamp(text: 'بررسی لازم', ink: ReceiptInk.blue),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (snapshot.status == DashboardSectionStatus.ready) ...[
+            Text(
+              '${toPersianDigits(snapshot.count!.toString())} تراکنش مبهم نیازمند بازبینی شماست',
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: ReceiptTokens.blueText,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 3),
+            const Text(
+              'بررسی و تعیین دسته‌بندی اقلام نامشخص کارت و درگاه پرداخت',
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 11, color: ReceiptTokens.ink),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AmountText(
+                        minor: snapshot.sumRials ?? 0,
+                        direction: _balanceDirection(snapshot.sumRials ?? 0),
+                        size: AmountSize.s,
+                      ),
+                      const Text(
+                        'مجموع نامشخص:',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: ReceiptTokens.fadedInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    key: const ValueKey('dashboard-review'),
+                    onPressed: () => context.pushNamed('review'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ReceiptTokens.ink,
+                      foregroundColor: ReceiptTokens.paper,
+                      minimumSize: const Size(0, 48),
+                      maximumSize: const Size(160, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: const RoundedRectangleBorder(),
+                    ),
+                    child: const Text('بررسی و تأیید'),
+                  ),
+                ),
+              ],
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  if (snapshot.status == DashboardSectionStatus.loading)
+                    const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  const SizedBox(width: 8),
+                  Text(
+                    snapshot.status == DashboardSectionStatus.loading
+                        ? 'در حال بررسی تراکنش‌ها…'
+                        : 'صف بررسی در دسترس نیست',
+                    style: const TextStyle(color: ReceiptTokens.blueText),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _RecentActivity extends StatelessWidget {
-  const _RecentActivity({required this.snapshot, required this.onViewAll});
+  const _RecentActivity({
+    required this.snapshot,
+    required this.nowUtc,
+    required this.onViewAll,
+  });
 
   final DashboardRecentSnapshot snapshot;
+  final DateTime nowUtc;
   final VoidCallback onViewAll;
 
   @override
@@ -1554,7 +1792,10 @@ class _RecentActivity extends StatelessWidget {
           ),
           if (!isCalm) const Divider(height: 1, color: ReceiptTokens.ink),
           if (snapshot.status == DashboardSectionStatus.loading)
-            const _SectionMessage(text: 'در حال دریافت تراکنش‌ها…', loading: true)
+            const _SectionMessage(
+              text: 'در حال دریافت تراکنش‌ها…',
+              loading: true,
+            )
           else if (snapshot.status == DashboardSectionStatus.unavailable)
             const _SectionMessage(text: 'تراکنش‌های اخیر در دسترس نیست')
           else if (snapshot.rows.isEmpty)
@@ -1562,21 +1803,31 @@ class _RecentActivity extends StatelessWidget {
           else if (isCalm)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: _buildCalmGroupedRecent(snapshot.rows),
+              child: _buildCalmGroupedRecent(
+                context,
+                snapshot.rows,
+                nowUtc,
+                previewTruncated:
+                    (snapshot.totalLedgerCount ?? 0) > snapshot.rows.length,
+              ),
             )
           else
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Column(
                 children: [
-                  for (var index = 0; index < snapshot.rows.length; index++) ...[
+                  for (
+                    var index = 0;
+                    index < snapshot.rows.length;
+                    index++
+                  ) ...[
                     if (index > 0)
                       const Divider(
                         height: 1,
                         color: ReceiptTokens.fadedInk,
                         thickness: .5,
                       ),
-                    _recentRow(snapshot.rows[index], isCalm: false),
+                    _recentRow(context, snapshot.rows[index], isCalm: false),
                   ],
                 ],
               ),
@@ -1614,13 +1865,21 @@ class _RecentActivity extends StatelessWidget {
     );
   }
 
-  Widget _buildCalmGroupedRecent(List<RecentActivityRow> rows) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  Widget _buildCalmGroupedRecent(
+    BuildContext context,
+    List<RecentActivityRow> rows,
+    DateTime nowUtc, {
+    required bool previewTruncated,
+  }) {
+    final nowTehran = nowUtc.toUtc().add(tehranOffset);
+    final today = DateTime.utc(nowTehran.year, nowTehran.month, nowTehran.day);
     final groups = <String, List<RecentActivityRow>>{};
+    final groupDays = <String, DateTime>{};
+    final potentiallyIncompleteDay = !previewTruncated || rows.isEmpty
+        ? null
+        : _tehranDayKey(rows.last.occurredAtUtc);
     for (final row in rows) {
-      final local = row.occurredAtUtc.toLocal();
-      final day = DateTime(local.year, local.month, local.day);
+      final day = _tehranDayKey(row.occurredAtUtc);
       final diff = today.difference(day).inDays;
       final label = switch (diff) {
         0 => 'امروز',
@@ -1628,41 +1887,59 @@ class _RecentActivity extends StatelessWidget {
         _ => '${toPersianDigits('$diff')} روز پیش',
       };
       groups.putIfAbsent(label, () => []).add(row);
+      groupDays[label] = day;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final entry in groups.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Row(
-              children: [
-                Text(
-                  entry.key,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: CalmTokens.faint,
+          if (_calmDailyNet(
+                entry.value,
+                complete: groupDays[entry.key] != potentiallyIncompleteDay,
+              )
+              case final dailyNet?)
+            Padding(
+              key: ValueKey('dashboard-recent-day-net-${entry.key}'),
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Row(
+                children: [
+                  Text(
+                    entry.key,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: CalmTokens.faint,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                AmountText(
-                  minor: entry.value.fold<int>(0, (s, r) => s + r.amountRial),
-                  direction:
-                      entry.value.fold<int>(0, (s, r) => s + r.amountRial) >= 0
-                      ? AmountDirection.credit
-                      : AmountDirection.debit,
-                  showCurrency: false,
+                  const Spacer(),
+                  AmountText(
+                    minor: dailyNet,
+                    direction: dailyNet >= 0
+                        ? AmountDirection.credit
+                        : AmountDirection.debit,
+                    showCurrency: false,
+                    color: CalmTokens.faint,
+                    size: AmountSize.s,
+                  ),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                entry.key,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
                   color: CalmTokens.faint,
-                  size: AmountSize.s,
                 ),
-              ],
+              ),
             ),
-          ),
           for (var i = 0; i < entry.value.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: CalmTokens.line),
-            _recentRow(entry.value[i], isCalm: true),
+            _recentRow(context, entry.value[i], isCalm: true),
           ],
         ],
       ],
@@ -1681,9 +1958,7 @@ class _RecentActivity extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: isCalm ? CalmTokens.primary50 : null,
-        borderRadius: BorderRadius.circular(
-          isCalm ? CalmTokens.radiusPill : 0,
-        ),
+        borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusPill : 0),
         border: isCalm ? null : Border.all(color: ReceiptTokens.fadedInk),
       ),
       child: Text(
@@ -1697,7 +1972,11 @@ class _RecentActivity extends StatelessWidget {
     );
   }
 
-  Widget _recentRow(RecentActivityRow row, {required bool isCalm}) {
+  Widget _recentRow(
+    BuildContext context,
+    RecentActivityRow row, {
+    required bool isCalm,
+  }) {
     final direction = switch (row.displayDirection) {
       RecentActivityDirection.debit => AmountDirection.debit,
       RecentActivityDirection.credit => AmountDirection.credit,
@@ -1706,49 +1985,66 @@ class _RecentActivity extends StatelessWidget {
     final badge = _categoryLabel(row.categoryId);
     final ink = _categoryInk(row.categoryId);
     if (isCalm) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            CalmCategoryIcon(categoryId: row.categoryId),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: CalmTokens.ink,
+      final radius = BorderRadius.circular(CalmTokens.radiusSm);
+      return Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => context.pushNamed(
+              'txnDetail',
+              pathParameters: {'id': row.transactionId},
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    CalmCategoryIcon(categoryId: row.categoryId),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: CalmTokens.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$badge · ${formatTime(row.occurredAtUtc)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: CalmTokens.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$badge · ${formatTime(row.occurredAtUtc)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: CalmTokens.muted,
+                    const SizedBox(width: 8),
+                    AmountText(
+                      minor: row.amountRial,
+                      direction: direction,
+                      color: direction == AmountDirection.credit
+                          ? CalmTokens.green
+                          : CalmTokens.ink,
+                      size: AmountSize.s,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            AmountText(
-              minor: row.amountRial,
-              direction: direction,
-              color: direction == AmountDirection.credit
-                  ? CalmTokens.green
-                  : CalmTokens.ink,
-              size: AmountSize.s,
-            ),
-          ],
+          ),
         ),
       );
     }
@@ -1770,21 +2066,30 @@ class _RecentActivity extends StatelessWidget {
   }
 }
 
-class _CalmQuickActions extends StatelessWidget {
-  const _CalmQuickActions();
+DateTime _tehranDayKey(DateTime instantUtc) {
+  final tehran = instantUtc.toUtc().add(tehranOffset);
+  return DateTime.utc(tehran.year, tehran.month, tehran.day);
+}
 
-  void _showSoon(BuildContext context, String label) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          '$label به‌زودی در نسخه بعدی فعال می‌شود',
-          textDirection: TextDirection.rtl,
-        ),
-      ),
-    );
+int? _calmDailyNet(Iterable<RecentActivityRow> rows, {bool complete = true}) {
+  if (!complete) return null;
+  var total = BigInt.zero;
+  for (final row in rows) {
+    if (row.displayDirection != RecentActivityDirection.neutral) {
+      total += BigInt.from(row.amountRial);
+    }
   }
+  if (total < BigInt.from(-9223372036854775808) ||
+      total > BigInt.from(9223372036854775807)) {
+    return null;
+  }
+  return total.toInt();
+}
+
+class _CalmQuickActions extends StatelessWidget {
+  const _CalmQuickActions({required this.onMonthReportTap});
+
+  final VoidCallback onMonthReportTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1804,17 +2109,37 @@ class _CalmQuickActions extends StatelessWidget {
         _QuickActionTile(
           icon: Icons.groups_outlined,
           label: 'دنگ و دونگ',
-          onTap: () => _showSoon(context, 'دنگ و دونگ و فضاهای اشتراکی'),
+          onTap: () => _showUnavailable(context, 'فضای اشتراکی'),
         ),
         _QuickActionTile(
           icon: Icons.bar_chart_rounded,
           label: 'گزارش ماه',
-          onTap: () => _showSoon(context, 'گزارش‌های ماهانه'),
+          onTap: onMonthReportTap,
         ),
       ],
     );
   }
+
+  void _showUnavailable(BuildContext context, String label) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text('$label هنوز در دسترس نیست')));
+  }
 }
+
+String _jalaliMonthName(int month) => const [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+][(month - 1).clamp(0, 11)];
 
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({
@@ -1831,17 +2156,17 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 54,
-              height: 54,
-              decoration: const BoxDecoration(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
                 color: CalmTokens.card,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
                 boxShadow: CalmTokens.cardShadow,
               ),
               child: Icon(icon, color: CalmTokens.primary, size: 24),

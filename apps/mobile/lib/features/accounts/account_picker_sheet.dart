@@ -7,20 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format/money.dart';
 import '../../core/settings/currency_mode_provider.dart';
+import '../../core/settings/hide_balances_provider.dart';
 import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_components.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/balances.dart';
-import '../../data/local/repositories/settings_repository.dart';
 import '../ledger/domain/ledger_models.dart';
 import '../ledger/domain/money_format.dart';
-
-final _hideBalances = FutureProvider.autoDispose<bool>((ref) async {
-  if (kIsWeb || !Platform.isAndroid) return false;
-  final db = await ref.watch(localDatabaseProvider.future);
-  return SettingsRepository(db).hideBalances();
-});
 
 Future<String?> showAccountPicker(
   BuildContext context, {
@@ -53,7 +47,7 @@ class _AccountPicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isCalm = context.isCalmV2;
-    final hide = ref.watch(_hideBalances).valueOrNull ?? true;
+    final hide = ref.watch(hideBalancesProvider);
     final mode = ref.watch(currencyModeProvider);
     final ordered = [
       ...accounts.where((account) => !account.isCash),
@@ -114,13 +108,8 @@ class _AccountPicker extends ConsumerWidget {
                       shrinkWrap: true,
                       itemCount: ordered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) => _calmRow(
-                        context,
-                        ref,
-                        ordered[index],
-                        hide,
-                        mode,
-                      ),
+                      itemBuilder: (context, index) =>
+                          _calmRow(context, ref, ordered[index], hide, mode),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -236,7 +225,15 @@ class _AccountPicker extends ConsumerWidget {
                 ],
               ),
             ),
-            if (!hide) ...[
+            if (hide)
+              Semantics(
+                container: true,
+                label: Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Hidden balance'
+                    : 'مبلغ پنهان',
+                child: const ExcludeSemantics(child: Text('••••••')),
+              )
+            else ...[
               Text(
                 mode == CurrencyMode.rial
                     ? MoneyFormat.formatRials(amount)
@@ -285,7 +282,13 @@ class _AccountPicker extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!hide)
+          if (hide)
+            Semantics(
+              container: true,
+              label: 'مبلغ پنهان',
+              child: const ExcludeSemantics(child: Text('••••••')),
+            )
+          else
             Text(
               mode == CurrencyMode.rial
                   ? MoneyFormat.formatRials(amount)

@@ -55,7 +55,12 @@ final _ledgerStorageProvider = FutureProvider<LedgerStorage>((ref) async {
   return LedgerStorage(await ref.watch(localDatabaseProvider.future));
 });
 
-final _storedTransactionsProvider = StreamProvider<List<LedgerTransaction>>((ref) async* {
+/// Transactions from the durable local vault, ordered newest first by storage.
+/// Dashboard consumers use this directly so demo ledger seed rows never appear
+/// as production activity.
+final storedTransactionsProvider = StreamProvider<List<LedgerTransaction>>((
+  ref,
+) async* {
   final storage = await ref.watch(_ledgerStorageProvider.future);
   yield* storage.watchTransactions();
 });
@@ -69,7 +74,7 @@ class LedgerNotifier extends Notifier<LedgerState> {
   LedgerState build() {
     final seed = _seedArashState();
     if (_durable) {
-      ref.listen(_storedTransactionsProvider, (_, next) {
+      ref.listen(storedTransactionsProvider, (_, next) {
         next.whenData(_mergePersistedTransactions);
       }, fireImmediately: true);
     }
@@ -231,8 +236,11 @@ class LedgerNotifier extends Notifier<LedgerState> {
     );
     final elapsed = Stopwatch()..start();
     return () async {
-      if (removed == null || elapsed.elapsed >= const Duration(seconds: 5) ||
-          state.findById(id) != null) return;
+      if (removed == null ||
+          elapsed.elapsed >= const Duration(seconds: 5) ||
+          state.findById(id) != null) {
+        return;
+      }
       state = state.copyWith(transactions: [removed, ...state.transactions]);
     };
   }

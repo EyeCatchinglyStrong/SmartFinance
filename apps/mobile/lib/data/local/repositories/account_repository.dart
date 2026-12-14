@@ -147,6 +147,10 @@ class AccountRepository {
     });
   }
 
+  Future<void> archive(String id) => _setArchived(id, archived: true);
+
+  Future<void> unarchive(String id) => _setArchived(id, archived: false);
+
   Future<void> softDelete(String id) {
     return _db.transaction(() async {
       final account = await _active(id);
@@ -162,14 +166,43 @@ class AccountRepository {
     });
   }
 
-  Stream<List<Account>> watchAll() =>
+  Stream<List<Account>> watchAll({bool includeArchived = false}) =>
       (_db.select(_db.accounts)
-            ..where((row) => row.deletedAt.isNull())
+            ..where(
+              (row) => includeArchived
+                  ? row.deletedAt.isNull()
+                  : row.deletedAt.isNull() & row.archivedAt.isNull(),
+            )
             ..orderBy([
               (row) => OrderingTerm.desc(row.isPrimary),
               (row) => OrderingTerm.asc(row.createdAt),
             ]))
           .watch();
+
+  Future<void> _setArchived(String id, {required bool archived}) {
+    return _db.transaction(() async {
+      final account = await _active(id);
+      if (account == null) return;
+      final isArchived = account.archivedAt != null;
+      if (isArchived == archived) return;
+      final now = _now();
+      await (_db.update(_db.accounts)..where(
+            (row) =>
+                row.id.equals(id) &
+                row.deletedAt.isNull() &
+                (archived
+                    ? row.archivedAt.isNull()
+                    : row.archivedAt.isNotNull()),
+          ))
+          .write(
+            AccountsCompanion(
+              archivedAt: Value(archived ? now : null),
+              updatedAt: Value(now),
+              version: Value(account.version + 1),
+            ),
+          );
+    });
+  }
 
   Future<Account?> _active(String id) =>
       (_db.select(_db.accounts)

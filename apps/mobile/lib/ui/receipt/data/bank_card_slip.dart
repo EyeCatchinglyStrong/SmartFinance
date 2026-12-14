@@ -343,6 +343,7 @@ class BankCardSlip extends ConsumerWidget {
                         direction: balance < 0
                             ? AmountDirection.debit
                             : AmountDirection.neutral,
+                        isBalance: true,
                         size: AmountSize.m,
                       ),
                     ),

@@ -89,10 +89,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           itemCount: state.cards.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 12),
-                          itemBuilder: (context, index) => _CalmGradientBankCard(
-                            card: state.cards[index],
-                            index: index,
-                          ),
+                          itemBuilder: (context, index) =>
+                              _CalmGradientBankCard(
+                                card: state.cards[index],
+                                index: index,
+                              ),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -534,6 +535,7 @@ class _BankSubtotal extends StatelessWidget {
                     direction: state.cardSubtotalRials! < 0
                         ? AmountDirection.debit
                         : AmountDirection.neutral,
+                    isBalance: true,
                     size: AmountSize.l,
                   ),
               ],
@@ -611,7 +613,9 @@ class _CalmGradientBankCard extends StatelessWidget {
           colors: colors,
         ),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: index == 0 ? CalmTokens.primaryShadow : CalmTokens.cardShadow,
+        boxShadow: index == 0
+            ? CalmTokens.primaryShadow
+            : CalmTokens.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -667,6 +671,7 @@ class _CalmGradientBankCard extends StatelessWidget {
               direction: card.balanceRials! < 0
                   ? AmountDirection.debit
                   : AmountDirection.neutral,
+              isBalance: true,
               color: CalmTokens.card,
               size: AmountSize.l,
             )
@@ -739,10 +744,7 @@ class _CalmDetectedCardRow extends StatelessWidget {
                   card.alias,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: CalmTokens.muted,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: CalmTokens.muted),
                 ),
               ],
             ),
@@ -753,6 +755,7 @@ class _CalmDetectedCardRow extends StatelessWidget {
               direction: card.balanceRials! < 0
                   ? AmountDirection.debit
                   : AmountDirection.neutral,
+              isBalance: true,
               color: CalmTokens.ink,
               size: AmountSize.s,
             ),

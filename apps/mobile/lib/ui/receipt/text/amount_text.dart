@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format/money.dart';
 import '../../../core/settings/currency_mode_provider.dart';
+import '../../../core/settings/hide_balances_provider.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,16 +17,19 @@ class AmountText extends ConsumerWidget {
     required this.minor,
     required this.direction,
     this.showCurrency = true,
+    this.isBalance = false,
     this.size = AmountSize.m,
     this.color,
   });
   final int minor;
   final AmountDirection direction;
   final bool showCurrency;
+  final bool isBalance;
   final AmountSize size;
   final Color? color;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = isBalance && ref.watch(hideBalancesProvider);
     final mode = ref.watch(currencyModeProvider);
     final sign = switch (direction) {
       AmountDirection.debit => MoneySign.debit,
@@ -51,6 +55,27 @@ class AmountText extends ConsumerWidget {
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
+    if (hidden) {
+      final isEnglish =
+          Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+      final hiddenLabel = isEnglish ? 'Hidden balance' : 'مبلغ پنهان';
+      return Semantics(
+        container: true,
+        label: hiddenLabel,
+        child: ExcludeSemantics(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text(
+              '••••••',
+              maxLines: 1,
+              softWrap: false,
+              style: style,
+            ),
+          ),
+        ),
+      );
+    }
     final fullAmount = formatMoney(
       minor,
       mode: mode,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/token_store.dart';
 import '../config/app_config.dart';
+import 'outbound_audit_interceptor.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
@@ -21,6 +22,7 @@ Dio buildCoreDio({
   required TokenStore tokenStore,
   String? baseUrl,
   HttpClientAdapter? httpClientAdapter,
+  OutboundAuditSink? outboundAuditSink,
 }) {
   final effectiveBaseUrl = baseUrl ?? AppConfig.coreApiBaseUrl;
   final baseOptions = BaseOptions(
@@ -41,6 +43,19 @@ Dio buildCoreDio({
   final refreshDio = Dio(baseOptions);
   if (httpClientAdapter != null) {
     refreshDio.httpClientAdapter = httpClientAdapter;
+  }
+
+  if (outboundAuditSink != null) {
+    final mainAudit = OutboundAuditInterceptor(sink: outboundAuditSink);
+    final refreshAudit = OutboundAuditInterceptor(sink: outboundAuditSink);
+    dio.httpClientAdapter = mainAudit.wrap(dio.httpClientAdapter);
+    refreshDio.httpClientAdapter = refreshAudit.wrap(
+      refreshDio.httpClientAdapter,
+    );
+    // Register before auth handling so the original 401 is recorded before
+    // auth starts refresh and retry transport attempts.
+    dio.interceptors.add(mainAudit);
+    refreshDio.interceptors.add(refreshAudit);
   }
 
   Future<DeviceSession?>? inflightRefresh;
@@ -107,9 +122,7 @@ Dio buildCoreDio({
         final req = err.requestOptions;
         final status = err.response?.statusCode;
         final alreadyRetried = req.extra[_kRetriedKey] == true;
-        if (status != 401 ||
-            alreadyRetried ||
-            _isPublicAuthPath(req.path)) {
+        if (status != 401 || alreadyRetried || _isPublicAuthPath(req.path)) {
           handler.next(err);
           return;
         }

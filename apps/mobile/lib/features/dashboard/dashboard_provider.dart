@@ -12,6 +12,7 @@ import '../accounts/accounts_provider.dart';
 import '../ledger/data/ledger_repository.dart';
 import '../ledger/domain/ledger_models.dart';
 import 'dashboard_state.dart';
+import 'month_spend_provider.dart';
 
 /// Time source used for month selection and rollover scheduling.
 abstract interface class DashboardClock {
@@ -160,9 +161,16 @@ final dashboardCryptoProvider = Provider<CryptoSnapshot>((ref) {
       );
 });
 
+/// Controls whether the local SQLite database backs [dashboardReviewProvider].
+/// Kept overridable so non-Android tests default to unavailable unless enabled.
+final dashboardReviewSupportsDatabaseProvider = Provider<bool>(
+  (ref) => !kIsWeb && Platform.isAndroid,
+);
+
 final dashboardReviewProvider = Provider<DashboardReviewSnapshot>((ref) {
-  if (!_supportsLocalDatabase)
+  if (!ref.watch(dashboardReviewSupportsDatabaseProvider)) {
     return const DashboardReviewSnapshot.unavailable();
+  }
   return ref
       .watch(reviewItemsProvider)
       .when(
@@ -188,60 +196,68 @@ final dashboardReviewProvider = Provider<DashboardReviewSnapshot>((ref) {
 
 final dashboardSpendProvider =
     Provider.family<DashboardSpendSnapshot, JalaliMonth>((ref, month) {
-      if (!_supportsLocalDatabase)
-        return const DashboardSpendSnapshot.unavailable();
-      final transactions = ref.watch(ledgerProvider).transactions;
-      try {
-        return aggregateMonthlySpend([
-          for (final tx in transactions)
-            if (!tx.isExcluded &&
-                !tx.isInternalTransfer &&
-                tx.direction == TransactionDirection.debit &&
-                jalaliMonthFor(tx.occurredAt) == month)
-              if (tx.splits.isEmpty)
-                DashboardSpendContribution(
-                  rootCategoryId: tx.categoryId.split('.').first,
-                  amountRial: tx.amountMinor,
-                )
-              else
-                for (final split in tx.splits)
-                  DashboardSpendContribution(
-                    rootCategoryId: split.categoryId.split('.').first,
-                    amountRial: split.amountMinor,
-                  ),
-        ]);
-      } on RangeError {
+      if (!ref.watch(monthSpendSupportsDatabaseProvider)) {
         return const DashboardSpendSnapshot.unavailable();
       }
+      return ref
+          .watch(monthSpendStreamProvider(month))
+          .when(
+            loading: () => const DashboardSpendSnapshot.loading(),
+            error: (_, _) => const DashboardSpendSnapshot.unavailable(),
+            data: spendSnapshotFromBuckets,
+          );
     });
+
+/// Local eligible daily spending series; null means there is no verified chart.
+final dashboardSpendTrendProvider = Provider.family<List<int>?, JalaliMonth>((
+  ref,
+  month,
+) {
+  if (!ref.watch(monthSpendSupportsDatabaseProvider)) return null;
+  return ref.watch(monthSpendDailyStreamProvider(month)).valueOrNull;
+});
+
+/// Platform seam for exercising the Android durable recent feed in Dart tests.
+final dashboardRecentSupportsDatabaseProvider = Provider<bool>(
+  (ref) => _supportsLocalDatabase,
+);
 
 /// Typed recent-ledger seam. Its query owns ordering for tied timestamps.
 final dashboardRecentProvider = Provider<DashboardRecentSnapshot>((ref) {
-  if (!_supportsLocalDatabase)
+  if (!ref.watch(dashboardRecentSupportsDatabaseProvider)) {
     return const DashboardRecentSnapshot.unavailable();
-  final transactions = ref.watch(ledgerProvider).transactions.toList()
-    ..sort((left, right) {
-      final time = right.occurredAt.compareTo(left.occurredAt);
-      return time == 0 ? right.id.compareTo(left.id) : time;
-    });
-  return DashboardRecentSnapshot.available(
-    totalLedgerCount: transactions.length,
-    rows: [
-      for (final tx in transactions.take(5))
-        RecentActivityRow(
-          transactionId: tx.id,
-          title: tx.merchant,
-          categoryId: tx.categoryId,
-          amountRial: tx.direction == TransactionDirection.debit
-              ? -tx.amountMinor
-              : tx.amountMinor,
-          occurredAtUtc: tx.occurredAt.toUtc(),
-          direction: tx.isInternalTransfer
-              ? RecentActivityDirection.neutral
-              : null,
-        ),
-    ],
-  );
+  }
+  return ref
+      .watch(storedTransactionsProvider)
+      .when(
+        loading: () => const DashboardRecentSnapshot.loading(),
+        error: (_, _) => const DashboardRecentSnapshot.unavailable(),
+        data: (storedTransactions) {
+          final transactions = storedTransactions.toList()
+            ..sort((left, right) {
+              final time = right.occurredAt.compareTo(left.occurredAt);
+              return time == 0 ? right.id.compareTo(left.id) : time;
+            });
+          return DashboardRecentSnapshot.available(
+            totalLedgerCount: transactions.length,
+            rows: [
+              for (final tx in transactions.take(5))
+                RecentActivityRow(
+                  transactionId: tx.id,
+                  title: tx.merchant,
+                  categoryId: tx.categoryId,
+                  amountRial: tx.direction == TransactionDirection.debit
+                      ? -tx.amountMinor
+                      : tx.amountMinor,
+                  occurredAtUtc: tx.occurredAt.toUtc(),
+                  direction: tx.isInternalTransfer
+                      ? RecentActivityDirection.neutral
+                      : null,
+                ),
+            ],
+          );
+        },
+      );
 });
 
 final dashboardProvider = Provider<DashboardState>((ref) {
@@ -292,23 +308,41 @@ bool _isDashboardKnownEmpty({
 DashboardSpendSnapshot aggregateMonthlySpend(
   Iterable<DashboardSpendContribution> contributions,
 ) {
-  try {
-    final totals = <String, BigInt>{};
-    for (final contribution in contributions) {
-      if (contribution.isDeleted ||
-          contribution.isExcluded ||
-          contribution.isTransfer ||
-          contribution.isCredit ||
-          contribution.amountRial <= 0) {
-        continue;
-      }
-      totals.update(
-        contribution.rootCategoryId,
-        (current) => current + BigInt.from(contribution.amountRial),
-        ifAbsent: () => BigInt.from(contribution.amountRial),
-      );
+  final totals = <String, BigInt>{};
+  for (final contribution in contributions) {
+    if (contribution.isDeleted ||
+        contribution.isExcluded ||
+        contribution.isTransfer ||
+        contribution.isCredit ||
+        contribution.amountRial <= 0) {
+      continue;
     }
+    totals.update(
+      contribution.rootCategoryId,
+      (current) => current + BigInt.from(contribution.amountRial),
+      ifAbsent: () => BigInt.from(contribution.amountRial),
+    );
+  }
+  return _snapshotFromBigIntTotals(totals);
+}
 
+/// Converts SQL-grouped [SpendBucket] rows into a [DashboardSpendSnapshot]
+/// using checked signed int64 arithmetic for the cross-category total.
+DashboardSpendSnapshot spendSnapshotFromBuckets(Iterable<SpendBucket> buckets) {
+  final totals = <String, BigInt>{};
+  for (final bucket in buckets) {
+    if (bucket.amountRial <= 0) continue;
+    totals.update(
+      bucket.categoryId,
+      (current) => current + BigInt.from(bucket.amountRial),
+      ifAbsent: () => BigInt.from(bucket.amountRial),
+    );
+  }
+  return _snapshotFromBigIntTotals(totals);
+}
+
+DashboardSpendSnapshot _snapshotFromBigIntTotals(Map<String, BigInt> totals) {
+  try {
     final categories = totals.entries.toList()
       ..sort((left, right) => left.key.compareTo(right.key));
     var total = BigInt.zero;

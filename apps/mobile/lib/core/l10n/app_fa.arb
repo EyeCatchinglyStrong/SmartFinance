@@ -83,5 +83,20 @@
   "@notif_income_received_body": { "placeholders": { "amount": { "type": "String" } } },
   "notif_template_updated_title": "به‌روزرسانی قالب پیامک بانک‌ها",
   "notif_template_updated_body": "قالب پیامک بانک‌ها به‌روزرسانی شد (نسخه {version})",
-  "@notif_template_updated_body": { "placeholders": { "version": { "type": "String" } } }
+  "@notif_template_updated_body": { "placeholders": { "version": { "type": "String" } } },
+  "navTabPosition": "تب {index} از {total}",
+  "@navTabPosition": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "navVoiceEntry": "ثبت صوتی",
+  "hiddenBalance": "مبلغ پنهان",
+  "dashboardHideBalances": "پنهان کردن موجودی",
+  "dashboardShowBalances": "نمایش موجودی"
 }

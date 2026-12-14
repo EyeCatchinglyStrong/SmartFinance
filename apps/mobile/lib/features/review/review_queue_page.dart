@@ -464,121 +464,158 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                             child: CalmCard(
                               radius: 28,
                               padding: const EdgeInsets.all(22),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  CalmCategoryIcon(
-                                    categoryId: item.categoryId ?? 'other',
-                                    size: 58,
-                                    iconSize: 28,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    item.merchant.isEmpty
-                                        ? 'تراکنش بدون شرح'
-                                        : item.merchant,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
-                                      color: CalmTokens.ink,
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    CalmCategoryIcon(
+                                      categoryId: item.categoryId ?? 'other',
+                                      size: 58,
+                                      iconSize: 28,
                                     ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    MoneyFormat.formatTomans(item.amountMinor),
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
-                                      color: CalmTokens.ink,
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      item.merchant.isEmpty
+                                          ? 'تراکنش بدون شرح'
+                                          : item.merchant,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        color: CalmTokens.ink,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 18),
-                                  // Soft purple "حدس من" box (Figma S03)
-                                  Container(
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: CalmTokens.primary50,
-                                      borderRadius: BorderRadius.circular(18),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      MoneyFormat.formatTomans(
+                                        item.amountMinor,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w800,
+                                        color: CalmTokens.ink,
+                                      ),
                                     ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.auto_awesome,
-                                              size: 14,
-                                              color: CalmTokens.primary,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            const Text(
-                                              'حدس من',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
+                                    const SizedBox(height: 18),
+                                    // Soft purple "حدس من" box (Figma S03)
+                                    Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: CalmTokens.primary50,
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.auto_awesome,
+                                                size: 14,
                                                 color: CalmTokens.primary,
                                               ),
-                                            ),
-                                            const Spacer(),
-                                            if (confidence != null)
-                                              CalmPillBadge(
-                                                label:
-                                                    '${MoneyFormat.toPersianDigits((confidence * 100).round().toString())}٪ مطمئنم',
-                                                backgroundColor:
-                                                    CalmTokens.amber50,
-                                                foregroundColor:
-                                                    CalmTokens.amberDark,
+                                              const SizedBox(width: 4),
+                                              const Text(
+                                                'حدس من',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: CalmTokens.primary,
+                                                ),
                                               ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Row(
-                                          children: [
-                                            CalmCategoryIcon(
-                                              categoryId:
-                                                  item.categoryId ?? 'other',
-                                              size: 30,
-                                              iconSize: 16,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              suggestedLabel ??
-                                                  'بدون پیشنهاد دسته‌بندی',
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w800,
-                                                color: CalmTokens.ink,
+                                              const Spacer(),
+                                              if (confidence != null)
+                                                CalmPillBadge(
+                                                  label:
+                                                      '${MoneyFormat.toPersianDigits((confidence * 100).round().toString())}٪ مطمئنم',
+                                                  backgroundColor:
+                                                      CalmTokens.amber50,
+                                                  foregroundColor:
+                                                      CalmTokens.amberDark,
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            children: [
+                                              CalmCategoryIcon(
+                                                categoryId:
+                                                    item.categoryId ?? 'other',
+                                                size: 30,
+                                                iconSize: 16,
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                suggestedLabel ??
+                                                    'بدون پیشنهاد دسته‌بندی',
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: CalmTokens.ink,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    alignment: WrapAlignment.center,
-                                    children: [
-                                      for (final (catId, catLabel) in quickCats)
+                                    const SizedBox(height: 14),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
+                                      children: [
+                                        for (final (catId, catLabel)
+                                            in quickCats)
+                                          InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              CalmTokens.radiusPill,
+                                            ),
+                                            onTap: busy || !valid
+                                                ? null
+                                                : () => _act(
+                                                    item,
+                                                    (
+                                                      repo,
+                                                    ) => repo.changeCategory(
+                                                      item.id,
+                                                      catId,
+                                                      ruleId:
+                                                          'review-${item.id}-${DateTime.now().microsecondsSinceEpoch}',
+                                                    ),
+                                                  ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 7,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: CalmTokens.segBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      CalmTokens.radiusPill,
+                                                    ),
+                                              ),
+                                              child: Text(
+                                                catLabel,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: CalmTokens.ink2,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                         InkWell(
                                           borderRadius: BorderRadius.circular(
                                             CalmTokens.radiusPill,
                                           ),
                                           onTap: busy || !valid
                                               ? null
-                                              : () => _act(
-                                                  item,
-                                                  (repo) => repo.changeCategory(
-                                                    item.id,
-                                                    catId,
-                                                    ruleId:
-                                                        'review-${item.id}-${DateTime.now().microsecondsSinceEpoch}',
-                                                  ),
-                                                ),
+                                              : () => _choose(item),
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 14,
@@ -591,9 +628,9 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                                                     CalmTokens.radiusPill,
                                                   ),
                                             ),
-                                            child: Text(
-                                              catLabel,
-                                              style: const TextStyle(
+                                            child: const Text(
+                                              '+ بیشتر',
+                                              style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w600,
                                                 color: CalmTokens.ink2,
@@ -601,37 +638,10 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                                             ),
                                           ),
                                         ),
-                                      InkWell(
-                                        borderRadius: BorderRadius.circular(
-                                          CalmTokens.radiusPill,
-                                        ),
-                                        onTap: busy || !valid
-                                            ? null
-                                            : () => _choose(item),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 7,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: CalmTokens.segBg,
-                                            borderRadius: BorderRadius.circular(
-                                              CalmTokens.radiusPill,
-                                            ),
-                                          ),
-                                          child: const Text(
-                                            '+ بیشتر',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: CalmTokens.ink2,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -720,18 +730,26 @@ class _CalmReviewAction extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: bgColor,
-          shape: const CircleBorder(),
-          elevation: 3,
-          shadowColor: const Color(0x22101828),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Icon(icon, color: iconColor, size: size * 0.42),
+        Semantics(
+          container: true,
+          button: true,
+          enabled: onTap != null,
+          label: label,
+          onTap: onTap,
+          child: Material(
+            color: bgColor,
+            shape: const CircleBorder(),
+            elevation: 3,
+            shadowColor: const Color(0x22101828),
+            child: InkWell(
+              key: label == 'درسته' ? const ValueKey('review-confirm') : null,
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Icon(icon, color: iconColor, size: size * 0.42),
+              ),
             ),
           ),
         ),

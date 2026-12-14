@@ -66,10 +66,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         name: 'auth',
         builder: (context, state) => const LoginPage(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginPage(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/lock',
         name: 'lock',
@@ -131,6 +128,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => ModalBottomSheetPage<void>(
                       key: state.pageKey,
+                      backgroundColor: Colors.transparent,
                       builder: (sheetContext) => const NotificationsSheet(),
                     ),
                   ),
@@ -311,6 +309,7 @@ class _ReceiptShell extends StatelessWidget {
     ),
   );
 }
+
 class _KitPlaceholderPage extends StatelessWidget {
   const _KitPlaceholderPage({
     required this.title,
@@ -364,10 +363,7 @@ class _KitPlaceholderPage extends StatelessWidget {
               const SizedBox(height: ReceiptTokens.containerSectionGap),
               const ReceiptDivider(style: ReceiptDividerStyle.dashed),
               const SizedBox(height: ReceiptTokens.containerGap),
-              LeaderRow(
-                label: const Text('شناسه نما'),
-                value: Text(routeCode),
-              ),
+              LeaderRow(label: const Text('شناسه نما'), value: Text(routeCode)),
             ],
           ),
         ),
@@ -448,18 +444,12 @@ class _KitPlaceholderSheet extends StatelessWidget {
         children: [
           Text(
             subtitle,
-            style: const TextStyle(
-              fontSize: 13,
-              color: ReceiptTokens.fadedInk,
-            ),
+            style: const TextStyle(fontSize: 13, color: ReceiptTokens.fadedInk),
           ),
           const SizedBox(height: ReceiptTokens.containerSectionGap),
           const ReceiptDivider(style: ReceiptDividerStyle.dotted),
           const SizedBox(height: ReceiptTokens.containerGap),
-          LeaderRow(
-            label: const Text('شناسه نما'),
-            value: Text(routeCode),
-          ),
+          LeaderRow(label: const Text('شناسه نما'), value: Text(routeCode)),
         ],
       ),
     ),
@@ -479,10 +469,7 @@ class _TxnDeletePlaceholderDialog extends StatelessWidget {
     confirmLabel: 'تأیید حذف',
     cancelLabel: 'انصراف',
     summaryRows: [
-      LeaderRow(
-        label: const Text('شناسه تراکنش'),
-        value: Text(transactionId),
-      ),
+      LeaderRow(label: const Text('شناسه تراکنش'), value: Text(transactionId)),
     ],
     onConfirm: () => Navigator.of(context).pop(true),
     onCancel: () => Navigator.of(context).pop(false),

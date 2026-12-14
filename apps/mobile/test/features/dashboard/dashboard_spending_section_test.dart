@@ -3,22 +3,113 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/format/money.dart';
 import 'package:smartfinance/core/settings/currency_mode_provider.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/features/dashboard/dashboard_spending_section.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 
 void main() {
-  testWidgets('shows an explicit unavailable treatment', (tester) async {
+  testWidgets('Calm spending never invents a comparison or budget', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DashboardSpendingSection(
-            snapshot: DashboardSpendSnapshot.unavailable(),
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppDesignExtension.calmV2]),
+          home: Scaffold(
+            body: DashboardSpendingSection(
+              snapshot: DashboardSpendSnapshot.available(
+                totalSpendRial: 12_340,
+                categories: const [
+                  SpendBucket(categoryId: 'food', amountRial: 12_340),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
 
-    expect(find.text('هزینه‌های این ماه در دسترس نیست'), findsOneWidget);
+    expect(find.textContaining('۱۲٪'), findsNothing);
+    expect(find.textContaining('۷۵٪'), findsNothing);
+    expect(find.text('تنظیم نشده'), findsOneWidget);
+    expect(find.text('نمودار روند در دسترس نیست'), findsOneWidget);
+  });
+
+  testWidgets('Calm spending plots only a supplied local series', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppDesignExtension.calmV2]),
+          home: Scaffold(
+            body: DashboardSpendingSection(
+              dailySpendRials: const [0, 40, 0, 20, 75],
+              snapshot: DashboardSpendSnapshot.available(
+                totalSpendRial: 135,
+                categories: const [
+                  SpendBucket(categoryId: 'food', amountRial: 135),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('spending-trend-chart')), findsOneWidget);
+    expect(find.text('نمودار روند در دسترس نیست'), findsNothing);
+  });
+
+  testWidgets('Calm spending follows the selected currency mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [currencyModeProvider.overrideWith(_TomanCurrencyMode.new)],
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppDesignExtension.calmV2]),
+          home: Scaffold(
+            body: DashboardSpendingSection(
+              currencyMode: CurrencyMode.toman,
+              snapshot: DashboardSpendSnapshot.available(
+                totalSpendRial: 12_340,
+                categories: const [
+                  SpendBucket(categoryId: 'food', amountRial: 12_340),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('تومان'), findsOneWidget);
+    expect(find.textContaining('۱,۲۳۴'), findsOneWidget);
+  });
+
+  testWidgets('shows an explicit unavailable treatment', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppDesignExtension.calmV2]),
+          home: const Scaffold(
+            body: DashboardSpendingSection(
+              snapshot: DashboardSpendSnapshot.unavailable(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('در دسترس نیست'), findsOneWidget);
+    expect(find.text('۰'), findsNothing);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('dashboard-spending-details')))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
   });
 
   testWidgets(
@@ -72,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('سایر'), findsOneWidget);
-      expect(find.text('سایر مصارف'), findsOneWidget);
+      expect(find.text('بقیه'), findsOneWidget);
       expect(find.text('۲۵٪'), findsOneWidget);
       expect(find.textContaining('تومان'), findsOneWidget);
       expect(tester.takeException(), isNull);

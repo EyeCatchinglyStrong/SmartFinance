@@ -14,6 +14,18 @@ enum ReceiptInk {
 
   /// Primary ink color for borders, strokes, and chart fills.
   Color get color => _stampColors[this]!.ink;
+
+  /// Soft tint fill for Receipt v1 stamp and badge backgrounds.
+  Color get tintColor => _stampColors[this]!.tint;
+
+  /// High-contrast text ink color on [tintColor] in Receipt v1.
+  Color get textColor => _stampColors[this]!.text;
+
+  /// Soft background tint in Calm money v2.
+  Color get calmBackground => _calmBadgeColors[this]!.bg;
+
+  /// Foreground text and icon color in Calm money v2.
+  Color get calmForeground => _calmBadgeColors[this]!.fg;
 }
 
 typedef _StampColors = ({Color ink, Color tint, Color text});

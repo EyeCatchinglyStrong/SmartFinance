@@ -1,296 +1,593 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/format/money.dart';
+import '../../core/format/jalali.dart';
+import '../../core/l10n/notifications_sheet_labels.dart';
+import '../../core/settings/currency_mode_provider.dart';
 import '../../core/theme/app_design_system.dart';
-import '../../core/theme/calm_components.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/app_database.dart' as db;
+import '../../data/local/balances.dart';
 import '../../data/local/repositories/notification_repository.dart';
-import '../../ui/receipt/receipt.dart';
-import 'dashboard_provider.dart';
+import '../../ui/receipt/action/receipt_button.dart';
+import '../../ui/receipt/container/receipt_sheet.dart';
+import '../../ui/receipt/surface/receipt_slip.dart';
 import 'notification_renderer.dart';
 
-/// M05 Notifications bottom sheet backed by local Drift notifications and [NotificationRenderer].
-class NotificationsSheet extends ConsumerWidget {
-  const NotificationsSheet({super.key});
+final notificationDataSourceProvider = FutureProvider<NotificationDataSource>((
+  ref,
+) async {
+  final database = await ref.watch(localDatabaseProvider.future);
+  return NotificationRepository(database);
+});
+
+final notificationsClockProvider = Provider<DateTime Function()>(
+  (ref) =>
+      () => DateTime.now().toUtc(),
+);
+
+/// M05 reads its notification content from the local encrypted database.
+class NotificationsSheet extends ConsumerStatefulWidget {
+  const NotificationsSheet({super.key, this.clock});
+
+  final DateTime Function()? clock;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notificationsAsync = ref.watch(activeNotificationsProvider);
-    final currencyMode = ref.watch(currencyModeProvider);
-    final locale = Localizations.maybeLocaleOf(context) ?? const Locale('fa');
-    final isCalm = context.isCalmV2;
+  ConsumerState<NotificationsSheet> createState() => _NotificationsSheetState();
+}
 
-    if (isCalm) {
-      return SafeArea(
-        top: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: CalmTokens.card,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CalmTokens.radiusSheet),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
+  NotificationDataSource? _repository;
+  StreamSubscription<List<db.Notification>>? _subscription;
+  List<db.Notification> _rows = const [];
+  int? _capturedUnread;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    try {
+      final repository = await ref.read(notificationDataSourceProvider.future);
+      final rows = await repository.getVisible();
+      final unreadInSnapshot = rows.where((row) => row.readAt == null).length;
+      final streamedUnread = await repository.watchUnreadCount().first;
+      // Use the aggregate stream when it agrees, otherwise the captured rows
+      // provide a coherent count for the exact IDs passed to markIdsRead.
+      final unread = streamedUnread == unreadInSnapshot
+          ? streamedUnread
+          : unreadInSnapshot;
+      if (!mounted) return;
+      setState(() {
+        _repository = repository;
+        _capturedUnread = unread;
+        _rows = rows;
+      });
+      // Capture the IDs displayed in this opening snapshot. Later arrivals are
+      // streamed into the list but never included in this mark-read operation.
+      final visibleIds = rows
+          .where(_renderable)
+          .map((row) => row.id)
+          .toList(growable: false);
+      _subscription = repository.watchVisible().listen(
+        (updated) {
+          if (mounted) setState(() => _rows = updated);
+        },
+        onError: (Object error) {
+          if (mounted) setState(() => _error = error);
+        },
+      );
+      await repository.markIdsRead(visibleIds);
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
+
+  bool _renderable(db.Notification row) => _render(row) != null;
+
+  RenderedNotification? _render(db.Notification row) {
+    final kind = NotificationKind.tryParse(row.kind);
+    if (kind == null) return null;
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(row.paramsJson);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map<String, dynamic>) return null;
+    final params = switch (kind) {
+      NotificationKind.reviewNeeded => _reviewParams(decoded),
+      NotificationKind.incomeReceived => _incomeParams(decoded),
+      NotificationKind.templateUpdated => _templateParams(decoded),
+    };
+    if (params == null) return null;
+    try {
+      final rendered = NotificationRenderer.render(
+        kind: kind,
+        params: params,
+        locale: Localizations.localeOf(context),
+        currencyMode: ref.read(currencyModeProvider),
+      );
+      final target = row.targetRoute.trim();
+      if (target.isEmpty) return rendered;
+      final isAllowed = switch (rendered.action) {
+        ReviewNotificationAction() => const {
+          'review',
+          '/review',
+          '/dashboard/review',
+        }.contains(target),
+        TxnDetailNotificationAction(:final transactionId) =>
+          target == 'txnDetail' || target == '/ledger/$transactionId',
+        null => false,
+      };
+      return isAllowed
+          ? rendered
+          : RenderedNotification(
+              kind: rendered.kind,
+              title: rendered.title,
+              body: rendered.body,
+              icon: rendered.icon,
+              ink: rendered.ink,
+              action: null,
+            );
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  NotificationParams? _reviewParams(Map<String, dynamic> json) {
+    final count = _integer(json['count']);
+    return count != null && count >= 0
+        ? ReviewNeededParams(count: count)
+        : null;
+  }
+
+  NotificationParams? _incomeParams(Map<String, dynamic> json) {
+    final amount = _integer(json['amount_rial'] ?? json['amount_minor']);
+    if (amount == null || amount < 0) return null;
+    final id = json['transactionId'] ?? json['transaction_id'];
+    return IncomeReceivedParams(
+      amountRial: amount,
+      transactionId: _validTransactionId(id),
+    );
+  }
+
+  String? _validTransactionId(Object? value) {
+    if (value is! String) return null;
+    final id = value.trim();
+    if (id == '.' ||
+        id == '..' ||
+        const {'new', 'filter', 'trash'}.contains(id.toLowerCase()) ||
+        !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._~-]*$').hasMatch(id)) {
+      return null;
+    }
+    try {
+      if (Uri.decodeComponent(id) != id) return null;
+    } on FormatException {
+      return null;
+    }
+    return id;
+  }
+
+  NotificationParams? _templateParams(Map<String, dynamic> json) {
+    final version = json['version'];
+    return version is String && version.trim().isNotEmpty
+        ? TemplateUpdatedParams(version: version.trim())
+        : null;
+  }
+
+  int? _integer(Object? value) {
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value.trim());
+    return null;
+  }
+
+  DateTime get _now =>
+      widget.clock?.call() ?? ref.read(notificationsClockProvider)();
+
+  Future<void> _clearAll() async {
+    await _repository?.dismissAll();
+  }
+
+  void _navigate(NotificationAction action) {
+    final router = GoRouter.of(context);
+    Navigator.of(context, rootNavigator: true).pop();
+    switch (action) {
+      case ReviewNotificationAction():
+        router.pushNamed('review');
+        break;
+      case TxnDetailNotificationAction(:final transactionId):
+        router.pushNamed('txnDetail', pathParameters: {'id': transactionId});
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(currencyModeProvider);
+    final locale = Localizations.localeOf(context);
+    final unread = _capturedUnread;
+    final isEmpty = _rows.where(_renderable).isEmpty;
+    final hasActiveRows = _rows.isNotEmpty;
+    final headerCount = unread == null
+        ? null
+        : NotificationsSheetLabels.unread(unread, locale);
+    final content = _error != null
+        ? _EmptyMessage(message: NotificationsSheetLabels.unavailable(locale))
+        : unread == null
+        ? const Center(child: CircularProgressIndicator())
+        : isEmpty
+        ? _EmptyMessage(message: NotificationsSheetLabels.empty(locale))
+        : Column(
             children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: CalmTokens.switchOff,
-                    borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+              for (final row in _rows)
+                if (_render(row) case final rendered?)
+                  _NotificationRow(
+                    row: row,
+                    rendered: rendered,
+                    now: _now,
+                    onAction: rendered.action == null
+                        ? null
+                        : () => _navigate(rendered.action!),
                   ),
-                ),
-              ),
-              Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'اعلان‌ها',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: CalmTokens.ink,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'رویدادها و هشدارهای اخیر',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: CalmTokens.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  CalmCircleButton(
-                    icon: Icons.close_rounded,
-                    semanticLabel: 'بستن',
-                    size: 36,
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              notificationsAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (_, _) => const _EmptyNotifications(),
-                data: (items) {
-                  if (items.isEmpty) return const _EmptyNotifications();
-                  return ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height * 0.58,
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              InkWell(
-                                borderRadius: BorderRadius.circular(
-                                  CalmTokens.radiusPill,
-                                ),
-                                onTap: () async {
-                                  try {
-                                    final repo = await ref.read(
-                                      notificationRepositoryProvider.future,
-                                    );
-                                    await repo.markAllRead();
-                                  } catch (_) {}
-                                },
-                                child: const CalmPillBadge(
-                                  label: 'خواندن همه',
-                                  icon: Icons.done_all_rounded,
-                                ),
-                              ),
-                              const Spacer(),
-                              InkWell(
-                                borderRadius: BorderRadius.circular(
-                                  CalmTokens.radiusPill,
-                                ),
-                                onTap: () async {
-                                  try {
-                                    final repo = await ref.read(
-                                      notificationRepositoryProvider.future,
-                                    );
-                                    await repo.dismissAll();
-                                  } catch (_) {}
-                                },
-                                child: const CalmPillBadge(
-                                  label: 'پاک کردن همه',
-                                  backgroundColor: CalmTokens.segBg,
-                                  foregroundColor: CalmTokens.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          ...items.map(
-                            (item) => _NotificationTile(
-                              item: item,
-                              locale: locale,
-                              currencyMode: currencyMode,
-                              isCalm: true,
-                              onTap: (route) async {
-                                try {
-                                  final repo = await ref.read(
-                                    notificationRepositoryProvider.future,
-                                  );
-                                  await repo.markRead(item.id);
-                                } catch (_) {}
-                                if (!context.mounted) return;
-                                Navigator.of(context).pop();
-                                if (route != null && route.isNotEmpty) {
-                                  context.go(route);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
             ],
-          ),
+          );
+
+    if (!context.isCalmV2) {
+      return ReceiptSheet(
+        title: NotificationsSheetLabels.title(locale),
+        subtitle: headerCount,
+        onClose: () => Navigator.of(context).maybePop(),
+        body: _ReceiptContent(
+          content: content,
+          hasActiveRows: hasActiveRows,
+          onClearAll: _clearAll,
+          onClose: () => Navigator.of(context).maybePop(),
+          locale: locale,
         ),
       );
     }
 
-    return ReceiptSheet(
-      title: 'اعلان‌ها',
-      subtitle: 'رویدادها و هشدارهای اخیر',
+    return _CalmNotificationsSheet(
+      locale: locale,
+      headerCount: headerCount,
       onClose: () => Navigator.of(context).maybePop(),
-      body: ReceiptSlip(
-        edge: ReceiptEdge.none,
-        child: notificationsAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => const _EmptyNotifications(),
-          data: (items) {
-            if (items.isEmpty) {
-              return const _EmptyNotifications();
-            }
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () async {
-                        try {
-                          final repo = await ref.read(
-                            notificationRepositoryProvider.future,
-                          );
-                          await repo.markAllRead();
-                        } catch (_) {}
-                      },
-                      icon: const Icon(Icons.done_all, size: 16),
-                      label: const Text('خواندن همه'),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () async {
-                        try {
-                          final repo = await ref.read(
-                            notificationRepositoryProvider.future,
-                          );
-                          await repo.dismissAll();
-                        } catch (_) {}
-                      },
-                      icon: const Icon(Icons.clear_all, size: 16),
-                      label: const Text('پاک کردن همه'),
-                    ),
-                  ],
-                ),
-                const ReceiptDivider(style: ReceiptDividerStyle.dotted),
-                const SizedBox(height: 8),
-                ...items.map(
-                  (item) => _NotificationTile(
-                    item: item,
-                    locale: locale,
-                    currencyMode: currencyMode,
-                    isCalm: isCalm,
-                    onTap: (route) async {
-                      try {
-                        final repo = await ref.read(
-                          notificationRepositoryProvider.future,
-                        );
-                        await repo.markRead(item.id);
-                      } catch (_) {}
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                      if (route != null && route.isNotEmpty) {
-                        context.go(route);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+      onClearAll: _clearAll,
+      content: content,
+      hasActiveRows: hasActiveRows,
     );
   }
 }
 
-class _EmptyNotifications extends StatelessWidget {
-  const _EmptyNotifications();
+class _CalmNotificationsSheet extends StatelessWidget {
+  const _CalmNotificationsSheet({
+    required this.locale,
+    required this.headerCount,
+    required this.onClose,
+    required this.onClearAll,
+    required this.content,
+    required this.hasActiveRows,
+  });
+
+  final Locale locale;
+  final String? headerCount;
+  final VoidCallback onClose;
+  final Future<void> Function() onClearAll;
+  final Widget content;
+  final bool hasActiveRows;
 
   @override
-  Widget build(BuildContext context) {
-    final isCalm = context.isCalmV2;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+  Widget build(BuildContext context) => Material(
+    color: CalmTokens.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CalmTokens.radiusSheet),
+      ),
+    ),
+    clipBehavior: Clip.hardEdge,
+    child: SafeArea(
+      top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.notifications_none_outlined,
-            size: 36,
-            color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
-          ),
           const SizedBox(height: 10),
-          Text(
-            'اعلان جدیدی ندارید',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-              color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: CalmTokens.switchOff,
+              borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'هشدارهای صف بررسی، واریزهای جدید و به‌روزرسانی قالب‌های بانکی اینجا نمایش داده می‌شوند.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: CalmTokens.amber50,
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                  ),
+                  child: const Icon(
+                    Icons.notifications_none,
+                    color: CalmTokens.amber,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      NotificationsSheetLabels.title(locale),
+                      style: const TextStyle(
+                        color: CalmTokens.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: IconButton(
+                    tooltip: NotificationsSheetLabels.close(locale),
+                    onPressed: onClose,
+                    icon: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: CalmTokens.bg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close, size: 18),
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 12),
+          Container(height: 1, color: CalmTokens.line),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18, end: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    headerCount ?? '',
+                    style: const TextStyle(
+                      color: CalmTokens.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: hasActiveRows ? onClearAll : null,
+                  style: TextButton.styleFrom(
+                    foregroundColor: CalmTokens.red,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  child: Text(NotificationsSheetLabels.clearAll(locale)),
+                ),
+              ],
+            ),
+          ),
+          Container(height: 1, color: CalmTokens.line),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: content,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: ReceiptButton(
+              label: NotificationsSheetLabels.returnToDashboard(locale),
+              icon: Icons.arrow_back,
+              onPressed: onClose,
+              size: ReceiptButtonSize.bar,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ReceiptContent extends StatelessWidget {
+  const _ReceiptContent({
+    required this.content,
+    required this.hasActiveRows,
+    required this.onClearAll,
+    required this.onClose,
+    required this.locale,
+  });
+
+  final Widget content;
+  final bool hasActiveRows;
+  final Future<void> Function() onClearAll;
+  final VoidCallback onClose;
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: TextButton(
+          onPressed: hasActiveRows ? onClearAll : null,
+          child: Text(NotificationsSheetLabels.clearAll(locale)),
+        ),
+      ),
+      ReceiptSlip(edge: ReceiptEdge.none, child: content),
+      const SizedBox(height: 12),
+      ReceiptButton(
+        label: NotificationsSheetLabels.returnToDashboard(locale),
+        onPressed: onClose,
+      ),
+    ],
+  );
+}
+
+class _NotificationRow extends StatelessWidget {
+  const _NotificationRow({
+    required this.row,
+    required this.rendered,
+    required this.now,
+    required this.onAction,
+  });
+
+  final db.Notification row;
+  final RenderedNotification rendered;
+  final DateTime now;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
+    final inkBackground = rendered.ink.calmBackground;
+    final inkForeground = rendered.ink.calmForeground;
+    final created = DateTime.fromMillisecondsSinceEpoch(
+      row.createdAt,
+      isUtc: true,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                image: true,
+                label: rendered.title,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: isV2 ? inkBackground : rendered.ink.tintColor,
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                  ),
+                  child: Icon(
+                    rendered.icon,
+                    size: 17,
+                    color: isV2 ? inkForeground : rendered.ink.textColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            rendered.title,
+                            style: TextStyle(
+                              color: isV2 ? CalmTokens.ink : ReceiptTokens.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          formatRelativeDateTime(created, now),
+                          style: TextStyle(
+                            color: isV2
+                                ? CalmTokens.faint
+                                : ReceiptTokens.fadedInk,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      rendered.body,
+                      style: TextStyle(
+                        color: isV2 ? CalmTokens.muted : ReceiptTokens.fadedInk,
+                        fontSize: 12,
+                        height: 1.55,
+                      ),
+                    ),
+                    if (rendered.action case final action?) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Semantics(
+                          button: true,
+                          child: InkWell(
+                            key: ValueKey('notification-action-${row.id}'),
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusPill,
+                            ),
+                            onTap: onAction,
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isV2
+                                    ? inkBackground
+                                    : rendered.ink.tintColor,
+                                borderRadius: BorderRadius.circular(
+                                  CalmTokens.radiusPill,
+                                ),
+                              ),
+                              child: Text(
+                                action.labelForLocale(
+                                  Localizations.localeOf(context),
+                                ),
+                                style: TextStyle(
+                                  color: isV2
+                                      ? inkForeground
+                                      : rendered.ink.textColor,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 1,
+            color: isV2 ? CalmTokens.line : ReceiptTokens.fadedInk,
           ),
         ],
       ),
@@ -298,150 +595,22 @@ class _EmptyNotifications extends StatelessWidget {
   }
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({
-    required this.item,
-    required this.locale,
-    required this.currencyMode,
-    required this.isCalm,
-    required this.onTap,
-  });
+class _EmptyMessage extends StatelessWidget {
+  const _EmptyMessage({required this.message});
 
-  final db.Notification item;
-  final Locale locale;
-  final CurrencyMode currencyMode;
-  final bool isCalm;
-  final Future<void> Function(String? route) onTap;
+  final String message;
 
   @override
-  Widget build(BuildContext context) {
-    final rendered = _tryRender(item, locale, currencyMode);
-    final isUnread = item.readAt == null;
-    final title = rendered?.title ?? item.kind;
-    final body = rendered?.body ?? '';
-    final icon = rendered?.icon ?? Icons.notifications_outlined;
-    final accent = _accentColor(rendered?.ink, isCalm: isCalm);
-    final targetRoute = _resolveRoute(rendered?.action, item.targetRoute);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        onTap: () => onTap(targetRoute),
-        borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radiusSm : 0),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isUnread
-                ? (isCalm ? CalmTokens.primary50 : ReceiptTokens.softYellow)
-                : (isCalm ? CalmTokens.bg : ReceiptTokens.paper),
-            borderRadius: BorderRadius.circular(
-              isCalm ? CalmTokens.radius : 0,
-            ),
-            border: isCalm
-                ? null
-                : Border.all(
-                    color: ReceiptTokens.ink,
-                    width: ReceiptTokens.slipBorderWidth,
-                  ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: accent, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontWeight: isUnread
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        fontSize: 13,
-                        color: isCalm ? CalmTokens.ink : ReceiptTokens.ink,
-                      ),
-                    ),
-                    if (body.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        body,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isCalm
-                              ? CalmTokens.muted
-                              : ReceiptTokens.fadedInk,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (targetRoute != null && targetRoute.isNotEmpty)
-                Icon(
-                  Icons.keyboard_arrow_left_rounded,
-                  size: 18,
-                  color: isCalm ? CalmTokens.muted : ReceiptTokens.fadedInk,
-                ),
-            ],
-          ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 18),
+    child: Center(
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: context.isCalmV2 ? CalmTokens.muted : ReceiptTokens.fadedInk,
         ),
       ),
-    );
-  }
-
-  static RenderedNotification? _tryRender(
-    db.Notification item,
-    Locale locale,
-    CurrencyMode currencyMode,
-  ) {
-    final kind = NotificationKind.tryParse(item.kind);
-    if (kind == null) return null;
-    Map<String, dynamic> raw = const {};
-    try {
-      final decoded = jsonDecode(item.paramsJson);
-      if (decoded is Map<String, dynamic>) raw = decoded;
-    } catch (_) {}
-
-    final params = switch (kind) {
-      NotificationKind.reviewNeeded => ReviewNeededParams(
-        count: int.tryParse('${raw['count'] ?? 0}') ?? 0,
-      ),
-      NotificationKind.incomeReceived => IncomeReceivedParams(
-        amountRial: int.tryParse('${raw['amount_rial'] ?? raw['amount'] ?? 0}') ?? 0,
-        transactionId: raw['transaction_id']?.toString(),
-      ),
-      NotificationKind.templateUpdated => TemplateUpdatedParams(
-        version: raw['version']?.toString() ?? '1',
-      ),
-    };
-    return NotificationRenderer.render(
-      kind: kind,
-      params: params,
-      locale: locale,
-      currencyMode: currencyMode,
-    );
-  }
-
-  static String? _resolveRoute(NotificationAction? action, String fallback) {
-    return switch (action) {
-      ReviewNotificationAction() => '/dashboard/review',
-      TxnDetailNotificationAction(:final transactionId) =>
-        '/ledger/$transactionId',
-      null => fallback.isNotEmpty ? fallback : null,
-    };
-  }
-
-  static Color _accentColor(ReceiptInk? ink, {required bool isCalm}) {
-    return switch (ink) {
-      ReceiptInk.green => isCalm ? CalmTokens.green : ReceiptTokens.green,
-      ReceiptInk.teal => isCalm ? CalmTokens.teal : ReceiptTokens.teal,
-      ReceiptInk.blue => isCalm ? CalmTokens.primary : ReceiptTokens.blue,
-      ReceiptInk.amber => isCalm ? CalmTokens.amber : ReceiptTokens.amber,
-      ReceiptInk.red => isCalm ? CalmTokens.red : ReceiptTokens.red,
-      ReceiptInk.purple => isCalm ? CalmTokens.purple : ReceiptTokens.purple,
-      _ => isCalm ? CalmTokens.primary : ReceiptTokens.ink,
-    };
-  }
+    ),
+  );
 }
