@@ -34,6 +34,9 @@ type Config struct {
 	FerzToken          string
 	FerzTokenFile      string
 	FerzTimeout        time.Duration
+	RedisURL           string
+	OTPHMACKey         string
+	PhonePepper        string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -65,14 +68,19 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("OTP_PROVIDER=fake is forbidden when APP_ENV=production")
 	}
 
-	ferzToken := strings.TrimSpace(os.Getenv("FERZ_TOKEN"))
+	ferzToken, err := readEnvOrFile("FERZ_TOKEN", "FERZ_TOKEN_FILE")
+	if err != nil {
+		return nil, err
+	}
 	ferzTokenFile := strings.TrimSpace(os.Getenv("FERZ_TOKEN_FILE"))
-	if ferzToken == "" && ferzTokenFile != "" {
-		raw, err := os.ReadFile(ferzTokenFile)
-		if err != nil {
-			return nil, fmt.Errorf("read FERZ_TOKEN_FILE %q: %w", ferzTokenFile, err)
-		}
-		ferzToken = strings.TrimSpace(string(raw))
+
+	otpHMACKey, err := readEnvOrFile("OTP_HMAC_KEY", "OTP_HMAC_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
+	phonePepper, err := readEnvOrFile("PHONE_PEPPER", "PHONE_PEPPER_FILE")
+	if err != nil {
+		return nil, err
 	}
 
 	ferzTimeout := 3 * time.Second
@@ -108,9 +116,27 @@ func LoadConfig() (*Config, error) {
 		FerzToken:              ferzToken,
 		FerzTokenFile:          ferzTokenFile,
 		FerzTimeout:            ferzTimeout,
+		RedisURL:               strings.TrimSpace(os.Getenv("REDIS_URL")),
+		OTPHMACKey:             otpHMACKey,
+		PhonePepper:            phonePepper,
 	}
 
 	return cfg, nil
+}
+
+func readEnvOrFile(envKey, fileEnvKey string) (string, error) {
+	if val := strings.TrimSpace(os.Getenv(envKey)); val != "" {
+		return val, nil
+	}
+	filePath := strings.TrimSpace(os.Getenv(fileEnvKey))
+	if filePath == "" {
+		return "", nil
+	}
+	raw, err := os.ReadFile(filePath)
+	if err != nil {
+		return "", fmt.Errorf("read %s %q: %w", fileEnvKey, filePath, err)
+	}
+	return strings.TrimSpace(string(raw)), nil
 }
 
 func getEnvOrDefault(key, fallback string) string {

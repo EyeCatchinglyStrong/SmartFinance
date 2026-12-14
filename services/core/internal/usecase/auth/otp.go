@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
-	"errors"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/exceptions"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/devices"
 )
@@ -31,21 +31,18 @@ var (
 	reOTPCode   = regexp.MustCompile(`^[0-9]{5}$`)
 
 	// ErrOTPExpiredOrBurned indicates the OTP code is missing, expired, or burned after too many failed attempts.
-	ErrOTPExpiredOrBurned = errors.New("otp: code expired or burned")
+	ErrOTPExpiredOrBurned = ports.ErrOTPExpiredOrBurned
 	// ErrOTPResendTooSoon indicates a resend was attempted before the cooldown elapsed.
-	ErrOTPResendTooSoon = errors.New("otp: resend requested too soon")
+	ErrOTPResendTooSoon = ports.ErrOTPResendTooSoon
 	// ErrOTPDeliveryUnavailable indicates the upstream OTP gateway failed to deliver the code.
-	ErrOTPDeliveryUnavailable = errors.New("otp: delivery unavailable")
+	ErrOTPDeliveryUnavailable = ports.ErrOTPDeliveryUnavailable
 )
 
 // InvalidOTPError indicates a wrong 5-digit OTP code with remaining attempts.
-type InvalidOTPError struct {
-	RemainingAttempts int
-}
+type InvalidOTPError = ports.InvalidOTPError
 
-func (e *InvalidOTPError) Error() string {
-	return fmt.Sprintf("otp: invalid code (%d attempts remaining)", e.RemainingAttempts)
-}
+// OTPStore persists pending OTP codes with TTL, resend cooldown, and attempt tracking.
+type OTPStore = ports.OTPStore
 
 // OTPProvider delivers a 5-digit one-time code to the user's phone or Bale.
 type OTPProvider interface {
@@ -114,16 +111,74 @@ type userRecord struct {
 	devices map[string]bool
 }
 
+// MemoryOTPStore is an in-memory OTPStore used when Redis is not configured.
+type MemoryOTPStore struct {
+	mu      sync.Mutex
+	pending map[string]*pendingOTP
+}
+
+// NewMemoryOTPStore constructs an in-memory OTPStore.
+func NewMemoryOTPStore() *MemoryOTPStore {
+	return &MemoryOTPStore{pending: make(map[string]*pendingOTP)}
+}
+
+// Save stores a pending OTP if no active resend cooldown exists for phone.
+func (m *MemoryOTPStore) Save(_ context.Context, phone, channel, code string, ttl, resendAfter time.Duration, now time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if existing, ok := m.pending[phone]; ok && now.Before(existing.resendAfter) && now.Before(existing.expiresAt) {
+		return ErrOTPResendTooSoon
+	}
+	m.pending[phone] = &pendingOTP{
+		code:        code,
+		channel:     channel,
+		expiresAt:   now.Add(ttl),
+		resendAfter: now.Add(resendAfter),
+		attempts:    0,
+	}
+	return nil
+}
+
+// Verify checks code in constant time, tracks attempts, and deletes on success or burn/expiry.
+func (m *MemoryOTPStore) Verify(_ context.Context, phone, code string, maxAttempts int, now time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	entry, ok := m.pending[phone]
+	if !ok || now.After(entry.expiresAt) {
+		delete(m.pending, phone)
+		return ErrOTPExpiredOrBurned
+	}
+	if subtle.ConstantTimeCompare([]byte(code), []byte(entry.code)) != 1 {
+		entry.attempts++
+		remaining := maxAttempts - entry.attempts
+		if remaining <= 0 {
+			delete(m.pending, phone)
+			return ErrOTPExpiredOrBurned
+		}
+		return &InvalidOTPError{RemainingAttempts: remaining}
+	}
+	delete(m.pending, phone)
+	return nil
+}
+
+// Delete removes any pending OTP for phone (used to refund cooldown on delivery error).
+func (m *MemoryOTPStore) Delete(_ context.Context, phone string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.pending, phone)
+	return nil
+}
+
 // OTPService handles /v1/auth/otp/send and /v1/auth/otp/verify.
 type OTPService struct {
 	provider OTPProvider
 	issuer   UserTokenIssuer
+	store    OTPStore
 	useFake  bool
 	now      func() time.Time
 
-	mu      sync.Mutex
-	pending map[string]*pendingOTP
-	users   map[string]*userRecord
+	mu    sync.Mutex
+	users map[string]*userRecord
 }
 
 // NewOTPService creates an OTPService configured with the given provider and token issuer.
@@ -134,11 +189,19 @@ func NewOTPService(provider OTPProvider, issuer UserTokenIssuer, useFake bool) *
 	return &OTPService{
 		provider: provider,
 		issuer:   issuer,
+		store:    NewMemoryOTPStore(),
 		useFake:  useFake,
 		now:      time.Now,
-		pending:  make(map[string]*pendingOTP),
 		users:    make(map[string]*userRecord),
 	}
+}
+
+// WithStore replaces the default in-memory OTPStore (e.g., with Redis).
+func (s *OTPService) WithStore(store OTPStore) *OTPService {
+	if store != nil {
+		s.store = store
+	}
+	return s
 }
 
 // Send validates the request, enforces resend cooldown, and dispatches the 5-digit OTP.
@@ -157,28 +220,12 @@ func (s *OTPService) Send(ctx context.Context, req SendOTPRequest) (*SendOTPResp
 		}
 	}
 
-	entry := &pendingOTP{
-		code:        code,
-		channel:     req.Channel,
-		expiresAt:   now.Add(otpTTL),
-		resendAfter: now.Add(otpResendAfter),
-		attempts:    0,
+	if err := s.store.Save(ctx, req.Phone, req.Channel, code, otpTTL, otpResendAfter, now); err != nil {
+		return nil, err
 	}
-
-	s.mu.Lock()
-	if existing, ok := s.pending[req.Phone]; ok && now.Before(existing.resendAfter) && now.Before(existing.expiresAt) {
-		s.mu.Unlock()
-		return nil, ErrOTPResendTooSoon
-	}
-	s.pending[req.Phone] = entry
-	s.mu.Unlock()
 
 	if err := s.provider.Send(ctx, req.Phone, req.Channel, code); err != nil {
-		s.mu.Lock()
-		if s.pending[req.Phone] == entry {
-			delete(s.pending, req.Phone)
-		}
-		s.mu.Unlock()
+		_ = s.store.Delete(ctx, req.Phone)
 		return nil, fmt.Errorf("otp: send via provider: %w: %w", ErrOTPDeliveryUnavailable, err)
 	}
 
@@ -190,7 +237,7 @@ func (s *OTPService) Send(ctx context.Context, req SendOTPRequest) (*SendOTPResp
 }
 
 // Verify checks the 5-digit code, creates or finds the user, links the device, and issues a user TokenPair.
-func (s *OTPService) Verify(_ context.Context, deviceID string, req VerifyOTPRequest) (*VerifyOTPResponse, error) {
+func (s *OTPService) Verify(ctx context.Context, deviceID string, req VerifyOTPRequest) (*VerifyOTPResponse, error) {
 	if strings.TrimSpace(deviceID) == "" {
 		return nil, exceptions.NewUnauthorizedError("device_id required")
 	}
@@ -199,28 +246,11 @@ func (s *OTPService) Verify(_ context.Context, deviceID string, req VerifyOTPReq
 	}
 
 	now := s.now().UTC()
+	if err := s.store.Verify(ctx, req.Phone, req.Code, otpMaxAttempts, now); err != nil {
+		return nil, err
+	}
+
 	s.mu.Lock()
-	entry, ok := s.pending[req.Phone]
-	if !ok || now.After(entry.expiresAt) {
-		delete(s.pending, req.Phone)
-		s.mu.Unlock()
-		return nil, ErrOTPExpiredOrBurned
-	}
-
-	if subtle.ConstantTimeCompare([]byte(req.Code), []byte(entry.code)) != 1 {
-		entry.attempts++
-		remaining := otpMaxAttempts - entry.attempts
-		if remaining <= 0 {
-			delete(s.pending, req.Phone)
-			s.mu.Unlock()
-			return nil, ErrOTPExpiredOrBurned
-		}
-		s.mu.Unlock()
-		return nil, &InvalidOTPError{RemainingAttempts: remaining}
-	}
-
-	delete(s.pending, req.Phone)
-
 	usr, exists := s.users[req.Phone]
 	isNew := !exists
 	if !exists {

@@ -10,9 +10,14 @@ x-core-env: &core-env
   APP_ENV: ${APP_ENV:-local}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   CORE_DATABASE_URL: postgres://sf_core_app:${SF_CORE_APP_PASSWORD}@postgres:5432/smartfinance?sslmode=disable
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
   RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
   AI_GRPC_ADDR: ai-service:50051
   OTP_PROVIDER: ${OTP_PROVIDER:-fake}
+  OTP_HMAC_KEY: ${OTP_HMAC_KEY:-}
+  OTP_HMAC_KEY_FILE: ${OTP_HMAC_KEY_FILE:-}
+  PHONE_PEPPER: ${PHONE_PEPPER:-}
+  PHONE_PEPPER_FILE: ${PHONE_PEPPER_FILE:-}
   FERZ_BASE_URL: ${FERZ_BASE_URL:-https://gateway.ferzz.ir}
   FERZ_TOKEN: ${FERZ_TOKEN:-}
   FERZ_TOKEN_FILE: ${FERZ_TOKEN_FILE:-}
