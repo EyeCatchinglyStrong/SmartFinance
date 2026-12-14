@@ -124,3 +124,63 @@ func TestOTPService_ValidationAndBurnAfterMaxAttempts(t *testing.T) {
 		t.Fatalf("expected ErrOTPExpiredOrBurned on 5th attempt, got %v", err)
 	}
 }
+
+type recordingOTPProvider struct {
+	sentCode string
+	err      error
+}
+
+func (p *recordingOTPProvider) Send(_ context.Context, _, _, code string) error {
+	if p.err != nil {
+		return p.err
+	}
+	p.sentCode = code
+	return nil
+}
+
+func TestOTPService_RealProviderGeneratesCodeAndRefundsOnError(t *testing.T) {
+	iss, err := jwt.NewIssuer(jwt.Config{Env: "local"})
+	if err != nil {
+		t.Fatalf("jwt issuer: %v", err)
+	}
+	ctx := context.Background()
+
+	t.Run("provider error returns ErrOTPDeliveryUnavailable and refunds cooldown", func(t *testing.T) {
+		prov := &recordingOTPProvider{err: errors.New("upstream 503")}
+		svc := NewOTPService(prov, testIssuer{iss}, false)
+
+		_, err := svc.Send(ctx, SendOTPRequest{
+			Phone:   "+989123456789",
+			Channel: "sms",
+			Captcha: "captcha",
+		})
+		if !errors.Is(err, ErrOTPDeliveryUnavailable) {
+			t.Fatalf("expected ErrOTPDeliveryUnavailable, got %v", err)
+		}
+
+		// Clearing provider error and retrying immediately must NOT hit resend cooldown.
+		prov.err = nil
+		if _, err := svc.Send(ctx, SendOTPRequest{
+			Phone:   "+989123456789",
+			Channel: "sms",
+			Captcha: "captcha",
+		}); err != nil {
+			t.Fatalf("expected immediate retry after failed delivery to succeed, got %v", err)
+		}
+		if !reOTPCode.MatchString(prov.sentCode) {
+			t.Fatalf("expected 5-digit code sent to provider, got %q", prov.sentCode)
+		}
+
+		// Verifying with the delivered code succeeds.
+		resp, err := svc.Verify(ctx, "dev-real-1", VerifyOTPRequest{
+			Phone: "+989123456789",
+			Code:  prov.sentCode,
+		})
+		if err != nil {
+			t.Fatalf("verify delivered code: %v", err)
+		}
+		if resp.User.Role != "user" {
+			t.Fatalf("expected user role, got %+v", resp.User)
+		}
+	})
+}

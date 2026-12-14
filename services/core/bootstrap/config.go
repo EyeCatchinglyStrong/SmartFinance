@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
 // Config represents runtime configuration loaded from environment variables per contracts §3.
@@ -29,6 +30,10 @@ type Config struct {
 	JWTSigningKeyFile  string
 	DemoSmokeToken     string
 	OTPProvider        string
+	FerzBaseURL        string
+	FerzToken          string
+	FerzTokenFile      string
+	FerzTimeout        time.Duration
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -50,6 +55,35 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("invalid LOG_LEVEL %q: must be one of DEBUG, INFO, WARN, ERROR", logLevel)
 	}
 
+	otpProvider := strings.ToLower(strings.TrimSpace(getEnvOrDefault("OTP_PROVIDER", "fake")))
+	switch otpProvider {
+	case "fake", "ferz":
+	default:
+		return nil, fmt.Errorf("invalid OTP_PROVIDER %q: must be one of fake, ferz", otpProvider)
+	}
+	if appEnv == EnvProduction && otpProvider == "fake" {
+		return nil, fmt.Errorf("OTP_PROVIDER=fake is forbidden when APP_ENV=production")
+	}
+
+	ferzToken := strings.TrimSpace(os.Getenv("FERZ_TOKEN"))
+	ferzTokenFile := strings.TrimSpace(os.Getenv("FERZ_TOKEN_FILE"))
+	if ferzToken == "" && ferzTokenFile != "" {
+		raw, err := os.ReadFile(ferzTokenFile)
+		if err != nil {
+			return nil, fmt.Errorf("read FERZ_TOKEN_FILE %q: %w", ferzTokenFile, err)
+		}
+		ferzToken = strings.TrimSpace(string(raw))
+	}
+
+	ferzTimeout := 3 * time.Second
+	if rawTimeout := strings.TrimSpace(os.Getenv("FERZ_TIMEOUT")); rawTimeout != "" {
+		d, err := time.ParseDuration(rawTimeout)
+		if err != nil || d <= 0 {
+			return nil, fmt.Errorf("invalid FERZ_TIMEOUT %q: must be a positive duration", rawTimeout)
+		}
+		ferzTimeout = d
+	}
+
 	cfg := &Config{
 		AppEnv:                 appEnv,
 		HTTPAddr:               httpAddr,
@@ -69,7 +103,11 @@ func LoadConfig() (*Config, error) {
 		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
 		JWTSigningKeyFile:      strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE")),
 		DemoSmokeToken:         strings.TrimSpace(os.Getenv("DEMO_SMOKE_TOKEN")),
-		OTPProvider:            strings.ToLower(strings.TrimSpace(getEnvOrDefault("OTP_PROVIDER", "fake"))),
+		OTPProvider:            otpProvider,
+		FerzBaseURL:            getEnvOrDefault("FERZ_BASE_URL", "https://gateway.ferzz.ir"),
+		FerzToken:              ferzToken,
+		FerzTokenFile:          ferzTokenFile,
+		FerzTimeout:            ferzTimeout,
 	}
 
 	return cfg, nil

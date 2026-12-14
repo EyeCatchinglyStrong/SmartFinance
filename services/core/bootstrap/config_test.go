@@ -2,7 +2,9 @@ package bootstrap_test
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
 )
@@ -54,4 +56,66 @@ func TestLoadConfig_ValidationErrors(t *testing.T) {
 	if _, err := bootstrap.LoadConfig(); err == nil {
 		t.Errorf("expected error for invalid LOG_LEVEL, got nil")
 	}
+}
+
+func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
+	t.Run("defaults to fake and ferzz base url", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("OTP_PROVIDER", "")
+		t.Setenv("FERZ_BASE_URL", "")
+		t.Setenv("FERZ_TOKEN", "")
+		t.Setenv("FERZ_TOKEN_FILE", "")
+		t.Setenv("FERZ_TIMEOUT", "")
+
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.OTPProvider != "fake" {
+			t.Fatalf("OTPProvider = %q, want fake", cfg.OTPProvider)
+		}
+		if cfg.FerzBaseURL != "https://gateway.ferzz.ir" {
+			t.Fatalf("FerzBaseURL = %q, want https://gateway.ferzz.ir", cfg.FerzBaseURL)
+		}
+		if cfg.FerzTimeout != 3*time.Second {
+			t.Fatalf("FerzTimeout = %v, want 3s", cfg.FerzTimeout)
+		}
+	})
+
+	t.Run("loads token from FERZ_TOKEN_FILE", func(t *testing.T) {
+		tokFile := filepath.Join(t.TempDir(), "ferz_token")
+		if err := os.WriteFile(tokFile, []byte("file-secret-token\n"), 0o600); err != nil {
+			t.Fatalf("write token file: %v", err)
+		}
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("OTP_PROVIDER", "ferz")
+		t.Setenv("FERZ_TOKEN", "")
+		t.Setenv("FERZ_TOKEN_FILE", tokFile)
+
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.FerzToken != "file-secret-token" {
+			t.Fatalf("FerzToken = %q, want file-secret-token", cfg.FerzToken)
+		}
+	})
+
+	t.Run("production refuses fake OTP_PROVIDER", func(t *testing.T) {
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("OTP_PROVIDER", "fake")
+
+		if _, err := bootstrap.LoadConfig(); err == nil {
+			t.Fatal("expected error when APP_ENV=production and OTP_PROVIDER=fake")
+		}
+	})
+
+	t.Run("rejects unknown OTP_PROVIDER", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("OTP_PROVIDER", "invalid-provider")
+
+		if _, err := bootstrap.LoadConfig(); err == nil {
+			t.Fatal("expected error for invalid OTP_PROVIDER")
+		}
+	})
 }

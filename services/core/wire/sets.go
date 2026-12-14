@@ -2,6 +2,7 @@ package wire
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -20,6 +21,8 @@ import (
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
+	otpFake "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/fake"
+	otpFerz "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/ferz"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
@@ -284,9 +287,25 @@ func ProvideAdminStatsController(db *gorm.DB) *v1.AdminStatsController {
 }
 
 // ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
-func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) *v1.AuthOTPController {
-	useFake := cfg.OTPProvider == "" || cfg.OTPProvider == "fake"
-	return v1.NewAuthOTPController(authUseCase.NewOTPService(authUseCase.FakeOTPProvider{}, jwtIssuerAdapter{issuer: issuer}, useFake))
+func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*v1.AuthOTPController, error) {
+	switch cfg.OTPProvider {
+	case "", "fake":
+		provider := otpFake.NewProvider(slog.Default())
+		return v1.NewAuthOTPController(authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, true)), nil
+	case "ferz":
+		provider, err := otpFerz.NewProvider(otpFerz.Config{
+			BaseURL: cfg.FerzBaseURL,
+			Token:   cfg.FerzToken,
+			Timeout: cfg.FerzTimeout,
+			Logger:  slog.Default(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("wire otp ferz provider: %w", err)
+		}
+		return v1.NewAuthOTPController(authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, false)), nil
+	default:
+		return nil, fmt.Errorf("unsupported OTP_PROVIDER %q", cfg.OTPProvider)
+	}
 }
 
 // ProvideRouter initializes the Gin engine with all routes.

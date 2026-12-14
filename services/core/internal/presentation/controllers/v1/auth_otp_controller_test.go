@@ -2,9 +2,12 @@ package v1_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -140,5 +143,48 @@ func TestAuthOTPController_EndToEnd(t *testing.T) {
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("expected 204 on logout, got %d body=%s", w.Code, w.Body.String())
+	}
+}
+
+type failingOTPProvider struct{}
+
+func (failingOTPProvider) Send(_ context.Context, _, _, _ string) error {
+	return errors.New("gateway 503")
+}
+
+func TestAuthOTPController_Send_DeliveryUnavailableReturns503(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	iss, err := jwt.NewIssuer(jwt.Config{Env: "local"})
+	if err != nil {
+		t.Fatalf("issuer: %v", err)
+	}
+	guestToken, _, err := iss.IssueGuest("0193a1b2-0000-7000-8000-000000000099")
+	if err != nil {
+		t.Fatalf("issue guest: %v", err)
+	}
+
+	ctrl := v1.NewAuthOTPController(auth.NewOTPService(failingOTPProvider{}, testJWTAdapter{iss}, false))
+
+	r := gin.New()
+	r.Use(middleware.Recovery())
+	grp := r.Group("/v1", middleware.UserAuthMiddleware(otpTestVerifier{iss}))
+	grp.POST("/auth/otp/send", ctrl.Send)
+
+	body, _ := json.Marshal(auth.SendOTPRequest{
+		Phone:   "+989123456789",
+		Channel: "sms",
+		Captcha: "captcha",
+	})
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/v1/auth/otp/send", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+guestToken)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on provider failure, got %d body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "otp-delivery-unavailable") {
+		t.Fatalf("expected otp-delivery-unavailable problem type, got %s", w.Body.String())
 	}
 }

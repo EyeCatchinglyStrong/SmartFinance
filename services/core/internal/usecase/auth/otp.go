@@ -4,8 +4,11 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
 	"errors"
 	"fmt"
+	"math/big"
 	"regexp"
 	"strings"
 	"sync"
@@ -31,6 +34,8 @@ var (
 	ErrOTPExpiredOrBurned = errors.New("otp: code expired or burned")
 	// ErrOTPResendTooSoon indicates a resend was attempted before the cooldown elapsed.
 	ErrOTPResendTooSoon = errors.New("otp: resend requested too soon")
+	// ErrOTPDeliveryUnavailable indicates the upstream OTP gateway failed to deliver the code.
+	ErrOTPDeliveryUnavailable = errors.New("otp: delivery unavailable")
 )
 
 // InvalidOTPError indicates a wrong 5-digit OTP code with remaining attempts.
@@ -143,23 +148,38 @@ func (s *OTPService) Send(ctx context.Context, req SendOTPRequest) (*SendOTPResp
 	}
 
 	now := s.now().UTC()
-	s.mu.Lock()
-	if existing, ok := s.pending[req.Phone]; ok && now.Before(existing.resendAfter) && now.Before(existing.expiresAt) {
-		s.mu.Unlock()
-		return nil, ErrOTPResendTooSoon
-	}
 	code := fakeOTPCode
-	s.pending[req.Phone] = &pendingOTP{
+	if !s.useFake {
+		var err error
+		code, err = generateOTPCode()
+		if err != nil {
+			return nil, fmt.Errorf("otp: generate code: %w", err)
+		}
+	}
+
+	entry := &pendingOTP{
 		code:        code,
 		channel:     req.Channel,
 		expiresAt:   now.Add(otpTTL),
 		resendAfter: now.Add(otpResendAfter),
 		attempts:    0,
 	}
+
+	s.mu.Lock()
+	if existing, ok := s.pending[req.Phone]; ok && now.Before(existing.resendAfter) && now.Before(existing.expiresAt) {
+		s.mu.Unlock()
+		return nil, ErrOTPResendTooSoon
+	}
+	s.pending[req.Phone] = entry
 	s.mu.Unlock()
 
 	if err := s.provider.Send(ctx, req.Phone, req.Channel, code); err != nil {
-		return nil, fmt.Errorf("otp: send via provider: %w", err)
+		s.mu.Lock()
+		if s.pending[req.Phone] == entry {
+			delete(s.pending, req.Phone)
+		}
+		s.mu.Unlock()
+		return nil, fmt.Errorf("otp: send via provider: %w: %w", ErrOTPDeliveryUnavailable, err)
 	}
 
 	return &SendOTPResponse{
@@ -187,7 +207,7 @@ func (s *OTPService) Verify(_ context.Context, deviceID string, req VerifyOTPReq
 		return nil, ErrOTPExpiredOrBurned
 	}
 
-	if req.Code != entry.code {
+	if subtle.ConstantTimeCompare([]byte(req.Code), []byte(entry.code)) != 1 {
 		entry.attempts++
 		remaining := otpMaxAttempts - entry.attempts
 		if remaining <= 0 {
@@ -270,6 +290,14 @@ func validateVerifyOTP(req VerifyOTPRequest) error {
 		return exceptions.NewValidationError("invalid verify otp request", bad...)
 	}
 	return nil
+}
+
+func generateOTPCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(100000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%05d", n.Int64()), nil
 }
 
 func maskIranianPhone(e164 string) string {
