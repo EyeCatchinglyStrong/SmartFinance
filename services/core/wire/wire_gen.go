@@ -41,7 +41,10 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	}
 	devicesController := ProvideDevicesController(unitOfWork, issuer)
 	adminStatsController := ProvideAdminStatsController(db)
-	authOTPController := ProvideAuthOTPController(cfg, issuer)
+	authOTPController, err := ProvideAuthOTPController(cfg, issuer)
+	if err != nil {
+		return nil, err
+	}
 	userTokenVerifier := ProvideUserTokenVerifier(issuer)
 	registry := ProvideMetrics(db)
 	aiClient := ProvideAIAdapter(client, registry)

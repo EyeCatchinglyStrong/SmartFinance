@@ -80,3 +80,35 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		t.Errorf("expected non-nil checker")
 	}
 }
+
+func TestWire_InitializeAPI_FerzOTPProvider(t *testing.T) {
+	t.Run("fails when ferz token is missing", func(t *testing.T) {
+		cfg := &bootstrap.Config{
+			AppEnv:      "local",
+			HTTPAddr:    ":8080",
+			LogLevel:    "INFO",
+			OTPProvider: "ferz",
+		}
+		if _, err := wire.InitializeAPI(cfg); err == nil {
+			t.Fatal("expected error when OTP_PROVIDER=ferz without token")
+		}
+	})
+
+	t.Run("succeeds when ferz token is configured", func(t *testing.T) {
+		cfg := &bootstrap.Config{
+			AppEnv:      "local",
+			HTTPAddr:    ":8080",
+			LogLevel:    "INFO",
+			OTPProvider: "ferz",
+			FerzBaseURL: "https://gateway.ferzz.ir",
+			FerzToken:   "test-token",
+		}
+		appAPI, err := wire.InitializeAPI(cfg)
+		if err != nil {
+			t.Fatalf("InitializeAPI with ferz: %v", err)
+		}
+		if appAPI == nil || appAPI.Engine == nil {
+			t.Fatal("expected initialized API engine")
+		}
+	})
+}

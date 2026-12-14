@@ -45,6 +45,10 @@ func (ctrl *AuthOTPController) Send(c *gin.Context) {
 			controllers.RenderProblem(c, http.StatusTooManyRequests, "too-many-requests", err.Error(), nil)
 			return
 		}
+		if errors.Is(err, auth.ErrOTPDeliveryUnavailable) {
+			controllers.RenderProblem(c, http.StatusServiceUnavailable, "otp-delivery-unavailable", err.Error(), nil)
+			return
+		}
 		panic(err)
 	}
 	c.Header("RateLimit-Limit", "5")
