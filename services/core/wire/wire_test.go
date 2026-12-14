@@ -111,4 +111,36 @@ func TestWire_InitializeAPI_FerzOTPProvider(t *testing.T) {
 			t.Fatal("expected initialized API engine")
 		}
 	})
+
+	t.Run("succeeds when redis otp store is configured", func(t *testing.T) {
+		cfg := &bootstrap.Config{
+			AppEnv:      "local",
+			HTTPAddr:    ":8080",
+			LogLevel:    "INFO",
+			OTPProvider: "ferz",
+			FerzBaseURL: "https://gateway.ferzz.ir",
+			FerzToken:   "test-token",
+			RedisURL:    "redis://127.0.0.1:6379/0",
+		}
+		appAPI, err := wire.InitializeAPI(cfg)
+		if err != nil {
+			t.Fatalf("InitializeAPI with redis otp store: %v", err)
+		}
+		if appAPI == nil || appAPI.Engine == nil {
+			t.Fatal("expected initialized API engine")
+		}
+	})
+
+	t.Run("fails when redis url is invalid", func(t *testing.T) {
+		cfg := &bootstrap.Config{
+			AppEnv:      "local",
+			HTTPAddr:    ":8080",
+			LogLevel:    "INFO",
+			OTPProvider: "fake",
+			RedisURL:    "://bad-redis-url",
+		}
+		if _, err := wire.InitializeAPI(cfg); err == nil {
+			t.Fatal("expected error for invalid REDIS_URL")
+		}
+	})
 }

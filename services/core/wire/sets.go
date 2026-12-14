@@ -23,6 +23,7 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	otpFake "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/fake"
 	otpFerz "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/ferz"
+	otpRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/redisstore"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
@@ -288,12 +289,16 @@ func ProvideAdminStatsController(db *gorm.DB) *v1.AdminStatsController {
 
 // ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
 func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*v1.AuthOTPController, error) {
+	var (
+		provider authUseCase.OTPProvider
+		useFake  bool
+	)
 	switch cfg.OTPProvider {
 	case "", "fake":
-		provider := otpFake.NewProvider(slog.Default())
-		return v1.NewAuthOTPController(authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, true)), nil
+		provider = otpFake.NewProvider(slog.Default())
+		useFake = true
 	case "ferz":
-		provider, err := otpFerz.NewProvider(otpFerz.Config{
+		p, err := otpFerz.NewProvider(otpFerz.Config{
 			BaseURL: cfg.FerzBaseURL,
 			Token:   cfg.FerzToken,
 			Timeout: cfg.FerzTimeout,
@@ -302,10 +307,37 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*
 		if err != nil {
 			return nil, fmt.Errorf("wire otp ferz provider: %w", err)
 		}
-		return v1.NewAuthOTPController(authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, false)), nil
+		provider = p
+		useFake = false
 	default:
 		return nil, fmt.Errorf("unsupported OTP_PROVIDER %q", cfg.OTPProvider)
 	}
+
+	svc := authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, useFake)
+
+	if cfg.RedisURL != "" {
+		rdb, err := otpRedis.NewClient(cfg.RedisURL)
+		if err != nil {
+			return nil, fmt.Errorf("wire otp redis client: %w", err)
+		}
+		pepper := cfg.PhonePepper
+		otpKey := cfg.OTPHMACKey
+		if cfg.AppEnv != bootstrap.EnvProduction {
+			if pepper == "" {
+				pepper = "dev-phone-pepper-at-least-32-bytes"
+			}
+			if otpKey == "" {
+				otpKey = "dev-otp-hmac-key-at-least-32-bytes"
+			}
+		}
+		store, err := otpRedis.NewStore(rdb, []byte(pepper), []byte(otpKey))
+		if err != nil {
+			return nil, fmt.Errorf("wire otp redis store: %w", err)
+		}
+		svc = svc.WithStore(store)
+	}
+
+	return v1.NewAuthOTPController(svc), nil
 }
 
 // ProvideRouter initializes the Gin engine with all routes.

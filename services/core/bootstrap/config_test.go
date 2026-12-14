@@ -118,4 +118,36 @@ func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
 			t.Fatal("expected error for invalid OTP_PROVIDER")
 		}
 	})
+
+	t.Run("loads REDIS_URL, OTP_HMAC_KEY_FILE, and PHONE_PEPPER_FILE", func(t *testing.T) {
+		dir := t.TempDir()
+		hmacFile := filepath.Join(dir, "otp_hmac_key")
+		pepperFile := filepath.Join(dir, "phone_pepper")
+		if err := os.WriteFile(hmacFile, []byte("hmac-secret-value\n"), 0o600); err != nil {
+			t.Fatalf("write hmac file: %v", err)
+		}
+		if err := os.WriteFile(pepperFile, []byte("pepper-secret-value\n"), 0o600); err != nil {
+			t.Fatalf("write pepper file: %v", err)
+		}
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("REDIS_URL", "redis://redis:6379/0")
+		t.Setenv("OTP_HMAC_KEY", "")
+		t.Setenv("OTP_HMAC_KEY_FILE", hmacFile)
+		t.Setenv("PHONE_PEPPER", "")
+		t.Setenv("PHONE_PEPPER_FILE", pepperFile)
+
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.RedisURL != "redis://redis:6379/0" {
+			t.Fatalf("RedisURL = %q, want redis://redis:6379/0", cfg.RedisURL)
+		}
+		if cfg.OTPHMACKey != "hmac-secret-value" {
+			t.Fatalf("OTPHMACKey = %q, want hmac-secret-value", cfg.OTPHMACKey)
+		}
+		if cfg.PhonePepper != "pepper-secret-value" {
+			t.Fatalf("PhonePepper = %q, want pepper-secret-value", cfg.PhonePepper)
+		}
+	})
 }
