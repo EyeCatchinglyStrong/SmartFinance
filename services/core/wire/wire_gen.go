@@ -39,7 +39,10 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	devicesController := ProvideDevicesController(unitOfWork, issuer)
+	devicesController, err := ProvideDevicesController(cfg, unitOfWork, issuer)
+	if err != nil {
+		return nil, err
+	}
 	adminStatsController := ProvideAdminStatsController(db)
 	authOTPController, err := ProvideAuthOTPController(cfg, issuer)
 	if err != nil {
