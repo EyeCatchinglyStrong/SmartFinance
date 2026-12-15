@@ -31,6 +31,7 @@ import (
 	infraRepo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
+	refreshRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/refresh_redis"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
@@ -327,9 +328,37 @@ func ProvideUserTokenVerifier(issuer *infraJWT.Issuer) middleware.UserTokenVerif
 	return jwtIssuerAdapter{issuer: issuer}
 }
 
-// ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856).
-func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer) *v1.DevicesController {
-	return v1.NewDevicesController(devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer}))
+type refreshStoreAdapter struct {
+	store *refreshRedis.Store
+}
+
+func (a refreshStoreAdapter) Issue(ctx context.Context, deviceID, userID, familyID, rawToken string, ttl time.Duration, now time.Time) error {
+	return a.store.Issue(ctx, deviceID, userID, familyID, rawToken, ttl, now)
+}
+
+func (a refreshStoreAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, error) {
+	res, err := a.store.Rotate(ctx, rawToken, nextToken, ttl, now)
+	if err != nil {
+		return "", "", "", err
+	}
+	return res.DeviceID, res.FamilyID, res.NextToken, nil
+}
+
+// ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856, 005/T006).
+func ProvideDevicesController(cfg *bootstrap.Config, uow ports.UnitOfWork, issuer *infraJWT.Issuer) (*v1.DevicesController, error) {
+	svc := devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer})
+	if cfg.RedisURL != "" {
+		rdb, err := otpRedis.NewClient(cfg.RedisURL)
+		if err != nil {
+			return nil, fmt.Errorf("wire devices redis client: %w", err)
+		}
+		store, err := refreshRedis.NewStore(rdb)
+		if err != nil {
+			return nil, fmt.Errorf("wire devices refresh store: %w", err)
+		}
+		svc = svc.WithRefreshStore(refreshStoreAdapter{store: store})
+	}
+	return v1.NewDevicesController(svc), nil
 }
 
 // ProvideAdminStatsController builds GET /admin/v1/stats (005/T021, INV-9).
