@@ -2,6 +2,8 @@ package wire
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"time"
@@ -19,12 +21,14 @@ import (
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
+	aiv1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	otpFake "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/fake"
 	otpFerz "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/ferz"
 	otpRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/redisstore"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
+	infraRepo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
@@ -201,6 +205,52 @@ func ProvideCatalogController(uow ports.UnitOfWork) *v1.CatalogController {
 	return v1.NewCatalogController(taxUC, bundleUC, ratelimit.NewDeviceLimiter(60, time.Hour))
 }
 
+type aiSkeletonForwarderAdapter struct {
+	ai *aigrpc.AIClient
+}
+
+func (a aiSkeletonForwarderAdapter) SubmitSkeletons(ctx context.Context, contributorHMAC []byte, items []catalogUseCase.SkeletonItem) error {
+	pbItems := make([]*aiv1.Skeleton, 0, len(items))
+	for _, it := range items {
+		senderID := it.SenderID
+		if senderID == "" {
+			senderID = it.BankID
+		}
+		sum := sha256.Sum256([]byte(it.SkeletonText))
+		pbItems = append(pbItems, &aiv1.Skeleton{
+			BankId:          it.BankID,
+			SenderId:        senderID,
+			SkeletonText:    it.SkeletonText,
+			ContributorHmac: contributorHMAC,
+			BundleVersion:   int32(it.BundleVersion),
+			SkeletonHash:    hex.EncodeToString(sum[:]),
+		})
+	}
+	_, err := a.ai.SubmitSkeletons(ctx, pbItems)
+	return err
+}
+
+// ProvideCatalogTelemetryController builds POST /v1/catalog/skeletons and POST /v1/catalog/parse-stats (018, N-10).
+func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *aigrpc.AIClient) (*v1.CatalogTelemetryController, error) {
+	var fwd catalogUseCase.AISkeletonForwarder
+	if ai != nil {
+		fwd = aiSkeletonForwarderAdapter{ai: ai}
+	}
+	hmacKey := []byte(cfg.FeedbackHMACKey)
+	if len(hmacKey) == 0 && cfg.AppEnv != bootstrap.EnvProduction {
+		hmacKey = []byte("dev-skeleton-hmac-key-at-least-32b")
+	}
+	svc := catalogUseCase.NewTelemetryService(infraRepo.NewAdminRepository(db), fwd, hmacKey, nil)
+	if cfg.RedisURL != "" {
+		rdb, err := otpRedis.NewClient(cfg.RedisURL)
+		if err != nil {
+			return nil, fmt.Errorf("wire telemetry redis client: %w", err)
+		}
+		svc.WithQuotaStore(ratelimit.NewRedisSkeletonQuotaStore(rdb))
+	}
+	return v1.NewCatalogTelemetryController(svc), nil
+}
+
 // ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
 func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.CatalogDictionaryController {
 	var knowledge ports.AIKnowledge
@@ -353,25 +403,27 @@ func ProvideRouter(
 	classifyCtrl *v1.ClassifyController,
 	feedbackCtrl *v1.FeedbackController,
 	catalogCtrl *v1.CatalogController,
+	catalogTelemetryCtrl *v1.CatalogTelemetryController,
 	dictCtrl *v1.CatalogDictionaryController,
 	searchCtrl *v1.SearchController,
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
-		Env:               cfg.AppEnv,
-		SystemCtrl:        sysCtrl,
-		ExamplesCtrl:      exCtrl,
-		CryptoCtrl:        cryptoCtrl,
-		DevicesCtrl:       devicesCtrl,
-		AdminStatsCtrl:    adminStatsCtrl,
-		AuthOTPCtrl:       authOTPCtrl,
-		UserTokenVerifier: userVerifier,
-		ClassifyCtrl:      classifyCtrl,
-		FeedbackCtrl:      feedbackCtrl,
-		CatalogCtrl:       catalogCtrl,
-		DictionaryCtrl:    dictCtrl,
-		SearchCtrl:        searchCtrl,
-		Metrics:           metrics,
+		Env:                  cfg.AppEnv,
+		SystemCtrl:           sysCtrl,
+		ExamplesCtrl:         exCtrl,
+		CryptoCtrl:           cryptoCtrl,
+		DevicesCtrl:          devicesCtrl,
+		AdminStatsCtrl:       adminStatsCtrl,
+		AuthOTPCtrl:          authOTPCtrl,
+		UserTokenVerifier:    userVerifier,
+		ClassifyCtrl:         classifyCtrl,
+		FeedbackCtrl:         feedbackCtrl,
+		CatalogCtrl:          catalogCtrl,
+		CatalogTelemetryCtrl: catalogTelemetryCtrl,
+		DictionaryCtrl:       dictCtrl,
+		SearchCtrl:           searchCtrl,
+		Metrics:              metrics,
 	})
 }
 
@@ -400,6 +452,7 @@ var PresentationSet = wire.NewSet(
 	ProvideClassifyController,
 	ProvideFeedbackController,
 	ProvideCatalogController,
+	ProvideCatalogTelemetryController,
 	ProvideDictionaryController,
 	ProvideSearchController,
 	ProvideRouter,
