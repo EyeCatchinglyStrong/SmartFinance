@@ -67,12 +67,35 @@ func (f *fakeKnowledge) SemanticSearch(ctx context.Context, in *aiv1.SemanticSea
 	return f.search, nil
 }
 
-func startAI(t *testing.T, cls *fakeClassifier, kn *fakeKnowledge, opts AIClientOptions) *AIClient {
+type fakeInduction struct {
+	aiv1.UnimplementedTemplateInductionServiceServer
+	req      *aiv1.SubmitSkeletonsRequest
+	deadline time.Time
+	hasDL    bool
+	resp     *aiv1.SubmitSkeletonsResponse
+	err      error
+	calls    int
+}
+
+func (f *fakeInduction) SubmitSkeletons(ctx context.Context, in *aiv1.SubmitSkeletonsRequest) (*aiv1.SubmitSkeletonsResponse, error) {
+	f.calls++
+	f.req = in
+	f.deadline, f.hasDL = ctx.Deadline()
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.resp, nil
+}
+
+func startAIWithInduction(t *testing.T, cls *fakeClassifier, kn *fakeKnowledge, ind *fakeInduction, opts AIClientOptions) *AIClient {
 	t.Helper()
 	lis := bufconn.Listen(1 << 20)
 	srv := grpc.NewServer()
 	aiv1.RegisterClassifierServiceServer(srv, cls)
 	aiv1.RegisterKnowledgeServiceServer(srv, kn)
+	if ind != nil {
+		aiv1.RegisterTemplateInductionServiceServer(srv, ind)
+	}
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 	c, err := Dial(Config{
@@ -84,6 +107,10 @@ func startAI(t *testing.T, cls *fakeClassifier, kn *fakeKnowledge, opts AIClient
 	}
 	t.Cleanup(func() { _ = c.Close() })
 	return NewAIClient(c, opts)
+}
+
+func startAI(t *testing.T, cls *fakeClassifier, kn *fakeKnowledge, opts AIClientOptions) *AIClient {
+	return startAIWithInduction(t, cls, kn, nil, opts)
 }
 
 func sampleItems() []ports.ClassifyItem {
@@ -252,5 +279,41 @@ func TestKnowledgeCallsShareTheBreaker(t *testing.T) {
 	}
 	if _, err := c.SemanticSearch(context.Background(), "x", 1, 1); !errors.Is(err, ErrCircuitOpen) {
 		t.Fatalf("err = %v, want ErrCircuitOpen after 5 knowledge failures", err)
+	}
+}
+
+func TestSubmitSkeletonsForwardsAndSharesBreaker(t *testing.T) {
+	ind := &fakeInduction{
+		resp: &aiv1.SubmitSkeletonsResponse{Accepted: 1, RejectedPii: 0, Duplicates: 0},
+	}
+	c := startAIWithInduction(t, &fakeClassifier{}, &fakeKnowledge{}, ind, AIClientOptions{})
+
+	start := time.Now()
+	resp, err := c.SubmitSkeletons(context.Background(), []*aiv1.Skeleton{
+		{
+			BankId:          "bank-mellat",
+			SenderId:        "9830001",
+			SkeletonText:    "خرید {amount} ریال",
+			ContributorHmac: []byte("hmac-bytes"),
+			BundleVersion:   3,
+			SkeletonHash:    "abc123",
+		},
+	})
+	if err != nil {
+		t.Fatalf("SubmitSkeletons: %v", err)
+	}
+	if resp.GetAccepted() != 1 || len(ind.req.GetSkeletons()) != 1 || ind.req.GetSkeletons()[0].GetBankId() != "bank-mellat" {
+		t.Fatalf("unexpected response or request: resp=%v req=%v", resp, ind.req)
+	}
+	if !ind.hasDL || ind.deadline.Sub(start) < 4*time.Second || ind.deadline.Sub(start) > 6*time.Second {
+		t.Fatalf("expected ~5s deadline, got %v (hasDL=%v)", ind.deadline.Sub(start), ind.hasDL)
+	}
+
+	ind.err = status.Error(codes.Unavailable, "down")
+	for i := 0; i < DefaultMaxConsecutiveFailures; i++ {
+		_, _ = c.SubmitSkeletons(context.Background(), []*aiv1.Skeleton{{BankId: "bank-mellat"}})
+	}
+	if _, err := c.SubmitSkeletons(context.Background(), []*aiv1.Skeleton{{BankId: "bank-mellat"}}); !errors.Is(err, ErrCircuitOpen) {
+		t.Fatalf("err = %v, want ErrCircuitOpen", err)
 	}
 }

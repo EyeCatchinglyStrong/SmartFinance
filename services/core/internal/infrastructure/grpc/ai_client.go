@@ -41,6 +41,7 @@ type AIClientOptions struct {
 type AIClient struct {
 	classifier aiv1.ClassifierServiceClient
 	knowledge  aiv1.KnowledgeServiceClient
+	induction  aiv1.TemplateInductionServiceClient
 	breaker    *Breaker
 	clsTimeout time.Duration
 	knTimeout  time.Duration
@@ -64,6 +65,7 @@ func NewAIClient(c *Client, opts AIClientOptions) *AIClient {
 	return &AIClient{
 		classifier: aiv1.NewClassifierServiceClient(c.Conn()),
 		knowledge:  aiv1.NewKnowledgeServiceClient(c.Conn()),
+		induction:  aiv1.NewTemplateInductionServiceClient(c.Conn()),
 		breaker: NewBreaker(BreakerConfig{
 			Name:                   "ai",
 			MaxConsecutiveFailures: opts.MaxConsecutiveFailures,
@@ -284,4 +286,23 @@ func fromProtoLevel(l aiv1.Level) string {
 func permille(f float32) int {
 	v := int(math.Round(float64(f) * 1000))
 	return min(max(v, 0), 1000)
+}
+
+// SubmitSkeletons forwards anonymized SMS skeletons to TemplateInductionService.SubmitSkeletons
+// under the shared AI circuit breaker and 5s timeout.
+func (a *AIClient) SubmitSkeletons(ctx context.Context, skeletons []*aiv1.Skeleton) (*aiv1.SubmitSkeletonsResponse, error) {
+	var resp *aiv1.SubmitSkeletonsResponse
+	err := a.breaker.Execute(ctx, func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, a.knTimeout)
+		defer cancel()
+		var err error
+		resp, err = a.induction.SubmitSkeletons(ctx, &aiv1.SubmitSkeletonsRequest{
+			Skeletons: skeletons,
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
 }

@@ -137,3 +137,54 @@ func TestScrubSkeletonAndTelemetryService(t *testing.T) {
 	err = svc.SubmitParseStats(context.Background(), "dev-1", now, 1, []ParseStatItem{{TemplateID: "t1", Matched: 5, Fallback: 1}})
 	require.ErrorIs(t, err, ErrConflict)
 }
+
+type stubQuotaStore struct {
+	used map[string]int
+}
+
+func (q *stubQuotaStore) Reserve(_ context.Context, deviceID, day string, count, limit int) (bool, error) {
+	k := deviceID + "|" + day
+	if q.used[k]+count > limit {
+		return false, nil
+	}
+	q.used[k] += count
+	return true, nil
+}
+
+func (q *stubQuotaStore) Release(_ context.Context, deviceID, day string, count int) error {
+	k := deviceID + "|" + day
+	q.used[k] -= count
+	if q.used[k] < 0 {
+		q.used[k] = 0
+	}
+	return nil
+}
+
+func TestTelemetryService_ExternalQuotaStore(t *testing.T) {
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	repo := &stubTelRepo{seen: make(map[string]bool)}
+	ai := &stubAIForwarder{}
+	qs := &stubQuotaStore{used: make(map[string]int)}
+	svc := NewTelemetryService(repo, ai, []byte("hmac-key"), func() time.Time { return now }).WithQuotaStore(qs)
+
+	// AI down releases the reserved quota.
+	ai.down = true
+	_, _, err := svc.SubmitSkeletons(context.Background(), "dev-1", []SkeletonItem{{BankID: "mellat", SenderID: "9830001", SkeletonText: "خرید {amount}"}})
+	require.ErrorIs(t, err, ErrAIUnavailable)
+	require.Equal(t, 0, qs.used["dev-1|2026-12-16"])
+
+	// AI up reserves quota and enforces 20/day limit.
+	ai.down = false
+	batch := make([]SkeletonItem, 20)
+	for i := range batch {
+		batch[i] = SkeletonItem{BankID: "mellat", SenderID: "9830001", SkeletonText: "خرید {amount}"}
+	}
+	acc, drp, err := svc.SubmitSkeletons(context.Background(), "dev-1", batch)
+	require.NoError(t, err)
+	require.Equal(t, 20, acc)
+	require.Equal(t, 0, drp)
+	require.Equal(t, 20, qs.used["dev-1|2026-12-16"])
+
+	_, _, err = svc.SubmitSkeletons(context.Background(), "dev-1", []SkeletonItem{{BankID: "mellat", SkeletonText: "خرید {amount}"}})
+	require.ErrorIs(t, err, ErrRateLimited)
+}

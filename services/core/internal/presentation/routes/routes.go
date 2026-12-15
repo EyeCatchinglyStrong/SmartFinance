@@ -153,8 +153,8 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		}
 	}
 
-	// Taxonomy and signed template bundle (006)
-	if cfg.CatalogCtrl != nil || cfg.DictionaryCtrl != nil {
+	// Taxonomy, signed template bundle (006), and catalog telemetry (018)
+	if cfg.CatalogCtrl != nil || cfg.DictionaryCtrl != nil || cfg.CatalogTelemetryCtrl != nil {
 		g := r.Group("/v1/catalog", userAuth...)
 		if cfg.CatalogCtrl != nil {
 			g.GET("/taxonomy", cfg.CatalogCtrl.Taxonomy)
@@ -163,12 +163,10 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		if cfg.DictionaryCtrl != nil {
 			g.GET("/merchant-dictionary", cfg.DictionaryCtrl.Get)
 		}
-	}
-
-	// Catalog telemetry endpoints (018)
-	if cfg.CatalogTelemetryCtrl != nil {
-		r.POST("/v1/catalog/skeletons", cfg.CatalogTelemetryCtrl.SubmitSkeletons)
-		r.POST("/v1/catalog/parse-stats", cfg.CatalogTelemetryCtrl.SubmitParseStats)
+		if cfg.CatalogTelemetryCtrl != nil {
+			g.POST("/skeletons", cfg.CatalogTelemetryCtrl.SubmitSkeletons)
+			g.POST("/parse-stats", cfg.CatalogTelemetryCtrl.SubmitParseStats)
+		}
 	}
 
 	// Admin Portal endpoints (018)

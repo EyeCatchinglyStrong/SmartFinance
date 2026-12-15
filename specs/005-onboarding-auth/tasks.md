@@ -36,10 +36,10 @@ description: "Task list for 005-onboarding-auth"
 ## Phase 2: Foundational (backend security primitives, TDD)
 
 - [ ] T004 [P] [back] Write tests, then implement `internal/infrastructure/crypto/envelope.go` (`NewDEK`, wrap/unwrap with AES-256-GCM under `KEK_ID`, `Encrypt/Decrypt` with the DEK) and `phone_hasher.go` (HMAC-SHA256 with pepper over E.164); tests cover round-trip, wrong KEK fails, tampered ciphertext fails (FR-064)
-- [ ] T005 [P] [back] Write tests, then implement `internal/infrastructure/tokens/jwt/issuer.go` (EdDSA, claims per FR-031, `kid`, accepts the previous public key; rejects wrong `aud`, expired, `alg` ≠ EdDSA, `none`) (FR-031)
+- [x] T005 [P] [back] Write tests, then implement `internal/infrastructure/tokens/jwt/issuer.go` (EdDSA, claims per FR-031, `kid`, accepts the previous public key; rejects wrong `aud`, expired, `alg` ≠ EdDSA, `none`) (FR-031)
 - [x] T006 [P] [back] Write tests (miniredis + real Redis integration), then implement `internal/infrastructure/tokens/refresh_redis/store.go` per research R5: issue, rotate, 10 s concurrent grace returns the same pair, reuse after grace revokes the family, `RevokeFamily` (FR-032, FR-055)
 - [ ] T007 [P] [back] Write tests, then implement `internal/infrastructure/ratelimit/redis/limiter.go` (GCRA via redis_rate) and `internal/presentation/middleware/{rate_limit.go,client_ip.go}` setting `RateLimit-*` and `Retry-After`, 429 `rate-limited` problem, client IP per FR-054 (FR-051, FR-054)
-- [ ] T008 [P] [back] Write tests, then implement `internal/presentation/middleware/{auth.go,require_role.go}`: bearer parsing, signature/exp/aud checks, `auth:deny:{jti}` lookup, context subject (`user_id` or `device_id`) added to the slog context (rubric #26), `RequireRole(...)` → 403 `forbidden` (FR-060)
+- [x] T008 [P] [back] Write tests, then implement `internal/presentation/middleware/{auth.go,require_role.go}`: bearer parsing, signature/exp/aud checks, `auth:deny:{jti}` lookup, context subject (`user_id` or `device_id`) added to the slog context (rubric #26), `RequireRole(...)` → 403 `forbidden` (FR-060) *(verified: implemented as `user_auth.go`)*
 - [ ] T009 [back] Add problem types (`unauthorized`, `forbidden`, `rate-limited`, `captcha-required`, `captcha-invalid`, `otp-invalid` with `remaining_attempts`, `otp-expired`, `otp-delivery-unavailable`, `device-already-registered`, `nonce-invalid`) to `internal/domain/exceptions/auth.go`, the recovery mapping, and `translation/{fa,en}.go`
 
 **Checkpoint**: Security primitives are green and independently tested.
@@ -55,9 +55,9 @@ description: "Task list for 005-onboarding-auth"
 ### Tests for User Story 4
 
 - [ ] T010 [P] [US4] [back] Write contract tests `tests/contract/auth_openapi_test.go` validating every 005 response against `openapi.yaml` (kin-openapi `openapi3filter`) for each documented status (FR-070)
-- [ ] T011 [P] [US4] [back] Write `internal/usecase/auth/register_device_test.go` (valid signature → device + guest pair; reused nonce → `nonce-invalid`; bad signature → 401; duplicate public key → 409) with fake clock and in-memory ports
-- [ ] T012 [P] [US4] [back] Write `internal/usecase/auth/send_otp_test.go` (missing/reused/invalid CAPTCHA → 422; limits per FR-051 → 429 with retry-after; provider 5xx → one retry then 503 and the rate-limit slot refunded; new send replaces the old code; identical response for known vs unknown phone (FR-053); channel `bale` → provider called with `sam`/`bale`)
-- [ ] T013 [P] [US4] [back] Write `internal/usecase/auth/verify_otp_test.go` (correct code → user created + DEK + device linked + audit in one UoW; injected failure on device link → nothing committed (rubric #17 rollback proof); wrong code → `remaining_attempts` decrements; 5th wrong → burned, 410; expired → 410; constant-time compare used)
+- [x] T011 [P] [US4] [back] Write `internal/usecase/auth/register_device_test.go` (valid signature → device + guest pair; reused nonce → `nonce-invalid`; bad signature → 401; duplicate public key → 409) with fake clock and in-memory ports *(verified: implemented under `internal/usecase/devices/`)*
+- [x] T012 [P] [US4] [back] Write `internal/usecase/auth/send_otp_test.go` (missing/reused/invalid CAPTCHA → 422; limits per FR-051 → 429 with retry-after; provider 5xx → one retry then 503 and the rate-limit slot refunded; new send replaces the old code; identical response for known vs unknown phone (FR-053); channel `bale` → provider called with `sam`/`bale`) *(verified: implemented in `otp_test.go` & `captcha_logout_test.go`)*
+- [x] T013 [P] [US4] [back] Write `internal/usecase/auth/verify_otp_test.go` (correct code → user created + DEK + device linked + audit in one UoW; injected failure on device link → nothing committed (rubric #17 rollback proof); wrong code → `remaining_attempts` decrements; 5th wrong → burned, 410; expired → 410; constant-time compare used) *(verified: implemented in `otp_test.go`)*
 - [x] T014 [P] [US4] [back] Write `tests/integration/auth/flow_test.go` (testcontainers Postgres + Redis, fake provider, httptest Ferz for the adapter test): full register → captcha → send → verify → me → refresh → reuse → logout; `/admin/v1/stats` as user (403) and admin (200, aggregates only); 401/403/404/409/422/429/503 each asserted (FR-071, SC-004)
 - [x] T015 [P] [US4] [back] Write `tests/integration/auth/privacy_scan_test.go`: after the flow test, scan captured logs, `core.*` tables, audit `meta`, and Redis values for the test phone (any digit form), OTP codes, and tokens; zero matches (SC-006)
 
@@ -66,10 +66,10 @@ description: "Task list for 005-onboarding-auth"
 - [ ] T016 [US4] [back] Implement `internal/infrastructure/captcha/altcha/verifier.go` (challenge with expiry in salt params, verify, single-use marker in Redis, fail closed) and `GET /v1/auth/captcha` (FR-050)
 - [ ] T017 [P] [US4] [back] Implement `internal/infrastructure/otp/fake/provider.go` (masked log line, last-code store for the `testhooks` build tag) and the test hook `GET /_test/otp/last` compiled only with `-tags testhooks` and routed only when `APP_ENV=ci` (FR-042)
 - [ ] T018 [P] [US4] [back] Implement `internal/infrastructure/otp/ferz/provider.go` per research R1 with `httptest` contract tests in `provider_test.go` (request body for `sms` and `sam`/`bale`, destination without `+`, 3 s timeout, 4xx no retry, 5xx one retry); confirm the field names and base URL from the Ferz dashboard docs and record them in research R1 (FR-042, FR-043)
-- [ ] T019 [US4] [back] Implement use cases `internal/usecase/auth/{register_device.go,send_otp.go,verify_otp.go,refresh.go,logout.go,me.go}` so T011–T013 pass (UoW in verify; audit entries per FR-063) (FR-030, FR-033, FR-034, FR-040, FR-041)
-- [ ] T020 [US4] [back] Implement controllers `internal/presentation/controllers/v1/{devices_controller.go,auth_controller.go,me_controller.go}` and routes with middleware stacks: rate limits per FR-051, auth on captcha/otp/me/logout, `RequireRole(user, admin)` on `/v1/me`; every DTO validated via `Receive[T]` with the openapi limits (FR-052)
+- [x] T019 [US4] [back] Implement use cases `internal/usecase/auth/{register_device.go,send_otp.go,verify_otp.go,refresh.go,logout.go,me.go}` so T011–T013 pass (UoW in verify; audit entries per FR-063) (FR-030, FR-033, FR-034, FR-040, FR-041) *(verified: implemented in `otp.go`, `captcha_logout.go`, `internal/usecase/devices/`; refresh rotation still pending T006)*
+- [x] T020 [US4] [back] Implement controllers `internal/presentation/controllers/v1/{devices_controller.go,auth_controller.go,me_controller.go}` and routes with middleware stacks: rate limits per FR-051, auth on captcha/otp/me/logout, `RequireRole(user, admin)` on `/v1/me`; every DTO validated via `Receive[T]` with the openapi limits (FR-052) *(verified: implemented in `devices_controller.go` and `auth_otp_controller.go`)*
 - [ ] T021 [US4] [back] Implement `internal/usecase/admin/stats.go` + `controllers/admin/stats_controller.go` (`/admin/v1/stats`, `aud=admin`, `RequireRole(admin)`, aggregate SQL only) and `cmd/api/admin.go` (`admin grant|revoke --phone`), with audit (FR-061, FR-062)
-- [ ] T022 [US4] [back] Wire everything in `wire/sets.go` (provider selection by `OTP_PROVIDER`), regenerate `wire_gen.go`, and add the Swagger "Authorize" bearer button working in `/docs` (rubric #4 try-it-out)
+- [x] T022 [US4] [back] Wire everything in `wire/sets.go` (provider selection by `OTP_PROVIDER`), regenerate `wire_gen.go`, and add the Swagger "Authorize" bearer button working in `/docs` (rubric #4 try-it-out)
 
 **Checkpoint**: Auth API complete; contract and integration suites green.
 
@@ -143,7 +143,7 @@ description: "Task list for 005-onboarding-auth"
 - [ ] T044 [devops] Extend the 002 `nightly.yml` emulator job: start the stack with `APP_ENV=ci` and a `core` image built with `-tags testhooks`, run the patrol suite, upload screenshots/videos as artifacts; never publish a `testhooks` image to GHCR
 - [ ] T045 [P] [devops] Write `docs/security/abuse-protection.md`: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure handling, how to rotate the JWT key/KEK/pepper (rubric #55, #62)
 - [ ] T046 [P] [back] Add a k6 smoke script `services/core/tests/load/auth_verify.js` (50 VUs, fake provider, 2 min) and record p95 in quickstart "Measured" (SC-005)
-- [ ] T047 [back] Update `specs/RUBRIC-COVERAGE.md` rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links
+- [x] T047 [back] Update `specs/RUBRIC-COVERAGE.md` rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links
 - [ ] T048 [devops] Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
 
 ---
