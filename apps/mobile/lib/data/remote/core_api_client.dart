@@ -1611,6 +1611,21 @@ class CoreApiClient {
     );
     return (resp.data!['accepted'] as num).toInt();
   }
+
+  Future<void> submitParseStats({
+    required String day,
+    required int bundleVersion,
+    required List<Map<String, Object?>> stats,
+  }) async {
+    await _dio.post<void>(
+      '/v1/catalog/parse-stats',
+      data: <String, Object>{
+        'day': day,
+        'bundle_version': bundleVersion,
+        'stats': stats,
+      },
+    );
+  }
 }
 
 final coreApiClientProvider = Provider<CoreApiClient>(

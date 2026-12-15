@@ -8,10 +8,12 @@ import '../../core/theme/calm_components.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/balances.dart';
+import '../../data/local/repositories/settings_repository.dart';
 import '../../data/local/vault.dart';
 import '../../data/remote/core_api_client.dart';
 import '../../ui/receipt/receipt.dart';
 import '../auth/data/token_store.dart';
+import 'widgets/skeleton_consent_tile.dart';
 
 /// S15 Privacy Audit & Account Shredding screen (Figma S15 / 017-privacy-shredding).
 class PrivacyShreddingPage extends ConsumerStatefulWidget {
@@ -324,6 +326,16 @@ class _PrivacyShreddingPageState extends ConsumerState<PrivacyShreddingPage> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 16),
+              // Skeleton Upload Consent Toggle (018 T032, c07 row, default off)
+              Builder(
+                builder: (context) {
+                  final db = ref.watch(localDatabaseProvider).valueOrNull;
+                  return SkeletonConsentTile(
+                    settings: db == null ? null : SettingsRepository(db),
+                  );
+                },
               ),
               const SizedBox(height: 16),
               // Danger Card (Figma S15)

@@ -282,7 +282,24 @@ class OutboundAuditInterceptor extends Interceptor {
     _Route('GET', '/admin/v1/templates', 'catalog', _leaf),
     _Route('POST', '/v1/catalog/skeletons', 'catalog', <String, Object>{
       'items': <String, Object>{
-        '[]': <String, Object>{'bank_id': _leaf, 'skeleton': _leaf},
+        '[]': <String, Object>{
+          'bank_id': _leaf,
+          'sender_id': _leaf,
+          'skeleton_text': _leaf,
+          'bundle_version': _leaf,
+          'skeleton': _leaf,
+        },
+      },
+    }),
+    _Route('POST', '/v1/catalog/parse-stats', 'catalog', <String, Object>{
+      'day': _leaf,
+      'bundle_version': _leaf,
+      'stats': <String, Object>{
+        '[]': <String, Object>{
+          'template_id': _leaf,
+          'matched': _leaf,
+          'fallback': _leaf,
+        },
       },
     }),
   ];
