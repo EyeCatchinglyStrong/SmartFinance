@@ -9,7 +9,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 | # | Metric | Pts | Feature(s) | Status | Notes / Evidence / Gaps |
 |---|---|:-:|---|---|---|
 | 1 | Figma prototype, all major screens | 10 | 021 (T001–T003) | Done | [Figma Prototype](https://www.figma.com/design/EwM78Z9EVxDQzN3sixy4NE/SmartFinance?node-id=0-1&p=f&t=sGuxWWCTgcT9HvaS-0) (`01 · Receipt UI Kit` component sets & tokens, `02 · Mobile Screens` S01–S16, `03 · Interactive Modals` M01–M10, `04 · Component States` c01–c27, `05 · Admin Web Portal` A01–A03/c25–c28, clickable `Mobile E2E` & `Admin Portal` prototype flows) |
-| 2 | RBAC (User/Admin, 403) | 8 | 005, 013, 018 | Partial | 013 space roles (`SpaceMembershipMiddleware`, `RequireSpaceRole`, 404/403 in `spaces_controller_test.go`) & 018 admin RBAC (`AdminAuthMiddleware`, `RequireAdminPermission`, route-table test in `admin_portal_test.go`); Gap: `005` user OTP/JWT RBAC (`Amirhossein`) |
+| 2 | RBAC (User/Admin, 403) | 8 | 005, 013, 018 | Done | 013 space roles (`SpaceMembershipMiddleware`, `RequireSpaceRole`), 018 admin RBAC (`AdminAuthMiddleware`, `RequireAdminPermission`), & 005 user/guest JWT RBAC (`UserAuthMiddleware`, `jwt/issuer.go`, `auth_otp_controller.go`) |
 | 3 | Software architecture | 7 | docs | Done | [`docs/architecture/architecture.md`](../docs/architecture/architecture.md) |
 | 4 | Live API docs (Swagger, try-it-out, 200 + 400 examples) | 7 | 001 + 010/013/016/017/018 + 021 T011 | Partial | `services/core/api/openapi.yaml` (`oasdiff`: 0 breaking), 200/4xx examples, local Swagger UI at `/docs` (`internal/presentation/docs/`); Gap: live staging verification (`021/T011`, `Mahziar`) |
 | 5 | VPS provisioning | 6 | 019 | Planned | `019` (`scripts/ops/provision.sh`, `Mahziar`) |
@@ -36,7 +36,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 | 26 | Structured logging (JSON, levels, request_id, user_id, masking, stdout) | 3 | 001 | Done | `services/core/internal/presentation/middleware/access_log.go` (JSON stdout, `request_id`, PII masking) |
 | 27 | Sentry (stack trace, user id, URL; front and back separate; alerts; demo error) | 3 | 001 | Partial | `services/core/internal/infrastructure/sentry/` landed; Gap: mobile Sentry (`apps/mobile`) |
 | 28 | Health/readiness (`/health`, `/ready`, `/live`, muted logs, 200/503) | 3 | 001 | Done | `SystemController` (`/health`, `/ready`, `/live`, `/healthz`, `/readyz` + `cmd/api healthcheck`, `cmd/worker healthcheck`) |
-| 29 | Token security (expiry, strong key, revocation) | 3 | 005 + 018 | Partial | `018` Admin JWT (`aud=admin`, refresh rotation + reuse detection); Gap: `005` user JWT (`Amirhossein`) |
+| 29 | Token security (expiry, strong key, revocation) | 3 | 005 + 018 | Partial | `018` Admin JWT (`aud=admin`, refresh rotation + reuse detection) & `005` EdDSA user/guest JWT (`internal/infrastructure/tokens/jwt/issuer.go`, `user_auth.go`); Gap: `005` Redis refresh-token rotation (`T006`) |
 | 30 | Password & sensitive data (hashing, encryption at rest) | 3 | 005, 009, 017, 018 | Done | Admin passwords Argon2id + TOTP (`usecase/admin/auth.go`), envelope encryption (`SpaceKeyring`, `UserFieldCipher`), `core.user_keys` crypto-shredding ([`docs/security/data-protection.md`](../docs/security/data-protection.md), [`scripts/db/test_backup_shred.sh`](../scripts/db/test_backup_shred.sh)) |
 | 31 | Input validation & injection | 3 | 001 + all | Done | `Receive[T]` validator, `allowlist.go`, RE2-safe lint, GORM parameterized queries |
 | 32 | Conventional commits (+ issue refs) | 3 | 002 | Done | Enforced across PR history (`feat:`, `fix:`, `docs:`, `perf:`, `test:`, `chore:` + `Closes #N`) |
@@ -72,7 +72,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 | 52 | Coverage reporting (HTML, ≥ 80% critical, Codecov) | 3 | 001 + 002 | Partial | Go `coverage-gate.sh` + HTML artifact in CI + AI coverage reporting (`sprint2/Ai/chore/coverage-reporting`); Gap: Codecov upload |
 | 53 | Test documentation | 3 | 001 | Done | [`docs/testing/strategy.md`](../docs/testing/strategy.md) |
 | 54 | Release tags, semver, changelog, image tags aligned | 3 | 002 | Partial | Release workflow in `.github/workflows/` |
-| 55 | Rate limiting (429, Redis, headers) | 3 | 005, 010, 013, 016, 017, 018 | Partial | Per-device & per-provider limiters with 429 + `Retry-After` in `010`, `013`, `016`, `017`, `018`; Gap: `005` Redis GCRA limiter (`Amirhossein`) |
+| 55 | Rate limiting (429, Redis, headers) | 3 | 005, 010, 013, 016, 017, 018 | Partial | Per-device & per-provider limiters with 429 + `Retry-After` in `005` (`otp/redisstore`, `auth_otp_controller.go`), `010`, `013`, `016`, `017`, `018`; Gap: `005` Redis GCRA limiter (`T007`) |
 | 56 | Secure HTTP headers | 2 | 002 + 018 + 019 | Partial | Edge security headers (`002`); Gap: HSTS on TLS (`019`, `Mahziar`) |
 | 57 | Error handling w/o leakage | 2 | 001 | Done | RFC 7807 `controllers.RenderProblem` + `middleware/recovery.go` (no stack traces to clients) |
 | 58 | DB access restriction | 2 | 001 + 002 + 003 | Done | `scripts/db/bootstrap.sql` (`sf_core`/`sf_ai` owners vs `sf_core_app`/`sf_ai_app` DML-only), verified by `schema_isolation_test.go` |
@@ -84,7 +84,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 | 59 | RAG in product | 10 | 007 + 018 | Partial | AI side landed (`services/ai`: pgvector retrieval PR #14, few-shot LLM PR #16, `KnowledgeService.Answer` PR #24); Gap: `007` core-to-AI wiring (`Sadra`) |
 | 60 | Semantic search (natural-language query) | 8 | 007 + 008 | Partial | AI `InterpretLedgerQuery` & semantic search landed (`services/ai` PR #23); Gap: `007`/`008` core & mobile UI (`Sadra`/`Aria`) |
 | 61 | AI-powered feature | 8 | 007 + 018 | Partial | AI 4-level cascade, calibration, feedback learning, & template induction landed (`services/ai`); `018` admin induction & studio landed in `core-api`/`core-worker`; Gap: `007` core classify wiring & `008`/`018` mobile/admin UI |
-| 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Planned | `005` OTP send (`Amirhossein`) |
+| 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Done | `005` ALTCHA SHA-256 PoW challenge & verification on OTP send (`internal/usecase/auth/captcha_logout.go`, `auth_otp_controller.go`) |
 
 ## Summary
 
