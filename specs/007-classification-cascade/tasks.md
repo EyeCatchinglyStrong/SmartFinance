@@ -68,7 +68,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T021 [US1] [back] Write tests, then implement `usecase/classify/jobs.go` + controller for `POST /v1/classify/jobs` (Redis job record + outbox event in one UoW, device ownership) and `GET /v1/classify/jobs/{id}`, plus the consumer `rabbitmq/consumers/classify_results.go` (processed_events idempotency, Redis results 72 h) (FR-021)
 - [x] T022 [US1] [back] Implement `usecase/classify/dictionary.go` + `GET /v1/catalog/merchant-dictionary` (paging via Knowledge, Redis cache per version, ETag) and consumer `dictionary_updated.go` invalidating the cache (FR-024)
 - [ ] T023 [US1] [back] Write `tests/integration/classify/async_job_test.go` end to end (core-api → outbox → RabbitMQ → stub ai consumer → completed → core-worker → poll), including a core-worker restart mid-job with no lost/duplicated results (SC-006)
-- [ ] T024 [P] [US1] [back] Add the metrics in FR-026 using the 001 metrics registry (exposed on `/metrics`, internal port)
+- [x] T024 [P] [US1] [back] Add the metrics in FR-026 using the 001 metrics registry (exposed on `/metrics`, internal port)
 
 ### AI worker
 

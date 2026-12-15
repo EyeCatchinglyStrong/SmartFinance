@@ -35,12 +35,12 @@ description: "Task list for 005-onboarding-auth"
 
 ## Phase 2: Foundational (backend security primitives, TDD)
 
-- [ ] T004 [P] [back] Write tests, then implement `internal/infrastructure/crypto/envelope.go` (`NewDEK`, wrap/unwrap with AES-256-GCM under `KEK_ID`, `Encrypt/Decrypt` with the DEK) and `phone_hasher.go` (HMAC-SHA256 with pepper over E.164); tests cover round-trip, wrong KEK fails, tampered ciphertext fails (FR-064)
+- [x] T004 [P] [back] Write tests, then implement `internal/infrastructure/crypto/envelope.go` (`NewDEK`, wrap/unwrap with AES-256-GCM under `KEK_ID`, `Encrypt/Decrypt` with the DEK) and `phone_hasher.go` (HMAC-SHA256 with pepper over E.164); tests cover round-trip, wrong KEK fails, tampered ciphertext fails (FR-064)
 - [ ] T005 [P] [back] Write tests, then implement `internal/infrastructure/tokens/jwt/issuer.go` (EdDSA, claims per FR-031, `kid`, accepts the previous public key; rejects wrong `aud`, expired, `alg` ≠ EdDSA, `none`) (FR-031)
 - [ ] T006 [P] [back] Write tests (miniredis + real Redis integration), then implement `internal/infrastructure/tokens/refresh_redis/store.go` per research R5: issue, rotate, 10 s concurrent grace returns the same pair, reuse after grace revokes the family, `RevokeFamily` (FR-032, FR-055)
-- [ ] T007 [P] [back] Write tests, then implement `internal/infrastructure/ratelimit/redis/limiter.go` (GCRA via redis_rate) and `internal/presentation/middleware/{rate_limit.go,client_ip.go}` setting `RateLimit-*` and `Retry-After`, 429 `rate-limited` problem, client IP per FR-054 (FR-051, FR-054)
+- [x] T007 [P] [back] Write tests, then implement `internal/infrastructure/ratelimit/redis/limiter.go` (GCRA via redis_rate) and `internal/presentation/middleware/{rate_limit.go,client_ip.go}` setting `RateLimit-*` and `Retry-After`, 429 `rate-limited` problem, client IP per FR-054 (FR-051, FR-054)
 - [ ] T008 [P] [back] Write tests, then implement `internal/presentation/middleware/{auth.go,require_role.go}`: bearer parsing, signature/exp/aud checks, `auth:deny:{jti}` lookup, context subject (`user_id` or `device_id`) added to the slog context (rubric #26), `RequireRole(...)` → 403 `forbidden` (FR-060)
-- [ ] T009 [back] Add problem types (`unauthorized`, `forbidden`, `rate-limited`, `captcha-required`, `captcha-invalid`, `otp-invalid` with `remaining_attempts`, `otp-expired`, `otp-delivery-unavailable`, `device-already-registered`, `nonce-invalid`) to `internal/domain/exceptions/auth.go`, the recovery mapping, and `translation/{fa,en}.go`
+- [x] T009 [back] Add problem types (`unauthorized`, `forbidden`, `rate-limited`, `captcha-required`, `captcha-invalid`, `otp-invalid` with `remaining_attempts`, `otp-expired`, `otp-delivery-unavailable`, `device-already-registered`, `nonce-invalid`) to `internal/domain/exceptions/auth.go`, the recovery mapping, and `translation/{fa,en}.go`
 
 **Checkpoint**: Security primitives are green and independently tested.
 
@@ -54,7 +54,7 @@ description: "Task list for 005-onboarding-auth"
 
 ### Tests for User Story 4
 
-- [ ] T010 [P] [US4] [back] Write contract tests `tests/contract/auth_openapi_test.go` validating every 005 response against `openapi.yaml` (kin-openapi `openapi3filter`) for each documented status (FR-070)
+- [x] T010 [P] [US4] [back] Write contract tests `tests/contract/auth_openapi_test.go` validating every 005 response against `openapi.yaml` (kin-openapi `openapi3filter`) for each documented status (FR-070)
 - [ ] T011 [P] [US4] [back] Write `internal/usecase/auth/register_device_test.go` (valid signature → device + guest pair; reused nonce → `nonce-invalid`; bad signature → 401; duplicate public key → 409) with fake clock and in-memory ports
 - [ ] T012 [P] [US4] [back] Write `internal/usecase/auth/send_otp_test.go` (missing/reused/invalid CAPTCHA → 422; limits per FR-051 → 429 with retry-after; provider 5xx → one retry then 503 and the rate-limit slot refunded; new send replaces the old code; identical response for known vs unknown phone (FR-053); channel `bale` → provider called with `sam`/`bale`)
 - [ ] T013 [P] [US4] [back] Write `internal/usecase/auth/verify_otp_test.go` (correct code → user created + DEK + device linked + audit in one UoW; injected failure on device link → nothing committed (rubric #17 rollback proof); wrong code → `remaining_attempts` decrements; 5th wrong → burned, 410; expired → 410; constant-time compare used)
@@ -63,12 +63,12 @@ description: "Task list for 005-onboarding-auth"
 
 ### Implementation for User Story 4
 
-- [ ] T016 [US4] [back] Implement `internal/infrastructure/captcha/altcha/verifier.go` (challenge with expiry in salt params, verify, single-use marker in Redis, fail closed) and `GET /v1/auth/captcha` (FR-050)
-- [ ] T017 [P] [US4] [back] Implement `internal/infrastructure/otp/fake/provider.go` (masked log line, last-code store for the `testhooks` build tag) and the test hook `GET /_test/otp/last` compiled only with `-tags testhooks` and routed only when `APP_ENV=ci` (FR-042)
-- [ ] T018 [P] [US4] [back] Implement `internal/infrastructure/otp/ferz/provider.go` per research R1 with `httptest` contract tests in `provider_test.go` (request body for `sms` and `sam`/`bale`, destination without `+`, 3 s timeout, 4xx no retry, 5xx one retry); confirm the field names and base URL from the Ferz dashboard docs and record them in research R1 (FR-042, FR-043)
+- [x] T016 [US4] [back] Implement `internal/infrastructure/captcha/altcha/verifier.go` (challenge with expiry in salt params, verify, single-use marker in Redis, fail closed) and `GET /v1/auth/captcha` (FR-050)
+- [x] T017 [P] [US4] [back] Implement `internal/infrastructure/otp/fake/provider.go` (masked log line, last-code store for the `testhooks` build tag) and the test hook `GET /_test/otp/last` compiled only with `-tags testhooks` and routed only when `APP_ENV=ci` (FR-042)
+- [x] T018 [P] [US4] [back] Implement `internal/infrastructure/otp/ferz/provider.go` per research R1 with `httptest` contract tests in `provider_test.go` (request body for `sms` and `sam`/`bale`, destination without `+`, 3 s timeout, 4xx no retry, 5xx one retry); confirm the field names and base URL from the Ferz dashboard docs and record them in research R1 (FR-042, FR-043)
 - [ ] T019 [US4] [back] Implement use cases `internal/usecase/auth/{register_device.go,send_otp.go,verify_otp.go,refresh.go,logout.go,me.go}` so T011–T013 pass (UoW in verify; audit entries per FR-063) (FR-030, FR-033, FR-034, FR-040, FR-041)
 - [ ] T020 [US4] [back] Implement controllers `internal/presentation/controllers/v1/{devices_controller.go,auth_controller.go,me_controller.go}` and routes with middleware stacks: rate limits per FR-051, auth on captcha/otp/me/logout, `RequireRole(user, admin)` on `/v1/me`; every DTO validated via `Receive[T]` with the openapi limits (FR-052)
-- [ ] T021 [US4] [back] Implement `internal/usecase/admin/stats.go` + `controllers/admin/stats_controller.go` (`/admin/v1/stats`, `aud=admin`, `RequireRole(admin)`, aggregate SQL only) and `cmd/api/admin.go` (`admin grant|revoke --phone`), with audit (FR-061, FR-062)
+- [x] T021 [US4] [back] Implement `internal/usecase/admin/stats.go` + `controllers/admin/stats_controller.go` (`/admin/v1/stats`, `aud=admin`, `RequireRole(admin)`, aggregate SQL only) and `cmd/api/admin.go` (`admin grant|revoke --phone`), with audit (FR-061, FR-062)
 - [ ] T022 [US4] [back] Wire everything in `wire/sets.go` (provider selection by `OTP_PROVIDER`), regenerate `wire_gen.go`, and add the Swagger "Authorize" bearer button working in `/docs` (rubric #4 try-it-out)
 
 **Checkpoint**: Auth API complete; contract and integration suites green.
@@ -83,15 +83,15 @@ description: "Task list for 005-onboarding-auth"
 
 ### Tests for User Story 1
 
-- [ ] T023 [P] [US1] [front] Write `test/features/onboarding/onboarding_controller_test.dart` (fake permission + channel APIs): grant-all → `full`; SMS denied + notification granted → `notification_only`; skip → `manual`; results persisted in `permissions_state_json`; `onboarding_completed_at` set on every exit path; resume re-reads OS state (FR-003–FR-005)
-- [ ] T024 [P] [US1] [front] Write golden + widget tests for `SplashPermissionsPage` (S01) and `SmsRationaleSheet` (M03) against the approved mockups, plus `test/app/redirect_test.dart` (not onboarded → `/`; locked → `/lock`; else passthrough) (FR-001, FR-002, FR-006)
+- [x] T023 [P] [US1] [front] Write `test/features/onboarding/onboarding_controller_test.dart` (fake permission + channel APIs): grant-all → `full`; SMS denied + notification granted → `notification_only`; skip → `manual`; results persisted in `permissions_state_json`; `onboarding_completed_at` set on every exit path; resume re-reads OS state (FR-003–FR-005)
+- [x] T024 [P] [US1] [front] Write golden + widget tests for `SplashPermissionsPage` (S01) and `SmsRationaleSheet` (M03) against the approved mockups, plus `test/app/redirect_test.dart` (not onboarded → `/`; locked → `/lock`; else passthrough) (FR-001, FR-002, FR-006)
 - [ ] T025 [P] [US1] [front] Write `test/features/onboarding/no_network_test.dart`: with an HTTP client that throws on any call, completing onboarding by all three paths makes zero requests (SC-003)
 
 ### Implementation for User Story 1
 
 - [ ] T026 [US1] [front] Add the Android manifest permissions `READ_SMS`, `RECEIVE_SMS`, and a `NotificationListenerService` declaration (empty service class `SmsFinanceNotificationListener`, body arrives in 006) to `apps/mobile/android/app/src/main/AndroidManifest.xml`; extend `CapturePlugin.kt` with `openNotificationAccessSettings`, `isNotificationAccessGranted`, `setSecureFlag` (contracts §5)
-- [ ] T027 [US1] [front] Implement `lib/features/onboarding/{onboarding_controller.dart,splash_permissions_page.dart,sms_rationale_sheet.dart}` with `onboardingStateProvider` and `captureModeProvider`, built from kit widgets only, matching S01/M03
-- [ ] T028 [US1] [front] Implement `lib/app/redirect.dart` and register it in the 004 router hook (FR-006)
+- [x] T027 [US1] [front] Implement `lib/features/onboarding/{onboarding_controller.dart,splash_permissions_page.dart,sms_rationale_sheet.dart}` with `onboardingStateProvider` and `captureModeProvider`, built from kit widgets only, matching S01/M03
+- [x] T028 [US1] [front] Implement `lib/app/redirect.dart` and register it in the 004 router hook (FR-006)
 - [ ] T029 [US1] [front] (Blocked by T001 approval) Implement the permission-denied state on S01 per c06(b) with golden tests
 
 ---
@@ -104,14 +104,14 @@ description: "Task list for 005-onboarding-auth"
 
 ### Tests for User Story 2
 
-- [ ] T030 [P] [US2] [front] Write `test/features/auth/phone_normalizer_test.dart`: `09123456789`, `۰۹۱۲۳۴۵۶۷۸۹`, `٠٩١٢٣٤٥٦٧٨٩`, `+98 912 345 6789`, `0098912…`, `912-345-6789` → `+989123456789`; landlines (`021…`), short, and long inputs rejected; display `۰۹۱۲ ۳۴۵ ۶۷۸۹` (FR-010)
-- [ ] T031 [P] [US2] [front] Write `test/core/identity/{device_identity_test.dart,token_store_test.dart,auth_interceptor_test.dart}`: key pair generated once and persisted; lazy registration on first API call; 401 → one single-flight refresh then retry; refresh failure → guest state and tokens wiped; tokens never logged (FR-013)
-- [ ] T032 [P] [US2] [front] Write `test/features/auth/altcha_solver_test.dart`: solves a server-format challenge in an isolate; matches a Go-generated fixture (`testdata/altcha-fixture.json` produced by a Go test); reports duration (FR-012)
+- [x] T030 [P] [US2] [front] Write `test/features/auth/phone_normalizer_test.dart`: `09123456789`, `۰۹۱۲۳۴۵۶۷۸۹`, `٠٩١٢٣٤٥٦٧٨٩`, `+98 912 345 6789`, `0098912…`, `912-345-6789` → `+989123456789`; landlines (`021…`), short, and long inputs rejected; display `۰۹۱۲ ۳۴۵ ۶۷۸۹` (FR-010)
+- [x] T031 [P] [US2] [front] Write `test/core/identity/{device_identity_test.dart,token_store_test.dart,auth_interceptor_test.dart}`: key pair generated once and persisted; lazy registration on first API call; 401 → one single-flight refresh then retry; refresh failure → guest state and tokens wiped; tokens never logged (FR-013)
+- [x] T032 [P] [US2] [front] Write `test/features/auth/altcha_solver_test.dart`: solves a server-format challenge in an isolate; matches a Go-generated fixture (`testdata/altcha-fixture.json` produced by a Go test); reports duration (FR-012)
 - [ ] T033 [P] [US2] [front] Write widget + golden tests for `LoginPage` (S16): channel toggle, disabled send on invalid phone, countdown 60 → 0 enables resend, OTP paste `۴۸۲۱۳`, guest bypass pops with no API call, no-network message (US2 AS1–AS8)
 
 ### Implementation for User Story 2
 
-- [ ] T034 [US2] [front] Implement `lib/core/identity/{device_identity.dart,token_store.dart,auth_interceptor.dart}` and `authStateProvider` + `apiClientProvider` (generated 001 client with request-id, auth, refresh interceptors) (FR-013, FR-014)
+- [x] T034 [US2] [front] Implement `lib/core/identity/{device_identity.dart,token_store.dart,auth_interceptor.dart}` and `authStateProvider` + `apiClientProvider` (generated 001 client with request-id, auth, refresh interceptors) (FR-013, FR-014)
 - [ ] T035 [US2] [front] Implement `lib/features/auth/{phone_normalizer.dart,altcha_solver.dart,auth_controller.dart,login_page.dart}` matching S16 (FR-010–FR-012)
 - [ ] T036 [US2] [front] (Blocked by T001 approval) Implement S16 error states per c06(c): wrong code with remaining tries, expired with resend, rate-limited with wait time from `Retry-After`, delivery-failed suggesting the other channel after 60 s
 - [ ] T037 [US2] [front] Add a debug-menu entry (debug/staging builds) for "sign in" and "logout" until S14 exists; logout calls `/v1/auth/logout`, wipes tokens, keeps local data (US2 AS9)
@@ -126,14 +126,14 @@ description: "Task list for 005-onboarding-auth"
 
 ### Tests for User Story 3
 
-- [ ] T038 [P] [US3] [front] Write `test/features/lock/app_lock_controller_test.dart` (FakeClock + fake lifecycle): background 59 s → unlocked, 61 s → locked; cold start with lock on → locked; 5 wrong PINs → 30 s cooldown, then 1 m, 5 m, 15 m; cooldown survives restart; turning the lock off needs the PIN (FR-021, FR-022)
-- [ ] T039 [P] [US3] [front] Write `test/features/lock/pin_hasher_test.dart`: Argon2id with the research R8 parameters, random salt, verify ok/fail, hash never equals PIN, timing-safe compare (FR-020)
-- [ ] T040 [P] [US3] [front] Write golden + widget tests for `LockPage` (M04): PinDots states, keypad delete, biometric button shown only when available and enrolled (strong), cooldown message
+- [x] T038 [P] [US3] [front] Write `test/features/lock/app_lock_controller_test.dart` (FakeClock + fake lifecycle): background 59 s → unlocked, 61 s → locked; cold start with lock on → locked; 5 wrong PINs → 30 s cooldown, then 1 m, 5 m, 15 m; cooldown survives restart; turning the lock off needs the PIN (FR-021, FR-022)
+- [x] T039 [P] [US3] [front] Write `test/features/lock/pin_hasher_test.dart`: Argon2id with the research R8 parameters, random salt, verify ok/fail, hash never equals PIN, timing-safe compare (FR-020)
+- [x] T040 [P] [US3] [front] Write golden + widget tests for `LockPage` (M04): PinDots states, keypad delete, biometric button shown only when available and enrolled (strong), cooldown message
 
 ### Implementation for User Story 3
 
 - [ ] T041 [US3] [front] (Blocked by T001 approval) Implement `lib/features/lock/pin_setup_page.dart` per c06(a) (set + confirm + mismatch)
-- [ ] T042 [US3] [front] Implement `lib/features/lock/{pin_hasher.dart,app_lock_controller.dart,lock_page.dart}` with `local_auth` (strong only), the lifecycle observer, `FLAG_SECURE` via `setSecureFlag` while locked, `appLockProvider`, and the `/lock` overlay route
+- [x] T042 [US3] [front] Implement `lib/features/lock/{pin_hasher.dart,app_lock_controller.dart,lock_page.dart}` with `local_auth` (strong only), the lifecycle observer, `FLAG_SECURE` via `setSecureFlag` while locked, `appLockProvider`, and the `/lock` overlay route
 
 ---
 
@@ -141,8 +141,8 @@ description: "Task list for 005-onboarding-auth"
 
 - [ ] T043 [P] [front] Write patrol E2E tests `apps/mobile/integration_test/{onboarding_skip_test.dart,onboarding_grant_test.dart,sign_in_test.dart}` with screenshots on failure; `sign_in_test` reads the code from `/_test/otp/last`; record the onboarding timings for SC-001 (FR-004, FR-011, FR-072, rubric #11)
 - [ ] T044 [devops] Extend the 002 `nightly.yml` emulator job: start the stack with `APP_ENV=ci` and a `core` image built with `-tags testhooks`, run the patrol suite, upload screenshots/videos as artifacts; never publish a `testhooks` image to GHCR
-- [ ] T045 [P] [devops] Write `docs/security/abuse-protection.md`: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure handling, how to rotate the JWT key/KEK/pepper (rubric #55, #62)
-- [ ] T046 [P] [back] Add a k6 smoke script `services/core/tests/load/auth_verify.js` (50 VUs, fake provider, 2 min) and record p95 in quickstart "Measured" (SC-005)
+- [x] T045 [P] [devops] Write `docs/security/abuse-protection.md`: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure handling, how to rotate the JWT key/KEK/pepper (rubric #55, #62)
+- [x] T046 [P] [back] Add a k6 smoke script `services/core/tests/load/auth_verify.js` (50 VUs, fake provider, 2 min) and record p95 in quickstart "Measured" (SC-005)
 - [ ] T047 [back] Update `specs/RUBRIC-COVERAGE.md` rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links
 - [ ] T048 [devops] Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
 

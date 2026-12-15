@@ -67,7 +67,7 @@ description: "Task list for 012-budgets-recurring"
 
 ## Phase 6: User Story 4 - Recurring payments (Priority: P2)
 
-- [ ] T014 [US4] [front] Write tests (weekly/monthly/yearly seeds, jitter within tolerance, amount outliers, < 3 occurrences ignored, dismissed re-suggested only after > 25% change, missed after 5 days; 500-transaction false-positive check), then implement `recurring_detector.dart` running in an isolate above 1,000 rows, scheduled on app open (≤ 24 h) and after ingestion (FR-030, SC-003, research R6)
+- [x] T014 [US4] [front] Write tests (weekly/monthly/yearly seeds, jitter within tolerance, amount outliers, < 3 occurrences ignored, dismissed re-suggested only after > 25% change, missed after 5 days; 500-transaction false-positive check), then implement `recurring_detector.dart` running in an isolate above 1,000 rows, scheduled on app open (≤ 24 h) and after ingestion (FR-030, SC-003, research R6)
 - [ ] T015 [US4] [front] (Blocked by c10 approval) Write widget + golden tests, then implement `recurring_slip.dart` on S10 with confirm/dismiss and the «ثابت ماهیانه» stamp propagation to category rows (FR-031)
 
 ---
