@@ -1,0 +1,18 @@
+# smartfinance_api.model.AdminTemplateList
+
+## Load the model package
+```dart
+import 'package:smartfinance_api/api.dart';
+```
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**bundleVersion** | **int** |  | 
+**bundleSha256** | **String** |  | 
+**keyId** | **String** |  | 
+**templates** | [**BuiltList&lt;AdminTemplate&gt;**](AdminTemplate.md) |  | 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

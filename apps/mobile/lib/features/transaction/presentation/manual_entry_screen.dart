@@ -488,7 +488,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
           padding: EdgeInsets.symmetric(vertical: isCalm ? 9 : 11),
           decoration: BoxDecoration(
             color: isCalm
-                ? (selected ? CalmTokens.card : Colors.transparent)
+                ? (selected ? CalmTokens.card : CalmTokens.transparent)
                 : (selected ? ReceiptTokens.ink : ReceiptTokens.paper),
             borderRadius: BorderRadius.circular(
               isCalm ? CalmTokens.radiusSm - 2 : 0,

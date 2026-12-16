@@ -20,7 +20,7 @@ class AppMenuSheet extends ConsumerWidget {
         context: context,
         useRootNavigator: true,
         isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: CalmTokens.transparent,
         builder: (_) => AppMenuSheet(onLockTap: onLockTap),
       );
 

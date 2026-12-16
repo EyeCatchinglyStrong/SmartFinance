@@ -759,7 +759,7 @@ class _TransactionDetailScreenState
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: CalmTokens.card,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
           boxShadow: CalmTokens.cardShadow,
         ),
         child: Column(
@@ -988,7 +988,7 @@ class _TransactionDetailScreenState
     VoidCallback? onTap,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(CalmTokens.radiusRow),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1050,7 +1050,7 @@ class _TransactionDetailScreenState
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: CalmTokens.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
         boxShadow: CalmTokens.cardShadow,
       ),
       child: Row(
@@ -1145,7 +1145,7 @@ class _TransactionDetailScreenState
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: CalmTokens.card,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
           boxShadow: CalmTokens.cardShadow,
         ),
         child: Column(
@@ -1213,7 +1213,9 @@ class _TransactionDetailScreenState
                   child: Row(
                     children: [
                       InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusSubCard,
+                        ),
                         onTap: () async {
                           final categories = ref
                               .read(ledgerProvider)
@@ -1290,7 +1292,9 @@ class _TransactionDetailScreenState
                       ),
                       const SizedBox(width: 6),
                       InkWell(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusRow,
+                        ),
                         onTap: () {
                           setState(() {
                             if (splits.length <= 2) {

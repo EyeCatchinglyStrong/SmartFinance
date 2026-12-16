@@ -173,13 +173,13 @@ class _AccountPicker extends ConsumerWidget {
         balance?.computedMinor ??
         account.balanceMinor;
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(CalmTokens.radius),
       onTap: () => Navigator.pop(context, account.id),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           color: selected ? CalmTokens.primary50 : CalmTokens.bg,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(CalmTokens.radius),
         ),
         child: Row(
           children: [

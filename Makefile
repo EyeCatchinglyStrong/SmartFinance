@@ -1,4 +1,4 @@
-.PHONY: help generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help generate-proto generate-mobile-api generate-mobile-l10n contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -27,14 +27,22 @@ check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render an
 generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
 	cd proto && buf generate
 
-generate: ## Generate taxonomy seed files for core, mobile, and ai
+generate-mobile-api: ## Generate deterministic Dart REST client smartfinance_api from openapi.yaml
+	@./scripts/generate-mobile-api.sh
+
+generate-mobile-l10n: ## Generate Dart localization files from ARB templates
+	@cd apps/mobile && $(FLUTTER) gen-l10n
+
+generate: generate-mobile-api generate-mobile-l10n ## Generate taxonomy seed files, mobile REST client, and mobile l10n
 	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
 
 catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
-check-generated: generate ## Verify no git diff in generated taxonomy seed files
-	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+check-generated: generate ## Verify no git diff or untracked drift in generated taxonomy, mobile API, and mobile l10n files
+	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/
+	@untracked=$$(git status --porcelain -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ | grep '^??' || true); \
+	if [ -n "$$untracked" ]; then echo "Untracked generated files detected:"; echo "$$untracked"; exit 1; fi
 
 contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
 	@bash scripts/ci/contracts-breaking.sh

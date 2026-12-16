@@ -596,7 +596,7 @@ class _CalmGradientBankCard extends StatelessWidget {
 
   static const _gradients = [
     [CalmTokens.primary, CalmTokens.primaryLight],
-    [CalmTokens.teal, Color(0xFF0A7D88)],
+    [CalmTokens.teal, CalmTokens.tealDark],
     [CalmTokens.dark, CalmTokens.darkElevated],
   ];
 
@@ -612,7 +612,7 @@ class _CalmGradientBankCard extends StatelessWidget {
           end: AlignmentDirectional.bottomEnd,
           colors: colors,
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusNav),
         boxShadow: index == 0
             ? CalmTokens.primaryShadow
             : CalmTokens.cardShadow,

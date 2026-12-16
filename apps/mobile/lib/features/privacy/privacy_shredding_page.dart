@@ -173,7 +173,7 @@ class _PrivacyShreddingPageState extends ConsumerState<PrivacyShreddingPage> {
                 ),
                 decoration: BoxDecoration(
                   color: CalmTokens.green50,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(CalmTokens.radiusNav),
                 ),
                 child: Column(
                   children: [
@@ -237,7 +237,9 @@ class _PrivacyShreddingPageState extends ConsumerState<PrivacyShreddingPage> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: CalmTokens.bg,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusRow,
+                        ),
                       ),
                       child: Wrap(
                         spacing: 6,
@@ -290,7 +292,9 @@ class _PrivacyShreddingPageState extends ConsumerState<PrivacyShreddingPage> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: CalmTokens.primary50,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusRow,
+                        ),
                       ),
                       child: Wrap(
                         spacing: 6,

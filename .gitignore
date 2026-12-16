@@ -30,3 +30,6 @@ apps/mobile/integration_test/test_bundle.dart
 deploy/compose/secrets/
 deploy/inventory/*.env
 !deploy/inventory/*.env.example
+
+# Cached local CLI tools (OpenAPI Generator jar, etc.)
+.tools/

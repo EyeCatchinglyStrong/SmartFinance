@@ -493,7 +493,7 @@ class _DashboardHeader extends StatelessWidget {
               button: true,
               label: 'منو',
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(CalmTokens.radiusMd),
                 onTap: () => AppMenuSheet.show(
                   context,
                   onLockTap: () => unawaited(_handleLockTap(context)),
@@ -801,7 +801,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
             gradient: LinearGradient(
               begin: AlignmentDirectional.topStart,
               end: AlignmentDirectional.bottomEnd,
-              colors: [Color(0xFF4F46E5), Color(0xFF6D5BF0)],
+              colors: [CalmTokens.primary, CalmTokens.primaryLight],
             ),
             boxShadow: CalmTokens.primaryShadow,
           ),
@@ -818,7 +818,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                         'موجودی کل',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: CalmTokens.white.withValues(alpha: 0.85),
                         ),
                       ),
                       const Spacer(),
@@ -837,7 +837,9 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                         child: Material(
                           type: MaterialType.transparency,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusNav,
+                            ),
                             key: const ValueKey(
                               'dashboard-hide-balances-toggle',
                             ),
@@ -851,7 +853,9 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                                     widget.hidden
                                         ? Icons.visibility_off_outlined
                                         : Icons.visibility_outlined,
-                                    color: Colors.white.withValues(alpha: 0.9),
+                                    color: CalmTokens.white.withValues(
+                                      alpha: 0.9,
+                                    ),
                                     size: 20,
                                   ),
                                 ),
@@ -880,7 +884,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                                 child: Text(
                                   '••••••',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: CalmTokens.white,
                                     fontSize: 30,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 2,
@@ -898,14 +902,14 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                                 ),
                                 showCurrency: false,
                                 size: AmountSize.display,
-                                color: Colors.white,
+                                color: CalmTokens.white,
                               ),
                             ),
                           const SizedBox(width: 6),
                           Text(
                             currency == CurrencyMode.rial ? 'ریال' : 'تومان',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
+                              color: CalmTokens.white.withValues(alpha: 0.85),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -954,7 +958,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       Icon(
                         Icons.lock_outline_rounded,
                         size: 14,
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: CalmTokens.white.withValues(alpha: 0.8),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -964,7 +968,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.white.withValues(alpha: 0.82),
+                            color: CalmTokens.white.withValues(alpha: 0.82),
                           ),
                         ),
                       ),
@@ -1096,7 +1100,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                           size: AmountSize.display,
                           color: isV2
                               ? (state.displayedTotalRials! < 0
-                                    ? const Color(0xFFFFD6D8)
+                                    ? CalmTokens.redLight
                                     : CalmTokens.card)
                               : (state.displayedTotalRials! < 0
                                     ? ReceiptTokens.red
@@ -1278,7 +1282,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: Colors.white.withValues(alpha: 0.82),
+                      color: CalmTokens.white.withValues(alpha: 0.82),
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1288,7 +1292,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: CalmTokens.white,
                       ),
                     )
                   else if (loading)
@@ -1296,7 +1300,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       dimension: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 1.5,
-                        color: Colors.white,
+                        color: CalmTokens.white,
                       ),
                     )
                   else if (missing)
@@ -1304,7 +1308,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       '—',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.white.withValues(alpha: 0.78),
+                        color: CalmTokens.white.withValues(alpha: 0.78),
                       ),
                     )
                   else
@@ -1312,7 +1316,7 @@ class _NetWorthCardState extends State<_NetWorthCard> {
                       minor: amount,
                       direction: _balanceDirection(amount),
                       showCurrency: false,
-                      color: Colors.white,
+                      color: CalmTokens.white,
                       size: AmountSize.m,
                     ),
                 ],
@@ -2195,7 +2199,7 @@ class _HeroRingsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
+      ..color = CalmTokens.white.withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 26;
     canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.12), 78, paint);

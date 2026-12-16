@@ -128,7 +128,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => ModalBottomSheetPage<void>(
                       key: state.pageKey,
-                      backgroundColor: Colors.transparent,
+                      backgroundColor: ReceiptTokens.transparent,
                       builder: (sheetContext) => const NotificationsSheet(),
                     ),
                   ),

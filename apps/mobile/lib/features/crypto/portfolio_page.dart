@@ -147,7 +147,7 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
                         end: AlignmentDirectional.bottomEnd,
                         colors: [CalmTokens.dark, CalmTokens.darkElevated],
                       ),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(CalmTokens.radiusNav),
                       boxShadow: CalmTokens.cardShadow,
                     ),
                     child: Column(
@@ -199,11 +199,11 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
                                 label:
                                     'تغییر ۲۴ ساعت · ${_twoDecimalDigits(BigInt.from(change))}٪',
                                 backgroundColor: change >= 0
-                                    ? const Color(0x3316A34A)
-                                    : const Color(0x33E5484D),
+                                    ? CalmTokens.greenGlass
+                                    : CalmTokens.redGlass,
                                 foregroundColor: change >= 0
-                                    ? const Color(0xFF4ADE80)
-                                    : const Color(0xFFFCA5A5),
+                                    ? CalmTokens.greenBright
+                                    : CalmTokens.redBright,
                               ),
                             CalmPillBadge(
                               label:

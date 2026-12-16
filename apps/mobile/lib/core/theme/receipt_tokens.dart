@@ -72,6 +72,59 @@ abstract final class ReceiptTokens {
   static const String fontFamilySans = 'IBM Plex Sans Arabic';
   static const String fontFamilyMono = 'IBM Plex Mono';
 
+  static const TextStyle displayStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 48,
+    height: 56 / 48,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle title1Style = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle title2Style = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle title3Style = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 18,
+    height: 28 / 18,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle bodyLargeStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 16,
+    height: 26 / 16,
+    fontWeight: FontWeight.w400,
+  );
+  static const TextStyle bodyStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 14,
+    height: 22 / 14,
+    fontWeight: FontWeight.w400,
+  );
+  static const TextStyle captionStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 12,
+    height: 18 / 12,
+    fontWeight: FontWeight.w500,
+  );
+  static const TextStyle labelStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle currencyStyle = TextStyle(
+    fontFamily: fontFamilySans,
+    fontWeight: FontWeight.w700,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   // Radius (strictly sharp 0px corners)
   static const double radiusZero = 0.0;
 

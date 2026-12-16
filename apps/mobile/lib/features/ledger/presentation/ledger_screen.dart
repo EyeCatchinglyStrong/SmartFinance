@@ -376,7 +376,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 Material(
                   color: CalmTokens.card,
                   shape: const CircleBorder(),
-                  shadowColor: const Color(0x14101828),
+                  shadowColor: CalmTokens.subtleShadowColor,
                   elevation: 2,
                   child: SizedBox(
                     width: 40,
@@ -774,7 +774,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: CalmTokens.card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(CalmTokens.radiusCardMd),
           boxShadow: CalmTokens.cardShadow,
         ),
         child: Row(

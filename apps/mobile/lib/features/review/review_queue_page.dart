@@ -503,7 +503,9 @@ class _ReviewQueuePageState extends ConsumerState<ReviewQueuePage> {
                                       padding: const EdgeInsets.all(14),
                                       decoration: BoxDecoration(
                                         color: CalmTokens.primary50,
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(
+                                          CalmTokens.radiusSubCard,
+                                        ),
                                       ),
                                       child: Column(
                                         crossAxisAlignment:
@@ -740,7 +742,7 @@ class _CalmReviewAction extends StatelessWidget {
             color: bgColor,
             shape: const CircleBorder(),
             elevation: 3,
-            shadowColor: const Color(0x22101828),
+            shadowColor: CalmTokens.actionShadowColor,
             child: InkWell(
               key: label == 'درسته' ? const ValueKey('review-confirm') : null,
               customBorder: const CircleBorder(),
