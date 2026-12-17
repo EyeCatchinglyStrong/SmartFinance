@@ -30,6 +30,7 @@ import (
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
 	infraRepo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
+	infraRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/redis"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
 	refreshRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/refresh_redis"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
@@ -87,7 +88,7 @@ func (a aiHealthAdapter) Ping(ctx context.Context) error {
 }
 
 // ProvideHealthChecker initializes the health and readiness checker.
-func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client) *health.Checker {
+func ProvideHealthChecker(cfg *bootstrap.Config, db *gorm.DB, aiClient *aigrpc.Client) (*health.Checker, error) {
 	var sqlDB health.DBPinger
 	if db != nil {
 		if s, err := db.DB(); err == nil {
@@ -98,7 +99,15 @@ func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client) *health.Checker 
 	if aiClient != nil {
 		aiPinger = aiHealthAdapter{client: aiClient}
 	}
-	return health.NewChecker(sqlDB, aiPinger)
+	var redisPinger health.RedisPinger
+	if cfg != nil && cfg.RedisURL != "" {
+		client, err := infraRedis.NewClient(cfg.RedisURL)
+		if err != nil {
+			return nil, fmt.Errorf("wire readiness redis client: %w", err)
+		}
+		redisPinger = client
+	}
+	return health.NewChecker(sqlDB, aiPinger, redisPinger), nil
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.

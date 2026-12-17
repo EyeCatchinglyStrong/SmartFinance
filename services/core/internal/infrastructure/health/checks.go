@@ -15,15 +15,21 @@ type AIPinger interface {
 	Ping(ctx context.Context) error
 }
 
+// RedisPinger pings the shared Redis instance.
+type RedisPinger interface {
+	Ping(ctx context.Context) error
+}
+
 // Checker performs liveness and readiness health checks.
 type Checker struct {
-	db DBPinger
-	ai AIPinger
+	db    DBPinger
+	ai    AIPinger
+	redis RedisPinger
 }
 
 // NewChecker creates a new Checker instance.
-func NewChecker(db DBPinger, ai AIPinger) *Checker {
-	return &Checker{db: db, ai: ai}
+func NewChecker(db DBPinger, ai AIPinger, redis RedisPinger) *Checker {
+	return &Checker{db: db, ai: ai, redis: redis}
 }
 
 // CheckLiveness performs quick liveness check without I/O.
@@ -52,7 +58,23 @@ func (c *Checker) CheckReadiness(parentCtx context.Context) (status string, chec
 		checks["database"] = "ok"
 	}
 
-	// 2. AI check (optional: if down -> degraded 200)
+	// 2. Redis check (required: if down -> not_ready 503)
+	redisOK := true
+	if c.redis != nil {
+		ctx, cancel := context.WithTimeout(parentCtx, 1*time.Second)
+		defer cancel()
+
+		if err := c.redis.Ping(ctx); err != nil {
+			checks["redis"] = "fail"
+			redisOK = false
+		} else {
+			checks["redis"] = "ok"
+		}
+	} else {
+		checks["redis"] = "ok"
+	}
+
+	// 3. AI check (optional: if down -> degraded 200)
 	if c.ai != nil {
 		ctx, cancel := context.WithTimeout(parentCtx, 1*time.Second)
 		defer cancel()
@@ -66,7 +88,7 @@ func (c *Checker) CheckReadiness(parentCtx context.Context) (status string, chec
 		checks["ai"] = "degraded"
 	}
 
-	if !dbOK {
+	if !dbOK || !redisOK {
 		return "not_ready", checks
 	}
 

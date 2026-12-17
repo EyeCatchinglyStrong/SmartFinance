@@ -26,7 +26,10 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	checker := ProvideHealthChecker(db, client)
+	checker, err := ProvideHealthChecker(cfg, db, client)
+	if err != nil {
+		return nil, err
+	}
 	systemController := controllers.NewSystemController(checker)
 	allocateUseCase := examples.NewAllocateUseCase()
 	examplesController := v1.NewExamplesController(allocateUseCase)
