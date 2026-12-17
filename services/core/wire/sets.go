@@ -20,6 +20,7 @@ import (
 	infraClassify "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/classify"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
+	infraEnvelope "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/envelope"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
 	aiv1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
@@ -393,7 +394,7 @@ func ProvideAdminStatsController(db *gorm.DB) *v1.AdminStatsController {
 }
 
 // ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
-func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer, redisClient *infraRedis.Client, refreshStore *refreshRedis.Store) (*v1.AuthOTPController, error) {
+func ProvideAuthOTPController(cfg *bootstrap.Config, db *gorm.DB, uow ports.UnitOfWork, issuer *infraJWT.Issuer, redisClient *infraRedis.Client, refreshStore *refreshRedis.Store) (*v1.AuthOTPController, error) {
 	var (
 		provider authUseCase.OTPProvider
 		useFake  bool
@@ -420,17 +421,18 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer, re
 
 	svc := authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, useFake)
 
-	if redisClient != nil {
-		pepper := cfg.PhonePepper
-		otpKey := cfg.OTPHMACKey
-		if cfg.AppEnv != bootstrap.EnvProduction {
-			if pepper == "" {
-				pepper = "dev-phone-pepper-at-least-32-bytes"
-			}
-			if otpKey == "" {
-				otpKey = "dev-otp-hmac-key-at-least-32-bytes"
-			}
+	pepper := cfg.PhonePepper
+	otpKey := cfg.OTPHMACKey
+	if cfg.AppEnv != bootstrap.EnvProduction {
+		if pepper == "" {
+			pepper = "dev-phone-pepper-at-least-32-bytes"
 		}
+		if otpKey == "" {
+			otpKey = "dev-otp-hmac-key-at-least-32-bytes"
+		}
+	}
+
+	if redisClient != nil {
 		store, err := otpRedis.NewStore(redisClient.Raw(), []byte(pepper), []byte(otpKey))
 		if err != nil {
 			return nil, fmt.Errorf("wire otp redis store: %w", err)
@@ -439,6 +441,28 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer, re
 	}
 	if refreshStore != nil {
 		svc = svc.WithRefreshStore(refreshStoreAdapter{store: refreshStore})
+	}
+	if db != nil && uow != nil {
+		hasher, err := infraCrypto.NewPhoneHasher([]byte(pepper))
+		if err != nil {
+			return nil, fmt.Errorf("wire otp phone hasher: %w", err)
+		}
+		kekRaw := cfg.KEK
+		kekID := cfg.KEKID
+		if cfg.AppEnv != bootstrap.EnvProduction {
+			if kekRaw == "" {
+				kekRaw = "dev-user-kek-at-least-32-bytes!!"
+			}
+			if kekID == "" {
+				kekID = "dev-kek-v1"
+			}
+		}
+		kekSum := sha256.Sum256([]byte(kekRaw))
+		kekProv, err := infraEnvelope.NewLocalKEKProvider(kekID, kekSum[:])
+		if err != nil {
+			return nil, fmt.Errorf("wire otp kek provider: %w", err)
+		}
+		svc = svc.WithPersistence(uow, hasher, infraEnvelope.NewUserKeyring(kekProv))
 	}
 
 	return v1.NewAuthOTPController(svc), nil

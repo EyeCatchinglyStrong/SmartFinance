@@ -6,6 +6,9 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -13,8 +16,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/entities"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/enums"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/exceptions"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
+	portpg "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/devices"
 )
@@ -170,6 +176,17 @@ func (m *MemoryOTPStore) Delete(_ context.Context, phone string) error {
 	return nil
 }
 
+// PhoneHasher computes deterministic hex HMAC-SHA256 digests over E.164 phones.
+type PhoneHasher interface {
+	Hash(e164 string) (string, error)
+}
+
+// UserDEKSealer generates per-user wrapped DEKs and encrypts user fields under AES-256-GCM.
+type UserDEKSealer interface {
+	NewDEK() (plaintextDEK, wrappedDEK []byte, kekID string, err error)
+	Encrypt(dek, aad, plaintext []byte) ([]byte, error)
+}
+
 // RefreshTokenPersister stores newly minted user refresh tokens so
 // POST /v1/auth/token/refresh can rotate them with user claims intact.
 type RefreshTokenPersister interface {
@@ -182,6 +199,9 @@ type OTPService struct {
 	issuer       UserTokenIssuer
 	store        OTPStore
 	refreshStore RefreshTokenPersister
+	uow          ports.UnitOfWork
+	phoneHasher  PhoneHasher
+	keyring      UserDEKSealer
 	useFake      bool
 	now          func() time.Time
 
@@ -217,6 +237,18 @@ func (s *OTPService) WithStore(store OTPStore) *OTPService {
 func (s *OTPService) WithRefreshStore(store RefreshTokenPersister) *OTPService {
 	if store != nil {
 		s.refreshStore = store
+	}
+	return s
+}
+
+// WithPersistence wires Postgres UnitOfWork, PhoneHasher, and UserDEKSealer so
+// Verify creates/loads the user + wrapped DEK, links the device, and writes an
+// audit log entry inside a single atomic transaction (005/T013, rubric #17).
+func (s *OTPService) WithPersistence(uow ports.UnitOfWork, hasher PhoneHasher, keyring UserDEKSealer) *OTPService {
+	if uow != nil && hasher != nil && keyring != nil {
+		s.uow = uow
+		s.phoneHasher = hasher
+		s.keyring = keyring
 	}
 	return s
 }
@@ -267,20 +299,33 @@ func (s *OTPService) Verify(ctx context.Context, deviceID string, req VerifyOTPR
 		return nil, err
 	}
 
-	s.mu.Lock()
-	usr, exists := s.users[req.Phone]
-	isNew := !exists
-	if !exists {
-		usr = &userRecord{
-			id:      uuidv7.New().String(),
-			devices: make(map[string]bool),
+	var (
+		userID        string
+		isNew         bool
+		linkedDevices int
+	)
+	if s.uow != nil && s.phoneHasher != nil && s.keyring != nil {
+		var err error
+		userID, isNew, linkedDevices, err = s.persistVerifiedUser(ctx, deviceID, req.Phone, now)
+		if err != nil {
+			return nil, err
 		}
-		s.users[req.Phone] = usr
+	} else {
+		s.mu.Lock()
+		usr, exists := s.users[req.Phone]
+		isNew = !exists
+		if !exists {
+			usr = &userRecord{
+				id:      uuidv7.New().String(),
+				devices: make(map[string]bool),
+			}
+			s.users[req.Phone] = usr
+		}
+		usr.devices[deviceID] = true
+		userID = usr.id
+		linkedDevices = len(usr.devices)
+		s.mu.Unlock()
 	}
-	usr.devices[deviceID] = true
-	userID := usr.id
-	linkedDevices := len(usr.devices)
-	s.mu.Unlock()
 
 	accessToken, expiresIn, err := s.issuer.IssueUser(deviceID, userID)
 	if err != nil {
@@ -311,6 +356,87 @@ func (s *OTPService) Verify(ctx context.Context, deviceID string, req VerifyOTPR
 		},
 		IsNewUser: isNew,
 	}, nil
+}
+
+func (s *OTPService) persistVerifiedUser(ctx context.Context, deviceID, phoneE164 string, now time.Time) (userID string, isNew bool, linkedDevices int, err error) {
+	devUUID, err := uuidv7.Parse(deviceID)
+	if err != nil {
+		return "", false, 0, exceptions.NewUnauthorizedError("invalid device_id")
+	}
+	phoneHMACHex, err := s.phoneHasher.Hash(phoneE164)
+	if err != nil {
+		return "", false, 0, fmt.Errorf("otp: hash phone: %w", err)
+	}
+	phoneHMAC, err := hex.DecodeString(phoneHMACHex)
+	if err != nil {
+		return "", false, 0, fmt.Errorf("otp: decode phone hmac: %w", err)
+	}
+
+	err = s.uow.WithTransaction(func(factory ports.RepositoryFactory) error {
+		usr, lookupErr := factory.Users().GetByPhoneHMAC(ctx, phoneHMAC)
+		if lookupErr != nil {
+			if !errors.Is(lookupErr, portpg.ErrNotFound) {
+				return fmt.Errorf("otp: lookup user: %w", lookupErr)
+			}
+			newID := uuidv7.New()
+			plainDEK, wrappedDEK, kekID, dekErr := s.keyring.NewDEK()
+			if dekErr != nil {
+				return fmt.Errorf("otp: create user dek: %w", dekErr)
+			}
+			aad := []byte("users|" + newID.String() + "|phone_enc")
+			phoneEnc, encErr := s.keyring.Encrypt(plainDEK, aad, []byte(phoneE164))
+			if encErr != nil {
+				return fmt.Errorf("otp: encrypt user phone: %w", encErr)
+			}
+			usr = &entities.User{
+				ID:         newID,
+				PhoneHMAC:  phoneHMAC,
+				PhoneEnc:   phoneEnc,
+				Role:       enums.UserRoleUser,
+				DEKWrapped: wrappedDEK,
+				KEKID:      kekID,
+				CreatedAt:  now,
+				UpdatedAt:  now,
+			}
+			if createErr := factory.Users().Create(ctx, usr); createErr != nil {
+				return fmt.Errorf("otp: create user: %w", createErr)
+			}
+			isNew = true
+		}
+
+		if linkErr := factory.Devices().LinkUser(ctx, devUUID, usr.ID); linkErr != nil {
+			return fmt.Errorf("otp: link device: %w", linkErr)
+		}
+
+		cnt, countErr := factory.Devices().CountByUserID(ctx, usr.ID)
+		if countErr != nil {
+			return fmt.Errorf("otp: count linked devices: %w", countErr)
+		}
+
+		targetType := "device"
+		targetID := deviceID
+		meta, _ := json.Marshal(map[string]any{"is_new_user": isNew})
+		uid := usr.ID
+		if auditErr := factory.AuditLog().Append(ctx, &entities.AuditEntry{
+			OccurredAt: now,
+			ActorType:  enums.ActorTypeUser,
+			ActorID:    &uid,
+			Action:     "auth.otp.verified",
+			TargetType: &targetType,
+			TargetID:   &targetID,
+			Meta:       meta,
+		}); auditErr != nil {
+			return fmt.Errorf("otp: append audit log: %w", auditErr)
+		}
+
+		userID = usr.ID.String()
+		linkedDevices = cnt
+		return nil
+	})
+	if err != nil {
+		return "", false, 0, err
+	}
+	return userID, isNew, linkedDevices, nil
 }
 
 func validateSendOTP(req SendOTPRequest) error {

@@ -49,7 +49,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	}
 	devicesController := ProvideDevicesController(unitOfWork, issuer, store)
 	adminStatsController := ProvideAdminStatsController(db)
-	authOTPController, err := ProvideAuthOTPController(cfg, issuer, redisClient, store)
+	authOTPController, err := ProvideAuthOTPController(cfg, db, unitOfWork, issuer, redisClient, store)
 	if err != nil {
 		return nil, err
 	}
