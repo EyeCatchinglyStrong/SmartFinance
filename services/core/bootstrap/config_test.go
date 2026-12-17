@@ -83,14 +83,11 @@ func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
 	})
 
 	t.Run("loads token from FERZ_TOKEN_FILE", func(t *testing.T) {
-		tokFile := filepath.Join(t.TempDir(), "ferz_token")
-		if err := os.WriteFile(tokFile, []byte("file-secret-token\n"), 0o600); err != nil {
-			t.Fatalf("write token file: %v", err)
-		}
+		secrets := setProductionSecrets(t)
 		t.Setenv("APP_ENV", "production")
 		t.Setenv("OTP_PROVIDER", "ferz")
 		t.Setenv("FERZ_TOKEN", "")
-		t.Setenv("FERZ_TOKEN_FILE", tokFile)
+		t.Setenv("FERZ_TOKEN_FILE", secrets["ferz_token"])
 
 		cfg, err := bootstrap.LoadConfig()
 		if err != nil {

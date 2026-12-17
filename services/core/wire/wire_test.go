@@ -77,7 +77,10 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		t.Errorf("expected nil DB when CoreDatabaseURL is empty, got %v", db)
 	}
 
-	checker := wire.ProvideHealthChecker(nil, appAPI.AIClient)
+	checker, err := wire.ProvideHealthChecker(cfg, nil, appAPI.AIClient)
+	if err != nil {
+		t.Fatalf("ProvideHealthChecker: %v", err)
+	}
 	if checker == nil {
 		t.Errorf("expected non-nil checker")
 	}

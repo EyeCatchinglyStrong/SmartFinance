@@ -37,6 +37,11 @@ type Config struct {
 	RedisURL           string
 	OTPHMACKey         string
 	PhonePepper        string
+	KEKID              string
+	KEKFile            string
+	KEK                string
+	ALTCHAHMACKey      string
+	ALTCHAHMACKeyFile  string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -82,6 +87,50 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	kek, err := readEnvOrFile("KEK", "KEK_FILE")
+	if err != nil {
+		return nil, err
+	}
+	altchaHMACKey, err := readEnvOrFile("ALTCHA_HMAC_KEY", "ALTCHA_HMAC_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
+	jwtSigningKeyFile := strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE"))
+	kekID := strings.TrimSpace(os.Getenv("KEK_ID"))
+	kekFile := strings.TrimSpace(os.Getenv("KEK_FILE"))
+	altchaHMACKeyFile := strings.TrimSpace(os.Getenv("ALTCHA_HMAC_KEY_FILE"))
+	redisURL := strings.TrimSpace(os.Getenv("REDIS_URL"))
+
+	if appEnv == EnvProduction {
+		missing := make([]string, 0, 8)
+		if jwtSigningKeyFile == "" {
+			missing = append(missing, "JWT_SIGNING_KEY_FILE")
+		}
+		if otpHMACKey == "" {
+			missing = append(missing, "OTP_HMAC_KEY/OTP_HMAC_KEY_FILE")
+		}
+		if phonePepper == "" {
+			missing = append(missing, "PHONE_PEPPER/PHONE_PEPPER_FILE")
+		}
+		if ferzToken == "" {
+			missing = append(missing, "FERZ_TOKEN/FERZ_TOKEN_FILE")
+		}
+		if kekID == "" {
+			missing = append(missing, "KEK_ID")
+		}
+		if kek == "" {
+			missing = append(missing, "KEK/KEK_FILE")
+		}
+		if altchaHMACKey == "" {
+			missing = append(missing, "ALTCHA_HMAC_KEY/ALTCHA_HMAC_KEY_FILE")
+		}
+		if redisURL == "" {
+			missing = append(missing, "REDIS_URL")
+		}
+		if len(missing) > 0 {
+			return nil, fmt.Errorf("missing required secrets in production: %s", strings.Join(missing, ", "))
+		}
+	}
 
 	ferzTimeout := 3 * time.Second
 	if rawTimeout := strings.TrimSpace(os.Getenv("FERZ_TIMEOUT")); rawTimeout != "" {
@@ -109,16 +158,21 @@ func LoadConfig() (*Config, error) {
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
 		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
-		JWTSigningKeyFile:      strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE")),
+		JWTSigningKeyFile:      jwtSigningKeyFile,
 		DemoSmokeToken:         strings.TrimSpace(os.Getenv("DEMO_SMOKE_TOKEN")),
 		OTPProvider:            otpProvider,
 		FerzBaseURL:            getEnvOrDefault("FERZ_BASE_URL", "https://gateway.ferzz.ir"),
 		FerzToken:              ferzToken,
 		FerzTokenFile:          ferzTokenFile,
 		FerzTimeout:            ferzTimeout,
-		RedisURL:               strings.TrimSpace(os.Getenv("REDIS_URL")),
+		RedisURL:               redisURL,
 		OTPHMACKey:             otpHMACKey,
 		PhonePepper:            phonePepper,
+		KEKID:                  kekID,
+		KEKFile:                kekFile,
+		KEK:                    kek,
+		ALTCHAHMACKey:          altchaHMACKey,
+		ALTCHAHMACKeyFile:      altchaHMACKeyFile,
 	}
 
 	return cfg, nil
@@ -132,7 +186,7 @@ func readEnvOrFile(envKey, fileEnvKey string) (string, error) {
 	if filePath == "" {
 		return "", nil
 	}
-	raw, err := os.ReadFile(filePath)
+	raw, err := os.ReadFile(filePath) //nolint:gosec // G703: secret file paths come from operator config, not user input
 	if err != nil {
 		return "", fmt.Errorf("read %s %q: %w", fileEnvKey, filePath, err)
 	}

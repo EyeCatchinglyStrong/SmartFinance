@@ -21,7 +21,7 @@ import (
 )
 
 func newTestRouter(env string) http.Handler {
-	checker := health.NewChecker(nil, nil)
+	checker := health.NewChecker(nil, nil, nil)
 	sysCtrl := controllers.NewSystemController(checker)
 	allocUC := examples.NewAllocateUseCase()
 	exCtrl := v1.NewExamplesController(allocUC)
