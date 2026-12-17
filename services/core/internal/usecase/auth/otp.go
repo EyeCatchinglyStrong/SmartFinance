@@ -23,6 +23,7 @@ const (
 	otpTTL         = 120 * time.Second
 	otpResendAfter = 60 * time.Second
 	otpMaxAttempts = 5
+	otpRefreshTTL  = 30 * 24 * time.Hour
 	fakeOTPCode    = "48213"
 )
 
@@ -169,13 +170,20 @@ func (m *MemoryOTPStore) Delete(_ context.Context, phone string) error {
 	return nil
 }
 
+// RefreshTokenPersister stores newly minted user refresh tokens so
+// POST /v1/auth/token/refresh can rotate them with user claims intact.
+type RefreshTokenPersister interface {
+	Issue(ctx context.Context, deviceID, userID, familyID, rawToken string, ttl time.Duration, now time.Time) error
+}
+
 // OTPService handles /v1/auth/otp/send and /v1/auth/otp/verify.
 type OTPService struct {
-	provider OTPProvider
-	issuer   UserTokenIssuer
-	store    OTPStore
-	useFake  bool
-	now      func() time.Time
+	provider     OTPProvider
+	issuer       UserTokenIssuer
+	store        OTPStore
+	refreshStore RefreshTokenPersister
+	useFake      bool
+	now          func() time.Time
 
 	mu    sync.Mutex
 	users map[string]*userRecord
@@ -200,6 +208,15 @@ func NewOTPService(provider OTPProvider, issuer UserTokenIssuer, useFake bool) *
 func (s *OTPService) WithStore(store OTPStore) *OTPService {
 	if store != nil {
 		s.store = store
+	}
+	return s
+}
+
+// WithRefreshStore persists newly issued user refresh tokens in the shared
+// refresh-token store (e.g. Redis) so user sessions can be refreshed.
+func (s *OTPService) WithRefreshStore(store RefreshTokenPersister) *OTPService {
+	if store != nil {
+		s.refreshStore = store
 	}
 	return s
 }
@@ -272,6 +289,11 @@ func (s *OTPService) Verify(ctx context.Context, deviceID string, req VerifyOTPR
 	refreshToken, err := s.issuer.NewRefreshToken()
 	if err != nil {
 		return nil, fmt.Errorf("otp: issue refresh token: %w", err)
+	}
+	if s.refreshStore != nil {
+		if err := s.refreshStore.Issue(ctx, deviceID, userID, uuidv7.New().String(), refreshToken, otpRefreshTTL, now); err != nil {
+			return nil, fmt.Errorf("otp: persist refresh token: %w", err)
+		}
 	}
 
 	return &VerifyOTPResponse{

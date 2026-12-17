@@ -32,6 +32,11 @@ func (c *Client) Ping(ctx context.Context) error {
 	return c.rdb.Ping(ctx).Err()
 }
 
+// Raw returns the underlying go-redis client for shared infrastructure stores.
+func (c *Client) Raw() *goredis.Client {
+	return c.rdb
+}
+
 // Close releases the underlying connection pool.
 func (c *Client) Close() error {
 	return c.rdb.Close()

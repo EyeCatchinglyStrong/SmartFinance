@@ -95,6 +95,10 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	feedbackHMACKey, err := readEnvOrFile("FEEDBACK_HMAC_KEY", "FEEDBACK_HMAC_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
 	jwtSigningKeyFile := strings.TrimSpace(os.Getenv("JWT_SIGNING_KEY_FILE"))
 	kekID := strings.TrimSpace(os.Getenv("KEK_ID"))
 	kekFile := strings.TrimSpace(os.Getenv("KEK_FILE"))
@@ -102,7 +106,7 @@ func LoadConfig() (*Config, error) {
 	redisURL := strings.TrimSpace(os.Getenv("REDIS_URL"))
 
 	if appEnv == EnvProduction {
-		missing := make([]string, 0, 8)
+		missing := make([]string, 0, 9)
 		if jwtSigningKeyFile == "" {
 			missing = append(missing, "JWT_SIGNING_KEY_FILE")
 		}
@@ -123,6 +127,9 @@ func LoadConfig() (*Config, error) {
 		}
 		if altchaHMACKey == "" {
 			missing = append(missing, "ALTCHA_HMAC_KEY/ALTCHA_HMAC_KEY_FILE")
+		}
+		if feedbackHMACKey == "" {
+			missing = append(missing, "FEEDBACK_HMAC_KEY/FEEDBACK_HMAC_KEY_FILE")
 		}
 		if redisURL == "" {
 			missing = append(missing, "REDIS_URL")
@@ -157,7 +164,7 @@ func LoadConfig() (*Config, error) {
 		MetricsAddr:            getEnvOrDefault("METRICS_ADDR", ":9090"),
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
-		FeedbackHMACKey:        strings.TrimSpace(os.Getenv("FEEDBACK_HMAC_KEY")),
+		FeedbackHMACKey:        feedbackHMACKey,
 		JWTSigningKeyFile:      jwtSigningKeyFile,
 		DemoSmokeToken:         strings.TrimSpace(os.Getenv("DEMO_SMOKE_TOKEN")),
 		OTPProvider:            otpProvider,

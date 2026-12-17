@@ -30,6 +30,7 @@ var reSemver = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$
 // TokenIssuer mints EdDSA access tokens and opaque refresh tokens.
 type TokenIssuer interface {
 	IssueGuest(deviceID string) (accessToken string, expiresIn int, err error)
+	IssueUser(deviceID, userID string) (accessToken string, expiresIn int, err error)
 	NewRefreshToken() (string, error)
 }
 
@@ -77,7 +78,7 @@ type refreshEntry struct {
 // RefreshTokenStore persists refresh-token families across restarts (005/T006).
 type RefreshTokenStore interface {
 	Issue(ctx context.Context, deviceID, userID, familyID, rawToken string, ttl time.Duration, now time.Time) error
-	Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (deviceID, familyID, effectiveNext string, err error)
+	Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (deviceID, userID, familyID, effectiveNext string, err error)
 }
 
 // Service handles /v1/devices/challenge, /v1/devices/register, and /v1/auth/token/refresh.
@@ -188,11 +189,19 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, 
 		if err != nil {
 			return nil, fmt.Errorf("devices: issue refresh token: %w", err)
 		}
-		deviceID, _, effectiveNext, err := s.refreshStore.Rotate(ctx, tok, nextTok, refreshTTL, s.now().UTC())
+		deviceID, userID, _, effectiveNext, err := s.refreshStore.Rotate(ctx, tok, nextTok, refreshTTL, s.now().UTC())
 		if err != nil {
 			return nil, exceptions.NewUnauthorizedError("invalid or reused refresh token")
 		}
-		access, expIn, err := s.issuer.IssueGuest(deviceID)
+		var (
+			access string
+			expIn  int
+		)
+		if userID != "" {
+			access, expIn, err = s.issuer.IssueUser(deviceID, userID)
+		} else {
+			access, expIn, err = s.issuer.IssueGuest(deviceID)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("devices: issue access token: %w", err)
 		}

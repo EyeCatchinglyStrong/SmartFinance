@@ -52,6 +52,7 @@ type ApplicationAPI struct {
 	Engine   *gin.Engine
 	Config   *bootstrap.Config
 	DB       *gorm.DB
+	Redis    *infraRedis.Client
 	AIClient *aigrpc.Client
 	Metrics  *observability.Registry
 }
@@ -87,8 +88,40 @@ func (a aiHealthAdapter) Ping(ctx context.Context) error {
 	return a.client.Health(ctx)
 }
 
+// ProvideRedisClient initializes the single shared Redis client pool if REDIS_URL is configured.
+func ProvideRedisClient(cfg *bootstrap.Config) (*infraRedis.Client, error) {
+	if cfg == nil || cfg.RedisURL == "" {
+		return nil, nil
+	}
+	client, err := infraRedis.NewClient(cfg.RedisURL)
+	if err != nil {
+		return nil, fmt.Errorf("wire shared redis client: %w", err)
+	}
+	return client, nil
+}
+
+// ProvideRefreshStore initializes the shared Redis-backed refresh-token store when Redis is configured.
+func ProvideRefreshStore(cfg *bootstrap.Config, redisClient *infraRedis.Client) (*refreshRedis.Store, error) {
+	if redisClient == nil {
+		return nil, nil
+	}
+	var graceKey []byte
+	if cfg != nil {
+		if cfg.KEK != "" {
+			graceKey = []byte(cfg.KEK)
+		} else if cfg.OTPHMACKey != "" {
+			graceKey = []byte(cfg.OTPHMACKey)
+		}
+	}
+	store, err := refreshRedis.NewStore(redisClient.Raw(), graceKey)
+	if err != nil {
+		return nil, fmt.Errorf("wire refresh store: %w", err)
+	}
+	return store, nil
+}
+
 // ProvideHealthChecker initializes the health and readiness checker.
-func ProvideHealthChecker(cfg *bootstrap.Config, db *gorm.DB, aiClient *aigrpc.Client) (*health.Checker, error) {
+func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client, redisClient *infraRedis.Client) *health.Checker {
 	var sqlDB health.DBPinger
 	if db != nil {
 		if s, err := db.DB(); err == nil {
@@ -100,14 +133,10 @@ func ProvideHealthChecker(cfg *bootstrap.Config, db *gorm.DB, aiClient *aigrpc.C
 		aiPinger = aiHealthAdapter{client: aiClient}
 	}
 	var redisPinger health.RedisPinger
-	if cfg != nil && cfg.RedisURL != "" {
-		client, err := infraRedis.NewClient(cfg.RedisURL)
-		if err != nil {
-			return nil, fmt.Errorf("wire readiness redis client: %w", err)
-		}
-		redisPinger = client
+	if redisClient != nil {
+		redisPinger = redisClient
 	}
-	return health.NewChecker(sqlDB, aiPinger, redisPinger), nil
+	return health.NewChecker(sqlDB, aiPinger, redisPinger)
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.
@@ -241,7 +270,7 @@ func (a aiSkeletonForwarderAdapter) SubmitSkeletons(ctx context.Context, contrib
 }
 
 // ProvideCatalogTelemetryController builds POST /v1/catalog/skeletons and POST /v1/catalog/parse-stats (018, N-10).
-func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *aigrpc.AIClient) (*v1.CatalogTelemetryController, error) {
+func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *aigrpc.AIClient, redisClient *infraRedis.Client) *v1.CatalogTelemetryController {
 	var fwd catalogUseCase.AISkeletonForwarder
 	if ai != nil {
 		fwd = aiSkeletonForwarderAdapter{ai: ai}
@@ -251,14 +280,10 @@ func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *a
 		hmacKey = []byte("dev-skeleton-hmac-key-at-least-32b")
 	}
 	svc := catalogUseCase.NewTelemetryService(infraRepo.NewAdminRepository(db), fwd, hmacKey, nil)
-	if cfg.RedisURL != "" {
-		rdb, err := otpRedis.NewClient(cfg.RedisURL)
-		if err != nil {
-			return nil, fmt.Errorf("wire telemetry redis client: %w", err)
-		}
-		svc.WithQuotaStore(ratelimit.NewRedisSkeletonQuotaStore(rdb))
+	if redisClient != nil {
+		svc.WithQuotaStore(ratelimit.NewRedisSkeletonQuotaStore(redisClient.Raw()))
 	}
-	return v1.NewCatalogTelemetryController(svc), nil
+	return v1.NewCatalogTelemetryController(svc)
 }
 
 // ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
@@ -345,29 +370,21 @@ func (a refreshStoreAdapter) Issue(ctx context.Context, deviceID, userID, family
 	return a.store.Issue(ctx, deviceID, userID, familyID, rawToken, ttl, now)
 }
 
-func (a refreshStoreAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, error) {
+func (a refreshStoreAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, string, error) {
 	res, err := a.store.Rotate(ctx, rawToken, nextToken, ttl, now)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", err
 	}
-	return res.DeviceID, res.FamilyID, res.NextToken, nil
+	return res.DeviceID, res.UserID, res.FamilyID, res.NextToken, nil
 }
 
 // ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856, 005/T006).
-func ProvideDevicesController(cfg *bootstrap.Config, uow ports.UnitOfWork, issuer *infraJWT.Issuer) (*v1.DevicesController, error) {
+func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer, refreshStore *refreshRedis.Store) *v1.DevicesController {
 	svc := devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer})
-	if cfg.RedisURL != "" {
-		rdb, err := otpRedis.NewClient(cfg.RedisURL)
-		if err != nil {
-			return nil, fmt.Errorf("wire devices redis client: %w", err)
-		}
-		store, err := refreshRedis.NewStore(rdb)
-		if err != nil {
-			return nil, fmt.Errorf("wire devices refresh store: %w", err)
-		}
-		svc = svc.WithRefreshStore(refreshStoreAdapter{store: store})
+	if refreshStore != nil {
+		svc = svc.WithRefreshStore(refreshStoreAdapter{store: refreshStore})
 	}
-	return v1.NewDevicesController(svc), nil
+	return v1.NewDevicesController(svc)
 }
 
 // ProvideAdminStatsController builds GET /admin/v1/stats (005/T021, INV-9).
@@ -376,7 +393,7 @@ func ProvideAdminStatsController(db *gorm.DB) *v1.AdminStatsController {
 }
 
 // ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
-func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*v1.AuthOTPController, error) {
+func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer, redisClient *infraRedis.Client, refreshStore *refreshRedis.Store) (*v1.AuthOTPController, error) {
 	var (
 		provider authUseCase.OTPProvider
 		useFake  bool
@@ -403,11 +420,7 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*
 
 	svc := authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, useFake)
 
-	if cfg.RedisURL != "" {
-		rdb, err := otpRedis.NewClient(cfg.RedisURL)
-		if err != nil {
-			return nil, fmt.Errorf("wire otp redis client: %w", err)
-		}
+	if redisClient != nil {
 		pepper := cfg.PhonePepper
 		otpKey := cfg.OTPHMACKey
 		if cfg.AppEnv != bootstrap.EnvProduction {
@@ -418,11 +431,14 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*
 				otpKey = "dev-otp-hmac-key-at-least-32-bytes"
 			}
 		}
-		store, err := otpRedis.NewStore(rdb, []byte(pepper), []byte(otpKey))
+		store, err := otpRedis.NewStore(redisClient.Raw(), []byte(pepper), []byte(otpKey))
 		if err != nil {
 			return nil, fmt.Errorf("wire otp redis store: %w", err)
 		}
 		svc = svc.WithStore(store)
+	}
+	if refreshStore != nil {
+		svc = svc.WithRefreshStore(refreshStoreAdapter{store: refreshStore})
 	}
 
 	return v1.NewAuthOTPController(svc), nil
@@ -467,6 +483,8 @@ func ProvideRouter(
 
 var CoreSet = wire.NewSet(
 	ProvideDatabase,
+	ProvideRedisClient,
+	ProvideRefreshStore,
 	ProvideMetrics,
 	ProvideAIClient,
 	ProvideAIAdapter,

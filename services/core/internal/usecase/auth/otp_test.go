@@ -184,3 +184,48 @@ func TestOTPService_RealProviderGeneratesCodeAndRefundsOnError(t *testing.T) {
 		}
 	})
 }
+
+type stubOTPRefreshStore struct {
+	issuedUserID string
+	issuedToken  string
+	err          error
+}
+
+func (s *stubOTPRefreshStore) Issue(_ context.Context, _, userID, _, rawToken string, _ time.Duration, _ time.Time) error {
+	if s.err != nil {
+		return s.err
+	}
+	s.issuedUserID = userID
+	s.issuedToken = rawToken
+	return nil
+}
+
+func TestOTPService_WithRefreshStore(t *testing.T) {
+	ctx := context.Background()
+	iss, err := jwt.NewIssuer(jwt.Config{Env: "local"})
+	if err != nil {
+		t.Fatalf("issuer: %v", err)
+	}
+	refStore := &stubOTPRefreshStore{}
+	svc := NewOTPService(FakeOTPProvider{}, testIssuer{iss}, true).WithRefreshStore(refStore)
+
+	if _, err := svc.Send(ctx, SendOTPRequest{Phone: "+989123456789", Channel: "sms", Captcha: "ok"}); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	resp, err := svc.Verify(ctx, "dev-1", VerifyOTPRequest{Phone: "+989123456789", Code: "48213"})
+	if err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	if refStore.issuedUserID != resp.User.ID || refStore.issuedToken != resp.Tokens.RefreshToken {
+		t.Fatalf("expected refresh token persisted for user %q, got user=%q token=%q", resp.User.ID, refStore.issuedUserID, refStore.issuedToken)
+	}
+
+	// Propagates refresh store errors
+	refStore.err = errors.New("redis unavailable")
+	if _, err := svc.Send(ctx, SendOTPRequest{Phone: "+989129999999", Channel: "sms", Captcha: "ok"}); err != nil {
+		t.Fatalf("send 2: %v", err)
+	}
+	if _, err := svc.Verify(ctx, "dev-1", VerifyOTPRequest{Phone: "+989129999999", Code: "48213"}); err == nil {
+		t.Fatal("expected error when refresh store Issue fails")
+	}
+}
