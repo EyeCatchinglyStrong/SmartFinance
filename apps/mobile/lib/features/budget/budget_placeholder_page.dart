@@ -59,10 +59,15 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 ),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
+                          padding: isCalm
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                )
+                              : const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
                           child: Text(
                             'نسخه بعد',
                             style: TextStyle(
@@ -285,7 +290,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: isCalm ? 16 : 20),
                     Container(
                       decoration: BoxDecoration(
                         color: isCalm
@@ -301,7 +306,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 width: ReceiptTokens.slipBorderWidth * 2,
                               ),
                       ),
-                      padding: const EdgeInsets.all(14),
+                      padding: EdgeInsets.all(isCalm ? 14 : 12),
                       child: Row(
                         children: [
                           Expanded(
@@ -347,7 +352,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 color: isCalm
                                     ? CalmTokens.teal
                                     : ReceiptTokens.teal,
-                                size: 16,
+                                size: isCalm ? 16 : 14,
                               ),
                               const SizedBox(width: 6),
                               Expanded(
