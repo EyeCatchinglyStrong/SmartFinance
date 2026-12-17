@@ -120,6 +120,9 @@ func main() {
 	if app.AIClient != nil {
 		_ = app.AIClient.Close()
 	}
+	if app.Redis != nil {
+		_ = app.Redis.Close()
+	}
 	if app.DB != nil {
 		if sqlDB, err := app.DB.DB(); err == nil {
 			_ = sqlDB.Close()

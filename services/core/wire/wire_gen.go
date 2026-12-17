@@ -26,10 +26,11 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	checker, err := ProvideHealthChecker(cfg, db, client)
+	redisClient, err := ProvideRedisClient(cfg)
 	if err != nil {
 		return nil, err
 	}
+	checker := ProvideHealthChecker(db, client, redisClient)
 	systemController := controllers.NewSystemController(checker)
 	allocateUseCase := examples.NewAllocateUseCase()
 	examplesController := v1.NewExamplesController(allocateUseCase)
@@ -42,12 +43,13 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	devicesController, err := ProvideDevicesController(cfg, unitOfWork, issuer)
+	store, err := ProvideRefreshStore(cfg, redisClient)
 	if err != nil {
 		return nil, err
 	}
+	devicesController := ProvideDevicesController(unitOfWork, issuer, store)
 	adminStatsController := ProvideAdminStatsController(db)
-	authOTPController, err := ProvideAuthOTPController(cfg, issuer)
+	authOTPController, err := ProvideAuthOTPController(cfg, issuer, redisClient, store)
 	if err != nil {
 		return nil, err
 	}
@@ -57,10 +59,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	classifyController := ProvideClassifyController(aiClient, unitOfWork, registry)
 	feedbackController := ProvideFeedbackController(cfg, unitOfWork)
 	catalogController := ProvideCatalogController(unitOfWork)
-	catalogTelemetryController, err := ProvideCatalogTelemetryController(cfg, db, aiClient)
-	if err != nil {
-		return nil, err
-	}
+	catalogTelemetryController := ProvideCatalogTelemetryController(cfg, db, aiClient, redisClient)
 	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork)
 	searchController := ProvideSearchController(aiClient, unitOfWork)
 	engine := ProvideRouter(cfg, systemController, examplesController, cryptoController, devicesController, adminStatsController, authOTPController, userTokenVerifier, classifyController, feedbackController, catalogController, catalogTelemetryController, catalogDictionaryController, searchController, registry)
@@ -68,6 +67,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 		Engine:   engine,
 		Config:   cfg,
 		DB:       db,
+		Redis:    redisClient,
 		AIClient: client,
 		Metrics:  registry,
 	}

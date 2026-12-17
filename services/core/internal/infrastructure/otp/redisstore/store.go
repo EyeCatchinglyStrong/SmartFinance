@@ -29,10 +29,64 @@ const keyPrefix = "otp:"
 type HashClient interface {
 	HGetAll(ctx context.Context, key string) *redis.MapStringStringCmd
 	HSet(ctx context.Context, key string, values ...any) *redis.IntCmd
+	HSetNX(ctx context.Context, key, field string, value any) *redis.BoolCmd
 	HIncrBy(ctx context.Context, key, field string, incr int64) *redis.IntCmd
 	Expire(ctx context.Context, key string, expiration time.Duration) *redis.BoolCmd
 	Del(ctx context.Context, keys ...string) *redis.IntCmd
 }
+
+// verifyOTPScript atomically validates expiry, attempt count, and digest match,
+// burning the key on success, expiry, or max attempts.
+// Returns:
+//
+//	{1, 0}        -> verified and deleted
+//	{0, 0}        -> expired, missing, or burned
+//	{-1, rem}     -> wrong code, rem attempts remaining
+var verifyOTPScript = redis.NewScript(`
+local key = KEYS[1]
+local nowUnix = tonumber(ARGV[1])
+local maxAttempts = tonumber(ARGV[2])
+local smsDigest = ARGV[3]
+local baleDigest = ARGV[4]
+
+if redis.call("EXISTS", key) == 0 then
+	return {0, 0}
+end
+
+local expUnix = tonumber(redis.call("HGET", key, "expires_at") or "0")
+if expUnix == 0 or nowUnix > expUnix then
+	redis.call("DEL", key)
+	return {0, 0}
+end
+
+local curAttempts = tonumber(redis.call("HGET", key, "attempts") or "0")
+if curAttempts >= maxAttempts then
+	redis.call("DEL", key)
+	return {0, 0}
+end
+
+local channel = redis.call("HGET", key, "channel") or ""
+local wantDigest = ""
+if channel == "sms" then
+	wantDigest = smsDigest
+elseif channel == "bale" then
+	wantDigest = baleDigest
+end
+
+local stored = redis.call("HGET", key, "h") or ""
+if wantDigest ~= "" and stored == wantDigest then
+	redis.call("DEL", key)
+	return {1, 0}
+end
+
+local nextAttempts = redis.call("HINCRBY", key, "attempts", 1)
+local rem = maxAttempts - nextAttempts
+if rem <= 0 then
+	redis.call("DEL", key)
+	return {0, 0}
+end
+return {-1, rem}
+`)
 
 // Store persists hashed OTP challenges in Redis with TTL and attempt tracking.
 type Store struct {
@@ -109,6 +163,8 @@ func (s *Store) Save(ctx context.Context, phone, channel, code string, ttl, rese
 }
 
 // Verify checks code against the stored HMAC digest using constant-time comparison.
+// Uses an atomic Lua script when backed by a full *redis.Client, and falls back
+// to HSetNX-guarded single-use consumption for lightweight test fakes.
 // Deletes the key on success, expiry, or once maxAttempts failed attempts are reached.
 func (s *Store) Verify(ctx context.Context, phone, code string, maxAttempts int, now time.Time) error {
 	phoneHMAC, err := s.hasher.Hash(phone)
@@ -116,6 +172,28 @@ func (s *Store) Verify(ctx context.Context, phone, code string, maxAttempts int,
 		return fmt.Errorf("redisstore: hash phone: %w", err)
 	}
 	key := keyPrefix + phoneHMAC
+
+	if scripter, ok := s.rdb.(redis.Scripter); ok {
+		smsDigest := s.codeDigest(phoneHMAC, code, "sms")
+		baleDigest := s.codeDigest(phoneHMAC, code, "bale")
+		res, scriptErr := verifyOTPScript.Run(ctx, scripter, []string{key},
+			now.Unix(), maxAttempts, smsDigest, baleDigest,
+		).Int64Slice()
+		if scriptErr != nil {
+			return fmt.Errorf("redisstore: verify script: %w", scriptErr)
+		}
+		if len(res) < 2 {
+			return ports.ErrOTPExpiredOrBurned
+		}
+		switch res[0] {
+		case 1:
+			return nil
+		case -1:
+			return &ports.InvalidOTPError{RemainingAttempts: int(res[1])}
+		default:
+			return ports.ErrOTPExpiredOrBurned
+		}
+	}
 
 	entry, err := s.rdb.HGetAll(ctx, key).Result()
 	if err != nil {
@@ -127,6 +205,12 @@ func (s *Store) Verify(ctx context.Context, phone, code string, maxAttempts int,
 
 	expUnix, err := strconv.ParseInt(entry["expires_at"], 10, 64)
 	if err != nil || now.Unix() > expUnix {
+		_ = s.rdb.Del(ctx, key).Err()
+		return ports.ErrOTPExpiredOrBurned
+	}
+
+	curAttempts, _ := strconv.Atoi(entry["attempts"])
+	if curAttempts >= maxAttempts {
 		_ = s.rdb.Del(ctx, key).Err()
 		return ports.ErrOTPExpiredOrBurned
 	}
@@ -143,6 +227,15 @@ func (s *Store) Verify(ctx context.Context, phone, code string, maxAttempts int,
 			return ports.ErrOTPExpiredOrBurned
 		}
 		return &ports.InvalidOTPError{RemainingAttempts: remaining}
+	}
+
+	// Atomically claim single-use consumption so concurrent valid verifications cannot both succeed.
+	claimed, err := s.rdb.HSetNX(ctx, key, "consumed", "1").Result()
+	if err != nil {
+		return fmt.Errorf("redisstore: claim otp consumption: %w", err)
+	}
+	if !claimed {
+		return ports.ErrOTPExpiredOrBurned
 	}
 
 	_ = s.rdb.Del(ctx, key).Err()

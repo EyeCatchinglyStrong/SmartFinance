@@ -44,6 +44,26 @@ func (f *fakeRedisQuotaClient) Expire(ctx context.Context, key string, expiratio
 	return redis.NewBoolResult(true, nil)
 }
 
+func (f *fakeRedisQuotaClient) Exists(_ context.Context, keys ...string) *redis.IntCmd {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var n int64
+	for _, k := range keys {
+		if _, ok := f.counts[k]; ok {
+			n++
+		}
+	}
+	return redis.NewIntResult(n, nil)
+}
+
+func (f *fakeRedisQuotaClient) Set(_ context.Context, key string, value any, expiration time.Duration) *redis.StatusCmd {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.counts[key] = 0
+	f.ttl[key] = expiration
+	return redis.NewStatusResult("OK", nil)
+}
+
 func TestRedisSkeletonQuotaStore(t *testing.T) {
 	ctx := context.Background()
 	rdb := newFakeRedisQuotaClient()
@@ -73,4 +93,9 @@ func TestRedisSkeletonQuotaStore(t *testing.T) {
 	ok, err = store.Reserve(ctx, "dev-1", "2026-12-17", 20, 20)
 	require.NoError(t, err)
 	require.True(t, ok)
+
+	// Releasing a non-existent (expired) key does not create a negative counter.
+	require.NoError(t, store.Release(ctx, "dev-expired", "2026-12-15", 5))
+	_, exists := rdb.counts[skeletonQuotaKey("dev-expired", "2026-12-15")]
+	require.False(t, exists)
 }

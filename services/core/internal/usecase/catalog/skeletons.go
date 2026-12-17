@@ -25,10 +25,11 @@ var (
 )
 
 var (
-	digitRunRe      = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
-	ibanShapeRe     = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
-	placeholderRe   = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
-	allowedPlacehld = map[string]struct{}{
+	digitRunRe        = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
+	ibanShapeRe       = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
+	placeholderRe     = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
+	personalMobileRe  = regexp.MustCompile(`^(?:\+98|0098|0)?9[0-9]{9}$`)
+	allowedPlacehld   = map[string]struct{}{
 		"amount":   {},
 		"balance":  {},
 		"date":     {},
@@ -39,6 +40,25 @@ var (
 		"bank":     {},
 	}
 )
+
+// IsPersonalPhoneSender reports whether senderID looks like a personal Iranian
+// mobile number (ASCII or Persian/Arabic digits) rather than a bank shortcode.
+func IsPersonalPhoneSender(senderID string) bool {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(senderID) {
+		switch {
+		case r >= '۰' && r <= '۹':
+			b.WriteRune('0' + (r - '۰'))
+		case r >= '٠' && r <= '٩':
+			b.WriteRune('0' + (r - '٠'))
+		case r == ' ' || r == '-' || r == '\u200c':
+			continue
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return personalMobileRe.MatchString(b.String())
+}
 
 // SkeletonItem represents one anonymized SMS skeleton submitted by a consented device.
 type SkeletonItem struct {
@@ -166,7 +186,7 @@ func (s *TelemetryService) SubmitSkeletons(ctx context.Context, deviceID string,
 
 	clean := make([]SkeletonItem, 0, len(items))
 	for _, it := range items {
-		if strings.TrimSpace(it.BankID) == "" || !ScrubSkeleton(it.SkeletonText) {
+		if strings.TrimSpace(it.BankID) == "" || IsPersonalPhoneSender(it.SenderID) || !ScrubSkeleton(it.SkeletonText) {
 			dropped++
 			continue
 		}

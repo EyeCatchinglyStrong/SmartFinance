@@ -18,8 +18,9 @@ func setProductionSecrets(t *testing.T) map[string]string {
 		"otp_hmac":    filepath.Join(dir, "otp_hmac_key"),
 		"pepper":      filepath.Join(dir, "phone_pepper"),
 		"ferz_token":  filepath.Join(dir, "ferz_token"),
-		"kek":         filepath.Join(dir, "kek"),
-		"altcha_hmac": filepath.Join(dir, "altcha_hmac_key"),
+		"kek":           filepath.Join(dir, "kek"),
+		"altcha_hmac":   filepath.Join(dir, "altcha_hmac_key"),
+		"feedback_hmac": filepath.Join(dir, "feedback_hmac_key"),
 	}
 	for key, path := range paths {
 		content := "file-secret-token\n"
@@ -45,6 +46,8 @@ func setProductionSecrets(t *testing.T) map[string]string {
 	t.Setenv("KEK_ID", "kek-v1")
 	t.Setenv("ALTCHA_HMAC_KEY", "")
 	t.Setenv("ALTCHA_HMAC_KEY_FILE", paths["altcha_hmac"])
+	t.Setenv("FEEDBACK_HMAC_KEY", "")
+	t.Setenv("FEEDBACK_HMAC_KEY_FILE", paths["feedback_hmac"])
 	t.Setenv("REDIS_URL", "redis://redis:6379/0")
 	return paths
 }
@@ -79,6 +82,7 @@ func TestLoadConfig_ProductionRequiresSecrets(t *testing.T) {
 		{name: "KEK", keys: []string{"KEK", "KEK_FILE"}},
 		{name: "KEK_ID", keys: []string{"KEK_ID"}},
 		{name: "ALTCHA_HMAC_KEY", keys: []string{"ALTCHA_HMAC_KEY", "ALTCHA_HMAC_KEY_FILE"}},
+		{name: "FEEDBACK_HMAC_KEY", keys: []string{"FEEDBACK_HMAC_KEY", "FEEDBACK_HMAC_KEY_FILE"}},
 		{name: "REDIS_URL", keys: []string{"REDIS_URL"}},
 	}
 	for _, tc := range missing {

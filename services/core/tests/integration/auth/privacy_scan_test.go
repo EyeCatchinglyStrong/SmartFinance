@@ -39,7 +39,7 @@ func TestAuthPrivacyScan_NoRawPhoneOTPorTokensInLogsOrRedis(t *testing.T) {
 	otpStore, err := redisstore.NewStore(rdb, []byte("test-phone-pepper-at-least-32-bytes"), []byte("test-otp-hmac-key-at-least-32-bytes"))
 	require.NoError(t, err)
 	otpProv := &capturingOTPProvider{}
-	otpSvc := auth.NewOTPService(otpProv, jwtAdapter{iss}, false).WithStore(otpStore)
+	otpSvc := auth.NewOTPService(otpProv, jwtAdapter{iss}, false).WithStore(otpStore).WithRefreshStore(refreshAdapter{refStore})
 
 	engine := routes.SetupRouter(routes.RouterConfig{
 		Env:               "test",
@@ -89,6 +89,29 @@ func TestAuthPrivacyScan_NoRawPhoneOTPorTokensInLogsOrRedis(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
+	var verResp struct {
+		Tokens devices.TokenPair `json:"tokens"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &verResp))
+
+	// Rotate both guest and user refresh tokens to ensure grace-window storage never leaks raw tokens.
+	guestRefBody, _ := json.Marshal(devices.RefreshRequest{RefreshToken: reg.Tokens.RefreshToken})
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/auth/token/refresh", bytes.NewReader(guestRefBody))
+	req.Header.Set("Content-Type", "application/json")
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	var guestRefResp devices.TokenPair
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &guestRefResp))
+
+	userRefBody, _ := json.Marshal(devices.RefreshRequest{RefreshToken: verResp.Tokens.RefreshToken})
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/auth/token/refresh", bytes.NewReader(userRefBody))
+	req.Header.Set("Content-Type", "application/json")
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	var userRefResp devices.TokenPair
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &userRefResp))
 
 	// Scan captured logs and all Redis keys/values for sensitive strings.
 	forbidden := []string{
@@ -99,6 +122,12 @@ func TestAuthPrivacyScan_NoRawPhoneOTPorTokensInLogsOrRedis(t *testing.T) {
 		otpCode,
 		reg.Tokens.RefreshToken,
 		reg.Tokens.AccessToken,
+		verResp.Tokens.RefreshToken,
+		verResp.Tokens.AccessToken,
+		guestRefResp.RefreshToken,
+		guestRefResp.AccessToken,
+		userRefResp.RefreshToken,
+		userRefResp.AccessToken,
 	}
 
 	logs := logBuf.String()
