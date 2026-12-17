@@ -39,9 +39,9 @@ generate: generate-mobile-api generate-mobile-l10n ## Generate taxonomy seed fil
 catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
-check-generated: generate ## Verify no git diff or untracked drift in generated taxonomy, mobile API, and mobile l10n files
-	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/
-	@untracked=$$(git status --porcelain -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ | grep '^??' || true); \
+check-generated: generate mobile-drift-schema ## Verify no git diff or untracked drift in generated taxonomy, mobile API, mobile l10n, and Drift schema files
+	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/
+	@untracked=$$(git status --porcelain -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/ | grep '^??' || true); \
 	if [ -n "$$untracked" ]; then echo "Untracked generated files detected:"; echo "$$untracked"; exit 1; fi
 
 contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
@@ -56,9 +56,9 @@ core-lint: ## Run golangci-lint on services/core
 	@cd services/core && golangci-lint run $(CORE_LINT_ARGS)
 
 .PHONY: mobile-drift-schema
-mobile-drift-schema: ## Export the device schema and generate migration verification helpers
+mobile-drift-schema: ## Export the current device schema (v2) and generate migration verification helpers
 	@cd apps/mobile && mkdir -p drift_schemas test/generated_migrations
-	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v1.json
+	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v2.json
 	@cd apps/mobile && dart run drift_dev schema generate drift_schemas test/generated_migrations
 
 mobile-lint: ## Check mobile design tokens and database access, then analyze Flutter source
