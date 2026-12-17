@@ -78,9 +78,9 @@ class ReceiptTopBar extends StatelessWidget implements PreferredSizeWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: ReceiptTokens.fadedInk,
+                      color: isV2 ? CalmTokens.muted : ReceiptTokens.fadedInk,
                     ),
                   ),
               ],

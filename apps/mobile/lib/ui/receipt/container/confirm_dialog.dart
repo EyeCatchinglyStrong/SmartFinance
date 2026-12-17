@@ -86,10 +86,10 @@ class ConfirmDialog extends StatelessWidget {
                 if (destructive)
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         size: ReceiptTokens.iconButtonIconSize,
-                        color: ReceiptTokens.red,
+                        color: isV2 ? CalmTokens.red : ReceiptTokens.red,
                       ),
                       const SizedBox(width: ReceiptTokens.containerGap),
                       Expanded(child: titleHeader),
@@ -100,9 +100,9 @@ class ConfirmDialog extends StatelessWidget {
                 const SizedBox(height: ReceiptTokens.containerGap),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: ReceiptTokens.fadedInk,
+                    color: isV2 ? CalmTokens.muted : ReceiptTokens.fadedInk,
                     height: 1.5,
                   ),
                 ),
@@ -144,29 +144,38 @@ class _SummaryBox extends StatelessWidget {
   final Widget? summary;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
-    decoration: BoxDecoration(
-      color: ReceiptTokens.softYellow.withValues(alpha: 0.45),
-      border: Border.all(
-        color: ReceiptTokens.ink,
-        width: ReceiptTokens.actionThinBorderWidth,
+  Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
+
+    return Container(
+      padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
+      decoration: isV2
+          ? BoxDecoration(
+              color: CalmTokens.bg,
+              borderRadius: BorderRadius.circular(CalmTokens.radiusRow),
+            )
+          : BoxDecoration(
+              color: ReceiptTokens.softYellow.withValues(alpha: 0.45),
+              border: Border.all(
+                color: ReceiptTokens.ink,
+                width: ReceiptTokens.actionThinBorderWidth,
+              ),
+            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < summaryRows.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            summaryRows[i],
+          ],
+          if (summary != null) ...[
+            if (summaryRows.isNotEmpty)
+              const SizedBox(height: ReceiptTokens.containerGap),
+            summary!,
+          ],
+        ],
       ),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < summaryRows.length; i++) ...[
-          if (i > 0) const SizedBox(height: 6),
-          summaryRows[i],
-        ],
-        if (summary != null) ...[
-          if (summaryRows.isNotEmpty)
-            const SizedBox(height: ReceiptTokens.containerGap),
-          summary!,
-        ],
-      ],
-    ),
-  );
+    );
+  }
 }
