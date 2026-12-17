@@ -75,8 +75,12 @@ class AppDatabase extends _$AppDatabase {
         await createLedgerSearchIndex(this);
       });
     },
-    onUpgrade: (_, from, to) async {
+    onUpgrade: (migrator, from, to) async {
       if (from < 2 && to >= 2) {
+        // Rebuild taxonomy_categories so v1 databases pick up the expanded
+        // CHECK (kind IN (..., 'any')) constraint.
+        // ignore: experimental_member_use
+        await migrator.alterTable(TableMigration(taxonomyCategories));
         await transaction(() => createLedgerSearchIndex(this));
       }
     },
