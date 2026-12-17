@@ -2,8 +2,15 @@ import 'dart:io';
 
 import 'package:workmanager/workmanager.dart';
 
+import '../../core/network/api_client.dart';
+import '../../features/auth/data/token_store.dart';
+import '../../features/privacy/domain/catalog_upload_job.dart';
+import '../../features/privacy/domain/parse_stats.dart';
+import '../../features/privacy/domain/skeleton_candidate.dart';
+import '../remote/core_api_client.dart';
 import 'app_database.dart';
 import 'repositories/raw_message_repository.dart';
+import 'repositories/settings_repository.dart';
 import 'repositories/transaction_repository.dart';
 import 'vault.dart';
 
@@ -20,20 +27,37 @@ Future<void> scheduleLocalMaintenance() async {
     initialDelay: const Duration(days: 1),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
   );
+  await CatalogUploadJob.scheduleDaily();
 }
 
 @pragma('vm:entry-point')
 void localMaintenanceDispatcher() {
   Workmanager().executeTask((task, _) async {
-    if (task != localMaintenanceTask) return false;
+    if (task != localMaintenanceTask &&
+        task != CatalogUploadJob.workmanagerTaskName) {
+      return false;
+    }
     try {
       if (!await localVaultExists()) return true;
       final database = await openLocalVault();
       try {
-        await runLocalMaintenance(
-          database,
-          DateTime.now().millisecondsSinceEpoch,
-        );
+        if (task == localMaintenanceTask) {
+          await runLocalMaintenance(
+            database,
+            DateTime.now().millisecondsSinceEpoch,
+          );
+        } else {
+          final settings = SettingsRepository(database);
+          final job = CatalogUploadJob(
+            settings: settings,
+            candidates: SkeletonCandidateStore(settings),
+            parseStats: ParseStatsTracker(settings),
+            api: CoreApiClient(
+              buildCoreDio(tokenStore: SecureTokenStore()),
+            ),
+          );
+          await job.run(bundleVersion: 1);
+        }
       } finally {
         await database.close();
       }

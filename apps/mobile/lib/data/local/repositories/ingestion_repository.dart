@@ -278,14 +278,16 @@ class IngestionRepository {
         );
       } else {
         await stats.record(day: day, templateId: resolvedBank, fallback: 1);
-        final candidate = SkeletonCandidateDetector.detect(
-          senderId: sender,
-          body: body,
-          bundleVersion: _bundleVersion,
-          bankId: resolvedBank,
-        );
-        if (candidate != null) {
-          await SkeletonCandidateStore(settings).enqueue(candidate);
+        if (await settings.skeletonUploadConsent()) {
+          final candidate = SkeletonCandidateDetector.detect(
+            senderId: sender,
+            body: body,
+            bundleVersion: _bundleVersion,
+            bankId: resolvedBank,
+          );
+          if (candidate != null) {
+            await SkeletonCandidateStore(settings).enqueue(candidate);
+          }
         }
       }
       return transactionId;

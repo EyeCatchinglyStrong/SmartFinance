@@ -72,9 +72,32 @@ class SkeletonCandidate {
 }
 
 /// Detects bank-like SMS from unknown senders using [FallbackParser] +
-/// [SkeletonBuilder] while dropping OTPs, promos, and any residual digits.
+/// [SkeletonBuilder] while dropping OTPs, promos, personal mobile senders,
+/// and any residual digits.
 class SkeletonCandidateDetector {
   const SkeletonCandidateDetector._();
+
+  static final RegExp _personalMobileRe = RegExp(
+    r'^(?:\+98|0098|0)?9[0-9]{9}$',
+  );
+
+  /// Returns true when [senderId] looks like a personal Iranian mobile number
+  /// (ASCII, Persian, or Arabic-Indic digits) rather than a bank shortcode.
+  static bool isPersonalPhoneSender(String senderId) {
+    final buf = StringBuffer();
+    for (final codeUnit in senderId.trim().codeUnits) {
+      if (codeUnit >= 0x06F0 && codeUnit <= 0x06F9) {
+        buf.writeCharCode(0x30 + (codeUnit - 0x06F0));
+      } else if (codeUnit >= 0x0660 && codeUnit <= 0x0669) {
+        buf.writeCharCode(0x30 + (codeUnit - 0x0660));
+      } else if (codeUnit == 0x20 || codeUnit == 0x2D || codeUnit == 0x200C) {
+        continue;
+      } else {
+        buf.writeCharCode(codeUnit);
+      }
+    }
+    return _personalMobileRe.hasMatch(buf.toString());
+  }
 
   static SkeletonCandidate? detect({
     required String senderId,
@@ -83,6 +106,8 @@ class SkeletonCandidateDetector {
     String bankId = 'unknown',
     List<RegExp> ignorePatterns = const [],
   }) {
+    if (isPersonalPhoneSender(senderId)) return null;
+
     final parsed = FallbackParser(ignorePatterns: ignorePatterns).parse(body);
     if (parsed == null) return null;
 
