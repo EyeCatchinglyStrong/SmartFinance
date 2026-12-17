@@ -12,13 +12,13 @@ part 'space_summary.g.dart';
 /// SpaceSummary
 ///
 /// Properties:
-/// * [id] 
-/// * [name] 
-/// * [memberCount] 
-/// * [myBalanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [totalSpentMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [lastExpense] 
-/// * [updatedAt] 
+/// * [id]
+/// * [name]
+/// * [memberCount]
+/// * [myBalanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [totalSpentMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [lastExpense]
+/// * [updatedAt]
 @BuiltValue()
 abstract class SpaceSummary implements Built<SpaceSummary, SpaceSummaryBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -30,11 +30,11 @@ abstract class SpaceSummary implements Built<SpaceSummary, SpaceSummaryBuilder> 
   @BuiltValueField(wireName: r'member_count')
   int get memberCount;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'my_balance_minor')
   String get myBalanceMinor;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'total_spent_minor')
   String get totalSpentMinor;
 
@@ -205,5 +205,3 @@ class _$SpaceSummarySerializer implements PrimitiveSerializer<SpaceSummary> {
     return result.build();
   }
 }
-
-

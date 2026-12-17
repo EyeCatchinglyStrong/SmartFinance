@@ -174,7 +174,7 @@ Rotate a refresh token (reuse of an old token revokes the device's whole token f
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAuthApi();
-final RefreshRequest refreshRequest = {"refresh_token":"rt_synthetic_opaque_value"}; // RefreshRequest | 
+final RefreshRequest refreshRequest = {"refresh_token":"rt_synthetic_opaque_value"}; // RefreshRequest |
 
 try {
     final response = api.refreshToken(refreshRequest);
@@ -188,7 +188,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **refreshRequest** | [**RefreshRequest**](RefreshRequest.md)|  | 
+ **refreshRequest** | [**RefreshRequest**](RefreshRequest.md)|  |
 
 ### Return type
 
@@ -215,7 +215,7 @@ Send a 5-digit one-time code by SMS or Bale (delivered via the OTP provider)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAuthApi();
-final SendOtpRequest sendOtpRequest = {"phone":"+989123456789","channel":"sms","captcha":"eyJhbGdvcml0aG0iOiJTSEEtMjU2In0"}; // SendOtpRequest | 
+final SendOtpRequest sendOtpRequest = {"phone":"+989123456789","channel":"sms","captcha":"eyJhbGdvcml0aG0iOiJTSEEtMjU2In0"}; // SendOtpRequest |
 final String acceptLanguage = acceptLanguage_example; // String | Preferred language for problem documents. `fa` (default) or `en`.
 
 try {
@@ -230,8 +230,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **sendOtpRequest** | [**SendOtpRequest**](SendOtpRequest.md)|  | 
- **acceptLanguage** | **String**| Preferred language for problem documents. `fa` (default) or `en`. | [optional] 
+ **sendOtpRequest** | [**SendOtpRequest**](SendOtpRequest.md)|  |
+ **acceptLanguage** | **String**| Preferred language for problem documents. `fa` (default) or `en`. | [optional]
 
 ### Return type
 
@@ -258,7 +258,7 @@ Verify the code; creates or finds the user and links this device in one transact
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAuthApi();
-final VerifyOtpRequest verifyOtpRequest = {"phone":"+989123456789","code":"48213"}; // VerifyOtpRequest | 
+final VerifyOtpRequest verifyOtpRequest = {"phone":"+989123456789","code":"48213"}; // VerifyOtpRequest |
 final String acceptLanguage = acceptLanguage_example; // String | Preferred language for problem documents. `fa` (default) or `en`.
 
 try {
@@ -273,8 +273,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **verifyOtpRequest** | [**VerifyOtpRequest**](VerifyOtpRequest.md)|  | 
- **acceptLanguage** | **String**| Preferred language for problem documents. `fa` (default) or `en`. | [optional] 
+ **verifyOtpRequest** | [**VerifyOtpRequest**](VerifyOtpRequest.md)|  |
+ **acceptLanguage** | **String**| Preferred language for problem documents. `fa` (default) or `en`. | [optional]
 
 ### Return type
 
@@ -290,4 +290,3 @@ Name | Type | Description  | Notes
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

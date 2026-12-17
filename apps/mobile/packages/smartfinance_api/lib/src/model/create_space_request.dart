@@ -11,7 +11,7 @@ part 'create_space_request.g.dart';
 /// CreateSpaceRequest
 ///
 /// Properties:
-/// * [name] 
+/// * [name]
 /// * [myNickname] - User-chosen display name, envelope-encrypted at rest, never logged.
 @BuiltValue()
 abstract class CreateSpaceRequest implements Built<CreateSpaceRequest, CreateSpaceRequestBuilder> {
@@ -120,5 +120,3 @@ class _$CreateSpaceRequestSerializer implements PrimitiveSerializer<CreateSpaceR
     return result.build();
   }
 }
-
-

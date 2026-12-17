@@ -23,10 +23,10 @@ class CryptoApi {
   const CryptoApi(this._dio, this._serializers);
 
   /// Balances for up to 20 public addresses (addresses only in the body; never logged or stored except as a hashed cache key)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [cryptoBalancesRequest] 
+  /// * [cryptoBalancesRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -36,7 +36,7 @@ class CryptoApi {
   ///
   /// Returns a [Future] containing a [Response] with a [CryptoBalancesResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<CryptoBalancesResponse>> getCryptoBalances({ 
+  Future<Response<CryptoBalancesResponse>> getCryptoBalances({
     required CryptoBalancesRequest cryptoBalancesRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -124,10 +124,10 @@ class CryptoApi {
   }
 
   /// Unit prices in USD cents and IRR Rials with 24h change (cached 5 min, stale fallback)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [symbols] 
+  /// * [symbols]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -137,7 +137,7 @@ class CryptoApi {
   ///
   /// Returns a [Future] containing a [Response] with a [CryptoPricesResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<CryptoPricesResponse>> getCryptoPrices({ 
+  Future<Response<CryptoPricesResponse>> getCryptoPrices({
     required String symbols,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

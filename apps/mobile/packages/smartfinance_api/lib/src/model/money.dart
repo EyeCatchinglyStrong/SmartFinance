@@ -11,11 +11,11 @@ part 'money.g.dart';
 /// Money
 ///
 /// Properties:
-/// * [amountMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+/// * [amountMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
 /// * [currency] - ISO 4217 alphabetic code.
 @BuiltValue()
 abstract class Money implements Built<Money, MoneyBuilder> {
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'amount_minor')
   String get amountMinor;
 
@@ -121,5 +121,3 @@ class _$MoneySerializer implements PrimitiveSerializer<Money> {
     return result.build();
   }
 }
-
-

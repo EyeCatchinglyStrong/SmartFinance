@@ -112,9 +112,10 @@ LocalVaultException _mapOpenFailure(
   Object error, {
   LocalVaultErrorKind fallbackKind = LocalVaultErrorKind.ioError,
   String? fallbackMessage,
+  bool keyStoreOperation = false,
 }) {
   if (error is LocalVaultException) return error;
-  if (error is PlatformException) {
+  if (keyStoreOperation && error is PlatformException) {
     return const LocalVaultException(
       LocalVaultErrorKind.keyUnavailable,
       'The local database key is unavailable.',
@@ -152,6 +153,7 @@ Future<T> _guardVaultOp<T>(
   Future<T> Function() action, {
   required LocalVaultErrorKind fallbackKind,
   String? fallbackMessage,
+  bool keyStoreOperation = false,
 }) async {
   try {
     return await action();
@@ -160,6 +162,7 @@ Future<T> _guardVaultOp<T>(
       error,
       fallbackKind: fallbackKind,
       fallbackMessage: fallbackMessage,
+      keyStoreOperation: keyStoreOperation,
     );
   }
 }
@@ -218,6 +221,7 @@ Future<AppDatabase> openLocalVault({
 
     String? key = await _guardVaultOp(
       () => store.read(_vaultKeyName),
+      keyStoreOperation: true,
       fallbackKind: LocalVaultErrorKind.ioError,
     );
 
@@ -235,6 +239,7 @@ Future<AppDatabase> openLocalVault({
       ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
       await _guardVaultOp(
         () => store.write(_vaultKeyName, generatedKey),
+        keyStoreOperation: true,
         fallbackKind: LocalVaultErrorKind.ioError,
       );
       key = generatedKey;
@@ -245,13 +250,17 @@ Future<AppDatabase> openLocalVault({
       );
     }
 
-    final databaseKey = key;
     AppDatabase? database;
     try {
       final executor = (openExecutor ?? _defaultExecutor)(
         file,
         (rawDb) {
-          rawDb.execute('PRAGMA key = "x\'$databaseKey\'"');
+          final keyForPragma = key;
+          key = null;
+          if (keyForPragma == null) {
+            throw const LocalVaultException(LocalVaultErrorKind.keyUnavailable);
+          }
+          rawDb.execute('PRAGMA key = "x\'$keyForPragma\'"');
           if (rawDb.select('PRAGMA cipher_version').isEmpty) {
             throw const LocalVaultException(
               LocalVaultErrorKind.cipherMissing,
@@ -272,6 +281,8 @@ Future<AppDatabase> openLocalVault({
         } catch (_) {}
       }
       throw _mapOpenFailure(error);
+    } finally {
+      key = null;
     }
   });
 }

@@ -13,8 +13,8 @@ part 'readiness_checks.g.dart';
 /// One entry per dependency. Values never include hostnames or error text.
 ///
 /// Properties:
-/// * [database] 
-/// * [ai] 
+/// * [database]
+/// * [ai]
 @BuiltValue()
 abstract class ReadinessChecks implements Built<ReadinessChecks, ReadinessChecksBuilder> {
   @BuiltValueField(wireName: r'database')
@@ -24,6 +24,9 @@ abstract class ReadinessChecks implements Built<ReadinessChecks, ReadinessChecks
   @BuiltValueField(wireName: r'ai')
   CheckStatus? get ai;
   // enum aiEnum {  ok,  degraded,  fail,  };
+
+  /// Additional dependency checks defined by the OpenAPI schema.
+  BuiltMap<String, CheckStatus> get additionalProperties;
 
   ReadinessChecks._();
 
@@ -59,6 +62,11 @@ class _$ReadinessChecksSerializer implements PrimitiveSerializer<ReadinessChecks
         object.ai,
         specifiedType: const FullType(CheckStatus),
       );
+    }
+    for (final entry in object.additionalProperties.entries) {
+      if (entry.key == 'database' || entry.key == 'ai') continue;
+      yield entry.key;
+      yield serializers.serialize(entry.value, specifiedType: const FullType(CheckStatus));
     }
   }
 
@@ -99,8 +107,11 @@ class _$ReadinessChecksSerializer implements PrimitiveSerializer<ReadinessChecks
           result.ai = valueDes;
           break;
         default:
-          unhandled.add(key);
-          unhandled.add(value);
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CheckStatus),
+          ) as CheckStatus;
+          result.additionalProperties[key] = valueDes;
           break;
       }
     }
@@ -126,5 +137,3 @@ class _$ReadinessChecksSerializer implements PrimitiveSerializer<ReadinessChecks
     return result.build();
   }
 }
-
-

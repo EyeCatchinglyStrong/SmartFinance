@@ -12,15 +12,15 @@ part 'taxonomy_category.g.dart';
 /// TaxonomyCategory
 ///
 /// Properties:
-/// * [id] 
-/// * [parentId] 
-/// * [labelFa] 
-/// * [labelEn] 
-/// * [descriptionFa] 
-/// * [icon] 
-/// * [colorToken] 
-/// * [kind] 
-/// * [sortOrder] 
+/// * [id]
+/// * [parentId]
+/// * [labelFa]
+/// * [labelEn]
+/// * [descriptionFa]
+/// * [icon]
+/// * [colorToken]
+/// * [kind]
+/// * [sortOrder]
 @BuiltValue()
 abstract class TaxonomyCategory implements Built<TaxonomyCategory, TaxonomyCategoryBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -259,4 +259,3 @@ class TaxonomyCategoryKindEnum extends EnumClass {
   static BuiltSet<TaxonomyCategoryKindEnum> get values => _$taxonomyCategoryKindEnumValues;
   static TaxonomyCategoryKindEnum valueOf(String name) => _$taxonomyCategoryKindEnumValueOf(name);
 }
-

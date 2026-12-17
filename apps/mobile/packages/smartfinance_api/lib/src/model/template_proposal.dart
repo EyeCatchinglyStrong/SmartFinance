@@ -13,15 +13,15 @@ part 'template_proposal.g.dart';
 /// TemplateProposal
 ///
 /// Properties:
-/// * [id] 
-/// * [bankId] 
-/// * [baseTemplateId] 
-/// * [currentPattern] 
-/// * [proposedPattern] 
-/// * [clusterDevices] 
-/// * [status] 
-/// * [provenance] 
-/// * [createdAt] 
+/// * [id]
+/// * [bankId]
+/// * [baseTemplateId]
+/// * [currentPattern]
+/// * [proposedPattern]
+/// * [clusterDevices]
+/// * [status]
+/// * [provenance]
+/// * [createdAt]
 @BuiltValue()
 abstract class TemplateProposal implements Built<TemplateProposal, TemplateProposalBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -258,4 +258,3 @@ class TemplateProposalStatusEnum extends EnumClass {
   static BuiltSet<TemplateProposalStatusEnum> get values => _$templateProposalStatusEnumValues;
   static TemplateProposalStatusEnum valueOf(String name) => _$templateProposalStatusEnumValueOf(name);
 }
-

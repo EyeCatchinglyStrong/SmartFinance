@@ -14,9 +14,9 @@ part 'parse_stats_batch.g.dart';
 /// ParseStatsBatch
 ///
 /// Properties:
-/// * [day] 
-/// * [bundleVersion] 
-/// * [counts] 
+/// * [day]
+/// * [bundleVersion]
+/// * [counts]
 @BuiltValue()
 abstract class ParseStatsBatch implements Built<ParseStatsBatch, ParseStatsBatchBuilder> {
   @BuiltValueField(wireName: r'day')
@@ -138,5 +138,3 @@ class _$ParseStatsBatchSerializer implements PrimitiveSerializer<ParseStatsBatch
     return result.build();
   }
 }
-
-

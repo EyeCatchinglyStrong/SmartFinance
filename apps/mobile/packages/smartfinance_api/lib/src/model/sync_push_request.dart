@@ -13,8 +13,8 @@ part 'sync_push_request.g.dart';
 /// SyncPushRequest
 ///
 /// Properties:
-/// * [deviceId] 
-/// * [records] 
+/// * [deviceId]
+/// * [records]
 @BuiltValue()
 abstract class SyncPushRequest implements Built<SyncPushRequest, SyncPushRequestBuilder> {
   @BuiltValueField(wireName: r'device_id')
@@ -121,5 +121,3 @@ class _$SyncPushRequestSerializer implements PrimitiveSerializer<SyncPushRequest
     return result.build();
   }
 }
-
-

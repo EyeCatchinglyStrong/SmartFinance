@@ -12,14 +12,14 @@ part 'template_draft.g.dart';
 /// TemplateDraft
 ///
 /// Properties:
-/// * [id] 
-/// * [bankId] 
-/// * [baseTemplateId] 
-/// * [proposalId] 
+/// * [id]
+/// * [bankId]
+/// * [baseTemplateId]
+/// * [proposalId]
 /// * [yaml] - Template YAML (catalog/templates format) incl. synthetic fixtures
-/// * [version] 
-/// * [lastTest] 
-/// * [updatedAt] 
+/// * [version]
+/// * [lastTest]
+/// * [updatedAt]
 @BuiltValue()
 abstract class TemplateDraft implements Built<TemplateDraft, TemplateDraftBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -226,5 +226,3 @@ class _$TemplateDraftSerializer implements PrimitiveSerializer<TemplateDraft> {
     return result.build();
   }
 }
-
-

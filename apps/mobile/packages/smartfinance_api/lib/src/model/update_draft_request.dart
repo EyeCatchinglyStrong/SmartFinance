@@ -11,8 +11,8 @@ part 'update_draft_request.g.dart';
 /// UpdateDraftRequest
 ///
 /// Properties:
-/// * [yaml] 
-/// * [version] 
+/// * [yaml]
+/// * [version]
 @BuiltValue()
 abstract class UpdateDraftRequest implements Built<UpdateDraftRequest, UpdateDraftRequestBuilder> {
   @BuiltValueField(wireName: r'yaml')
@@ -119,5 +119,3 @@ class _$UpdateDraftRequestSerializer implements PrimitiveSerializer<UpdateDraftR
     return result.build();
   }
 }
-
-

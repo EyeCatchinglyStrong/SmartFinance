@@ -13,9 +13,9 @@ part 'verify_otp_response.g.dart';
 /// VerifyOtpResponse
 ///
 /// Properties:
-/// * [user] 
-/// * [tokens] 
-/// * [isNewUser] 
+/// * [user]
+/// * [tokens]
+/// * [isNewUser]
 @BuiltValue()
 abstract class VerifyOtpResponse implements Built<VerifyOtpResponse, VerifyOtpResponseBuilder> {
   @BuiltValueField(wireName: r'user')
@@ -137,5 +137,3 @@ class _$VerifyOtpResponseSerializer implements PrimitiveSerializer<VerifyOtpResp
     return result.build();
   }
 }
-
-

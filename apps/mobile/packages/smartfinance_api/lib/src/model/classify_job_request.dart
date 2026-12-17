@@ -13,8 +13,8 @@ part 'classify_job_request.g.dart';
 /// ClassifyJobRequest
 ///
 /// Properties:
-/// * [taxonomyVersion] 
-/// * [items] 
+/// * [taxonomyVersion]
+/// * [items]
 @BuiltValue()
 abstract class ClassifyJobRequest implements Built<ClassifyJobRequest, ClassifyJobRequestBuilder> {
   @BuiltValueField(wireName: r'taxonomy_version')
@@ -121,5 +121,3 @@ class _$ClassifyJobRequestSerializer implements PrimitiveSerializer<ClassifyJobR
     return result.build();
   }
 }
-
-

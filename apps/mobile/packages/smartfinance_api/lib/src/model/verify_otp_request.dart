@@ -11,8 +11,8 @@ part 'verify_otp_request.g.dart';
 /// VerifyOtpRequest
 ///
 /// Properties:
-/// * [phone] 
-/// * [code] 
+/// * [phone]
+/// * [code]
 @BuiltValue()
 abstract class VerifyOtpRequest implements Built<VerifyOtpRequest, VerifyOtpRequestBuilder> {
   @BuiltValueField(wireName: r'phone')
@@ -119,5 +119,3 @@ class _$VerifyOtpRequestSerializer implements PrimitiveSerializer<VerifyOtpReque
     return result.build();
   }
 }
-
-

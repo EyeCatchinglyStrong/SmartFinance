@@ -11,9 +11,9 @@ part 'template_proposal_provenance.g.dart';
 /// TemplateProposalProvenance
 ///
 /// Properties:
-/// * [modelId] 
-/// * [promptVersion] 
-/// * [calibratedConfidenceBp] 
+/// * [modelId]
+/// * [promptVersion]
+/// * [calibratedConfidenceBp]
 @BuiltValue()
 abstract class TemplateProposalProvenance implements Built<TemplateProposalProvenance, TemplateProposalProvenanceBuilder> {
   @BuiltValueField(wireName: r'model_id')
@@ -135,5 +135,3 @@ class _$TemplateProposalProvenanceSerializer implements PrimitiveSerializer<Temp
     return result.build();
   }
 }
-
-

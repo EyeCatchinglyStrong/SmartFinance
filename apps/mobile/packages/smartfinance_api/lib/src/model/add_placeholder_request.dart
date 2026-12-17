@@ -104,5 +104,3 @@ class _$AddPlaceholderRequestSerializer implements PrimitiveSerializer<AddPlaceh
     return result.build();
   }
 }
-
-

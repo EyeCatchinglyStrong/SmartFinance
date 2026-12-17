@@ -121,5 +121,3 @@ class _$InvalidParamSerializer implements PrimitiveSerializer<InvalidParam> {
     return result.build();
   }
 }
-
-

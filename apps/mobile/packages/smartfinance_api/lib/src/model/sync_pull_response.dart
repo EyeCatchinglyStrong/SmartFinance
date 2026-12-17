@@ -13,9 +13,9 @@ part 'sync_pull_response.g.dart';
 /// SyncPullResponse
 ///
 /// Properties:
-/// * [records] 
-/// * [nextCursor] 
-/// * [hasMore] 
+/// * [records]
+/// * [nextCursor]
+/// * [hasMore]
 @BuiltValue()
 abstract class SyncPullResponse implements Built<SyncPullResponse, SyncPullResponseBuilder> {
   @BuiltValueField(wireName: r'records')
@@ -137,5 +137,3 @@ class _$SyncPullResponseSerializer implements PrimitiveSerializer<SyncPullRespon
     return result.build();
   }
 }
-
-

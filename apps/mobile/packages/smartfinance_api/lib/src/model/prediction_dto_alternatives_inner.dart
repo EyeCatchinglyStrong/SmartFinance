@@ -11,8 +11,8 @@ part 'prediction_dto_alternatives_inner.g.dart';
 /// PredictionDtoAlternativesInner
 ///
 /// Properties:
-/// * [categoryId] 
-/// * [confidence] 
+/// * [categoryId]
+/// * [confidence]
 @BuiltValue()
 abstract class PredictionDtoAlternativesInner implements Built<PredictionDtoAlternativesInner, PredictionDtoAlternativesInnerBuilder> {
   @BuiltValueField(wireName: r'category_id')
@@ -119,5 +119,3 @@ class _$PredictionDtoAlternativesInnerSerializer implements PrimitiveSerializer<
     return result.build();
   }
 }
-
-

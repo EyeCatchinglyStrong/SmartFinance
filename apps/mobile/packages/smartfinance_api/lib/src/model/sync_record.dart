@@ -14,11 +14,11 @@ part 'sync_record.g.dart';
 /// SyncRecord
 ///
 /// Properties:
-/// * [table] 
+/// * [table]
 /// * [id] - Device-generated UUIDv7
-/// * [version] 
-/// * [updatedAt] 
-/// * [deletedAt] 
+/// * [version]
+/// * [updatedAt]
+/// * [deletedAt]
 /// * [fields] - Allow-listed columns for the table (see specs/016-cloud-sync/data-model.md). Money fields are MinorUnits strings. Unknown keys are rejected.
 @BuiltValue(instantiable: false)
 abstract class SyncRecord  {
@@ -226,4 +226,3 @@ class _$$SyncRecordSerializer implements PrimitiveSerializer<$SyncRecord> {
     return result.build();
   }
 }
-

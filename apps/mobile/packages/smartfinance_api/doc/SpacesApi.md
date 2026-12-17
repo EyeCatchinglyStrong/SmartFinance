@@ -36,8 +36,8 @@ Add a placeholder member by nickname (owner only)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final AddPlaceholderRequest addPlaceholderRequest = {"nickname":"رضا"}; // AddPlaceholderRequest | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final AddPlaceholderRequest addPlaceholderRequest = {"nickname":"رضا"}; // AddPlaceholderRequest |
 
 try {
     final response = api.addPlaceholderMember(spaceId, addPlaceholderRequest);
@@ -51,8 +51,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **addPlaceholderRequest** | [**AddPlaceholderRequest**](AddPlaceholderRequest.md)|  | 
+ **spaceId** | **String**|  |
+ **addPlaceholderRequest** | [**AddPlaceholderRequest**](AddPlaceholderRequest.md)|  |
 
 ### Return type
 
@@ -79,8 +79,8 @@ Receiver confirms the payment (idempotent)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String settlementId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final String settlementId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.confirmSettlement(spaceId, settlementId);
@@ -94,8 +94,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **settlementId** | **String**|  | 
+ **spaceId** | **String**|  |
+ **settlementId** | **String**|  |
 
 ### Return type
 
@@ -122,9 +122,9 @@ Record a payment between two members (pending until the receiver confirms)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final CreateSettlementRequest createSettlementRequest = {"from_member_id":"0193b000-0000-7000-8000-0000000000a3","to_member_id":"0193b000-0000-7000-8000-0000000000a1","amount":{"amount_minor":"1200000","currency":"IRR"},"method":"card_to_card"}; // CreateSettlementRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final CreateSettlementRequest createSettlementRequest = {"from_member_id":"0193b000-0000-7000-8000-0000000000a3","to_member_id":"0193b000-0000-7000-8000-0000000000a1","amount":{"amount_minor":"1200000","currency":"IRR"},"method":"card_to_card"}; // CreateSettlementRequest |
 
 try {
     final response = api.createSettlement(idempotencyKey, spaceId, createSettlementRequest);
@@ -138,9 +138,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **spaceId** | **String**|  | 
- **createSettlementRequest** | [**CreateSettlementRequest**](CreateSettlementRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **spaceId** | **String**|  |
+ **createSettlementRequest** | [**CreateSettlementRequest**](CreateSettlementRequest.md)|  |
 
 ### Return type
 
@@ -167,8 +167,8 @@ Create a space; the caller becomes owner and an invite code is issued
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final CreateSpaceRequest createSpaceRequest = {"name":"سفر شمال","my_nickname":"شما"}; // CreateSpaceRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final CreateSpaceRequest createSpaceRequest = {"name":"سفر شمال","my_nickname":"شما"}; // CreateSpaceRequest |
 
 try {
     final response = api.createSpace(idempotencyKey, createSpaceRequest);
@@ -182,8 +182,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **createSpaceRequest** | [**CreateSpaceRequest**](CreateSpaceRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **createSpaceRequest** | [**CreateSpaceRequest**](CreateSpaceRequest.md)|  |
 
 ### Return type
 
@@ -210,9 +210,9 @@ Record a shared expense with its split (shares must sum to the total)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final CreateSpaceExpenseRequest createSpaceExpenseRequest = {"description":"ویلا و اقامتگاه (۲ شب)","total":{"amount_minor":"6000000","currency":"IRR"},"paid_by_member_id":"0193b000-0000-7000-8000-0000000000a1","occurred_at":"2026-11-10T18:00:00Z","split_type":"equal","participants":[{"member_id":"0193b000-0000-7000-8000-0000000000a1"},{"member_id":"0193b000-0000-7000-8000-0000000000a2"},{"member_id":"0193b000-0000-7000-8000-0000000000a3"},{"member_id":"0193b000-0000-7000-8000-0000000000a4"}]}; // CreateSpaceExpenseRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final CreateSpaceExpenseRequest createSpaceExpenseRequest = {"description":"ویلا و اقامتگاه (۲ شب)","total":{"amount_minor":"6000000","currency":"IRR"},"paid_by_member_id":"0193b000-0000-7000-8000-0000000000a1","occurred_at":"2026-11-10T18:00:00Z","split_type":"equal","participants":[{"member_id":"0193b000-0000-7000-8000-0000000000a1"},{"member_id":"0193b000-0000-7000-8000-0000000000a2"},{"member_id":"0193b000-0000-7000-8000-0000000000a3"},{"member_id":"0193b000-0000-7000-8000-0000000000a4"}]}; // CreateSpaceExpenseRequest |
 
 try {
     final response = api.createSpaceExpense(idempotencyKey, spaceId, createSpaceExpenseRequest);
@@ -226,9 +226,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **spaceId** | **String**|  | 
- **createSpaceExpenseRequest** | [**CreateSpaceExpenseRequest**](CreateSpaceExpenseRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **spaceId** | **String**|  |
+ **createSpaceExpenseRequest** | [**CreateSpaceExpenseRequest**](CreateSpaceExpenseRequest.md)|  |
 
 ### Return type
 
@@ -255,7 +255,7 @@ Delete the space (owner only; all balances must be zero)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     api.deleteSpace(spaceId);
@@ -268,7 +268,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
+ **spaceId** | **String**|  |
 
 ### Return type
 
@@ -295,8 +295,8 @@ Soft-delete an expense (its creator or the owner)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String expenseId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final String expenseId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     api.deleteSpaceExpense(spaceId, expenseId);
@@ -309,8 +309,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **expenseId** | **String**|  | 
+ **spaceId** | **String**|  |
+ **expenseId** | **String**|  |
 
 ### Return type
 
@@ -337,7 +337,7 @@ Suggested transfers that zero all balances (greedy, at most n-1 transfers)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.getSettlementPlan(spaceId);
@@ -351,7 +351,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
+ **spaceId** | **String**|  |
 
 ### Return type
 
@@ -378,7 +378,7 @@ Space detail with members, balances and the first page of expenses (404 for non-
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.getSpace(spaceId);
@@ -392,7 +392,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
+ **spaceId** | **String**|  |
 
 ### Return type
 
@@ -419,7 +419,7 @@ Join with an invite code, optionally claiming a placeholder member
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final JoinSpaceRequest joinSpaceRequest = {"invite_code":"7KQ2M9XA","nickname":"رضا","claim_member_id":"0193b000-0000-7000-8000-0000000000a3"}; // JoinSpaceRequest | 
+final JoinSpaceRequest joinSpaceRequest = {"invite_code":"7KQ2M9XA","nickname":"رضا","claim_member_id":"0193b000-0000-7000-8000-0000000000a3"}; // JoinSpaceRequest |
 
 try {
     final response = api.joinSpace(joinSpaceRequest);
@@ -433,7 +433,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **joinSpaceRequest** | [**JoinSpaceRequest**](JoinSpaceRequest.md)|  | 
+ **joinSpaceRequest** | [**JoinSpaceRequest**](JoinSpaceRequest.md)|  |
 
 ### Return type
 
@@ -460,8 +460,8 @@ Expenses, newest first, cursor-paginated (50 per page)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String cursor = cursor_example; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final String cursor = cursor_example; // String |
 
 try {
     final response = api.listSpaceExpenses(spaceId, cursor);
@@ -475,8 +475,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **cursor** | **String**|  | [optional] 
+ **spaceId** | **String**|  |
+ **cursor** | **String**|  | [optional]
 
 ### Return type
 
@@ -540,8 +540,8 @@ Leave (self) or remove a member (owner); the member's balance must be zero
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String memberId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final String memberId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     api.removeSpaceMember(spaceId, memberId);
@@ -554,8 +554,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **memberId** | **String**|  | 
+ **spaceId** | **String**|  |
+ **memberId** | **String**|  |
 
 ### Return type
 
@@ -582,7 +582,7 @@ Issue a new invite code and invalidate the old one (owner only)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.rotateSpaceInvite(spaceId);
@@ -596,7 +596,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
+ **spaceId** | **String**|  |
 
 ### Return type
 
@@ -623,8 +623,8 @@ Rename or transfer ownership (owner only)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSpacesApi();
-final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final UpdateSpaceRequest updateSpaceRequest = {"name":"سفر شمال و رامسر"}; // UpdateSpaceRequest | 
+final String spaceId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final UpdateSpaceRequest updateSpaceRequest = {"name":"سفر شمال و رامسر"}; // UpdateSpaceRequest |
 
 try {
     final response = api.updateSpace(spaceId, updateSpaceRequest);
@@ -638,8 +638,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **spaceId** | **String**|  | 
- **updateSpaceRequest** | [**UpdateSpaceRequest**](UpdateSpaceRequest.md)|  | 
+ **spaceId** | **String**|  |
+ **updateSpaceRequest** | [**UpdateSpaceRequest**](UpdateSpaceRequest.md)|  |
 
 ### Return type
 
@@ -655,4 +655,3 @@ Name | Type | Description  | Notes
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

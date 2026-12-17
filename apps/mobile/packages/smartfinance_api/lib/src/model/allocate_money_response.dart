@@ -13,7 +13,7 @@ part 'allocate_money_response.g.dart';
 /// AllocateMoneyResponse
 ///
 /// Properties:
-/// * [parts] 
+/// * [parts]
 @BuiltValue()
 abstract class AllocateMoneyResponse implements Built<AllocateMoneyResponse, AllocateMoneyResponseBuilder> {
   @BuiltValueField(wireName: r'parts')
@@ -105,5 +105,3 @@ class _$AllocateMoneyResponseSerializer implements PrimitiveSerializer<AllocateM
     return result.build();
   }
 }
-
-

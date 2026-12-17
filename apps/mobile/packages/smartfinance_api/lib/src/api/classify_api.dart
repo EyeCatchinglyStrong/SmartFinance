@@ -25,11 +25,11 @@ class ClassifyApi {
   const ClassifyApi(this._dio, this._serializers);
 
   /// Classify up to 50 scrubbed items interactively (3 s deadline; falls back to empty predictions when AI is unavailable)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [classifyRequest] 
+  /// * [idempotencyKey]
+  /// * [classifyRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -39,7 +39,7 @@ class ClassifyApi {
   ///
   /// Returns a [Future] containing a [Response] with a [ClassifyResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<ClassifyResponse>> classifySync({ 
+  Future<Response<ClassifyResponse>> classifySync({
     required String idempotencyKey,
     required ClassifyRequest classifyRequest,
     CancelToken? cancelToken,
@@ -129,11 +129,11 @@ class ClassifyApi {
   }
 
   /// Async batch classification (backfill), up to 500 items; processed via outbox -&gt; RabbitMQ -&gt; ai-worker
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [classifyJobRequest] 
+  /// * [idempotencyKey]
+  /// * [classifyJobRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -143,7 +143,7 @@ class ClassifyApi {
   ///
   /// Returns a [Future] containing a [Response] with a [ClassifyJobStatus] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<ClassifyJobStatus>> createClassifyJob({ 
+  Future<Response<ClassifyJobStatus>> createClassifyJob({
     required String idempotencyKey,
     required ClassifyJobRequest classifyJobRequest,
     CancelToken? cancelToken,
@@ -233,10 +233,10 @@ class ClassifyApi {
   }
 
   /// Poll a job (results kept 72 h; only the creating device can read it)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [jobId] 
+  /// * [jobId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -246,7 +246,7 @@ class ClassifyApi {
   ///
   /// Returns a [Future] containing a [Response] with a [ClassifyJobStatus] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<ClassifyJobStatus>> getClassifyJob({ 
+  Future<Response<ClassifyJobStatus>> getClassifyJob({
     required String jobId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -314,11 +314,11 @@ class ClassifyApi {
   }
 
   /// Consented, anonymized correction vote (contributor is an HMAC; k-anonymous promotion in AI)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [feedbackRequest] 
+  /// * [idempotencyKey]
+  /// * [feedbackRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -328,7 +328,7 @@ class ClassifyApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> submitFeedback({ 
+  Future<Response<void>> submitFeedback({
     required String idempotencyKey,
     required FeedbackRequest feedbackRequest,
     CancelToken? cancelToken,

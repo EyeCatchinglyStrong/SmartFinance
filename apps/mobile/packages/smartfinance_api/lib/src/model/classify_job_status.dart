@@ -13,9 +13,9 @@ part 'classify_job_status.g.dart';
 /// ClassifyJobStatus
 ///
 /// Properties:
-/// * [jobId] 
-/// * [status] 
-/// * [predictions] 
+/// * [jobId]
+/// * [status]
+/// * [predictions]
 @BuiltValue()
 abstract class ClassifyJobStatus implements Built<ClassifyJobStatus, ClassifyJobStatusBuilder> {
   @BuiltValueField(wireName: r'job_id')
@@ -158,4 +158,3 @@ class ClassifyJobStatusStatusEnum extends EnumClass {
   static BuiltSet<ClassifyJobStatusStatusEnum> get values => _$classifyJobStatusStatusEnumValues;
   static ClassifyJobStatusStatusEnum valueOf(String name) => _$classifyJobStatusStatusEnumValueOf(name);
 }
-

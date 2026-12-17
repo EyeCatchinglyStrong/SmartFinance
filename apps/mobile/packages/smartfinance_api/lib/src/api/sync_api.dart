@@ -25,7 +25,7 @@ class SyncApi {
   const SyncApi(this._dio, this._serializers);
 
   /// Delete the caller&#39;s replica rows and rollups (the account remains)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -37,7 +37,7 @@ class SyncApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> deleteSyncReplica({ 
+  Future<Response<void>> deleteSyncReplica({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -76,7 +76,7 @@ class SyncApi {
   }
 
   /// Monthly totals by category from rollups (synced users only; no per-transaction data)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [month] - Jalali yyyymm
@@ -89,7 +89,7 @@ class SyncApi {
   ///
   /// Returns a [Future] containing a [Response] with a [DashboardSummary] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<DashboardSummary>> getDashboardSummary({ 
+  Future<Response<DashboardSummary>> getDashboardSummary({
     required int month,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -162,7 +162,7 @@ class SyncApi {
   }
 
   /// Whether the caller has a replica, its size, and how many devices synced in the last 30 days
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -174,7 +174,7 @@ class SyncApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SyncStatus] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SyncStatus>> getSyncStatus({ 
+  Future<Response<SyncStatus>> getSyncStatus({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -241,11 +241,11 @@ class SyncApi {
   }
 
   /// Records changed after the cursor (server sequence), up to 500 per page
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [cursor] 
-  /// * [limit] 
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -255,7 +255,7 @@ class SyncApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SyncPullResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SyncPullResponse>> syncPull({ 
+  Future<Response<SyncPullResponse>> syncPull({
     required String cursor,
     int? limit = 500,
     CancelToken? cancelToken,
@@ -330,11 +330,11 @@ class SyncApi {
   }
 
   /// Upsert up to 500 changed records (LWW per record); one transaction per batch
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [syncPushRequest] 
+  /// * [idempotencyKey]
+  /// * [syncPushRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -344,7 +344,7 @@ class SyncApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SyncPushResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SyncPushResponse>> syncPush({ 
+  Future<Response<SyncPushResponse>> syncPush({
     required String idempotencyKey,
     required SyncPushRequest syncPushRequest,
     CancelToken? cancelToken,

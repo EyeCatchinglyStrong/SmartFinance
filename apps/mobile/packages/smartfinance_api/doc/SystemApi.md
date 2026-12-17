@@ -134,7 +134,7 @@ No authorization required
 
 Readiness probe
 
-Checks required dependencies. The database is required; the AI service is optional and reported as `degraded` without failing readiness. 
+Checks required dependencies. The database is required; the AI service is optional and reported as `degraded` without failing readiness.
 
 ### Example
 ```dart
@@ -204,4 +204,3 @@ No authorization required
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

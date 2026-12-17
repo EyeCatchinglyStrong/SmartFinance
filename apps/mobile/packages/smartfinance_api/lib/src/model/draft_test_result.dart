@@ -13,12 +13,12 @@ part 'draft_test_result.g.dart';
 /// DraftTestResult
 ///
 /// Properties:
-/// * [passed] 
-/// * [re2Safe] 
-/// * [errors] 
-/// * [fixtures] 
-/// * [samplesMatched] 
-/// * [samplesTotal] 
+/// * [passed]
+/// * [re2Safe]
+/// * [errors]
+/// * [fixtures]
+/// * [samplesMatched]
+/// * [samplesTotal]
 @BuiltValue()
 abstract class DraftTestResult implements Built<DraftTestResult, DraftTestResultBuilder> {
   @BuiltValueField(wireName: r'passed')
@@ -188,5 +188,3 @@ class _$DraftTestResultSerializer implements PrimitiveSerializer<DraftTestResult
     return result.build();
   }
 }
-
-

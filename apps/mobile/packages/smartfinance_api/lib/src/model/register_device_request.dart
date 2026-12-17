@@ -13,10 +13,10 @@ part 'register_device_request.g.dart';
 ///
 /// Properties:
 /// * [publicKey] - Ed25519 public key, base64url (SPKI DER)
-/// * [nonce] 
+/// * [nonce]
 /// * [signature] - Ed25519 signature over the nonce bytes, base64url
-/// * [platform] 
-/// * [appVersion] 
+/// * [platform]
+/// * [appVersion]
 @BuiltValue()
 abstract class RegisterDeviceRequest implements Built<RegisterDeviceRequest, RegisterDeviceRequestBuilder> {
   /// Ed25519 public key, base64url (SPKI DER)
@@ -185,4 +185,3 @@ class RegisterDeviceRequestPlatformEnum extends EnumClass {
   static BuiltSet<RegisterDeviceRequestPlatformEnum> get values => _$registerDeviceRequestPlatformEnumValues;
   static RegisterDeviceRequestPlatformEnum valueOf(String name) => _$registerDeviceRequestPlatformEnumValueOf(name);
 }
-

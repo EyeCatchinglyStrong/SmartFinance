@@ -14,7 +14,7 @@ part 'send_otp_response.g.dart';
 /// Properties:
 /// * [expiresIn] - seconds the code is valid (120)
 /// * [resendAfter] - seconds until resend is allowed (60)
-/// * [channel] 
+/// * [channel]
 @BuiltValue()
 abstract class SendOtpResponse implements Built<SendOtpResponse, SendOtpResponseBuilder> {
   /// seconds the code is valid (120)
@@ -139,5 +139,3 @@ class _$SendOtpResponseSerializer implements PrimitiveSerializer<SendOtpResponse
     return result.build();
   }
 }
-
-

@@ -13,7 +13,7 @@ part 'settlement_plan.g.dart';
 /// SettlementPlan
 ///
 /// Properties:
-/// * [transfers] 
+/// * [transfers]
 @BuiltValue()
 abstract class SettlementPlan implements Built<SettlementPlan, SettlementPlanBuilder> {
   @BuiltValueField(wireName: r'transfers')
@@ -105,5 +105,3 @@ class _$SettlementPlanSerializer implements PrimitiveSerializer<SettlementPlan> 
     return result.build();
   }
 }
-
-

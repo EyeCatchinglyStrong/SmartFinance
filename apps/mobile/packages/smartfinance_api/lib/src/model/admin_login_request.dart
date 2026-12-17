@@ -11,9 +11,9 @@ part 'admin_login_request.g.dart';
 /// AdminLoginRequest
 ///
 /// Properties:
-/// * [email] 
-/// * [password] 
-/// * [totp] 
+/// * [email]
+/// * [password]
+/// * [totp]
 @BuiltValue()
 abstract class AdminLoginRequest implements Built<AdminLoginRequest, AdminLoginRequestBuilder> {
   @BuiltValueField(wireName: r'email')
@@ -135,5 +135,3 @@ class _$AdminLoginRequestSerializer implements PrimitiveSerializer<AdminLoginReq
     return result.build();
   }
 }
-
-

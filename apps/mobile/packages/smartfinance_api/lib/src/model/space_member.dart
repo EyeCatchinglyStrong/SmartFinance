@@ -12,11 +12,11 @@ part 'space_member.g.dart';
 /// SpaceMember
 ///
 /// Properties:
-/// * [id] 
+/// * [id]
 /// * [nickname] - User-chosen display name, envelope-encrypted at rest, never logged.
-/// * [role] 
-/// * [kind] 
-/// * [balanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+/// * [role]
+/// * [kind]
+/// * [balanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
 @BuiltValue()
 abstract class SpaceMember implements Built<SpaceMember, SpaceMemberBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -34,7 +34,7 @@ abstract class SpaceMember implements Built<SpaceMember, SpaceMemberBuilder> {
   SpaceMemberKindEnum get kind;
   // enum kindEnum {  user,  placeholder,  deleted,  };
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'balance_minor')
   String get balanceMinor;
 
@@ -205,4 +205,3 @@ class SpaceMemberKindEnum extends EnumClass {
   static BuiltSet<SpaceMemberKindEnum> get values => _$spaceMemberKindEnumValues;
   static SpaceMemberKindEnum valueOf(String name) => _$spaceMemberKindEnumValueOf(name);
 }
-

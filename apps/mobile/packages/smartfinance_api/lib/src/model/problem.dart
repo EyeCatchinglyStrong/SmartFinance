@@ -15,11 +15,11 @@ part 'problem.g.dart';
 /// Properties:
 /// * [type] - Stable identifier under https://smartfinance.ir/problems/.
 /// * [title] - Short localized summary.
-/// * [status] 
+/// * [status]
 /// * [detail] - Localized human-readable explanation. Never contains stack traces.
 /// * [instance] - Request path that produced the error.
-/// * [requestId] 
-/// * [invalidParams] 
+/// * [requestId]
+/// * [invalidParams]
 @BuiltValue(instantiable: false)
 abstract class Problem  {
   /// Stable identifier under https://smartfinance.ir/problems/.
@@ -245,4 +245,3 @@ class _$$ProblemSerializer implements PrimitiveSerializer<$Problem> {
     return result.build();
   }
 }
-

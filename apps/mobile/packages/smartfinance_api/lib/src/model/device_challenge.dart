@@ -11,8 +11,8 @@ part 'device_challenge.g.dart';
 /// DeviceChallenge
 ///
 /// Properties:
-/// * [nonce] 
-/// * [expiresAt] 
+/// * [nonce]
+/// * [expiresAt]
 @BuiltValue()
 abstract class DeviceChallenge implements Built<DeviceChallenge, DeviceChallengeBuilder> {
   @BuiltValueField(wireName: r'nonce')
@@ -119,5 +119,3 @@ class _$DeviceChallengeSerializer implements PrimitiveSerializer<DeviceChallenge
     return result.build();
   }
 }
-
-

@@ -11,7 +11,7 @@ part 'refresh_request.g.dart';
 /// RefreshRequest
 ///
 /// Properties:
-/// * [refreshToken] 
+/// * [refreshToken]
 @BuiltValue()
 abstract class RefreshRequest implements Built<RefreshRequest, RefreshRequestBuilder> {
   @BuiltValueField(wireName: r'refresh_token')
@@ -103,5 +103,3 @@ class _$RefreshRequestSerializer implements PrimitiveSerializer<RefreshRequest> 
     return result.build();
   }
 }
-
-

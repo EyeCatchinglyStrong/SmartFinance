@@ -13,7 +13,7 @@ part 'crypto_balances_response.g.dart';
 /// CryptoBalancesResponse
 ///
 /// Properties:
-/// * [results] 
+/// * [results]
 @BuiltValue()
 abstract class CryptoBalancesResponse implements Built<CryptoBalancesResponse, CryptoBalancesResponseBuilder> {
   @BuiltValueField(wireName: r'results')
@@ -105,5 +105,3 @@ class _$CryptoBalancesResponseSerializer implements PrimitiveSerializer<CryptoBa
     return result.build();
   }
 }
-
-

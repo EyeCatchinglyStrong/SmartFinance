@@ -13,11 +13,11 @@ part 'dashboard_summary.g.dart';
 /// DashboardSummary
 ///
 /// Properties:
-/// * [month] 
+/// * [month]
 /// * [currency] - ISO 4217 alphabetic code.
-/// * [incomeMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [expenseMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [categories] 
+/// * [incomeMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [expenseMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [categories]
 @BuiltValue()
 abstract class DashboardSummary implements Built<DashboardSummary, DashboardSummaryBuilder> {
   @BuiltValueField(wireName: r'month')
@@ -27,11 +27,11 @@ abstract class DashboardSummary implements Built<DashboardSummary, DashboardSumm
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'income_minor')
   String get incomeMinor;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'expense_minor')
   String get expenseMinor;
 
@@ -172,5 +172,3 @@ class _$DashboardSummarySerializer implements PrimitiveSerializer<DashboardSumma
     return result.build();
   }
 }
-
-

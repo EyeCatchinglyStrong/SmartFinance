@@ -14,14 +14,14 @@ part 'space_expense.g.dart';
 /// SpaceExpense
 ///
 /// Properties:
-/// * [id] 
-/// * [description] 
-/// * [total] 
-/// * [paidByMemberId] 
-/// * [createdByMemberId] 
-/// * [occurredAt] 
-/// * [splitType] 
-/// * [shares] 
+/// * [id]
+/// * [description]
+/// * [total]
+/// * [paidByMemberId]
+/// * [createdByMemberId]
+/// * [occurredAt]
+/// * [splitType]
+/// * [shares]
 @BuiltValue()
 abstract class SpaceExpense implements Built<SpaceExpense, SpaceExpenseBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -237,4 +237,3 @@ class SpaceExpenseSplitTypeEnum extends EnumClass {
   static BuiltSet<SpaceExpenseSplitTypeEnum> get values => _$spaceExpenseSplitTypeEnumValues;
   static SpaceExpenseSplitTypeEnum valueOf(String name) => _$spaceExpenseSplitTypeEnumValueOf(name);
 }
-

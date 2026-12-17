@@ -13,8 +13,8 @@ part 'classify_request.g.dart';
 /// ClassifyRequest
 ///
 /// Properties:
-/// * [taxonomyVersion] 
-/// * [items] 
+/// * [taxonomyVersion]
+/// * [items]
 @BuiltValue()
 abstract class ClassifyRequest implements Built<ClassifyRequest, ClassifyRequestBuilder> {
   @BuiltValueField(wireName: r'taxonomy_version')
@@ -121,5 +121,3 @@ class _$ClassifyRequestSerializer implements PrimitiveSerializer<ClassifyRequest
     return result.build();
   }
 }
-
-

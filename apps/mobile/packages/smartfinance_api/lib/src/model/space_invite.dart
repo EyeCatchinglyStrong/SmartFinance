@@ -11,8 +11,8 @@ part 'space_invite.g.dart';
 /// SpaceInvite
 ///
 /// Properties:
-/// * [inviteCode] 
-/// * [inviteExpiresAt] 
+/// * [inviteCode]
+/// * [inviteExpiresAt]
 @BuiltValue()
 abstract class SpaceInvite implements Built<SpaceInvite, SpaceInviteBuilder> {
   @BuiltValueField(wireName: r'invite_code')
@@ -119,5 +119,3 @@ class _$SpaceInviteSerializer implements PrimitiveSerializer<SpaceInvite> {
     return result.build();
   }
 }
-
-

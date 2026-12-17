@@ -13,8 +13,8 @@ part 'readiness.g.dart';
 /// Readiness
 ///
 /// Properties:
-/// * [status] 
-/// * [checks] 
+/// * [status]
+/// * [checks]
 @BuiltValue()
 abstract class Readiness implements Built<Readiness, ReadinessBuilder> {
   @BuiltValueField(wireName: r'status')
@@ -140,4 +140,3 @@ class ReadinessStatusEnum extends EnumClass {
   static BuiltSet<ReadinessStatusEnum> get values => _$readinessStatusEnumValues;
   static ReadinessStatusEnum valueOf(String name) => _$readinessStatusEnumValueOf(name);
 }
-

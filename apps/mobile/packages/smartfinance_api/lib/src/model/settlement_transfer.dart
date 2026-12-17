@@ -11,9 +11,9 @@ part 'settlement_transfer.g.dart';
 /// SettlementTransfer
 ///
 /// Properties:
-/// * [fromMemberId] 
-/// * [toMemberId] 
-/// * [amountMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+/// * [fromMemberId]
+/// * [toMemberId]
+/// * [amountMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
 @BuiltValue()
 abstract class SettlementTransfer implements Built<SettlementTransfer, SettlementTransferBuilder> {
   @BuiltValueField(wireName: r'from_member_id')
@@ -22,7 +22,7 @@ abstract class SettlementTransfer implements Built<SettlementTransfer, Settlemen
   @BuiltValueField(wireName: r'to_member_id')
   String get toMemberId;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'amount_minor')
   String get amountMinor;
 
@@ -136,5 +136,3 @@ class _$SettlementTransferSerializer implements PrimitiveSerializer<SettlementTr
     return result.build();
   }
 }
-
-

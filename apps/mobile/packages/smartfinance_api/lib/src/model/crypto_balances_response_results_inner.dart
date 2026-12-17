@@ -14,10 +14,10 @@ part 'crypto_balances_response_results_inner.g.dart';
 ///
 /// Properties:
 /// * [index] - Position in the request array (addresses are not echoed)
-/// * [status] 
-/// * [isStale] 
-/// * [fetchedAt] 
-/// * [assets] 
+/// * [status]
+/// * [isStale]
+/// * [fetchedAt]
+/// * [assets]
 @BuiltValue()
 abstract class CryptoBalancesResponseResultsInner implements Built<CryptoBalancesResponseResultsInner, CryptoBalancesResponseResultsInnerBuilder> {
   /// Position in the request array (addresses are not echoed)
@@ -192,4 +192,3 @@ class CryptoBalancesResponseResultsInnerStatusEnum extends EnumClass {
   static BuiltSet<CryptoBalancesResponseResultsInnerStatusEnum> get values => _$cryptoBalancesResponseResultsInnerStatusEnumValues;
   static CryptoBalancesResponseResultsInnerStatusEnum valueOf(String name) => _$cryptoBalancesResponseResultsInnerStatusEnumValueOf(name);
 }
-

@@ -26,9 +26,9 @@ Dictionary delta for the on-device L2 snapshot (Redis-cached by version)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getCatalogApi();
-final int since = 56; // int | 
-final String pageToken = pageToken_example; // String | 
-final String ifNoneMatch = ifNoneMatch_example; // String | 
+final int since = 56; // int |
+final String pageToken = pageToken_example; // String |
+final String ifNoneMatch = ifNoneMatch_example; // String |
 
 try {
     final response = api.getMerchantDictionary(since, pageToken, ifNoneMatch);
@@ -42,9 +42,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **since** | **int**|  | [optional] 
- **pageToken** | **String**|  | [optional] 
- **ifNoneMatch** | **String**|  | [optional] 
+ **since** | **int**|  | [optional]
+ **pageToken** | **String**|  | [optional]
+ **ifNoneMatch** | **String**|  | [optional]
 
 ### Return type
 
@@ -71,7 +71,7 @@ Active global category taxonomy (ADR-0009)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getCatalogApi();
-final String ifNoneMatch = ifNoneMatch_example; // String | 
+final String ifNoneMatch = ifNoneMatch_example; // String |
 
 try {
     final response = api.getTaxonomy(ifNoneMatch);
@@ -85,7 +85,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **ifNoneMatch** | **String**|  | [optional] 
+ **ifNoneMatch** | **String**|  | [optional]
 
 ### Return type
 
@@ -113,7 +113,7 @@ import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getCatalogApi();
 final int since = 56; // int | Active bundle version on the device
-final String ifNoneMatch = ifNoneMatch_example; // String | 
+final String ifNoneMatch = ifNoneMatch_example; // String |
 
 try {
     final response = api.getTemplateBundle(since, ifNoneMatch);
@@ -127,8 +127,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **since** | **int**| Active bundle version on the device | [optional] 
- **ifNoneMatch** | **String**|  | [optional] 
+ **since** | **int**| Active bundle version on the device | [optional]
+ **ifNoneMatch** | **String**|  | [optional]
 
 ### Return type
 
@@ -155,7 +155,7 @@ Daily per-template matched/fallback counts (consenting devices; counts only)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getCatalogApi();
-final ParseStatsBatch parseStatsBatch = {"day":"2026-11-14","bundle_version":42,"counts":[{"template_id":"saman_debit_v2","matched":6,"fallback":0},{"template_id":"_generic","matched":0,"fallback":1}]}; // ParseStatsBatch | 
+final ParseStatsBatch parseStatsBatch = {"day":"2026-11-14","bundle_version":42,"counts":[{"template_id":"saman_debit_v2","matched":6,"fallback":0},{"template_id":"_generic","matched":0,"fallback":1}]}; // ParseStatsBatch |
 
 try {
     api.submitParseStats(parseStatsBatch);
@@ -168,7 +168,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **parseStatsBatch** | [**ParseStatsBatch**](ParseStatsBatch.md)|  | 
+ **parseStatsBatch** | [**ParseStatsBatch**](ParseStatsBatch.md)|  |
 
 ### Return type
 
@@ -195,7 +195,7 @@ Structure-only samples of unmatched messages (consenting devices; placeholders o
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getCatalogApi();
-final SkeletonBatch skeletonBatch = {"bundle_version":42,"skeletons":[{"bank_id":"bank-saderat","sender_id":"9890002","skeleton_text":"بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]","skeleton_hash":"3b1f…9a0c"}]}; // SkeletonBatch | 
+final SkeletonBatch skeletonBatch = {"bundle_version":42,"skeletons":[{"bank_id":"bank-saderat","sender_id":"9890002","skeleton_text":"بانک صادرات: برداشت [مبلغ] ریال از کارت [کارت] در [متن] مانده: [مانده]","skeleton_hash":"3b1f…9a0c"}]}; // SkeletonBatch |
 
 try {
     final response = api.submitSkeletons(skeletonBatch);
@@ -209,7 +209,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **skeletonBatch** | [**SkeletonBatch**](SkeletonBatch.md)|  | 
+ **skeletonBatch** | [**SkeletonBatch**](SkeletonBatch.md)|  |
 
 ### Return type
 
@@ -225,4 +225,3 @@ Name | Type | Description  | Notes
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

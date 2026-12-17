@@ -101,7 +101,7 @@ Register an anonymous device by public key and receive a guest token pair
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getDevicesApi();
-final RegisterDeviceRequest registerDeviceRequest = {"public_key":"MCowBQYDK2VwAyEAx3k0sYntheticKeyBase64Only000000=","nonce":"q8Zp3m0cJ2v1bXkR8tW4yA","signature":"c3ludGhldGljLXNpZ25hdHVyZQ","platform":"android","app_version":"0.1.0"}; // RegisterDeviceRequest | 
+final RegisterDeviceRequest registerDeviceRequest = {"public_key":"MCowBQYDK2VwAyEAx3k0sYntheticKeyBase64Only000000=","nonce":"q8Zp3m0cJ2v1bXkR8tW4yA","signature":"c3ludGhldGljLXNpZ25hdHVyZQ","platform":"android","app_version":"0.1.0"}; // RegisterDeviceRequest |
 
 try {
     final response = api.registerDevice(registerDeviceRequest);
@@ -115,7 +115,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **registerDeviceRequest** | [**RegisterDeviceRequest**](RegisterDeviceRequest.md)|  | 
+ **registerDeviceRequest** | [**RegisterDeviceRequest**](RegisterDeviceRequest.md)|  |
 
 ### Return type
 
@@ -131,4 +131,3 @@ No authorization required
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

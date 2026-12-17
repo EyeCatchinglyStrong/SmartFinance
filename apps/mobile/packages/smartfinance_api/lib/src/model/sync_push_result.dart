@@ -12,10 +12,10 @@ part 'sync_push_result.g.dart';
 /// SyncPushResult
 ///
 /// Properties:
-/// * [id] 
-/// * [status] 
-/// * [reason] 
-/// * [serverSeq] 
+/// * [id]
+/// * [status]
+/// * [reason]
+/// * [serverSeq]
 @BuiltValue()
 abstract class SyncPushResult implements Built<SyncPushResult, SyncPushResultBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -193,4 +193,3 @@ class SyncPushResultReasonEnum extends EnumClass {
   static BuiltSet<SyncPushResultReasonEnum> get values => _$syncPushResultReasonEnumValues;
   static SyncPushResultReasonEnum valueOf(String name) => _$syncPushResultReasonEnumValueOf(name);
 }
-

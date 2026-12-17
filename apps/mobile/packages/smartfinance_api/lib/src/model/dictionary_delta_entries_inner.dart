@@ -12,11 +12,11 @@ part 'dictionary_delta_entries_inner.g.dart';
 /// DictionaryDeltaEntriesInner
 ///
 /// Properties:
-/// * [merchantKey] 
-/// * [displayNameFa] 
-/// * [categoryId] 
-/// * [aliases] 
-/// * [removed] 
+/// * [merchantKey]
+/// * [displayNameFa]
+/// * [categoryId]
+/// * [aliases]
+/// * [removed]
 @BuiltValue()
 abstract class DictionaryDeltaEntriesInner implements Built<DictionaryDeltaEntriesInner, DictionaryDeltaEntriesInnerBuilder> {
   @BuiltValueField(wireName: r'merchant_key')
@@ -177,5 +177,3 @@ class _$DictionaryDeltaEntriesInnerSerializer implements PrimitiveSerializer<Dic
     return result.build();
   }
 }
-
-

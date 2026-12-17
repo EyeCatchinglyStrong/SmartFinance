@@ -13,7 +13,7 @@ part 'crypto_balances_request.g.dart';
 /// CryptoBalancesRequest
 ///
 /// Properties:
-/// * [wallets] 
+/// * [wallets]
 @BuiltValue()
 abstract class CryptoBalancesRequest implements Built<CryptoBalancesRequest, CryptoBalancesRequestBuilder> {
   @BuiltValueField(wireName: r'wallets')
@@ -105,5 +105,3 @@ class _$CryptoBalancesRequestSerializer implements PrimitiveSerializer<CryptoBal
     return result.build();
   }
 }
-
-

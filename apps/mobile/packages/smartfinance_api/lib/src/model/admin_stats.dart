@@ -11,12 +11,12 @@ part 'admin_stats.g.dart';
 /// AdminStats
 ///
 /// Properties:
-/// * [usersTotal] 
-/// * [devicesGuest] 
-/// * [devicesLinked] 
-/// * [otpSent24h] 
-/// * [otpFailed24h] 
-/// * [generatedAt] 
+/// * [usersTotal]
+/// * [devicesGuest]
+/// * [devicesLinked]
+/// * [otpSent24h]
+/// * [otpFailed24h]
+/// * [generatedAt]
 @BuiltValue()
 abstract class AdminStats implements Built<AdminStats, AdminStatsBuilder> {
   @BuiltValueField(wireName: r'users_total')
@@ -183,5 +183,3 @@ class _$AdminStatsSerializer implements PrimitiveSerializer<AdminStats> {
     return result.build();
   }
 }
-
-

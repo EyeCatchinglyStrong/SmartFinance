@@ -16,12 +16,12 @@ part 'otp_problem.g.dart';
 /// Properties:
 /// * [type] - Stable identifier under https://smartfinance.ir/problems/.
 /// * [title] - Short localized summary.
-/// * [status] 
+/// * [status]
 /// * [detail] - Localized human-readable explanation. Never contains stack traces.
 /// * [instance] - Request path that produced the error.
-/// * [requestId] 
-/// * [invalidParams] 
-/// * [remainingAttempts] 
+/// * [requestId]
+/// * [invalidParams]
+/// * [remainingAttempts]
 @BuiltValue()
 abstract class OtpProblem implements Problem, Built<OtpProblem, OtpProblemBuilder> {
   @BuiltValueField(wireName: r'remaining_attempts')
@@ -206,5 +206,3 @@ class _$OtpProblemSerializer implements PrimitiveSerializer<OtpProblem> {
     return result.build();
   }
 }
-
-

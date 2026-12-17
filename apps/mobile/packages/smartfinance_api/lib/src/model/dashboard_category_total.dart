@@ -11,15 +11,15 @@ part 'dashboard_category_total.g.dart';
 /// DashboardCategoryTotal
 ///
 /// Properties:
-/// * [categoryId] 
-/// * [expenseMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [count] 
+/// * [categoryId]
+/// * [expenseMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [count]
 @BuiltValue()
 abstract class DashboardCategoryTotal implements Built<DashboardCategoryTotal, DashboardCategoryTotalBuilder> {
   @BuiltValueField(wireName: r'category_id')
   String get categoryId;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'expense_minor')
   String get expenseMinor;
 
@@ -136,5 +136,3 @@ class _$DashboardCategoryTotalSerializer implements PrimitiveSerializer<Dashboar
     return result.build();
   }
 }
-
-

@@ -12,10 +12,10 @@ part 'me.g.dart';
 /// Me
 ///
 /// Properties:
-/// * [id] 
-/// * [maskedPhone] 
-/// * [role] 
-/// * [linkedDevices] 
+/// * [id]
+/// * [maskedPhone]
+/// * [role]
+/// * [linkedDevices]
 @BuiltValue()
 abstract class Me implements Built<Me, MeBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -169,4 +169,3 @@ class MeRoleEnum extends EnumClass {
   static BuiltSet<MeRoleEnum> get values => _$meRoleEnumValues;
   static MeRoleEnum valueOf(String name) => _$meRoleEnumValueOf(name);
 }
-

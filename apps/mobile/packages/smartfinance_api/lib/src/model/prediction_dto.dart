@@ -14,13 +14,13 @@ part 'prediction_dto.g.dart';
 /// PredictionDto
 ///
 /// Properties:
-/// * [itemId] 
-/// * [categoryId] 
+/// * [itemId]
+/// * [categoryId]
 /// * [confidence] - Calibrated probability (not money)
-/// * [level] 
-/// * [modelId] 
-/// * [promptVersion] 
-/// * [alternatives] 
+/// * [level]
+/// * [modelId]
+/// * [promptVersion]
+/// * [alternatives]
 @BuiltValue()
 abstract class PredictionDto implements Built<PredictionDto, PredictionDtoBuilder> {
   @BuiltValueField(wireName: r'item_id')
@@ -216,5 +216,3 @@ class _$PredictionDtoSerializer implements PrimitiveSerializer<PredictionDto> {
     return result.build();
   }
 }
-
-

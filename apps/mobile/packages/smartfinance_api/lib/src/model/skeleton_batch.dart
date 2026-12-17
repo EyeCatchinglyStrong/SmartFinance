@@ -13,8 +13,8 @@ part 'skeleton_batch.g.dart';
 /// SkeletonBatch
 ///
 /// Properties:
-/// * [bundleVersion] 
-/// * [skeletons] 
+/// * [bundleVersion]
+/// * [skeletons]
 @BuiltValue()
 abstract class SkeletonBatch implements Built<SkeletonBatch, SkeletonBatchBuilder> {
   @BuiltValueField(wireName: r'bundle_version')
@@ -121,5 +121,3 @@ class _$SkeletonBatchSerializer implements PrimitiveSerializer<SkeletonBatch> {
     return result.build();
   }
 }
-
-

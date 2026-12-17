@@ -152,10 +152,9 @@ if [[ "${ACTUAL_SHA256}" != "${GENERATOR_SHA256}" ]]; then
   exit 1
 fi
 
-# Clean generated files so removed schemas cannot leave stale artifacts,
-# while preserving .dart_tool/ if present so build_runner stays fast.
+# Generate into a clean package so stale build_runner state cannot affect output.
 if [[ -d "${OUT_DIR}" ]]; then
-  find "${OUT_DIR}" -mindepth 1 -maxdepth 1 ! -name '.dart_tool' -exec rm -rf {} +
+  find "${OUT_DIR}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 fi
 
 # Note: services/core/api/openapi.yaml is OpenAPI 3.1.0 with info.license.name=Proprietary
@@ -182,8 +181,19 @@ if [[ -f "${READINESS_FILE}" ]] && grep -q 'result\.checks = valueDes;' "${READI
   rm -f "${READINESS_FILE}.bak"
 fi
 
+# Preserve additionalProperties on the inline Readiness.checks schema.
+READINESS_HASH="$(tr -d '\r' < "${OUT_DIR}/lib/src/model/readiness_checks.dart" | compute_sha256 /dev/stdin)"
+if [[ "${READINESS_HASH}" != "951742efa892ca904ef3a3d7feb130b21f493573ac698f2a8ff96abdd31d371e" ]]; then
+  echo "error: generated ReadinessChecks changed; review the additionalProperties template." >&2
+  exit 1
+fi
+cp "${SCRIPT_DIR}/mobile-api/readiness_checks.dart" "${OUT_DIR}/lib/src/model/readiness_checks.dart"
+cp "${SCRIPT_DIR}/mobile-api/pubspec.yaml" "${OUT_DIR}/pubspec.yaml"
+cp "${SCRIPT_DIR}/mobile-api/pubspec.lock" "${OUT_DIR}/pubspec.lock"
 (
   cd "${OUT_DIR}"
-  flutter pub get
+  flutter pub get --enforce-lockfile
   dart run build_runner build
 )
+# Remove generator trailing whitespace deterministically.
+dart "${SCRIPT_DIR}/mobile-api/normalize.dart" "${OUT_DIR}"

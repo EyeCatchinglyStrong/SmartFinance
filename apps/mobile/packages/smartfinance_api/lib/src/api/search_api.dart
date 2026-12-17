@@ -21,10 +21,10 @@ class SearchApi {
   const SearchApi(this._dio, this._serializers);
 
   /// Turn a natural-language ledger query into a structured filter (RAG over taxonomy + merchant catalog). The device applies the filter locally.
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [interpretRequest] 
+  /// * [interpretRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -34,7 +34,7 @@ class SearchApi {
   ///
   /// Returns a [Future] containing a [Response] with a [InterpretResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<InterpretResponse>> interpretSearch({ 
+  Future<Response<InterpretResponse>> interpretSearch({
     required InterpretRequest interpretRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

@@ -11,8 +11,8 @@ part 'update_space_request.g.dart';
 /// UpdateSpaceRequest
 ///
 /// Properties:
-/// * [name] 
-/// * [newOwnerMemberId] 
+/// * [name]
+/// * [newOwnerMemberId]
 @BuiltValue()
 abstract class UpdateSpaceRequest implements Built<UpdateSpaceRequest, UpdateSpaceRequestBuilder> {
   @BuiltValueField(wireName: r'name')
@@ -125,5 +125,3 @@ class _$UpdateSpaceRequestSerializer implements PrimitiveSerializer<UpdateSpaceR
     return result.build();
   }
 }
-
-

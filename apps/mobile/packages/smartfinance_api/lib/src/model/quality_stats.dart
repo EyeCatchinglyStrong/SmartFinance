@@ -14,16 +14,16 @@ part 'quality_stats.g.dart';
 /// QualityStats
 ///
 /// Properties:
-/// * [healthy] 
-/// * [calibratedAccuracyBp] 
-/// * [p95LatencyMs] 
-/// * [offlineResolvedBp] 
-/// * [llmCostUsdCents] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [llmShareBp] 
-/// * [levels] 
-/// * [buckets] 
-/// * [predictionsTotal] 
-/// * [generatedAt] 
+/// * [healthy]
+/// * [calibratedAccuracyBp]
+/// * [p95LatencyMs]
+/// * [offlineResolvedBp]
+/// * [llmCostUsdCents] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [llmShareBp]
+/// * [levels]
+/// * [buckets]
+/// * [predictionsTotal]
+/// * [generatedAt]
 @BuiltValue()
 abstract class QualityStats implements Built<QualityStats, QualityStatsBuilder> {
   @BuiltValueField(wireName: r'healthy')
@@ -38,7 +38,7 @@ abstract class QualityStats implements Built<QualityStats, QualityStatsBuilder> 
   @BuiltValueField(wireName: r'offline_resolved_bp')
   int get offlineResolvedBp;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'llm_cost_usd_cents')
   String get llmCostUsdCents;
 
@@ -251,5 +251,3 @@ class _$QualityStatsSerializer implements PrimitiveSerializer<QualityStats> {
     return result.build();
   }
 }
-
-

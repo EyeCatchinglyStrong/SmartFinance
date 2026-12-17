@@ -11,13 +11,13 @@ part 'feedback_request.g.dart';
 /// FeedbackRequest
 ///
 /// Properties:
-/// * [merchantText] 
-/// * [merchantKey] 
-/// * [fromCategoryId] 
-/// * [toCategoryId] 
-/// * [fromLevel] 
-/// * [modelRef] 
-/// * [taxonomyVersion] 
+/// * [merchantText]
+/// * [merchantKey]
+/// * [fromCategoryId]
+/// * [toCategoryId]
+/// * [fromLevel]
+/// * [modelRef]
+/// * [taxonomyVersion]
 @BuiltValue()
 abstract class FeedbackRequest implements Built<FeedbackRequest, FeedbackRequestBuilder> {
   @BuiltValueField(wireName: r'merchant_text')
@@ -208,5 +208,3 @@ class _$FeedbackRequestSerializer implements PrimitiveSerializer<FeedbackRequest
     return result.build();
   }
 }
-
-

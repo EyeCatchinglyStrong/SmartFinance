@@ -11,12 +11,12 @@ part 'bundle_info.g.dart';
 /// BundleInfo
 ///
 /// Properties:
-/// * [version] 
-/// * [sha256] 
-/// * [keyId] 
-/// * [publishedAt] 
+/// * [version]
+/// * [sha256]
+/// * [keyId]
+/// * [publishedAt]
 /// * [publishedBy] - Admin email (operators only; never a user identity)
-/// * [templateCount] 
+/// * [templateCount]
 @BuiltValue()
 abstract class BundleInfo implements Built<BundleInfo, BundleInfoBuilder> {
   @BuiltValueField(wireName: r'version')
@@ -187,5 +187,3 @@ class _$BundleInfoSerializer implements PrimitiveSerializer<BundleInfo> {
     return result.build();
   }
 }
-
-

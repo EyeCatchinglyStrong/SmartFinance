@@ -37,10 +37,10 @@ class AdminApi {
   const AdminApi(this._dio, this._serializers);
 
   /// Change the admin password (required after a one-time password)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [adminPasswordChange] 
+  /// * [adminPasswordChange]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -50,7 +50,7 @@ class AdminApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminChangePassword({ 
+  Future<Response<void>> adminChangePassword({
     required AdminPasswordChange adminPasswordChange,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -110,10 +110,10 @@ class AdminApi {
   }
 
   /// Create a draft from an active template, a proposal, or empty (new bank format)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [createDraftRequest] 
+  /// * [createDraftRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -123,7 +123,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [TemplateDraft] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TemplateDraft>> adminCreateDraft({ 
+  Future<Response<TemplateDraft>> adminCreateDraft({
     required CreateDraftRequest createDraftRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -211,10 +211,10 @@ class AdminApi {
   }
 
   /// Discard the draft
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [draftId] 
+  /// * [draftId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -224,7 +224,7 @@ class AdminApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminDeleteDraft({ 
+  Future<Response<void>> adminDeleteDraft({
     required String draftId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -264,10 +264,10 @@ class AdminApi {
   }
 
   /// Draft detail
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [draftId] 
+  /// * [draftId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -277,7 +277,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [TemplateDraft] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TemplateDraft>> adminGetDraft({ 
+  Future<Response<TemplateDraft>> adminGetDraft({
     required String draftId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -345,7 +345,7 @@ class AdminApi {
   }
 
   /// Published bundle history (version, hash, key id, publisher, time)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -357,7 +357,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminListBundles200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminListBundles200Response>> adminListBundles({ 
+  Future<Response<AdminListBundles200Response>> adminListBundles({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -424,7 +424,7 @@ class AdminApi {
   }
 
   /// Open template drafts
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -436,7 +436,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminListDrafts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminListDrafts200Response>> adminListDrafts({ 
+  Future<Response<AdminListDrafts200Response>> adminListDrafts({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -503,7 +503,7 @@ class AdminApi {
   }
 
   /// Open AI template proposals (clusters with &gt;&#x3D; 3 devices)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -515,7 +515,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminListProposals200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminListProposals200Response>> adminListProposals({ 
+  Future<Response<AdminListProposals200Response>> adminListProposals({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -582,7 +582,7 @@ class AdminApi {
   }
 
   /// Templates of the active bundle with aggregate health (k &gt;&#x3D; 5 devices for match rates)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -594,7 +594,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminTemplateList] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminTemplateList>> adminListTemplates({ 
+  Future<Response<AdminTemplateList>> adminListTemplates({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -661,10 +661,10 @@ class AdminApi {
   }
 
   /// Email + password + TOTP sign-in. Sets the refresh cookie; returns a 10-minute admin access token.
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [adminLoginRequest] 
+  /// * [adminLoginRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -674,7 +674,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminSession] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminSession>> adminLogin({ 
+  Future<Response<AdminSession>> adminLogin({
     required AdminLoginRequest adminLoginRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -756,7 +756,7 @@ class AdminApi {
   }
 
   /// Revoke the refresh family and clear the cookie
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -768,7 +768,7 @@ class AdminApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminLogout({ 
+  Future<Response<void>> adminLogout({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -807,10 +807,10 @@ class AdminApi {
   }
 
   /// Representative skeletons for the proposal&#39;s cluster (placeholders only)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [proposalId] 
+  /// * [proposalId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -820,7 +820,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminProposalSamples200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminProposalSamples200Response>> adminProposalSamples({ 
+  Future<Response<AdminProposalSamples200Response>> adminProposalSamples({
     required String proposalId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -888,10 +888,10 @@ class AdminApi {
   }
 
   /// Validate, sign (Ed25519) and publish bundle N+1 from the active bundle plus drafts. Requires catalog_publisher and a fresh TOTP.
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [publishBundleRequest] 
+  /// * [publishBundleRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -901,7 +901,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [BundleInfo] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<BundleInfo>> adminPublishBundle({ 
+  Future<Response<BundleInfo>> adminPublishBundle({
     required PublishBundleRequest publishBundleRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -989,10 +989,10 @@ class AdminApi {
   }
 
   /// Aggregate classification quality, latency and cost (INV-9)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [window] 
+  /// * [window]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1002,7 +1002,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [QualityStats] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<QualityStats>> adminQuality({ 
+  Future<Response<QualityStats>> adminQuality({
     String? window = '24h',
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1075,7 +1075,7 @@ class AdminApi {
   }
 
   /// Rotate the refresh cookie and issue a new access token
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1087,7 +1087,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminSession] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminSession>> adminRefresh({ 
+  Future<Response<AdminSession>> adminRefresh({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1148,11 +1148,11 @@ class AdminApi {
   }
 
   /// Reject with a reason; mutes the cluster for 30 days
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [proposalId] 
-  /// * [adminRejectProposalRequest] 
+  /// * [proposalId]
+  /// * [adminRejectProposalRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1162,7 +1162,7 @@ class AdminApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminRejectProposal({ 
+  Future<Response<void>> adminRejectProposal({
     required String proposalId,
     required AdminRejectProposalRequest adminRejectProposalRequest,
     CancelToken? cancelToken,
@@ -1223,10 +1223,10 @@ class AdminApi {
   }
 
   /// Run the Go validator (RE2 compile, size limit, fixtures, taxonomy ids) and cluster samples against the draft
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [draftId] 
+  /// * [draftId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1236,7 +1236,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [DraftTestResult] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<DraftTestResult>> adminTestDraft({ 
+  Future<Response<DraftTestResult>> adminTestDraft({
     required String draftId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1304,11 +1304,11 @@ class AdminApi {
   }
 
   /// Save the draft YAML (optimistic concurrency via version)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [draftId] 
-  /// * [updateDraftRequest] 
+  /// * [draftId]
+  /// * [updateDraftRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1318,7 +1318,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [TemplateDraft] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TemplateDraft>> adminUpdateDraft({ 
+  Future<Response<TemplateDraft>> adminUpdateDraft({
     required String draftId,
     required UpdateDraftRequest updateDraftRequest,
     CancelToken? cancelToken,
@@ -1407,7 +1407,7 @@ class AdminApi {
   }
 
   /// Aggregate counts only (no per-user data, INV-9). Requires role&#x3D;admin, aud&#x3D;admin.
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1419,7 +1419,7 @@ class AdminApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AdminStats] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminStats>> getAdminStats({ 
+  Future<Response<AdminStats>> getAdminStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,

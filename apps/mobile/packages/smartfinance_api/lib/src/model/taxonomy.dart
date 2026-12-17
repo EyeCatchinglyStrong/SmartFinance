@@ -14,9 +14,9 @@ part 'taxonomy.g.dart';
 /// Taxonomy
 ///
 /// Properties:
-/// * [taxonomyVersion] 
-/// * [idMapping] 
-/// * [categories] 
+/// * [taxonomyVersion]
+/// * [idMapping]
+/// * [categories]
 @BuiltValue()
 abstract class Taxonomy implements Built<Taxonomy, TaxonomyBuilder> {
   @BuiltValueField(wireName: r'taxonomy_version')
@@ -138,5 +138,3 @@ class _$TaxonomySerializer implements PrimitiveSerializer<Taxonomy> {
     return result.build();
   }
 }
-
-

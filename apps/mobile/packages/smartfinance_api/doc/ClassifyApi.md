@@ -25,8 +25,8 @@ Classify up to 50 scrubbed items interactively (3 s deadline; falls back to empt
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getClassifyApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final ClassifyRequest classifyRequest = {"taxonomy_version":1,"items":[{"item_id":"a1","merchant_text":"هایپراستار ارم","merchant_key":"هایپراستار ارم","direction":"debit","amount_bucket":5,"bank_id":"bank-saman","txn_type":"purchase"}]}; // ClassifyRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final ClassifyRequest classifyRequest = {"taxonomy_version":1,"items":[{"item_id":"a1","merchant_text":"هایپراستار ارم","merchant_key":"هایپراستار ارم","direction":"debit","amount_bucket":5,"bank_id":"bank-saman","txn_type":"purchase"}]}; // ClassifyRequest |
 
 try {
     final response = api.classifySync(idempotencyKey, classifyRequest);
@@ -40,8 +40,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **classifyRequest** | [**ClassifyRequest**](ClassifyRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **classifyRequest** | [**ClassifyRequest**](ClassifyRequest.md)|  |
 
 ### Return type
 
@@ -68,8 +68,8 @@ Async batch classification (backfill), up to 500 items; processed via outbox -> 
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getClassifyApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final ClassifyJobRequest classifyJobRequest = ; // ClassifyJobRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final ClassifyJobRequest classifyJobRequest = ; // ClassifyJobRequest |
 
 try {
     final response = api.createClassifyJob(idempotencyKey, classifyJobRequest);
@@ -83,8 +83,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **classifyJobRequest** | [**ClassifyJobRequest**](ClassifyJobRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **classifyJobRequest** | [**ClassifyJobRequest**](ClassifyJobRequest.md)|  |
 
 ### Return type
 
@@ -111,7 +111,7 @@ Poll a job (results kept 72 h; only the creating device can read it)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getClassifyApi();
-final String jobId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String jobId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.getClassifyJob(jobId);
@@ -125,7 +125,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **jobId** | **String**|  | 
+ **jobId** | **String**|  |
 
 ### Return type
 
@@ -152,8 +152,8 @@ Consented, anonymized correction vote (contributor is an HMAC; k-anonymous promo
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getClassifyApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final FeedbackRequest feedbackRequest = {"merchant_text":"کافه ونوس","merchant_key":"کافه ونوس","from_category_id":"food.groceries","to_category_id":"food.cafe","from_level":"llm","model_ref":"gpt-4o-mini/classify.v3","taxonomy_version":1}; // FeedbackRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final FeedbackRequest feedbackRequest = {"merchant_text":"کافه ونوس","merchant_key":"کافه ونوس","from_category_id":"food.groceries","to_category_id":"food.cafe","from_level":"llm","model_ref":"gpt-4o-mini/classify.v3","taxonomy_version":1}; // FeedbackRequest |
 
 try {
     api.submitFeedback(idempotencyKey, feedbackRequest);
@@ -166,8 +166,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **feedbackRequest** | [**FeedbackRequest**](FeedbackRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **feedbackRequest** | [**FeedbackRequest**](FeedbackRequest.md)|  |
 
 ### Return type
 
@@ -183,4 +183,3 @@ void (empty response body)
  - **Accept**: application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

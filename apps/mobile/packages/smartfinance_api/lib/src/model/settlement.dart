@@ -13,14 +13,14 @@ part 'settlement.g.dart';
 /// Settlement
 ///
 /// Properties:
-/// * [id] 
-/// * [fromMemberId] 
-/// * [toMemberId] 
-/// * [amount] 
-/// * [method] 
-/// * [status] 
-/// * [createdAt] 
-/// * [confirmedAt] 
+/// * [id]
+/// * [fromMemberId]
+/// * [toMemberId]
+/// * [amount]
+/// * [method]
+/// * [status]
+/// * [createdAt]
+/// * [confirmedAt]
 @BuiltValue()
 abstract class Settlement implements Built<Settlement, SettlementBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -262,4 +262,3 @@ class SettlementStatusEnum extends EnumClass {
   static BuiltSet<SettlementStatusEnum> get values => _$settlementStatusEnumValues;
   static SettlementStatusEnum valueOf(String name) => _$settlementStatusEnumValueOf(name);
 }
-

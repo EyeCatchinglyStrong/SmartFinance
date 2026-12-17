@@ -6,6 +6,7 @@ import 'package:drift/backends.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/data/local/balances.dart';
@@ -675,4 +676,75 @@ void main() {
       expect(keysSeen[0], keysSeen[1]);
     },
   );
+
+  test('cipher preparation platform failures report cipherMissing', () async {
+    await expectLater(
+      openLocalVault(
+        isAndroid: () => true,
+        prepareCipher: () async => throw PlatformException(code: 'cipher'),
+      ),
+      throwsA(
+        isA<LocalVaultException>().having(
+          (e) => e.kind,
+          'kind',
+          LocalVaultErrorKind.cipherMissing,
+        ),
+      ),
+    );
+  });
+
+  test('secure store platform failures report keyUnavailable', () async {
+    await expectLater(
+      openLocalVault(
+        isAndroid: () => true,
+        prepareCipher: () async {},
+        resolveFile: () async => File('${tempDir.path}/missing.sqlite'),
+        keyStore: _FailingVaultKeyStore(),
+      ),
+      throwsA(
+        isA<LocalVaultException>().having(
+          (e) => e.kind,
+          'kind',
+          LocalVaultErrorKind.keyUnavailable,
+        ),
+      ),
+    );
+  });
+
+  test('retained setup cannot reuse key after opening', () async {
+    late void Function(VaultRawDatabase) setupAgain;
+    final db = await openLocalVault(
+      keyStore: _MemoryVaultKeyStore(),
+      resolveFile: () async => File('${tempDir.path}/custody.sqlite'),
+      isAndroid: () => true,
+      prepareCipher: () async {},
+      openExecutor: (_, setup) {
+        setupAgain = setup;
+        return NativeDatabase.memory(
+          setup: (_) => setup(_FakeVaultRawDatabase()),
+        );
+      },
+    );
+    await db.close();
+    expect(
+      () => setupAgain(_FakeVaultRawDatabase()),
+      throwsA(
+        isA<LocalVaultException>().having(
+          (e) => e.kind,
+          'kind',
+          LocalVaultErrorKind.keyUnavailable,
+        ),
+      ),
+    );
+  });
+}
+
+class _FailingVaultKeyStore implements VaultKeyStore {
+  @override
+  Future<String?> read(String key) async =>
+      throw PlatformException(code: 'store');
+  @override
+  Future<void> write(String key, String value) async {}
+  @override
+  Future<void> delete(String key) async {}
 }

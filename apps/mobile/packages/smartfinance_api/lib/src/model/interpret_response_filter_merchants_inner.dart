@@ -11,9 +11,9 @@ part 'interpret_response_filter_merchants_inner.g.dart';
 /// InterpretResponseFilterMerchantsInner
 ///
 /// Properties:
-/// * [merchantKey] 
-/// * [displayNameFa] 
-/// * [score] 
+/// * [merchantKey]
+/// * [displayNameFa]
+/// * [score]
 @BuiltValue()
 abstract class InterpretResponseFilterMerchantsInner implements Built<InterpretResponseFilterMerchantsInner, InterpretResponseFilterMerchantsInnerBuilder> {
   @BuiltValueField(wireName: r'merchant_key')
@@ -144,5 +144,3 @@ class _$InterpretResponseFilterMerchantsInnerSerializer implements PrimitiveSeri
     return result.build();
   }
 }
-
-

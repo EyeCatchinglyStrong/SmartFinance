@@ -12,8 +12,8 @@ part 'crypto_wallet_ref.g.dart';
 /// CryptoWalletRef
 ///
 /// Properties:
-/// * [chain] 
-/// * [network] 
+/// * [chain]
+/// * [network]
 /// * [address] - Public address only (INV-8)
 @BuiltValue()
 abstract class CryptoWalletRef implements Built<CryptoWalletRef, CryptoWalletRefBuilder> {
@@ -180,4 +180,3 @@ class CryptoWalletRefNetworkEnum extends EnumClass {
   static BuiltSet<CryptoWalletRefNetworkEnum> get values => _$cryptoWalletRefNetworkEnumValues;
   static CryptoWalletRefNetworkEnum valueOf(String name) => _$cryptoWalletRefNetworkEnumValueOf(name);
 }
-

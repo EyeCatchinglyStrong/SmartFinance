@@ -11,10 +11,10 @@ part 'crypto_asset.g.dart';
 /// CryptoAsset
 ///
 /// Properties:
-/// * [symbol] 
-/// * [contractAddress] 
+/// * [symbol]
+/// * [contractAddress]
 /// * [balanceRaw] - Smallest on-chain unit as a decimal string
-/// * [decimals] 
+/// * [decimals]
 @BuiltValue()
 abstract class CryptoAsset implements Built<CryptoAsset, CryptoAssetBuilder> {
   @BuiltValueField(wireName: r'symbol')
@@ -155,5 +155,3 @@ class _$CryptoAssetSerializer implements PrimitiveSerializer<CryptoAsset> {
     return result.build();
   }
 }
-
-

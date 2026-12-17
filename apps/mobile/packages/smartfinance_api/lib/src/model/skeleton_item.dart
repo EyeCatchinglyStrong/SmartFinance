@@ -11,10 +11,10 @@ part 'skeleton_item.g.dart';
 /// SkeletonItem
 ///
 /// Properties:
-/// * [bankId] 
-/// * [senderId] 
+/// * [bankId]
+/// * [senderId]
 /// * [skeletonText] - Placeholders only: [مبلغ] [کارت] [مانده] [تاریخ] [ساعت] [کد] [نام] [متن]
-/// * [skeletonHash] 
+/// * [skeletonHash]
 @BuiltValue()
 abstract class SkeletonItem implements Built<SkeletonItem, SkeletonItemBuilder> {
   @BuiltValueField(wireName: r'bank_id')
@@ -152,5 +152,3 @@ class _$SkeletonItemSerializer implements PrimitiveSerializer<SkeletonItem> {
     return result.build();
   }
 }
-
-

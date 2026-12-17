@@ -11,9 +11,9 @@ part 'admin_session.g.dart';
 /// AdminSession
 ///
 /// Properties:
-/// * [accessToken] 
-/// * [expiresIn] 
-/// * [mustChangePassword] 
+/// * [accessToken]
+/// * [expiresIn]
+/// * [mustChangePassword]
 @BuiltValue()
 abstract class AdminSession implements Built<AdminSession, AdminSessionBuilder> {
   @BuiltValueField(wireName: r'access_token')
@@ -135,5 +135,3 @@ class _$AdminSessionSerializer implements PrimitiveSerializer<AdminSession> {
     return result.build();
   }
 }
-
-

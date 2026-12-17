@@ -11,8 +11,8 @@ part 'space_summary_last_expense.g.dart';
 /// SpaceSummaryLastExpense
 ///
 /// Properties:
-/// * [description] 
-/// * [paidByNickname] 
+/// * [description]
+/// * [paidByNickname]
 @BuiltValue()
 abstract class SpaceSummaryLastExpense implements Built<SpaceSummaryLastExpense, SpaceSummaryLastExpenseBuilder> {
   @BuiltValueField(wireName: r'description')
@@ -125,5 +125,3 @@ class _$SpaceSummaryLastExpenseSerializer implements PrimitiveSerializer<SpaceSu
     return result.build();
   }
 }
-
-

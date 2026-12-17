@@ -12,8 +12,8 @@ part 'token_pair.g.dart';
 /// TokenPair
 ///
 /// Properties:
-/// * [accessToken] 
-/// * [tokenType] 
+/// * [accessToken]
+/// * [tokenType]
 /// * [expiresIn] - seconds
 /// * [refreshToken] - Opaque, single-use (rotated)
 @BuiltValue()
@@ -169,4 +169,3 @@ class TokenPairTokenTypeEnum extends EnumClass {
   static BuiltSet<TokenPairTokenTypeEnum> get values => _$tokenPairTokenTypeEnumValues;
   static TokenPairTokenTypeEnum valueOf(String name) => _$tokenPairTokenTypeEnumValueOf(name);
 }
-

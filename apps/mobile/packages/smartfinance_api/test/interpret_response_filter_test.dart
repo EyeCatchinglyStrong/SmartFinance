@@ -32,13 +32,13 @@ void main() {
       // TODO
     });
 
-    // Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+    // Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
     // String amountMinMinor
     test('to test the property `amountMinMinor`', () async {
       // TODO
     });
 
-    // Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+    // Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
     // String amountMaxMinor
     test('to test the property `amountMaxMinor`', () async {
       // TODO

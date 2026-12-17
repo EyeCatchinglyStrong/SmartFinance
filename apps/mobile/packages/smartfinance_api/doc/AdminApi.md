@@ -39,7 +39,7 @@ Change the admin password (required after a one-time password)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final AdminPasswordChange adminPasswordChange = ; // AdminPasswordChange | 
+final AdminPasswordChange adminPasswordChange = ; // AdminPasswordChange |
 
 try {
     api.adminChangePassword(adminPasswordChange);
@@ -52,7 +52,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **adminPasswordChange** | [**AdminPasswordChange**](AdminPasswordChange.md)|  | 
+ **adminPasswordChange** | [**AdminPasswordChange**](AdminPasswordChange.md)|  |
 
 ### Return type
 
@@ -79,7 +79,7 @@ Create a draft from an active template, a proposal, or empty (new bank format)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final CreateDraftRequest createDraftRequest = {"source":"proposal","proposal_id":"0193d000-0000-7000-8000-000000000301"}; // CreateDraftRequest | 
+final CreateDraftRequest createDraftRequest = {"source":"proposal","proposal_id":"0193d000-0000-7000-8000-000000000301"}; // CreateDraftRequest |
 
 try {
     final response = api.adminCreateDraft(createDraftRequest);
@@ -93,7 +93,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **createDraftRequest** | [**CreateDraftRequest**](CreateDraftRequest.md)|  | 
+ **createDraftRequest** | [**CreateDraftRequest**](CreateDraftRequest.md)|  |
 
 ### Return type
 
@@ -120,7 +120,7 @@ Discard the draft
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     api.adminDeleteDraft(draftId);
@@ -133,7 +133,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **draftId** | **String**|  | 
+ **draftId** | **String**|  |
 
 ### Return type
 
@@ -160,7 +160,7 @@ Draft detail
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.adminGetDraft(draftId);
@@ -174,7 +174,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **draftId** | **String**|  | 
+ **draftId** | **String**|  |
 
 ### Return type
 
@@ -349,7 +349,7 @@ Email + password + TOTP sign-in. Sets the refresh cookie; returns a 10-minute ad
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final AdminLoginRequest adminLoginRequest = {"email":"operator@example.com","password":"correct horse battery staple","totp":"492039"}; // AdminLoginRequest | 
+final AdminLoginRequest adminLoginRequest = {"email":"operator@example.com","password":"correct horse battery staple","totp":"492039"}; // AdminLoginRequest |
 
 try {
     final response = api.adminLogin(adminLoginRequest);
@@ -363,7 +363,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **adminLoginRequest** | [**AdminLoginRequest**](AdminLoginRequest.md)|  | 
+ **adminLoginRequest** | [**AdminLoginRequest**](AdminLoginRequest.md)|  |
 
 ### Return type
 
@@ -426,7 +426,7 @@ Representative skeletons for the proposal's cluster (placeholders only)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String proposalId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String proposalId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.adminProposalSamples(proposalId);
@@ -440,7 +440,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **proposalId** | **String**|  | 
+ **proposalId** | **String**|  |
 
 ### Return type
 
@@ -467,7 +467,7 @@ Validate, sign (Ed25519) and publish bundle N+1 from the active bundle plus draf
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final PublishBundleRequest publishBundleRequest = {"draft_ids":["0193d000-0000-7000-8000-000000000401"],"totp":"118204","expected_active_version":42}; // PublishBundleRequest | 
+final PublishBundleRequest publishBundleRequest = {"draft_ids":["0193d000-0000-7000-8000-000000000401"],"totp":"118204","expected_active_version":42}; // PublishBundleRequest |
 
 try {
     final response = api.adminPublishBundle(publishBundleRequest);
@@ -481,7 +481,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **publishBundleRequest** | [**PublishBundleRequest**](PublishBundleRequest.md)|  | 
+ **publishBundleRequest** | [**PublishBundleRequest**](PublishBundleRequest.md)|  |
 
 ### Return type
 
@@ -508,7 +508,7 @@ Aggregate classification quality, latency and cost (INV-9)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String window = window_example; // String | 
+final String window = window_example; // String |
 
 try {
     final response = api.adminQuality(window);
@@ -586,8 +586,8 @@ Reject with a reason; mutes the cluster for 30 days
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String proposalId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final AdminRejectProposalRequest adminRejectProposalRequest = ; // AdminRejectProposalRequest | 
+final String proposalId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final AdminRejectProposalRequest adminRejectProposalRequest = ; // AdminRejectProposalRequest |
 
 try {
     api.adminRejectProposal(proposalId, adminRejectProposalRequest);
@@ -600,8 +600,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **proposalId** | **String**|  | 
- **adminRejectProposalRequest** | [**AdminRejectProposalRequest**](AdminRejectProposalRequest.md)|  | 
+ **proposalId** | **String**|  |
+ **adminRejectProposalRequest** | [**AdminRejectProposalRequest**](AdminRejectProposalRequest.md)|  |
 
 ### Return type
 
@@ -628,7 +628,7 @@ Run the Go validator (RE2 compile, size limit, fixtures, taxonomy ids) and clust
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 
 try {
     final response = api.adminTestDraft(draftId);
@@ -642,7 +642,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **draftId** | **String**|  | 
+ **draftId** | **String**|  |
 
 ### Return type
 
@@ -669,8 +669,8 @@ Save the draft YAML (optimistic concurrency via version)
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getAdminApi();
-final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final UpdateDraftRequest updateDraftRequest = ; // UpdateDraftRequest | 
+final String draftId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final UpdateDraftRequest updateDraftRequest = ; // UpdateDraftRequest |
 
 try {
     final response = api.adminUpdateDraft(draftId, updateDraftRequest);
@@ -684,8 +684,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **draftId** | **String**|  | 
- **updateDraftRequest** | [**UpdateDraftRequest**](UpdateDraftRequest.md)|  | 
+ **draftId** | **String**|  |
+ **updateDraftRequest** | [**UpdateDraftRequest**](UpdateDraftRequest.md)|  |
 
 ### Return type
 
@@ -738,4 +738,3 @@ This endpoint does not need any parameter.
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

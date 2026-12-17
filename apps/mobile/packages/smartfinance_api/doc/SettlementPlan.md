@@ -8,8 +8,6 @@ import 'package:smartfinance_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**transfers** | [**BuiltList&lt;SettlementTransfer&gt;**](SettlementTransfer.md) |  | 
+**transfers** | [**BuiltList&lt;SettlementTransfer&gt;**](SettlementTransfer.md) |  |
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
-
-

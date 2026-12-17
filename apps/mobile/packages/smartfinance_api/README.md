@@ -55,7 +55,7 @@ import 'package:smartfinance_api/smartfinance_api.dart';
 
 
 final api = SmartfinanceApi().getAdminApi();
-final AdminPasswordChange adminPasswordChange = ; // AdminPasswordChange | 
+final AdminPasswordChange adminPasswordChange = ; // AdminPasswordChange |
 
 try {
     api.adminChangePassword(adminPasswordChange);
@@ -259,6 +259,3 @@ Authentication schemes defined for the API:
 
 
 ## Author
-
-
-

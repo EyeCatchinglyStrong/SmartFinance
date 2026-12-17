@@ -11,8 +11,8 @@ part 'taxonomy_id_mapping_inner.g.dart';
 /// TaxonomyIdMappingInner
 ///
 /// Properties:
-/// * [oldId] 
-/// * [newId] 
+/// * [oldId]
+/// * [newId]
 @BuiltValue()
 abstract class TaxonomyIdMappingInner implements Built<TaxonomyIdMappingInner, TaxonomyIdMappingInnerBuilder> {
   @BuiltValueField(wireName: r'old_id')
@@ -119,5 +119,3 @@ class _$TaxonomyIdMappingInnerSerializer implements PrimitiveSerializer<Taxonomy
     return result.build();
   }
 }
-
-

@@ -11,11 +11,11 @@ part 'signed_template_bundle.g.dart';
 /// SignedTemplateBundle
 ///
 /// Properties:
-/// * [bundleVersion] 
-/// * [taxonomyVersion] 
-/// * [keyId] 
+/// * [bundleVersion]
+/// * [taxonomyVersion]
+/// * [keyId]
 /// * [signature] - Ed25519 signature (base64url) over the exact bytes of `bundle` after base64url decoding
-/// * [publishedAt] 
+/// * [publishedAt]
 /// * [bundle] - base64url of canonical JSON (RFC 8785) matching catalog/templates/bundle.schema.json
 @BuiltValue()
 abstract class SignedTemplateBundle implements Built<SignedTemplateBundle, SignedTemplateBundleBuilder> {
@@ -185,5 +185,3 @@ class _$SignedTemplateBundleSerializer implements PrimitiveSerializer<SignedTemp
     return result.build();
   }
 }
-
-

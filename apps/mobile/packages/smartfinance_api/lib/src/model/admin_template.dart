@@ -11,13 +11,13 @@ part 'admin_template.g.dart';
 /// AdminTemplate
 ///
 /// Properties:
-/// * [templateId] 
-/// * [bankId] 
-/// * [version] 
+/// * [templateId]
+/// * [bankId]
+/// * [version]
 /// * [matchRateBp] - null when fewer than 5 devices contributed in 7 days
-/// * [fixturesPassing] 
-/// * [openProposals] 
-/// * [needsReview] 
+/// * [fixturesPassing]
+/// * [openProposals]
+/// * [needsReview]
 @BuiltValue()
 abstract class AdminTemplate implements Built<AdminTemplate, AdminTemplateBuilder> {
   @BuiltValueField(wireName: r'template_id')
@@ -203,5 +203,3 @@ class _$AdminTemplateSerializer implements PrimitiveSerializer<AdminTemplate> {
     return result.build();
   }
 }
-
-

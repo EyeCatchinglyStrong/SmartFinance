@@ -11,20 +11,20 @@ part 'crypto_price.g.dart';
 /// CryptoPrice
 ///
 /// Properties:
-/// * [symbol] 
-/// * [usdCents] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [irrMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+/// * [symbol]
+/// * [usdCents] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [irrMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
 /// * [change24hBp] - Basis points (1% = 100); not money
 @BuiltValue()
 abstract class CryptoPrice implements Built<CryptoPrice, CryptoPriceBuilder> {
   @BuiltValueField(wireName: r'symbol')
   String get symbol;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'usd_cents')
   String get usdCents;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'irr_minor')
   String get irrMinor;
 
@@ -154,5 +154,3 @@ class _$CryptoPriceSerializer implements PrimitiveSerializer<CryptoPrice> {
     return result.build();
   }
 }
-
-

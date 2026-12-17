@@ -13,7 +13,7 @@ part 'admin_list_bundles200_response.g.dart';
 /// AdminListBundles200Response
 ///
 /// Properties:
-/// * [bundles] 
+/// * [bundles]
 @BuiltValue()
 abstract class AdminListBundles200Response implements Built<AdminListBundles200Response, AdminListBundles200ResponseBuilder> {
   @BuiltValueField(wireName: r'bundles')
@@ -105,5 +105,3 @@ class _$AdminListBundles200ResponseSerializer implements PrimitiveSerializer<Adm
     return result.build();
   }
 }
-
-

@@ -14,12 +14,12 @@ part 'create_space_expense_request.g.dart';
 /// CreateSpaceExpenseRequest
 ///
 /// Properties:
-/// * [description] 
-/// * [total] 
-/// * [paidByMemberId] 
-/// * [occurredAt] 
-/// * [splitType] 
-/// * [participants] 
+/// * [description]
+/// * [total]
+/// * [paidByMemberId]
+/// * [occurredAt]
+/// * [splitType]
+/// * [participants]
 @BuiltValue()
 abstract class CreateSpaceExpenseRequest implements Built<CreateSpaceExpenseRequest, CreateSpaceExpenseRequestBuilder> {
   @BuiltValueField(wireName: r'description')
@@ -205,4 +205,3 @@ class CreateSpaceExpenseRequestSplitTypeEnum extends EnumClass {
   static BuiltSet<CreateSpaceExpenseRequestSplitTypeEnum> get values => _$createSpaceExpenseRequestSplitTypeEnumValues;
   static CreateSpaceExpenseRequestSplitTypeEnum valueOf(String name) => _$createSpaceExpenseRequestSplitTypeEnumValueOf(name);
 }
-

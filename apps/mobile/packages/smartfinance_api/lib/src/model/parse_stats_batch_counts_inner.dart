@@ -11,9 +11,9 @@ part 'parse_stats_batch_counts_inner.g.dart';
 /// ParseStatsBatchCountsInner
 ///
 /// Properties:
-/// * [templateId] 
-/// * [matched] 
-/// * [fallback] 
+/// * [templateId]
+/// * [matched]
+/// * [fallback]
 @BuiltValue()
 abstract class ParseStatsBatchCountsInner implements Built<ParseStatsBatchCountsInner, ParseStatsBatchCountsInnerBuilder> {
   @BuiltValueField(wireName: r'template_id')
@@ -135,5 +135,3 @@ class _$ParseStatsBatchCountsInnerSerializer implements PrimitiveSerializer<Pars
     return result.build();
   }
 }
-
-

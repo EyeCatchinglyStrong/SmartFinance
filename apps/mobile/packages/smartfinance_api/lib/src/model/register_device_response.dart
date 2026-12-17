@@ -12,8 +12,8 @@ part 'register_device_response.g.dart';
 /// RegisterDeviceResponse
 ///
 /// Properties:
-/// * [deviceId] 
-/// * [tokens] 
+/// * [deviceId]
+/// * [tokens]
 @BuiltValue()
 abstract class RegisterDeviceResponse implements Built<RegisterDeviceResponse, RegisterDeviceResponseBuilder> {
   @BuiltValueField(wireName: r'device_id')
@@ -120,5 +120,3 @@ class _$RegisterDeviceResponseSerializer implements PrimitiveSerializer<Register
     return result.build();
   }
 }
-
-

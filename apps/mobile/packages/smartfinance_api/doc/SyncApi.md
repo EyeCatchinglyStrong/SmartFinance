@@ -76,7 +76,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **month** | **int**| Jalali yyyymm | 
+ **month** | **int**| Jalali yyyymm |
 
 ### Return type
 
@@ -140,8 +140,8 @@ Records changed after the cursor (server sequence), up to 500 per page
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSyncApi();
-final String cursor = 98100; // String | 
-final int limit = 56; // int | 
+final String cursor = 98100; // String |
+final int limit = 56; // int |
 
 try {
     final response = api.syncPull(cursor, limit);
@@ -155,7 +155,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cursor** | **String**|  | 
+ **cursor** | **String**|  |
  **limit** | **int**|  | [optional] [default to 500]
 
 ### Return type
@@ -183,8 +183,8 @@ Upsert up to 500 changed records (LWW per record); one transaction per batch
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSyncApi();
-final String idempotencyKey = idempotencyKey_example; // String | 
-final SyncPushRequest syncPushRequest = {"device_id":"0193a1b2-0000-7000-8000-00000000d001","records":[{"table":"transactions","id":"0193c000-0000-7000-8000-000000000101","version":3,"updated_at":"2026-11-15T14:59:00Z","deleted_at":null,"fields":{"account_id":"0193c000-0000-7000-8000-000000000001","occurred_at":"2026-11-15T09:12:00Z","amount_minor":"2840000","currency":"IRR","direction":"expense","type":"purchase","category_id":"food.restaurant","status":"confirmed","merchant_name":"اسنپ‌فود","note":null}}]}; // SyncPushRequest | 
+final String idempotencyKey = idempotencyKey_example; // String |
+final SyncPushRequest syncPushRequest = {"device_id":"0193a1b2-0000-7000-8000-00000000d001","records":[{"table":"transactions","id":"0193c000-0000-7000-8000-000000000101","version":3,"updated_at":"2026-11-15T14:59:00Z","deleted_at":null,"fields":{"account_id":"0193c000-0000-7000-8000-000000000001","occurred_at":"2026-11-15T09:12:00Z","amount_minor":"2840000","currency":"IRR","direction":"expense","type":"purchase","category_id":"food.restaurant","status":"confirmed","merchant_name":"اسنپ‌فود","note":null}}]}; // SyncPushRequest |
 
 try {
     final response = api.syncPush(idempotencyKey, syncPushRequest);
@@ -198,8 +198,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  | 
- **syncPushRequest** | [**SyncPushRequest**](SyncPushRequest.md)|  | 
+ **idempotencyKey** | **String**|  |
+ **syncPushRequest** | [**SyncPushRequest**](SyncPushRequest.md)|  |
 
 ### Return type
 
@@ -215,4 +215,3 @@ Name | Type | Description  | Notes
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

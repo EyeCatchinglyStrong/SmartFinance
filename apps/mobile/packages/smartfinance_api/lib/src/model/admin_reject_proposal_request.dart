@@ -11,7 +11,7 @@ part 'admin_reject_proposal_request.g.dart';
 /// AdminRejectProposalRequest
 ///
 /// Properties:
-/// * [reason] 
+/// * [reason]
 @BuiltValue()
 abstract class AdminRejectProposalRequest implements Built<AdminRejectProposalRequest, AdminRejectProposalRequestBuilder> {
   @BuiltValueField(wireName: r'reason')
@@ -103,5 +103,3 @@ class _$AdminRejectProposalRequestSerializer implements PrimitiveSerializer<Admi
     return result.build();
   }
 }
-
-

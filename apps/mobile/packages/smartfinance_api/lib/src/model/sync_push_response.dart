@@ -13,8 +13,8 @@ part 'sync_push_response.g.dart';
 /// SyncPushResponse
 ///
 /// Properties:
-/// * [results] 
-/// * [serverCursor] 
+/// * [results]
+/// * [serverCursor]
 @BuiltValue()
 abstract class SyncPushResponse implements Built<SyncPushResponse, SyncPushResponseBuilder> {
   @BuiltValueField(wireName: r'results')
@@ -121,5 +121,3 @@ class _$SyncPushResponseSerializer implements PrimitiveSerializer<SyncPushRespon
     return result.build();
   }
 }
-
-

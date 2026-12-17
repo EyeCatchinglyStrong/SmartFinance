@@ -11,8 +11,8 @@ part 'admin_password_change.g.dart';
 /// AdminPasswordChange
 ///
 /// Properties:
-/// * [currentPassword] 
-/// * [newPassword] 
+/// * [currentPassword]
+/// * [newPassword]
 @BuiltValue()
 abstract class AdminPasswordChange implements Built<AdminPasswordChange, AdminPasswordChangeBuilder> {
   @BuiltValueField(wireName: r'current_password')
@@ -119,5 +119,3 @@ class _$AdminPasswordChangeSerializer implements PrimitiveSerializer<AdminPasswo
     return result.build();
   }
 }
-
-

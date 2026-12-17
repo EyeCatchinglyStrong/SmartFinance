@@ -13,7 +13,7 @@ part 'send_otp_request.g.dart';
 ///
 /// Properties:
 /// * [phone] - E.164 Iranian mobile
-/// * [channel] 
+/// * [channel]
 /// * [captcha] - ALTCHA solution payload, base64
 @BuiltValue()
 abstract class SendOtpRequest implements Built<SendOtpRequest, SendOtpRequestBuilder> {
@@ -139,5 +139,3 @@ class _$SendOtpRequestSerializer implements PrimitiveSerializer<SendOtpRequest> 
     return result.build();
   }
 }
-
-

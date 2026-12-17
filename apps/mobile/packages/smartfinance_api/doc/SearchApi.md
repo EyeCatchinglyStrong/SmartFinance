@@ -22,7 +22,7 @@ Turn a natural-language ledger query into a structured filter (RAG over taxonomy
 import 'package:smartfinance_api/api.dart';
 
 final api = SmartfinanceApi().getSearchApi();
-final InterpretRequest interpretRequest = {"query":"قهوه‌های ماه پیش بالای ۲۰۰ هزار تومان","locale":"fa","today_jalali":"1405-08-15","taxonomy_version":1}; // InterpretRequest | 
+final InterpretRequest interpretRequest = {"query":"قهوه‌های ماه پیش بالای ۲۰۰ هزار تومان","locale":"fa","today_jalali":"1405-08-15","taxonomy_version":1}; // InterpretRequest |
 
 try {
     final response = api.interpretSearch(interpretRequest);
@@ -36,7 +36,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **interpretRequest** | [**InterpretRequest**](InterpretRequest.md)|  | 
+ **interpretRequest** | [**InterpretRequest**](InterpretRequest.md)|  |
 
 ### Return type
 
@@ -52,4 +52,3 @@ Name | Type | Description  | Notes
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-

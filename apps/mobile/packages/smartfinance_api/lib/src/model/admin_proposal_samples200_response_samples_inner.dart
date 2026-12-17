@@ -11,8 +11,8 @@ part 'admin_proposal_samples200_response_samples_inner.g.dart';
 /// AdminProposalSamples200ResponseSamplesInner
 ///
 /// Properties:
-/// * [skeletonText] 
-/// * [deviceCount] 
+/// * [skeletonText]
+/// * [deviceCount]
 @BuiltValue()
 abstract class AdminProposalSamples200ResponseSamplesInner implements Built<AdminProposalSamples200ResponseSamplesInner, AdminProposalSamples200ResponseSamplesInnerBuilder> {
   @BuiltValueField(wireName: r'skeleton_text')
@@ -119,5 +119,3 @@ class _$AdminProposalSamples200ResponseSamplesInnerSerializer implements Primiti
     return result.build();
   }
 }
-
-

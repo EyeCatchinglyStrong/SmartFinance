@@ -11,9 +11,9 @@ part 'quality_stats_buckets_inner.g.dart';
 /// QualityStatsBucketsInner
 ///
 /// Properties:
-/// * [minBp] 
-/// * [maxBp] 
-/// * [shareBp] 
+/// * [minBp]
+/// * [maxBp]
+/// * [shareBp]
 @BuiltValue()
 abstract class QualityStatsBucketsInner implements Built<QualityStatsBucketsInner, QualityStatsBucketsInnerBuilder> {
   @BuiltValueField(wireName: r'min_bp')
@@ -135,5 +135,3 @@ class _$QualityStatsBucketsInnerSerializer implements PrimitiveSerializer<Qualit
     return result.build();
   }
 }
-
-

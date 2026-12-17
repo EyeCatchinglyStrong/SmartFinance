@@ -12,14 +12,14 @@ part 'classify_item.g.dart';
 /// ClassifyItem
 ///
 /// Properties:
-/// * [itemId] 
+/// * [itemId]
 /// * [merchantText] - Scrubbed on device; scrubbed again by core and AI
-/// * [merchantKey] 
-/// * [direction] 
+/// * [merchantKey]
+/// * [direction]
 /// * [amountBucket] - floor(log10(amount_minor)); never the exact amount
-/// * [bankId] 
-/// * [txnType] 
-/// * [locale] 
+/// * [bankId]
+/// * [txnType]
+/// * [locale]
 @BuiltValue()
 abstract class ClassifyItem implements Built<ClassifyItem, ClassifyItemBuilder> {
   @BuiltValueField(wireName: r'item_id')
@@ -286,4 +286,3 @@ class ClassifyItemLocaleEnum extends EnumClass {
   static BuiltSet<ClassifyItemLocaleEnum> get values => _$classifyItemLocaleEnumValues;
   static ClassifyItemLocaleEnum valueOf(String name) => _$classifyItemLocaleEnumValueOf(name);
 }
-

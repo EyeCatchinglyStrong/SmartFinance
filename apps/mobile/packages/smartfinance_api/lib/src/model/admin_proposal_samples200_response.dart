@@ -13,7 +13,7 @@ part 'admin_proposal_samples200_response.g.dart';
 /// AdminProposalSamples200Response
 ///
 /// Properties:
-/// * [samples] 
+/// * [samples]
 @BuiltValue()
 abstract class AdminProposalSamples200Response implements Built<AdminProposalSamples200Response, AdminProposalSamples200ResponseBuilder> {
   @BuiltValueField(wireName: r'samples')
@@ -105,5 +105,3 @@ class _$AdminProposalSamples200ResponseSerializer implements PrimitiveSerializer
     return result.build();
   }
 }
-
-

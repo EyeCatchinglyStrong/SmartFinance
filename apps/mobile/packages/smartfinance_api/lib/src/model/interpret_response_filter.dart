@@ -13,14 +13,14 @@ part 'interpret_response_filter.g.dart';
 /// InterpretResponseFilter
 ///
 /// Properties:
-/// * [categoryIds] 
-/// * [merchants] 
-/// * [direction] 
-/// * [jalaliFrom] 
-/// * [jalaliTo] 
-/// * [amountMinMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [amountMaxMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [textTerms] 
+/// * [categoryIds]
+/// * [merchants]
+/// * [direction]
+/// * [jalaliFrom]
+/// * [jalaliTo]
+/// * [amountMinMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [amountMaxMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [textTerms]
 @BuiltValue()
 abstract class InterpretResponseFilter implements Built<InterpretResponseFilter, InterpretResponseFilterBuilder> {
   @BuiltValueField(wireName: r'category_ids')
@@ -39,11 +39,11 @@ abstract class InterpretResponseFilter implements Built<InterpretResponseFilter,
   @BuiltValueField(wireName: r'jalali_to')
   String? get jalaliTo;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'amount_min_minor')
   String? get amountMinMinor;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'amount_max_minor')
   String? get amountMaxMinor;
 
@@ -262,4 +262,3 @@ class InterpretResponseFilterDirectionEnum extends EnumClass {
   static BuiltSet<InterpretResponseFilterDirectionEnum> get values => _$interpretResponseFilterDirectionEnumValues;
   static InterpretResponseFilterDirectionEnum valueOf(String name) => _$interpretResponseFilterDirectionEnumValueOf(name);
 }
-

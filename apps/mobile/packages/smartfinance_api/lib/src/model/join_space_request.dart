@@ -11,9 +11,9 @@ part 'join_space_request.g.dart';
 /// JoinSpaceRequest
 ///
 /// Properties:
-/// * [inviteCode] 
+/// * [inviteCode]
 /// * [nickname] - User-chosen display name, envelope-encrypted at rest, never logged.
-/// * [claimMemberId] 
+/// * [claimMemberId]
 @BuiltValue()
 abstract class JoinSpaceRequest implements Built<JoinSpaceRequest, JoinSpaceRequestBuilder> {
   @BuiltValueField(wireName: r'invite_code')
@@ -139,5 +139,3 @@ class _$JoinSpaceRequestSerializer implements PrimitiveSerializer<JoinSpaceReque
     return result.build();
   }
 }
-
-

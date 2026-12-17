@@ -23,7 +23,7 @@ class DevicesApi {
   const DevicesApi(this._dio, this._serializers);
 
   /// Get a single-use nonce for device registration (valid 60 s)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -35,7 +35,7 @@ class DevicesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [DeviceChallenge] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<DeviceChallenge>> createDeviceChallenge({ 
+  Future<Response<DeviceChallenge>> createDeviceChallenge({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -96,7 +96,7 @@ class DevicesApi {
   }
 
   /// Revoke the calling device (guest or linked). For a linked device whose user token is unavailable, also deletes the linked user. Authenticated by a device or user token.
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [deleteLinkedUser] - When true and the device is linked, run the full user deletion (same as DELETE /v1/me).
@@ -109,7 +109,7 @@ class DevicesApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> deleteMyDevice({ 
+  Future<Response<void>> deleteMyDevice({
     bool? deleteLinkedUser = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -154,10 +154,10 @@ class DevicesApi {
   }
 
   /// Register an anonymous device by public key and receive a guest token pair
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [registerDeviceRequest] 
+  /// * [registerDeviceRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -167,7 +167,7 @@ class DevicesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [RegisterDeviceResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<RegisterDeviceResponse>> registerDevice({ 
+  Future<Response<RegisterDeviceResponse>> registerDevice({
     required RegisterDeviceRequest registerDeviceRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

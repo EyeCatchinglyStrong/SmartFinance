@@ -11,11 +11,15 @@ class _$ReadinessChecks extends ReadinessChecks {
   final CheckStatus database;
   @override
   final CheckStatus? ai;
+  @override
+  final BuiltMap<String, CheckStatus> additionalProperties;
 
   factory _$ReadinessChecks([void Function(ReadinessChecksBuilder)? updates]) =>
       (ReadinessChecksBuilder()..update(updates))._build();
 
-  _$ReadinessChecks._({required this.database, this.ai}) : super._();
+  _$ReadinessChecks._(
+      {required this.database, this.ai, required this.additionalProperties})
+      : super._();
   @override
   ReadinessChecks rebuild(void Function(ReadinessChecksBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -28,7 +32,8 @@ class _$ReadinessChecks extends ReadinessChecks {
     if (identical(other, this)) return true;
     return other is ReadinessChecks &&
         database == other.database &&
-        ai == other.ai;
+        ai == other.ai &&
+        additionalProperties == other.additionalProperties;
   }
 
   @override
@@ -36,6 +41,7 @@ class _$ReadinessChecks extends ReadinessChecks {
     var _$hash = 0;
     _$hash = $jc(_$hash, database.hashCode);
     _$hash = $jc(_$hash, ai.hashCode);
+    _$hash = $jc(_$hash, additionalProperties.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -44,7 +50,8 @@ class _$ReadinessChecks extends ReadinessChecks {
   String toString() {
     return (newBuiltValueToStringHelper(r'ReadinessChecks')
           ..add('database', database)
-          ..add('ai', ai))
+          ..add('ai', ai)
+          ..add('additionalProperties', additionalProperties))
         .toString();
   }
 }
@@ -61,6 +68,13 @@ class ReadinessChecksBuilder
   CheckStatus? get ai => _$this._ai;
   set ai(CheckStatus? ai) => _$this._ai = ai;
 
+  MapBuilder<String, CheckStatus>? _additionalProperties;
+  MapBuilder<String, CheckStatus> get additionalProperties =>
+      _$this._additionalProperties ??= MapBuilder<String, CheckStatus>();
+  set additionalProperties(
+          MapBuilder<String, CheckStatus>? additionalProperties) =>
+      _$this._additionalProperties = additionalProperties;
+
   ReadinessChecksBuilder() {
     ReadinessChecks._defaults(this);
   }
@@ -70,6 +84,7 @@ class ReadinessChecksBuilder
     if ($v != null) {
       _database = $v.database;
       _ai = $v.ai;
+      _additionalProperties = $v.additionalProperties.toBuilder();
       _$v = null;
     }
     return this;
@@ -89,12 +104,26 @@ class ReadinessChecksBuilder
   ReadinessChecks build() => _build();
 
   _$ReadinessChecks _build() {
-    final _$result = _$v ??
-        _$ReadinessChecks._(
-          database: BuiltValueNullFieldError.checkNotNull(
-              database, r'ReadinessChecks', 'database'),
-          ai: ai,
-        );
+    _$ReadinessChecks _$result;
+    try {
+      _$result = _$v ??
+          _$ReadinessChecks._(
+            database: BuiltValueNullFieldError.checkNotNull(
+                database, r'ReadinessChecks', 'database'),
+            ai: ai,
+            additionalProperties: additionalProperties.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'additionalProperties';
+        additionalProperties.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'ReadinessChecks', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

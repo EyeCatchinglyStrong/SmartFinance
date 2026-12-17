@@ -12,11 +12,11 @@ part 'altcha_challenge.g.dart';
 /// AltchaChallenge
 ///
 /// Properties:
-/// * [algorithm] 
-/// * [challenge] 
-/// * [maxnumber] 
-/// * [salt] 
-/// * [signature] 
+/// * [algorithm]
+/// * [challenge]
+/// * [maxnumber]
+/// * [salt]
+/// * [signature]
 @BuiltValue()
 abstract class AltchaChallenge implements Built<AltchaChallenge, AltchaChallengeBuilder> {
   @BuiltValueField(wireName: r'algorithm')
@@ -183,4 +183,3 @@ class AltchaChallengeAlgorithmEnum extends EnumClass {
   static BuiltSet<AltchaChallengeAlgorithmEnum> get values => _$altchaChallengeAlgorithmEnumValues;
   static AltchaChallengeAlgorithmEnum valueOf(String name) => _$altchaChallengeAlgorithmEnumValueOf(name);
 }
-

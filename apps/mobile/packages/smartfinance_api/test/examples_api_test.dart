@@ -9,7 +9,7 @@ void main() {
   group(ExamplesApi, () {
     // Split an amount into parts by integer ratios
     //
-    // Copy-from reference for new endpoints. Exercises Receive[T] binding, validation, a use case, the Money kernel, and localized problem documents. Only routed when APP_ENV is not `production`. 
+    // Copy-from reference for new endpoints. Exercises Receive[T] binding, validation, a use case, the Money kernel, and localized problem documents. Only routed when APP_ENV is not `production`.
     //
     //Future<AllocateMoneyResponse> allocateMoneyExample(AllocateMoneyRequest allocateMoneyRequest, { String acceptLanguage, String xRequestId }) async
     test('test allocateMoneyExample', () async {

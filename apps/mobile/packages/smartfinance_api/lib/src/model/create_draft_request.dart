@@ -12,10 +12,10 @@ part 'create_draft_request.g.dart';
 /// CreateDraftRequest
 ///
 /// Properties:
-/// * [source_] 
-/// * [templateId] 
-/// * [proposalId] 
-/// * [bankId] 
+/// * [source_]
+/// * [templateId]
+/// * [proposalId]
+/// * [bankId]
 @BuiltValue()
 abstract class CreateDraftRequest implements Built<CreateDraftRequest, CreateDraftRequestBuilder> {
   @BuiltValueField(wireName: r'source')
@@ -180,4 +180,3 @@ class CreateDraftRequestSource_Enum extends EnumClass {
   static BuiltSet<CreateDraftRequestSource_Enum> get values => _$createDraftRequestSourceEnumValues;
   static CreateDraftRequestSource_Enum valueOf(String name) => _$createDraftRequestSourceEnumValueOf(name);
 }
-

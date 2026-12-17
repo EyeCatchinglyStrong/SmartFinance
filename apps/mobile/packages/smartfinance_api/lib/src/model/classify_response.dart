@@ -13,7 +13,7 @@ part 'classify_response.g.dart';
 /// ClassifyResponse
 ///
 /// Properties:
-/// * [predictions] 
+/// * [predictions]
 @BuiltValue()
 abstract class ClassifyResponse implements Built<ClassifyResponse, ClassifyResponseBuilder> {
   @BuiltValueField(wireName: r'predictions')
@@ -105,5 +105,3 @@ class _$ClassifyResponseSerializer implements PrimitiveSerializer<ClassifyRespon
     return result.build();
   }
 }
-
-

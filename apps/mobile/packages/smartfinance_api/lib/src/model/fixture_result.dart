@@ -11,8 +11,8 @@ part 'fixture_result.g.dart';
 /// FixtureResult
 ///
 /// Properties:
-/// * [fixtureId] 
-/// * [passed] 
+/// * [fixtureId]
+/// * [passed]
 /// * [diff] - Expected vs actual field diff (synthetic fixture values only)
 @BuiltValue()
 abstract class FixtureResult implements Built<FixtureResult, FixtureResultBuilder> {
@@ -139,5 +139,3 @@ class _$FixtureResultSerializer implements PrimitiveSerializer<FixtureResult> {
     return result.build();
   }
 }
-
-

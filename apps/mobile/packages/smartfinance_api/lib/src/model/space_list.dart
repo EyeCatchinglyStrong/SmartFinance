@@ -13,11 +13,11 @@ part 'space_list.g.dart';
 /// SpaceList
 ///
 /// Properties:
-/// * [totalBalanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [spaces] 
+/// * [totalBalanceMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [spaces]
 @BuiltValue()
 abstract class SpaceList implements Built<SpaceList, SpaceListBuilder> {
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'total_balance_minor')
   String get totalBalanceMinor;
 
@@ -122,5 +122,3 @@ class _$SpaceListSerializer implements PrimitiveSerializer<SpaceList> {
     return result.build();
   }
 }
-
-

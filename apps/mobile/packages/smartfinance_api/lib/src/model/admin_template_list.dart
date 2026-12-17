@@ -13,10 +13,10 @@ part 'admin_template_list.g.dart';
 /// AdminTemplateList
 ///
 /// Properties:
-/// * [bundleVersion] 
-/// * [bundleSha256] 
-/// * [keyId] 
-/// * [templates] 
+/// * [bundleVersion]
+/// * [bundleSha256]
+/// * [keyId]
+/// * [templates]
 @BuiltValue()
 abstract class AdminTemplateList implements Built<AdminTemplateList, AdminTemplateListBuilder> {
   @BuiltValueField(wireName: r'bundle_version')
@@ -153,5 +153,3 @@ class _$AdminTemplateListSerializer implements PrimitiveSerializer<AdminTemplate
     return result.build();
   }
 }
-
-

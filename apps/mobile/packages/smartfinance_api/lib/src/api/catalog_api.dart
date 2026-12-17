@@ -26,12 +26,12 @@ class CatalogApi {
   const CatalogApi(this._dio, this._serializers);
 
   /// Dictionary delta for the on-device L2 snapshot (Redis-cached by version)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [since] 
-  /// * [pageToken] 
-  /// * [ifNoneMatch] 
+  /// * [since]
+  /// * [pageToken]
+  /// * [ifNoneMatch]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -41,7 +41,7 @@ class CatalogApi {
   ///
   /// Returns a [Future] containing a [Response] with a [DictionaryDelta] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<DictionaryDelta>> getMerchantDictionary({ 
+  Future<Response<DictionaryDelta>> getMerchantDictionary({
     int? since,
     String? pageToken,
     String? ifNoneMatch,
@@ -118,10 +118,10 @@ class CatalogApi {
   }
 
   /// Active global category taxonomy (ADR-0009)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [ifNoneMatch] 
+  /// * [ifNoneMatch]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -131,7 +131,7 @@ class CatalogApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Taxonomy] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Taxonomy>> getTaxonomy({ 
+  Future<Response<Taxonomy>> getTaxonomy({
     String? ifNoneMatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -200,11 +200,11 @@ class CatalogApi {
   }
 
   /// Latest signed parser template bundle if newer than &#x60;since&#x60; (ADR-0006)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [since] - Active bundle version on the device
-  /// * [ifNoneMatch] 
+  /// * [ifNoneMatch]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -214,7 +214,7 @@ class CatalogApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SignedTemplateBundle] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SignedTemplateBundle>> getTemplateBundle({ 
+  Future<Response<SignedTemplateBundle>> getTemplateBundle({
     int? since,
     String? ifNoneMatch,
     CancelToken? cancelToken,
@@ -289,10 +289,10 @@ class CatalogApi {
   }
 
   /// Daily per-template matched/fallback counts (consenting devices; counts only)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [parseStatsBatch] 
+  /// * [parseStatsBatch]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -302,7 +302,7 @@ class CatalogApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> submitParseStats({ 
+  Future<Response<void>> submitParseStats({
     required ParseStatsBatch parseStatsBatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -362,10 +362,10 @@ class CatalogApi {
   }
 
   /// Structure-only samples of unmatched messages (consenting devices; placeholders only; max 20 per day)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [skeletonBatch] 
+  /// * [skeletonBatch]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -375,7 +375,7 @@ class CatalogApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SubmitSkeletons202Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SubmitSkeletons202Response>> submitSkeletons({ 
+  Future<Response<SubmitSkeletons202Response>> submitSkeletons({
     required SkeletonBatch skeletonBatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

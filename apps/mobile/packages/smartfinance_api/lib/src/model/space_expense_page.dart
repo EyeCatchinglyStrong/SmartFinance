@@ -13,8 +13,8 @@ part 'space_expense_page.g.dart';
 /// SpaceExpensePage
 ///
 /// Properties:
-/// * [items] 
-/// * [nextCursor] 
+/// * [items]
+/// * [nextCursor]
 @BuiltValue()
 abstract class SpaceExpensePage implements Built<SpaceExpensePage, SpaceExpensePageBuilder> {
   @BuiltValueField(wireName: r'items')
@@ -122,5 +122,3 @@ class _$SpaceExpensePageSerializer implements PrimitiveSerializer<SpaceExpensePa
     return result.build();
   }
 }
-
-

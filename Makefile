@@ -28,7 +28,7 @@ generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come f
 	cd proto && buf generate
 
 generate-mobile-api: ## Generate deterministic Dart REST client smartfinance_api from openapi.yaml
-	@./scripts/generate-mobile-api.sh
+	@bash scripts/generate-mobile-api.sh
 
 generate-mobile-l10n: ## Generate Dart localization files from ARB templates
 	@cd apps/mobile && $(FLUTTER) gen-l10n

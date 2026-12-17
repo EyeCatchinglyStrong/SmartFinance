@@ -13,7 +13,7 @@ part 'allocate_money_request.g.dart';
 /// AllocateMoneyRequest
 ///
 /// Properties:
-/// * [total] 
+/// * [total]
 /// * [ratios] - Non-negative integer weights. At least one must be greater than zero.
 @BuiltValue()
 abstract class AllocateMoneyRequest implements Built<AllocateMoneyRequest, AllocateMoneyRequestBuilder> {
@@ -122,5 +122,3 @@ class _$AllocateMoneyRequestSerializer implements PrimitiveSerializer<AllocateMo
     return result.build();
   }
 }
-
-

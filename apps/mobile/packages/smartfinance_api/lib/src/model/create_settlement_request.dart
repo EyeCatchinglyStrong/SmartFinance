@@ -13,10 +13,10 @@ part 'create_settlement_request.g.dart';
 /// CreateSettlementRequest
 ///
 /// Properties:
-/// * [fromMemberId] 
-/// * [toMemberId] 
-/// * [amount] 
-/// * [method] 
+/// * [fromMemberId]
+/// * [toMemberId]
+/// * [amount]
+/// * [method]
 @BuiltValue()
 abstract class CreateSettlementRequest implements Built<CreateSettlementRequest, CreateSettlementRequestBuilder> {
   @BuiltValueField(wireName: r'from_member_id')
@@ -177,4 +177,3 @@ class CreateSettlementRequestMethodEnum extends EnumClass {
   static BuiltSet<CreateSettlementRequestMethodEnum> get values => _$createSettlementRequestMethodEnumValues;
   static CreateSettlementRequestMethodEnum valueOf(String name) => _$createSettlementRequestMethodEnumValueOf(name);
 }
-

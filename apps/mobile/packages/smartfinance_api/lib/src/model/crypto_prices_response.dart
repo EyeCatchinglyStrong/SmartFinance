@@ -13,13 +13,13 @@ part 'crypto_prices_response.g.dart';
 /// CryptoPricesResponse
 ///
 /// Properties:
-/// * [usdtIrrMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [isStale] 
-/// * [pricedAt] 
-/// * [prices] 
+/// * [usdtIrrMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [isStale]
+/// * [pricedAt]
+/// * [prices]
 @BuiltValue()
 abstract class CryptoPricesResponse implements Built<CryptoPricesResponse, CryptoPricesResponseBuilder> {
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'usdt_irr_minor')
   String get usdtIrrMinor;
 
@@ -154,5 +154,3 @@ class _$CryptoPricesResponseSerializer implements PrimitiveSerializer<CryptoPric
     return result.build();
   }
 }
-
-

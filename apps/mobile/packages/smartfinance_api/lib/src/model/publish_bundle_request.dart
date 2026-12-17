@@ -12,9 +12,9 @@ part 'publish_bundle_request.g.dart';
 /// PublishBundleRequest
 ///
 /// Properties:
-/// * [draftIds] 
-/// * [totp] 
-/// * [expectedActiveVersion] 
+/// * [draftIds]
+/// * [totp]
+/// * [expectedActiveVersion]
 @BuiltValue()
 abstract class PublishBundleRequest implements Built<PublishBundleRequest, PublishBundleRequestBuilder> {
   @BuiltValueField(wireName: r'draft_ids')
@@ -136,5 +136,3 @@ class _$PublishBundleRequestSerializer implements PrimitiveSerializer<PublishBun
     return result.build();
   }
 }
-
-

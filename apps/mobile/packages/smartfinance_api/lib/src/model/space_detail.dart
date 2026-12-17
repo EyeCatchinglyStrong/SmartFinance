@@ -15,17 +15,17 @@ part 'space_detail.g.dart';
 /// SpaceDetail
 ///
 /// Properties:
-/// * [id] 
-/// * [name] 
-/// * [myMemberId] 
-/// * [myRole] 
+/// * [id]
+/// * [name]
+/// * [myMemberId]
+/// * [myRole]
 /// * [inviteCode] - Present for the owner only
-/// * [inviteExpiresAt] 
+/// * [inviteExpiresAt]
 /// * [currency] - ISO 4217 alphabetic code.
-/// * [totalSpentMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
-/// * [members] 
-/// * [pendingSettlements] 
-/// * [expenses] 
+/// * [totalSpentMinor] - Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
+/// * [members]
+/// * [pendingSettlements]
+/// * [expenses]
 @BuiltValue()
 abstract class SpaceDetail implements Built<SpaceDetail, SpaceDetailBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -52,7 +52,7 @@ abstract class SpaceDetail implements Built<SpaceDetail, SpaceDetailBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
-  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent. 
+  /// Signed 64-bit integer count of minor units (Rials for IRR), encoded as a decimal string so no client parses it as a float (INV-7). No decimal point, no exponent.
   @BuiltValueField(wireName: r'total_spent_minor')
   String get totalSpentMinor;
 
@@ -296,4 +296,3 @@ class SpaceDetailMyRoleEnum extends EnumClass {
   static BuiltSet<SpaceDetailMyRoleEnum> get values => _$spaceDetailMyRoleEnumValues;
   static SpaceDetailMyRoleEnum valueOf(String name) => _$spaceDetailMyRoleEnumValueOf(name);
 }
-

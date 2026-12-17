@@ -21,10 +21,10 @@ class ExamplesApi {
   const ExamplesApi(this._dio, this._serializers);
 
   /// Split an amount into parts by integer ratios
-  /// Copy-from reference for new endpoints. Exercises Receive[T] binding, validation, a use case, the Money kernel, and localized problem documents. Only routed when APP_ENV is not &#x60;production&#x60;. 
+  /// Copy-from reference for new endpoints. Exercises Receive[T] binding, validation, a use case, the Money kernel, and localized problem documents. Only routed when APP_ENV is not &#x60;production&#x60;.
   ///
   /// Parameters:
-  /// * [allocateMoneyRequest] 
+  /// * [allocateMoneyRequest]
   /// * [acceptLanguage] - Preferred language for problem documents. `fa` (default) or `en`.
   /// * [xRequestId] - Caller-supplied correlation ID. Replaced if it does not match the pattern.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -36,7 +36,7 @@ class ExamplesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AllocateMoneyResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AllocateMoneyResponse>> allocateMoneyExample({ 
+  Future<Response<AllocateMoneyResponse>> allocateMoneyExample({
     required AllocateMoneyRequest allocateMoneyRequest,
     String? acceptLanguage,
     String? xRequestId,

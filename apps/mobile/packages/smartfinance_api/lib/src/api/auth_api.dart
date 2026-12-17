@@ -28,7 +28,7 @@ class AuthApi {
   const AuthApi(this._dio, this._serializers);
 
   /// Permanently delete the signed-in user (crypto-shred DEK, delete replica, revoke devices, emit user.deleted). Idempotent.
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -40,7 +40,7 @@ class AuthApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> deleteMe({ 
+  Future<Response<void>> deleteMe({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -79,7 +79,7 @@ class AuthApi {
   }
 
   /// ALTCHA proof-of-work challenge (single-use solution, 5-minute expiry)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -91,7 +91,7 @@ class AuthApi {
   ///
   /// Returns a [Future] containing a [Response] with a [AltchaChallenge] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AltchaChallenge>> getCaptchaChallenge({ 
+  Future<Response<AltchaChallenge>> getCaptchaChallenge({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -158,7 +158,7 @@ class AuthApi {
   }
 
   /// Current signed-in user (403 for guest tokens)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -170,7 +170,7 @@ class AuthApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Me] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Me>> getMe({ 
+  Future<Response<Me>> getMe({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -237,7 +237,7 @@ class AuthApi {
   }
 
   /// Revoke this device&#39;s refresh family and the current access token
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -249,7 +249,7 @@ class AuthApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> logout({ 
+  Future<Response<void>> logout({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -288,10 +288,10 @@ class AuthApi {
   }
 
   /// Rotate a refresh token (reuse of an old token revokes the device&#39;s whole token family)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [refreshRequest] 
+  /// * [refreshRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -301,7 +301,7 @@ class AuthApi {
   ///
   /// Returns a [Future] containing a [Response] with a [TokenPair] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TokenPair>> refreshToken({ 
+  Future<Response<TokenPair>> refreshToken({
     required RefreshRequest refreshRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -383,10 +383,10 @@ class AuthApi {
   }
 
   /// Send a 5-digit one-time code by SMS or Bale (delivered via the OTP provider)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [sendOtpRequest] 
+  /// * [sendOtpRequest]
   /// * [acceptLanguage] - Preferred language for problem documents. `fa` (default) or `en`.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -397,7 +397,7 @@ class AuthApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SendOtpResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SendOtpResponse>> sendOtp({ 
+  Future<Response<SendOtpResponse>> sendOtp({
     required SendOtpRequest sendOtpRequest,
     String? acceptLanguage,
     CancelToken? cancelToken,
@@ -487,10 +487,10 @@ class AuthApi {
   }
 
   /// Verify the code; creates or finds the user and links this device in one transaction
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [verifyOtpRequest] 
+  /// * [verifyOtpRequest]
   /// * [acceptLanguage] - Preferred language for problem documents. `fa` (default) or `en`.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -501,7 +501,7 @@ class AuthApi {
   ///
   /// Returns a [Future] containing a [Response] with a [VerifyOtpResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<VerifyOtpResponse>> verifyOtp({ 
+  Future<Response<VerifyOtpResponse>> verifyOtp({
     required VerifyOtpRequest verifyOtpRequest,
     String? acceptLanguage,
     CancelToken? cancelToken,

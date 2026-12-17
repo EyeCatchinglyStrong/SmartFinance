@@ -34,11 +34,11 @@ class SpacesApi {
   const SpacesApi(this._dio, this._serializers);
 
   /// Add a placeholder member by nickname (owner only)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [addPlaceholderRequest] 
+  /// * [spaceId]
+  /// * [addPlaceholderRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -48,7 +48,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceMember] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceMember>> addPlaceholderMember({ 
+  Future<Response<SpaceMember>> addPlaceholderMember({
     required String spaceId,
     required AddPlaceholderRequest addPlaceholderRequest,
     CancelToken? cancelToken,
@@ -137,11 +137,11 @@ class SpacesApi {
   }
 
   /// Receiver confirms the payment (idempotent)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [settlementId] 
+  /// * [spaceId]
+  /// * [settlementId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -151,7 +151,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Settlement] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Settlement>> confirmSettlement({ 
+  Future<Response<Settlement>> confirmSettlement({
     required String spaceId,
     required String settlementId,
     CancelToken? cancelToken,
@@ -220,12 +220,12 @@ class SpacesApi {
   }
 
   /// Record a payment between two members (pending until the receiver confirms)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [spaceId] 
-  /// * [createSettlementRequest] 
+  /// * [idempotencyKey]
+  /// * [spaceId]
+  /// * [createSettlementRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -235,7 +235,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Settlement] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Settlement>> createSettlement({ 
+  Future<Response<Settlement>> createSettlement({
     required String idempotencyKey,
     required String spaceId,
     required CreateSettlementRequest createSettlementRequest,
@@ -326,11 +326,11 @@ class SpacesApi {
   }
 
   /// Create a space; the caller becomes owner and an invite code is issued
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [createSpaceRequest] 
+  /// * [idempotencyKey]
+  /// * [createSpaceRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -340,7 +340,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceDetail] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceDetail>> createSpace({ 
+  Future<Response<SpaceDetail>> createSpace({
     required String idempotencyKey,
     required CreateSpaceRequest createSpaceRequest,
     CancelToken? cancelToken,
@@ -430,12 +430,12 @@ class SpacesApi {
   }
 
   /// Record a shared expense with its split (shares must sum to the total)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [idempotencyKey] 
-  /// * [spaceId] 
-  /// * [createSpaceExpenseRequest] 
+  /// * [idempotencyKey]
+  /// * [spaceId]
+  /// * [createSpaceExpenseRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -445,7 +445,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceExpense] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceExpense>> createSpaceExpense({ 
+  Future<Response<SpaceExpense>> createSpaceExpense({
     required String idempotencyKey,
     required String spaceId,
     required CreateSpaceExpenseRequest createSpaceExpenseRequest,
@@ -536,10 +536,10 @@ class SpacesApi {
   }
 
   /// Delete the space (owner only; all balances must be zero)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
+  /// * [spaceId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -549,7 +549,7 @@ class SpacesApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> deleteSpace({ 
+  Future<Response<void>> deleteSpace({
     required String spaceId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -589,11 +589,11 @@ class SpacesApi {
   }
 
   /// Soft-delete an expense (its creator or the owner)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [expenseId] 
+  /// * [spaceId]
+  /// * [expenseId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -603,7 +603,7 @@ class SpacesApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> deleteSpaceExpense({ 
+  Future<Response<void>> deleteSpaceExpense({
     required String spaceId,
     required String expenseId,
     CancelToken? cancelToken,
@@ -644,10 +644,10 @@ class SpacesApi {
   }
 
   /// Suggested transfers that zero all balances (greedy, at most n-1 transfers)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
+  /// * [spaceId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -657,7 +657,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SettlementPlan] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SettlementPlan>> getSettlementPlan({ 
+  Future<Response<SettlementPlan>> getSettlementPlan({
     required String spaceId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -725,10 +725,10 @@ class SpacesApi {
   }
 
   /// Space detail with members, balances and the first page of expenses (404 for non-members)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
+  /// * [spaceId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -738,7 +738,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceDetail] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceDetail>> getSpace({ 
+  Future<Response<SpaceDetail>> getSpace({
     required String spaceId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -806,10 +806,10 @@ class SpacesApi {
   }
 
   /// Join with an invite code, optionally claiming a placeholder member
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [joinSpaceRequest] 
+  /// * [joinSpaceRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -819,7 +819,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceDetail] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceDetail>> joinSpace({ 
+  Future<Response<SpaceDetail>> joinSpace({
     required JoinSpaceRequest joinSpaceRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -907,11 +907,11 @@ class SpacesApi {
   }
 
   /// Expenses, newest first, cursor-paginated (50 per page)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [cursor] 
+  /// * [spaceId]
+  /// * [cursor]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -921,7 +921,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceExpensePage] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceExpensePage>> listSpaceExpenses({ 
+  Future<Response<SpaceExpensePage>> listSpaceExpenses({
     required String spaceId,
     String? cursor,
     CancelToken? cancelToken,
@@ -995,7 +995,7 @@ class SpacesApi {
   }
 
   /// Spaces the caller belongs to, with the caller&#39;s signed balance in each
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1007,7 +1007,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceList] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceList>> listSpaces({ 
+  Future<Response<SpaceList>> listSpaces({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1074,11 +1074,11 @@ class SpacesApi {
   }
 
   /// Leave (self) or remove a member (owner); the member&#39;s balance must be zero
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [memberId] 
+  /// * [spaceId]
+  /// * [memberId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1088,7 +1088,7 @@ class SpacesApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> removeSpaceMember({ 
+  Future<Response<void>> removeSpaceMember({
     required String spaceId,
     required String memberId,
     CancelToken? cancelToken,
@@ -1129,10 +1129,10 @@ class SpacesApi {
   }
 
   /// Issue a new invite code and invalidate the old one (owner only)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
+  /// * [spaceId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1142,7 +1142,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceInvite] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceInvite>> rotateSpaceInvite({ 
+  Future<Response<SpaceInvite>> rotateSpaceInvite({
     required String spaceId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1210,11 +1210,11 @@ class SpacesApi {
   }
 
   /// Rename or transfer ownership (owner only)
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [spaceId] 
-  /// * [updateSpaceRequest] 
+  /// * [spaceId]
+  /// * [updateSpaceRequest]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1224,7 +1224,7 @@ class SpacesApi {
   ///
   /// Returns a [Future] containing a [Response] with a [SpaceDetail] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SpaceDetail>> updateSpace({ 
+  Future<Response<SpaceDetail>> updateSpace({
     required String spaceId,
     required UpdateSpaceRequest updateSpaceRequest,
     CancelToken? cancelToken,

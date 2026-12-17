@@ -11,9 +11,9 @@ part 'submit_skeletons202_response.g.dart';
 /// SubmitSkeletons202Response
 ///
 /// Properties:
-/// * [accepted] 
-/// * [rejectedPii] 
-/// * [duplicates] 
+/// * [accepted]
+/// * [rejectedPii]
+/// * [duplicates]
 @BuiltValue()
 abstract class SubmitSkeletons202Response implements Built<SubmitSkeletons202Response, SubmitSkeletons202ResponseBuilder> {
   @BuiltValueField(wireName: r'accepted')
@@ -135,5 +135,3 @@ class _$SubmitSkeletons202ResponseSerializer implements PrimitiveSerializer<Subm
     return result.build();
   }
 }
-
-

@@ -54,4 +54,23 @@ void main() {
       },
     );
   });
+
+  test('readiness preserves additional dependency statuses', () {
+    final input = <String, dynamic>{
+      'database': 'ok',
+      'ai': 'degraded',
+      'queue': 'fail',
+      'cache': 'ok',
+    };
+    final checks = standardSerializers.deserializeWith(
+      ReadinessChecks.serializer,
+      input,
+    )!;
+    expect(checks.additionalProperties['queue'], CheckStatus.fail);
+    expect(checks.additionalProperties['cache'], CheckStatus.ok);
+    expect(
+      standardSerializers.serializeWith(ReadinessChecks.serializer, checks),
+      input,
+    );
+  });
 }

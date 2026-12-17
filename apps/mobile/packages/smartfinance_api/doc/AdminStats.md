@@ -8,13 +8,11 @@ import 'package:smartfinance_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**usersTotal** | **int** |  | 
-**devicesGuest** | **int** |  | 
-**devicesLinked** | **int** |  | 
-**otpSent24h** | **int** |  | 
-**otpFailed24h** | **int** |  | 
-**generatedAt** | [**DateTime**](DateTime.md) |  | 
+**usersTotal** | **int** |  |
+**devicesGuest** | **int** |  |
+**devicesLinked** | **int** |  |
+**otpSent24h** | **int** |  |
+**otpFailed24h** | **int** |  |
+**generatedAt** | [**DateTime**](DateTime.md) |  |
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
-
-

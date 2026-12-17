@@ -20,7 +20,7 @@ class SystemApi {
   const SystemApi(this._dio, this._serializers);
 
   /// Overall health with per-dependency checks (same body as /readyz)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -32,7 +32,7 @@ class SystemApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Readiness] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Readiness>> getHealth({ 
+  Future<Response<Readiness>> getHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -93,7 +93,7 @@ class SystemApi {
   }
 
   /// Liveness probe (alias of /healthz)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -105,7 +105,7 @@ class SystemApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Liveness] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Liveness>> getLive({ 
+  Future<Response<Liveness>> getLive({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -178,7 +178,7 @@ class SystemApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Liveness] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Liveness>> getLiveness({ 
+  Future<Response<Liveness>> getLiveness({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -239,7 +239,7 @@ class SystemApi {
   }
 
   /// Readiness probe
-  /// Checks required dependencies. The database is required; the AI service is optional and reported as &#x60;degraded&#x60; without failing readiness. 
+  /// Checks required dependencies. The database is required; the AI service is optional and reported as &#x60;degraded&#x60; without failing readiness.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -251,7 +251,7 @@ class SystemApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Readiness] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Readiness>> getReadiness({ 
+  Future<Response<Readiness>> getReadiness({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -312,7 +312,7 @@ class SystemApi {
   }
 
   /// Readiness probe (alias of /readyz)
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -324,7 +324,7 @@ class SystemApi {
   ///
   /// Returns a [Future] containing a [Response] with a [Readiness] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<Readiness>> getReady({ 
+  Future<Response<Readiness>> getReady({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,

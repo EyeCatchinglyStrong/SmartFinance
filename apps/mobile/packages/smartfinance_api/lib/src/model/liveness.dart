@@ -12,7 +12,7 @@ part 'liveness.g.dart';
 /// Liveness
 ///
 /// Properties:
-/// * [status] 
+/// * [status]
 @BuiltValue()
 abstract class Liveness implements Built<Liveness, LivenessBuilder> {
   @BuiltValueField(wireName: r'status')
@@ -119,4 +119,3 @@ class LivenessStatusEnum extends EnumClass {
   static BuiltSet<LivenessStatusEnum> get values => _$livenessStatusEnumValues;
   static LivenessStatusEnum valueOf(String name) => _$livenessStatusEnumValueOf(name);
 }
-

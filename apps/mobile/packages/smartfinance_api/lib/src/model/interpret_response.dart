@@ -12,11 +12,11 @@ part 'interpret_response.g.dart';
 /// InterpretResponse
 ///
 /// Properties:
-/// * [filter] 
-/// * [explanationFa] 
-/// * [confidence] 
-/// * [modelId] 
-/// * [promptVersion] 
+/// * [filter]
+/// * [explanationFa]
+/// * [confidence]
+/// * [modelId]
+/// * [promptVersion]
 @BuiltValue()
 abstract class InterpretResponse implements Built<InterpretResponse, InterpretResponseBuilder> {
   @BuiltValueField(wireName: r'filter')
@@ -174,5 +174,3 @@ class _$InterpretResponseSerializer implements PrimitiveSerializer<InterpretResp
     return result.build();
   }
 }
-
-

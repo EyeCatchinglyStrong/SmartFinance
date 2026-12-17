@@ -11,8 +11,8 @@ part 'quality_stats_levels_inner.g.dart';
 /// QualityStatsLevelsInner
 ///
 /// Properties:
-/// * [level] 
-/// * [shareBp] 
+/// * [level]
+/// * [shareBp]
 @BuiltValue()
 abstract class QualityStatsLevelsInner implements Built<QualityStatsLevelsInner, QualityStatsLevelsInnerBuilder> {
   @BuiltValueField(wireName: r'level')
@@ -119,5 +119,3 @@ class _$QualityStatsLevelsInnerSerializer implements PrimitiveSerializer<Quality
     return result.build();
   }
 }
-
-

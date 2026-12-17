@@ -12,10 +12,10 @@ part 'interpret_request.g.dart';
 /// InterpretRequest
 ///
 /// Properties:
-/// * [query] 
-/// * [locale] 
-/// * [todayJalali] 
-/// * [taxonomyVersion] 
+/// * [query]
+/// * [locale]
+/// * [todayJalali]
+/// * [taxonomyVersion]
 @BuiltValue()
 abstract class InterpretRequest implements Built<InterpretRequest, InterpretRequestBuilder> {
   @BuiltValueField(wireName: r'query')
@@ -169,4 +169,3 @@ class InterpretRequestLocaleEnum extends EnumClass {
   static BuiltSet<InterpretRequestLocaleEnum> get values => _$interpretRequestLocaleEnumValues;
   static InterpretRequestLocaleEnum valueOf(String name) => _$interpretRequestLocaleEnumValueOf(name);
 }
-

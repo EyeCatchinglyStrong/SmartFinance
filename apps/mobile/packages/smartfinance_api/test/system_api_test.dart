@@ -32,7 +32,7 @@ void main() {
 
     // Readiness probe
     //
-    // Checks required dependencies. The database is required; the AI service is optional and reported as `degraded` without failing readiness. 
+    // Checks required dependencies. The database is required; the AI service is optional and reported as `degraded` without failing readiness.
     //
     //Future<Readiness> getReadiness() async
     test('test getReadiness', () async {

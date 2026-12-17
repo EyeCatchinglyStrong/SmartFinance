@@ -11,11 +11,11 @@ part 'sync_status.g.dart';
 /// SyncStatus
 ///
 /// Properties:
-/// * [hasReplica] 
-/// * [recordCount] 
-/// * [lastPushAt] 
-/// * [syncingDevices30d] 
-/// * [serverCursor] 
+/// * [hasReplica]
+/// * [recordCount]
+/// * [lastPushAt]
+/// * [syncingDevices30d]
+/// * [serverCursor]
 @BuiltValue()
 abstract class SyncStatus implements Built<SyncStatus, SyncStatusBuilder> {
   @BuiltValueField(wireName: r'has_replica')
@@ -168,5 +168,3 @@ class _$SyncStatusSerializer implements PrimitiveSerializer<SyncStatus> {
     return result.build();
   }
 }
-
-

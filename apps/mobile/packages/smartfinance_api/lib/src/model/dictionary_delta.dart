@@ -13,9 +13,9 @@ part 'dictionary_delta.g.dart';
 /// DictionaryDelta
 ///
 /// Properties:
-/// * [dictionaryVersion] 
-/// * [nextPageToken] 
-/// * [entries] 
+/// * [dictionaryVersion]
+/// * [nextPageToken]
+/// * [entries]
 @BuiltValue()
 abstract class DictionaryDelta implements Built<DictionaryDelta, DictionaryDeltaBuilder> {
   @BuiltValueField(wireName: r'dictionary_version')
@@ -140,5 +140,3 @@ class _$DictionaryDeltaSerializer implements PrimitiveSerializer<DictionaryDelta
     return result.build();
   }
 }
-
-
