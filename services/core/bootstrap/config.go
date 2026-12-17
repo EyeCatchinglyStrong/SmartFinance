@@ -186,7 +186,7 @@ func readEnvOrFile(envKey, fileEnvKey string) (string, error) {
 	if filePath == "" {
 		return "", nil
 	}
-	raw, err := os.ReadFile(filePath)
+	raw, err := os.ReadFile(filePath) //nolint:gosec // G703: secret file paths come from operator config, not user input
 	if err != nil {
 		return "", fmt.Errorf("read %s %q: %w", fileEnvKey, filePath, err)
 	}
