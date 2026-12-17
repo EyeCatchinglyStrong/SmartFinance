@@ -29,7 +29,6 @@ const keyPrefix = "otp:"
 type HashClient interface {
 	HGetAll(ctx context.Context, key string) *redis.MapStringStringCmd
 	HSet(ctx context.Context, key string, values ...any) *redis.IntCmd
-	HSetNX(ctx context.Context, key, field string, value any) *redis.BoolCmd
 	HIncrBy(ctx context.Context, key, field string, incr int64) *redis.IntCmd
 	Expire(ctx context.Context, key string, expiration time.Duration) *redis.BoolCmd
 	Del(ctx context.Context, keys ...string) *redis.IntCmd
@@ -229,16 +228,15 @@ func (s *Store) Verify(ctx context.Context, phone, code string, maxAttempts int,
 		return &ports.InvalidOTPError{RemainingAttempts: remaining}
 	}
 
-	// Atomically claim single-use consumption so concurrent valid verifications cannot both succeed.
-	claimed, err := s.rdb.HSetNX(ctx, key, "consumed", "1").Result()
+	// Atomically claim single-use consumption via DEL return count:
+	// strictly one concurrent caller observes deleted == 1.
+	deleted, err := s.rdb.Del(ctx, key).Result()
 	if err != nil {
-		return fmt.Errorf("redisstore: claim otp consumption: %w", err)
+		return fmt.Errorf("redisstore: delete verified otp: %w", err)
 	}
-	if !claimed {
+	if deleted == 0 {
 		return ports.ErrOTPExpiredOrBurned
 	}
-
-	_ = s.rdb.Del(ctx, key).Err()
 	return nil
 }
 

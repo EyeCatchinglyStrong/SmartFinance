@@ -14,10 +14,10 @@ func setProductionSecrets(t *testing.T) map[string]string {
 	t.Helper()
 	dir := t.TempDir()
 	paths := map[string]string{
-		"jwt":         filepath.Join(dir, "jwt_signing_key"),
-		"otp_hmac":    filepath.Join(dir, "otp_hmac_key"),
-		"pepper":      filepath.Join(dir, "phone_pepper"),
-		"ferz_token":  filepath.Join(dir, "ferz_token"),
+		"jwt":           filepath.Join(dir, "jwt_signing_key"),
+		"otp_hmac":      filepath.Join(dir, "otp_hmac_key"),
+		"pepper":        filepath.Join(dir, "phone_pepper"),
+		"ferz_token":    filepath.Join(dir, "ferz_token"),
 		"kek":           filepath.Join(dir, "kek"),
 		"altcha_hmac":   filepath.Join(dir, "altcha_hmac_key"),
 		"feedback_hmac": filepath.Join(dir, "feedback_hmac_key"),

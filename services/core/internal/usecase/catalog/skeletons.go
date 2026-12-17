@@ -25,11 +25,11 @@ var (
 )
 
 var (
-	digitRunRe        = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
-	ibanShapeRe       = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
-	placeholderRe     = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
-	personalMobileRe  = regexp.MustCompile(`^(?:\+98|0098|0)?9[0-9]{9}$`)
-	allowedPlacehld   = map[string]struct{}{
+	digitRunRe       = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
+	ibanShapeRe      = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
+	placeholderRe    = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
+	personalMobileRe = regexp.MustCompile(`^(?:\+98|0098|0)?9[0-9]{9}$`)
+	allowedPlacehld  = map[string]struct{}{
 		"amount":   {},
 		"balance":  {},
 		"date":     {},
