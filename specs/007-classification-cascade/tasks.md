@@ -61,7 +61,7 @@ description: "Task list for 007-classification-cascade"
 
 ### core (Go)
 
-- [ ] T017 [P] [US1] [back] Write tests against `testdata/scrubber-vectors.json`, then implement `internal/infrastructure/scrub/scrubber.go` (parity with the Dart scrubber; blocks or masks per vectors) (FR-020)
+- [x] T017 [P] [US1] [back] Write tests against `testdata/scrubber-vectors.json`, then implement `internal/infrastructure/scrub/scrubber.go` (parity with the Dart scrubber; blocks or masks per vectors) (FR-020)
 - [x] T018 [P] [US1] [back] Write tests, then implement `internal/infrastructure/grpc/{ai_client.go,breaker.go}`: Classifier/Knowledge/KnowledgeService.InterpretLedgerQuery clients with deadlines (3 s / 5 s), request-id + traceparent metadata (001 interceptor), gobreaker (5 failures, 30 s), metrics `ai_circuit_state`
 - [x] T019 [US1] [back] Write use-case tests (fake AI port: success, timeout, breaker open → `level=none`; quota 300/day user, 150/day guest → 429; idempotent replay returns the identical body; taxonomy mismatch → 422), then implement `usecase/classify/classify.go` + `controllers/v1/classify_controller.go` for `POST /v1/classify` (FR-020, SC-003)
 - [x] T020 [US1] [back] Write tests (testcontainers Postgres + RabbitMQ), then implement `infrastructure/outbox/relay.go` (500 ms poll, `LockPending(100)` with SKIP LOCKED, publisher confirms, mark published/failed, retry_count, 7-day pruning cron, 10 s graceful drain) and `infrastructure/rabbitmq/{topology.go,publisher.go,consumer.go}` (topology per research R5, retry queues, DLQ, CloudEvents envelope, traceparent in headers) inside `cmd/worker` (FR-022)
