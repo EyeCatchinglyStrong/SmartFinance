@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_design_system.dart';
+import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import 'app_lock_controller.dart';
 
 /// M04 App Lock screen with Receipt-styled PIN dots and numeric keypad (005/T040, T042).
 class LockPage extends ConsumerStatefulWidget {
-  const LockPage({
-    super.key,
-    this.pinLength = 4,
-    this.onUnlocked,
-  });
+  const LockPage({super.key, this.pinLength = 4, this.onUnlocked});
 
   final int pinLength;
   final VoidCallback? onUnlocked;
@@ -60,8 +58,9 @@ class _LockPageState extends ConsumerState<LockPage> {
 
   Future<void> _submitPin(String pin) async {
     setState(() => _verifying = true);
-    final ok =
-        await ref.read(appLockControllerProvider.notifier).unlockWithPin(pin);
+    final ok = await ref
+        .read(appLockControllerProvider.notifier)
+        .unlockWithPin(pin);
     if (!mounted) return;
     if (ok) {
       setState(() {
@@ -76,8 +75,9 @@ class _LockPageState extends ConsumerState<LockPage> {
       return;
     }
 
-    final remaining =
-        ref.read(appLockControllerProvider).remainingCooldown(DateTime.now().toUtc());
+    final remaining = ref
+        .read(appLockControllerProvider)
+        .remainingCooldown(DateTime.now().toUtc());
     setState(() {
       _verifying = false;
       _digits = '';
@@ -91,6 +91,7 @@ class _LockPageState extends ConsumerState<LockPage> {
   Widget build(BuildContext context) {
     final lockState = ref.watch(appLockControllerProvider);
     final cooldown = lockState.remainingCooldown(DateTime.now().toUtc());
+    final calm = context.isCalmV2;
 
     return Scaffold(
       body: SafeArea(
@@ -102,25 +103,30 @@ class _LockPageState extends ConsumerState<LockPage> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: ReceiptTokens.paper,
-                  border: Border.all(color: ReceiptTokens.ink, width: 2),
+                  color: calm ? CalmTokens.card : ReceiptTokens.paper,
+                  borderRadius: calm
+                      ? BorderRadius.circular(CalmTokens.radiusDialog)
+                      : BorderRadius.zero,
+                  border: calm
+                      ? null
+                      : Border.all(color: ReceiptTokens.ink, width: 2),
                 ),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'قفل برنامه',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: ReceiptTokens.ink,
+                        color: calm ? CalmTokens.ink : ReceiptTokens.ink,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'برای ادامه رمز عبور خود را وارد کنید',
                       style: TextStyle(
                         fontSize: 13,
-                        color: ReceiptTokens.fadedInk,
+                        color: calm ? CalmTokens.muted : ReceiptTokens.fadedInk,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -134,11 +140,20 @@ class _LockPageState extends ConsumerState<LockPage> {
                             height: 16,
                             margin: const EdgeInsets.symmetric(horizontal: 8),
                             decoration: BoxDecoration(
+                              shape: calm
+                                  ? BoxShape.circle
+                                  : BoxShape.rectangle,
                               color: i < _digits.length
-                                  ? ReceiptTokens.ink
-                                  : ReceiptTokens.paper,
+                                  ? (calm
+                                        ? CalmTokens.primary
+                                        : ReceiptTokens.ink)
+                                  : (calm
+                                        ? CalmTokens.card
+                                        : ReceiptTokens.paper),
                               border: Border.all(
-                                color: ReceiptTokens.ink,
+                                color: calm
+                                    ? CalmTokens.primary
+                                    : ReceiptTokens.ink,
                                 width: 2,
                               ),
                             ),
@@ -151,8 +166,8 @@ class _LockPageState extends ConsumerState<LockPage> {
                         _error ??
                             'تلاش بیش از حد مجاز. لطفاً ${cooldown.inSeconds} ثانیه صبر کنید.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: ReceiptTokens.redText,
+                        style: TextStyle(
+                          color: calm ? CalmTokens.red : ReceiptTokens.redText,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -178,8 +193,9 @@ class _LockPageState extends ConsumerState<LockPage> {
                           children: [
                             for (final d in row)
                               Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
                                 child: _KeypadButton(
                                   key: Key('pin_key_$d'),
                                   label: _persianDigits[d],
@@ -223,11 +239,7 @@ class _LockPageState extends ConsumerState<LockPage> {
 }
 
 class _KeypadButton extends StatelessWidget {
-  const _KeypadButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
+  const _KeypadButton({super.key, required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
@@ -239,12 +251,14 @@ class _KeypadButton extends StatelessWidget {
       height: 52,
       child: OutlinedButton(
         onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: ReceiptTokens.paper,
-          foregroundColor: ReceiptTokens.ink,
-          side: const BorderSide(color: ReceiptTokens.ink, width: 1.5),
-          shape: const RoundedRectangleBorder(),
-        ),
+        style: context.isCalmV2
+            ? null
+            : OutlinedButton.styleFrom(
+                backgroundColor: ReceiptTokens.paper,
+                foregroundColor: ReceiptTokens.ink,
+                side: const BorderSide(color: ReceiptTokens.ink, width: 1.5),
+                shape: const RoundedRectangleBorder(),
+              ),
         child: Text(
           label,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),

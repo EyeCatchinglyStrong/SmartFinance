@@ -30,6 +30,37 @@ class _IsolatedVaultKeyStore implements VaultKeyStore {
 }
 
 void main() {
+  patrolTest('Android SQLCipher vault rejects an incorrect key', ($) async {
+    final rootTemp = await getTemporaryDirectory();
+    final tempDir = await rootTemp.createTemp('sf_vault_wrong_key_');
+    addTearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+    final dbFile = File('${tempDir.path}/vault.sqlite');
+    final db = await openLocalVault(
+      keyStore: _IsolatedVaultKeyStore(),
+      resolveFile: () async => dbFile,
+    );
+    await db.close();
+    await expectLater(
+      openLocalVault(
+        keyStore: _IsolatedVaultKeyStore({
+          'smartfinance.local_database_key': '0123456789abcdef' * 4,
+        }),
+        resolveFile: () async => dbFile,
+      ),
+      throwsA(
+        isA<LocalVaultException>().having(
+          (e) => e.kind,
+          'kind',
+          LocalVaultErrorKind.keyUnavailable,
+        ),
+      ),
+    );
+  }, tags: ['vault_wrong_key']);
+
   patrolTest(
     'T017 Android SQLCipher vault open, write, close, and reopen preserves app_settings',
     ($) async {
@@ -127,24 +158,7 @@ void main() {
       } finally {
         await db2.close();
       }
-
-      // Opening the encrypted file with an incorrect key must fail closed.
-      final wrongKeyStore = _IsolatedVaultKeyStore({
-        'smartfinance.local_database_key': '0123456789abcdef' * 4,
-      });
-      await expectLater(
-        openLocalVault(
-          keyStore: wrongKeyStore,
-          resolveFile: () async => dbFile,
-        ),
-        throwsA(
-          isA<LocalVaultException>().having(
-            (e) => e.kind,
-            'kind',
-            LocalVaultErrorKind.keyUnavailable,
-          ),
-        ),
-      );
     },
+    tags: ['vault_reopen'],
   );
 }

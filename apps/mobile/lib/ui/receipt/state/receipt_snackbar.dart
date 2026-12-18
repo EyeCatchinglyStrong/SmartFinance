@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
+
 import '../../../core/theme/receipt_tokens.dart';
 import '_state_chrome.dart';
 
@@ -111,25 +114,40 @@ class ReceiptSnackbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _style;
+    final calm = context.isCalmV2;
+    final accent = calm
+        ? switch (variant) {
+            ReceiptSnackbarVariant.undo => CalmTokens.teal,
+            ReceiptSnackbarVariant.error => CalmTokens.red,
+            ReceiptSnackbarVariant.success => CalmTokens.green,
+            ReceiptSnackbarVariant.info => CalmTokens.primary,
+          }
+        : style.accent;
 
     return Semantics(
       container: true,
       liveRegion: true,
       child: Container(
-        decoration: const BoxDecoration(
-          color: ReceiptTokens.paper,
-          border: Border.fromBorderSide(
-            BorderSide(
-              color: ReceiptTokens.ink,
-              width: ReceiptTokens.actionBorderWidth,
-            ),
-          ),
+        decoration: BoxDecoration(
+          color: calm ? CalmTokens.card : ReceiptTokens.paper,
+          borderRadius: calm
+              ? BorderRadius.circular(CalmTokens.radiusMd)
+              : null,
+          boxShadow: calm ? CalmTokens.cardShadow : null,
+          border: calm
+              ? null
+              : const Border.fromBorderSide(
+                  BorderSide(
+                    color: ReceiptTokens.ink,
+                    width: ReceiptTokens.actionBorderWidth,
+                  ),
+                ),
         ),
         child: Container(
           padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
           decoration: BoxDecoration(
             border: BorderDirectional(
-              start: BorderSide(color: style.accent, width: 4),
+              start: BorderSide(color: accent, width: 4),
             ),
           ),
           child: Row(
@@ -139,17 +157,17 @@ class ReceiptSnackbar extends StatelessWidget {
                 child: Icon(
                   style.icon,
                   size: ReceiptTokens.actionIconSize,
-                  color: style.accent,
+                  color: accent,
                 ),
               ),
               const SizedBox(width: ReceiptTokens.containerGap),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: ReceiptTokens.ink,
+                    color: calm ? CalmTokens.ink : ReceiptTokens.ink,
                   ),
                 ),
               ),
@@ -157,7 +175,7 @@ class ReceiptSnackbar extends StatelessWidget {
                 const SizedBox(width: ReceiptTokens.containerGap),
                 StateSolidActionButton(
                   label: actionLabel!,
-                  backgroundColor: style.accent,
+                  backgroundColor: accent,
                   onPressed: onAction!,
                 ),
               ] else if (badgeLabel != null) ...[

@@ -23,6 +23,12 @@ The suite must show:
 - raw body purge at `purge_after`;
 - the v1 schema snapshot migration test passes.
 
+### Mobile acceptance evidence
+
+- `flutter test test/data/local` passed as part of the focused mobile run. This covers repository behavior (T011–T015), the v1-to-v2 migration and historical v2 repair under concurrent SQLite writes (T016), fresh schema and host reopen, and the clock-controlled maintenance job (T021).
+- Drift regeneration matched both snapshots and all three verifier files. The `check-generated` recipe rejected unstaged changes, staged changes, and untracked generated files in a temporary Git checkout (T022).
+- T017 Android Patrol SQLCipher open, write, close and reopen passed on a Samsung SM-A536E (Android 16) on 2026-12-18. The wrong-key case also passed on the device. The combined run returned a Patrol HTTP 500 for the second case, which passed when rerun independently with the `vault_reopen` tag. Host schema and reopen checks passed.
+
 ## 3. Server schemas (US3, SC-003, SC-004) - Measured
 
 ```bash

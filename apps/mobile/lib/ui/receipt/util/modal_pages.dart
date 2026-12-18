@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 
 /// A `go_router`-compatible [Page] that presents a Material modal bottom sheet
 /// with sharp Receipt corners, localized barrier semantics, trapped keyboard
@@ -39,6 +41,7 @@ class ModalBottomSheetPage<T> extends Page<T> {
   @override
   Route<T> createRoute(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
+    final isCalm = context.isCalmV2;
     final openerFocus = FocusManager.instance.primaryFocus;
     final navigator = Navigator.of(context);
 
@@ -53,14 +56,24 @@ class ModalBottomSheetPage<T> extends Page<T> {
       barrierOnTapHint: localizations.scrimOnTapHint(
         localizations.bottomSheetLabel,
       ),
-      backgroundColor: backgroundColor ?? ReceiptTokens.paper,
+      backgroundColor:
+          backgroundColor ?? (isCalm ? CalmTokens.card : ReceiptTokens.paper),
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: RoundedRectangleBorder(
+        borderRadius: isCalm
+            ? const BorderRadius.vertical(
+                top: Radius.circular(CalmTokens.radiusSheet),
+              )
+            : BorderRadius.zero,
+      ),
       clipBehavior: Clip.hardEdge,
       constraints: constraints,
       isDismissible: isDismissible,
       modalBarrierColor:
-          barrierColor ?? ReceiptTokens.desk.withValues(alpha: 0.75),
+          barrierColor ??
+          (isCalm
+              ? CalmTokens.scrim
+              : ReceiptTokens.desk.withValues(alpha: 0.75)),
       enableDrag: enableDrag,
       showDragHandle: showDragHandle,
       settings: this,
@@ -98,6 +111,7 @@ class DialogPage<T> extends Page<T> {
   @override
   Route<T> createRoute(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
+    final isCalm = context.isCalmV2;
     final openerFocus = FocusManager.instance.primaryFocus;
     final navigator = Navigator.of(context);
 
@@ -105,7 +119,11 @@ class DialogPage<T> extends Page<T> {
       context: context,
       builder: builder,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
-      barrierColor: barrierColor ?? ReceiptTokens.desk.withValues(alpha: 0.75),
+      barrierColor:
+          barrierColor ??
+          (isCalm
+              ? CalmTokens.scrim
+              : ReceiptTokens.desk.withValues(alpha: 0.75)),
       barrierDismissible: barrierDismissible,
       barrierLabel: barrierLabel ?? localizations.modalBarrierDismissLabel,
       useSafeArea: useSafeArea,

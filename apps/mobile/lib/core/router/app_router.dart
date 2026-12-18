@@ -400,24 +400,35 @@ class _SmsRationaleRouteSheetState
   }
 
   @override
-  Widget build(BuildContext context) => ReceiptSheet(
-    title: 'مجوز دسترسی پیامک بانکی',
-    subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
-    onClose: () => Navigator.of(context).maybePop(),
-    body: ReceiptSlip(
-      edge: ReceiptEdge.none,
-      child: SmsRationaleSheet(
-        onGrantPermissions: () => _runAction(
-          () => ref
-              .read(onboardingControllerProvider.notifier)
-              .requestPermissionsAndComplete(),
-        ),
-        onContinueManual: () => _runAction(
-          () => ref.read(onboardingControllerProvider.notifier).skipToManual(),
+  Widget build(BuildContext context) {
+    final isCalm = context.isCalmV2;
+    return ReceiptSheet(
+      title: 'مجوز دسترسی پیامک بانکی',
+      subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
+      onClose: () => Navigator.of(context).maybePop(),
+      body: ReceiptSlip(
+        edge: ReceiptEdge.none,
+        child: SmsRationaleSheet(
+          informationalOnly: isCalm,
+          onGrantPermissions: () => _runAction(
+            () => ref
+                .read(onboardingControllerProvider.notifier)
+                .requestPermissionsAndComplete(),
+          ),
+          onContinueManual: () => _runAction(
+            () =>
+                ref.read(onboardingControllerProvider.notifier).skipToManual(),
+          ),
         ),
       ),
-    ),
-  );
+      footer: isCalm
+          ? FilledButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('متوجه شدم'),
+            )
+          : null,
+    );
+  }
 }
 
 class _KitPlaceholderSheet extends StatelessWidget {

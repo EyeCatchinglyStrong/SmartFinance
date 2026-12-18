@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
+import 'package:sqlite3/sqlite3.dart' show SqlError, SqliteException;
 
 import 'fts.dart';
 import 'tables/device_tables.dart';
@@ -84,6 +85,55 @@ class AppDatabase extends _$AppDatabase {
         await transaction(() => createLedgerSearchIndex(this));
       }
     },
-    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+    beforeOpen: (details) async {
+      // Early v2 installations used the narrower taxonomy CHECK without
+      // changing user_version. Repair it once using the current table definition.
+      if (details.versionBefore == 2 && details.versionNow == 2) {
+        Future<bool> hasLegacyTaxonomy() async {
+          final row = await customSelect(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'taxonomy_categories'",
+          ).getSingle();
+          return row
+              .read<String>('sql')
+              .contains(
+                "CHECK (kind IN ('expense', 'income', 'transfer', 'neutral'))",
+              );
+        }
+
+        if (await hasLegacyTaxonomy()) {
+          // SQLite cannot change foreign_keys inside a transaction. Acquire the
+          // write lock before rechecking the schema for concurrent openers.
+          await customStatement('PRAGMA foreign_keys = OFF');
+          try {
+            for (var attempt = 0; ; attempt++) {
+              try {
+                await transaction(() async {
+                  await customStatement(
+                    'UPDATE taxonomy_categories SET id = id WHERE 0',
+                  );
+                  if (await hasLegacyTaxonomy()) {
+                    // ignore: experimental_member_use
+                    final repair = TableMigration(taxonomyCategories);
+                    await createMigrator().alterTable(repair);
+                  }
+                });
+                break;
+              } on SqliteException catch (error) {
+                if (error.resultCode != SqlError.SQLITE_BUSY || attempt >= 8) {
+                  rethrow;
+                }
+                // Yield so another connection in this isolate can release its
+                // lock. Retry the entire rolled-back repair transaction.
+                final delay = 25 * (1 << (attempt < 4 ? attempt : 4));
+                await Future<void>.delayed(Duration(milliseconds: delay));
+              }
+            }
+          } finally {
+            await customStatement('PRAGMA foreign_keys = ON');
+          }
+        }
+      }
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
   );
 }

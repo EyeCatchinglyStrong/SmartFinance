@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Square receipt icon action button with a 48dp hit target and optional badge slot.
@@ -19,6 +21,7 @@ class ReceiptIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final enabled = onPressed != null;
     final borderColor = enabled
         ? ReceiptTokens.fadedInk.withValues(alpha: 0.45)
@@ -42,16 +45,24 @@ class ReceiptIconButton extends StatelessWidget {
             clipBehavior: Clip.hardEdge,
             child: Ink(
               decoration: BoxDecoration(
-                color: ReceiptTokens.paper,
-                border: Border.all(
-                  color: borderColor,
-                  width: ReceiptTokens.actionThinBorderWidth,
-                ),
+                color: calm ? CalmTokens.card : ReceiptTokens.paper,
+                borderRadius: calm
+                    ? BorderRadius.circular(CalmTokens.radiusMd)
+                    : null,
+                boxShadow: calm ? CalmTokens.cardShadow : null,
+                border: calm
+                    ? null
+                    : Border.all(
+                        color: borderColor,
+                        width: ReceiptTokens.actionThinBorderWidth,
+                      ),
               ),
               child: InkWell(
                 onTap: onPressed,
                 overlayColor: WidgetStatePropertyAll(
-                  ReceiptTokens.ink.withValues(alpha: 0.08),
+                  (calm ? CalmTokens.primary : ReceiptTokens.ink).withValues(
+                    alpha: 0.08,
+                  ),
                 ),
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
@@ -61,7 +72,7 @@ class ReceiptIconButton extends StatelessWidget {
                         child: Icon(
                           icon,
                           size: ReceiptTokens.iconButtonIconSize,
-                          color: iconColor,
+                          color: calm && enabled ? CalmTokens.ink2 : iconColor,
                         ),
                       ),
                     ),

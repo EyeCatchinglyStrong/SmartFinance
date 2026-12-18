@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '_state_chrome.dart';
 
@@ -25,14 +27,21 @@ class InlineErrorBanner extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          ReceiptTokens.red.withValues(alpha: 0.10),
-          ReceiptTokens.paper,
-        ),
-        border: Border.all(
-          color: ReceiptTokens.red,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
+        color: context.isCalmV2
+            ? CalmTokens.red50
+            : Color.alphaBlend(
+                ReceiptTokens.red.withValues(alpha: 0.10),
+                ReceiptTokens.paper,
+              ),
+        borderRadius: context.isCalmV2
+            ? BorderRadius.circular(CalmTokens.radiusMd)
+            : null,
+        border: context.isCalmV2
+            ? null
+            : Border.all(
+                color: ReceiptTokens.red,
+                width: ReceiptTokens.actionBorderWidth,
+              ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -53,10 +62,12 @@ class InlineErrorBanner extends StatelessWidget {
                 if (title != null) ...[
                   Text(
                     title!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: ReceiptTokens.red,
+                      color: context.isCalmV2
+                          ? CalmTokens.redDark
+                          : ReceiptTokens.red,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -65,8 +76,12 @@ class InlineErrorBanner extends StatelessWidget {
                   message,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: title == null ? FontWeight.w600 : FontWeight.normal,
-                    color: title == null ? ReceiptTokens.redText : ReceiptTokens.ink,
+                    fontWeight: title == null
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                    color: title == null
+                        ? ReceiptTokens.redText
+                        : ReceiptTokens.ink,
                   ),
                 ),
               ],

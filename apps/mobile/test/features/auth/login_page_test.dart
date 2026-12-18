@@ -9,8 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/network/api_client.dart';
 import 'package:smartfinance/core/router/app_router.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
+import 'package:smartfinance/core/theme/calm_tokens.dart';
 import 'package:smartfinance/features/auth/data/token_store.dart';
 import 'package:smartfinance/features/auth/presentation/login_page.dart';
+import 'package:smartfinance/features/dashboard/dashboard_page.dart';
 
 class _LoginFakeAdapter implements HttpClientAdapter {
   int sendOtpCalls = 0;
@@ -27,8 +30,9 @@ class _LoginFakeAdapter implements HttpClientAdapter {
     if (options.path == '/v1/auth/captcha') {
       const salt = 'test-salt?expires=1999999999';
       final hash = await Sha256().hash(utf8.encode('${salt}7'));
-      final challenge =
-          hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      final challenge = hash.bytes
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
       return ResponseBody.fromString(
         jsonEncode(<String, Object>{
           'algorithm': 'SHA-256',
@@ -93,76 +97,90 @@ class _LoginFakeAdapter implements HttpClientAdapter {
 
 void main() {
   testWidgets(
-      'LoginPage validates phone, toggles channel, sends & verifies OTP to /dashboard',
-      (tester) async {
-    final adapter = _LoginFakeAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'https://demo.smartfinance.ir'))
-      ..httpClientAdapter = adapter;
-    final store = InMemoryTokenStore();
-    await store.saveSession(
-      const DeviceSession(
-        deviceId: 'dev-1',
-        accessToken: 'guest-jwt',
-        refreshToken: 'guest-ref',
-      ),
-    );
+    'LoginPage validates phone, toggles channel, sends & verifies OTP to /dashboard',
+    (tester) async {
+      final adapter = _LoginFakeAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'https://demo.smartfinance.ir'))
+        ..httpClientAdapter = adapter;
+      final store = InMemoryTokenStore();
+      await store.saveSession(
+        const DeviceSession(
+          deviceId: 'dev-1',
+          accessToken: 'guest-jwt',
+          refreshToken: 'guest-ref',
+        ),
+      );
 
-    final router = buildAppRouter(initialLocation: '/login');
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          tokenStoreProvider.overrideWithValue(store),
-          dioProvider.overrideWithValue(dio),
-          captchaSolverProvider.overrideWithValue((c) async => 'solved-captcha'),
-        ],
-        child: SmartFinanceApp(router: router, demoMode: false),
-      ),
-    );
-    await tester.pumpAndSettle();
+      final router = buildAppRouter(initialLocation: '/login');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tokenStoreProvider.overrideWithValue(store),
+            dioProvider.overrideWithValue(dio),
+            captchaSolverProvider.overrideWithValue(
+              (c) async => 'solved-captcha',
+            ),
+          ],
+          child: SmartFinanceApp(
+            router: router,
+            demoMode: false,
+            designVersion: AppDesignVersion.calmV2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Send button disabled initially
-    ElevatedButton sendBtn() => tester.widget<ElevatedButton>(
-          find.byKey(const Key('login_send_otp_button')),
-        );
-    expect(sendBtn().onPressed, isNull);
+      final phoneField = tester.widget<TextField>(
+        find.byKey(const Key('login_phone_field')),
+      );
+      final border = phoneField.decoration!.border! as OutlineInputBorder;
+      expect(border.borderRadius, BorderRadius.circular(CalmTokens.radiusRow));
 
-    // Invalid landline keeps send disabled
-    await tester.enterText(
-      find.byKey(const Key('login_phone_field')),
-      '02188776655',
-    );
-    await tester.pump();
-    expect(sendBtn().onPressed, isNull);
+      // Send button disabled initially
+      ElevatedButton sendBtn() => tester.widget<ElevatedButton>(
+        find.byKey(const Key('login_send_otp_button')),
+      );
+      expect(sendBtn().onPressed, isNull);
 
-    // Valid Persian mobile enables send; toggle channel to bale
-    await tester.enterText(
-      find.byKey(const Key('login_phone_field')),
-      '۰۹۱۲۳۴۵۶۷۸۹',
-    );
-    await tester.tap(find.text('بله'));
-    await tester.pump();
-    expect(sendBtn().onPressed, isNotNull);
+      // Invalid landline keeps send disabled
+      await tester.enterText(
+        find.byKey(const Key('login_phone_field')),
+        '02188776655',
+      );
+      await tester.pump();
+      expect(sendBtn().onPressed, isNull);
 
-    // Send OTP
-    await tester.tap(find.byKey(const Key('login_send_otp_button')));
-    await tester.pumpAndSettle();
-    expect(adapter.sendOtpCalls, 1);
-    expect(adapter.lastChannel, 'bale');
-    expect(adapter.lastPhone, '+989123456789');
-    expect(find.byKey(const Key('login_otp_field')), findsOneWidget);
+      // Valid Persian mobile enables send; toggle channel to bale
+      await tester.enterText(
+        find.byKey(const Key('login_phone_field')),
+        '۰۹۱۲۳۴۵۶۷۸۹',
+      );
+      await tester.tap(find.text('بله'));
+      await tester.pump();
+      expect(sendBtn().onPressed, isNotNull);
 
-    // Verify OTP with Persian digits ۴۸۲۱۳
-    await tester.enterText(find.byKey(const Key('login_otp_field')), '۴۸۲۱۳');
-    await tester.tap(find.byKey(const Key('login_verify_otp_button')));
-    await tester.pumpAndSettle();
+      // Send OTP
+      await tester.tap(find.byKey(const Key('login_send_otp_button')));
+      await tester.pumpAndSettle();
+      expect(adapter.sendOtpCalls, 1);
+      expect(adapter.lastChannel, 'bale');
+      expect(adapter.lastPhone, '+989123456789');
+      expect(find.byKey(const Key('login_otp_field')), findsOneWidget);
 
-    expect(adapter.verifyOtpCalls, 1);
-    expect((await store.readSession())?.accessToken, 'user-jwt-token');
-    expect(find.text('[ داشبورد ]'), findsOneWidget);
-  });
+      // Verify OTP with Persian digits ۴۸۲۱۳
+      await tester.enterText(find.byKey(const Key('login_otp_field')), '۴۸۲۱۳');
+      await tester.tap(find.byKey(const Key('login_verify_otp_button')));
+      await tester.pumpAndSettle();
 
-  testWidgets('LoginPage guest bypass goes to /dashboard with zero OTP calls',
-      (tester) async {
+      expect(adapter.verifyOtpCalls, 1);
+      expect((await store.readSession())?.accessToken, 'user-jwt-token');
+      expect(find.byType(DashboardPage), findsOneWidget);
+    },
+  );
+
+  testWidgets('LoginPage guest bypass goes to /dashboard with zero OTP calls', (
+    tester,
+  ) async {
     final adapter = _LoginFakeAdapter();
     final dio = Dio(BaseOptions(baseUrl: 'https://demo.smartfinance.ir'))
       ..httpClientAdapter = adapter;

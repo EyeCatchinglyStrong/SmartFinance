@@ -95,6 +95,7 @@ class S07AccountsState {
   const S07AccountsState._({
     required this.status,
     this.cards = const [],
+    this.wallets = const [],
     this.cardSubtotalRials,
     this.isFree,
     this.activeBankCardCount,
@@ -106,12 +107,14 @@ class S07AccountsState {
 
   S07AccountsState.ready({
     required List<BankCardView> cards,
+    required List<S07AccountRecord> wallets,
     required int? cardSubtotalRials,
     required bool? isFree,
     required int activeBankCardCount,
   }) : this._(
          status: S07AccountsStatus.ready,
          cards: List.unmodifiable(cards),
+         wallets: List.unmodifiable(wallets),
          cardSubtotalRials: cardSubtotalRials,
          isFree: isFree,
          activeBankCardCount: activeBankCardCount,
@@ -119,6 +122,7 @@ class S07AccountsState {
 
   final S07AccountsStatus status;
   final List<BankCardView> cards;
+  final List<S07AccountRecord> wallets;
   final int? cardSubtotalRials;
   final bool? isFree;
   final int? activeBankCardCount;
@@ -137,7 +141,7 @@ final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>((
         ELSE 0 END), 0) AS computed
       FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id
         AND t.deleted_at IS NULL AND t.occurred_at >= a.created_at
-      WHERE a.deleted_at IS NULL AND a.archived_at IS NULL AND a.kind = 'card'
+      WHERE a.deleted_at IS NULL AND a.archived_at IS NULL AND a.kind IN ('card', 'cash')
       GROUP BY a.id ORDER BY a.is_primary DESC, a.created_at
     """,
     readsFrom: {db.accounts, db.transactions},
@@ -149,7 +153,9 @@ final s07AccountSnapshotProvider = StreamProvider<S07AccountSnapshot>((
         for (final row in rows)
           S07AccountRecord(
             id: row.read<String>('id'),
-            kind: S07AccountKind.bankCard,
+            kind: row.read<String>('kind') == 'cash'
+                ? S07AccountKind.cash
+                : S07AccountKind.bankCard,
             bankName: row.readNullable<String>('bank_id') ?? 'بانک',
             alias: row.read<String>('alias'),
             lastFour: row.readNullable<String>('last4') ?? '',
@@ -179,10 +185,16 @@ final s07AccountsProvider = Provider<S07AccountsState>((ref) {
 /// Projects active bank cards and sums in exact integer arithmetic.
 S07AccountsState projectS07Accounts(S07AccountSnapshot snapshot) {
   final cards = <BankCardView>[];
+  final wallets = <S07AccountRecord>[];
   var subtotal = BigInt.zero;
   var subtotalKnown = true;
   for (final account in snapshot.accounts) {
-    if (account.kind != S07AccountKind.bankCard || account.isArchived) continue;
+    if (account.isArchived) continue;
+    if (account.kind == S07AccountKind.cash) {
+      wallets.add(account);
+      continue;
+    }
+    if (account.kind != S07AccountKind.bankCard) continue;
     final reported = account.reportedBalanceRials;
     final computed = account.computedBalanceRials;
     final balance = selectDisplayBalance(
@@ -220,6 +232,7 @@ S07AccountsState projectS07Accounts(S07AccountSnapshot snapshot) {
       : null;
   return S07AccountsState.ready(
     cards: cards,
+    wallets: wallets,
     cardSubtotalRials: subtotalRials,
     isFree: snapshot.isFree,
     activeBankCardCount: cards.length,

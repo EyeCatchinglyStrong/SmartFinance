@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/format/digits.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_theme.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
@@ -157,7 +159,8 @@ class _OtpBoxesState extends State<OtpBoxes> {
                             isFilled: i < _digits.length,
                             isActive:
                                 focused &&
-                                i == math.min(_digits.length, widget.length - 1),
+                                i ==
+                                    math.min(_digits.length, widget.length - 1),
                             isError: isError,
                             enabled: widget.enabled,
                           ),
@@ -239,6 +242,7 @@ class _OtpVisualBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final borderColor = !enabled
         ? ReceiptTokens.fadedInk.withValues(alpha: 0.4)
         : isError
@@ -266,12 +270,22 @@ class _OtpVisualBox extends StatelessWidget {
         : ReceiptTokens.ink;
 
     return Container(
-      width: ReceiptTokens.otpBoxWidth,
-      height: ReceiptTokens.otpBoxHeight,
+      width: calm ? 46 : ReceiptTokens.otpBoxWidth,
+      height: calm ? 54 : ReceiptTokens.otpBoxHeight,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border.all(color: borderColor, width: borderWidth),
+        color: calm
+            ? (isError ? CalmTokens.red50 : CalmTokens.card)
+            : backgroundColor,
+        borderRadius: calm ? BorderRadius.circular(CalmTokens.radiusRow) : null,
+        boxShadow: calm && !isActive && !isError ? CalmTokens.cardShadow : null,
+        border: calm
+            ? (isError
+                  ? Border.all(color: CalmTokens.red, width: 2)
+                  : isActive
+                  ? Border.all(color: CalmTokens.primary, width: 2)
+                  : null)
+            : Border.all(color: borderColor, width: borderWidth),
       ),
       child: Text(
         digitText,

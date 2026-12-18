@@ -1,12 +1,145 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value, Variable;
+import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/data/local/app_database.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../generated_migrations/schema.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('legacy v2 repair waits for a competing writer', () async {
+    final directory = await Directory.systemTemp.createTemp('sf_repair_busy_');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/legacy.sqlite');
+    final schema = await SchemaVerifier(GeneratedHelper()).schemaAt(2);
+    addTearDown(schema.close);
+    final writer = sqlite3.open(file.path);
+    try {
+      final definitions = schema.rawDatabase.select(
+        "SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type DESC",
+      );
+      for (final definition in definitions) {
+        var sql = definition['sql'] as String;
+        if (definition['name'] == 'taxonomy_categories') {
+          sql = sql.replaceFirst(", 'any'", '');
+        }
+        writer.execute(sql);
+      }
+      writer.execute('PRAGMA user_version = 2');
+      writer.execute(
+        "INSERT INTO taxonomy_versions VALUES (1, 1700000000000, '{}')",
+      );
+      writer.execute(
+        "INSERT INTO taxonomy_categories VALUES ('parent', NULL, 1, 'الف', 'A', NULL, 'x', 'ink', 'expense', 1, 1)",
+      );
+      writer.execute('BEGIN IMMEDIATE');
+      var released = false;
+      final release = Timer(const Duration(milliseconds: 150), () {
+        writer.execute('COMMIT');
+        released = true;
+      });
+      final db = AppDatabase(
+        NativeDatabase(file, setup: (raw) {
+          raw.execute('PRAGMA busy_timeout = 0');
+        }),
+      );
+      try {
+        await db.customStatement(
+          "INSERT INTO taxonomy_categories VALUES ('all', NULL, 1, 'ج', 'C', NULL, 'x', 'ink', 'any', 2, 1)",
+        );
+        expect(released, isTrue);
+        final parent = await db
+            .customSelect("SELECT id FROM taxonomy_categories WHERE id = 'parent'")
+            .getSingle();
+        expect(parent.read<String>('id'), 'parent');
+      } finally {
+        release.cancel();
+        if (!released) writer.execute('ROLLBACK');
+        await db.close();
+      }
+    } finally {
+      writer.dispose();
+    }
+  });
+
+  test(
+    'older v2 taxonomy accepts any after opening without losing references',
+    () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(2);
+      addTearDown(schema.close);
+      final raw = schema.rawDatabase;
+      raw.execute('PRAGMA foreign_keys = OFF');
+      raw.execute('PRAGMA legacy_alter_table = ON');
+      final sql =
+          raw
+                  .select(
+                    "SELECT sql FROM sqlite_master WHERE name = 'taxonomy_categories'",
+                  )
+                  .single['sql']
+              as String;
+      final oldSql = sql
+          .replaceFirst('taxonomy_categories', 'old_taxonomy')
+          .replaceFirst(", 'any'", '');
+      expect(oldSql, isNot(contains("'any'")));
+      raw.execute(oldSql);
+      raw.execute('DROP TABLE taxonomy_categories');
+      raw.execute('ALTER TABLE old_taxonomy RENAME TO taxonomy_categories');
+      raw.execute('PRAGMA legacy_alter_table = OFF');
+      raw.execute('PRAGMA foreign_keys = ON');
+      raw.execute(
+        "INSERT INTO taxonomy_versions VALUES (1, 1700000000000, '{}')",
+      );
+      raw.execute(
+        "INSERT INTO taxonomy_categories VALUES ('parent', NULL, 1, 'الف', 'A', NULL, 'x', 'ink', 'expense', 1, 1)",
+      );
+      raw.execute(
+        "INSERT INTO taxonomy_categories VALUES ('child', 'parent', 1, 'ب', 'B', NULL, 'x', 'ink', 'expense', 2, 1)",
+      );
+      raw.execute(
+        "INSERT INTO user_categories (id, parent_category_id, name, created_at, updated_at) VALUES ('user', 'child', 'Test', 1, 1)",
+      );
+
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await db.customStatement(
+        "INSERT INTO taxonomy_categories VALUES ('all', NULL, 1, 'ج', 'C', NULL, 'x', 'ink', 'any', 3, 1)",
+      );
+      final child = await db
+          .customSelect(
+            "SELECT parent_id FROM taxonomy_categories WHERE id = 'child'",
+          )
+          .getSingle();
+      expect(child.read<String>('parent_id'), 'parent');
+      final linked = await db.customSelect(
+        "SELECT parent_category_id FROM user_categories WHERE id = 'user'",
+      ).getSingle();
+      expect(linked.read<String>('parent_category_id'), 'child');
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
+      expect(fk.read<int>('foreign_keys'), 1);
+      final schemaVersion = await db
+          .customSelect('PRAGMA schema_version')
+          .getSingle();
+      await db.close();
+      final reopened = AppDatabase(schema.newConnection());
+      addTearDown(reopened.close);
+      final reopenedVersion = await reopened
+          .customSelect('PRAGMA schema_version')
+          .getSingle();
+      expect(
+        reopenedVersion.read<int>('schema_version'),
+        schemaVersion.read<int>('schema_version'),
+      );
+    },
+  );
+
 
   test(
     'empty v1 schema upgrades cleanly to v2 and passes SchemaVerifier',

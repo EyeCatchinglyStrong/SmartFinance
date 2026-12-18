@@ -7,6 +7,7 @@ import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_components.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
+import '../../core/settings/hide_balances_provider.dart';
 import '../../ui/receipt/action/receipt_button.dart';
 import '../../ui/receipt/data/bank_card_slip.dart';
 import '../../ui/receipt/text/amount_text.dart';
@@ -74,6 +75,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                 ],
               ),
             ),
+            if (supportsDemoSms &&
+                !ref.watch(appLockControllerProvider).enabled)
+              TextButton(
+                onPressed: _setupPin,
+                child: const Text('فعال‌سازی قفل برنامه'),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(0, 8, 0, 104),
@@ -82,20 +89,15 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                   children: [
                     if (state.status == S07AccountsStatus.ready &&
                         state.cards.isNotEmpty) ...[
-                      SizedBox(
-                        height: 176,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: state.cards.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 12),
-                          itemBuilder: (context, index) =>
-                              _CalmGradientBankCard(
-                                card: state.cards[index],
-                                index: index,
-                              ),
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _CalmBankSubtotal(state: state),
                       ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (state.status == S07AccountsStatus.ready &&
+                        state.cards.isNotEmpty) ...[
+                      _CalmCardCarousel(cards: state.cards),
                       const SizedBox(height: 18),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 20),
@@ -134,10 +136,18 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                           ),
                         ),
                       ),
-                    ] else
+                    ] else if (state.wallets.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _AccountsBody(state: state),
+                      ),
+                    if (state.wallets.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                        child: _CalmCashWallets(
+                          wallets: state.wallets,
+                          showVisibilityToggle: state.cards.isEmpty,
+                        ),
                       ),
                   ],
                 ),
@@ -351,6 +361,84 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ),
         ),
       );
+  }
+}
+
+Future<void> _toggleAccountBalanceVisibility(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  try {
+    await ref.read(hideBalancesProvider.notifier).toggle();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تغییر تنظیمات انجام نشد')));
+    }
+  }
+}
+
+class _CalmCashWallets extends ConsumerWidget {
+  const _CalmCashWallets({
+    required this.wallets,
+    required this.showVisibilityToggle,
+  });
+
+  final List<S07AccountRecord> wallets;
+  final bool showVisibilityToggle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hideBalancesProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'کیف پول‌های نقدی و آفلاین',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            if (showVisibilityToggle)
+              IconButton(
+                tooltip: hidden ? 'نمایش موجودی‌ها' : 'پنهان‌سازی موجودی‌ها',
+                onPressed: () => _toggleAccountBalanceVisibility(context, ref),
+                icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        CalmCard(
+          child: Column(
+            children: [
+              for (final wallet in wallets)
+                ListTile(
+                  leading: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: CalmTokens.orange,
+                  ),
+                  title: Text(wallet.alias),
+                  trailing: hidden
+                      ? const Text('••••••', semanticsLabel: 'موجودی پنهان')
+                      : switch (wallet.computedBalanceRials) {
+                          final int rials => AmountText(
+                            minor: rials,
+                            direction: rials < 0
+                                ? AmountDirection.debit
+                                : AmountDirection.neutral,
+                            isBalance: true,
+                          ),
+                          null => const Text('موجودی در دسترس نیست'),
+                        },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -583,6 +671,123 @@ class _AccountsBody extends StatelessWidget {
           if (index > 0) const SizedBox(height: 12),
           BankCardSlip(card: state.cards[index]),
         ],
+      ],
+    );
+  }
+}
+
+class _CalmBankSubtotal extends ConsumerWidget {
+  const _CalmBankSubtotal({required this.state});
+  final S07AccountsState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hideBalancesProvider);
+    return CalmCard(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'مجموع مانده تخمینی بانک‌ها',
+                  style: TextStyle(color: CalmTokens.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 4),
+                if (state.cardSubtotalRials case final int subtotal)
+                  AmountText(
+                    minor: subtotal,
+                    direction: subtotal < 0
+                        ? AmountDirection.debit
+                        : AmountDirection.neutral,
+                    isBalance: true,
+                    color: CalmTokens.ink,
+                    size: AmountSize.display,
+                  )
+                else
+                  const Text('—', style: TextStyle(color: CalmTokens.muted)),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: hidden ? 'نمایش موجودی‌ها' : 'پنهان‌سازی موجودی‌ها',
+            icon: Icon(
+              hidden
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+            color: CalmTokens.primary,
+            onPressed: () => _toggleAccountBalanceVisibility(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalmCardCarousel extends StatefulWidget {
+  const _CalmCardCarousel({required this.cards});
+  final List<BankCardView> cards;
+
+  @override
+  State<_CalmCardCarousel> createState() => _CalmCardCarouselState();
+}
+
+class _CalmCardCarouselState extends State<_CalmCardCarousel> {
+  final _controller = PageController(viewportFraction: 0.82);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 190,
+          child: PageView.builder(
+            controller: _controller,
+            padEnds: false,
+            itemCount: widget.cards.length,
+            onPageChanged: (page) => setState(() => _page = page),
+            itemBuilder: (context, index) => Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 0, 8),
+              child: _CalmGradientBankCard(
+                card: widget.cards[index],
+                index: index,
+              ),
+            ),
+          ),
+        ),
+        if (widget.cards.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < widget.cards.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == _page ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _page
+                          ? CalmTokens.primary
+                          : CalmTokens.switchOff,
+                      borderRadius: BorderRadius.circular(
+                        CalmTokens.radiusPill,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }

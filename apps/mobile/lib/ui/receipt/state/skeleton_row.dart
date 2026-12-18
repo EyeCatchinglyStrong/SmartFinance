@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Pulse cycle duration matching the c02 loading skeleton specification (1.2 s).
@@ -10,15 +12,17 @@ const double _kSkeletonReducedMotionOpacity = 0.28;
 
 final Animatable<double> _skeletonOpacityTween = TweenSequence<double>([
   TweenSequenceItem(
-    tween: Tween<double>(begin: 0.35, end: 0.15).chain(
-      CurveTween(curve: const Cubic(0.4, 0.0, 0.6, 1.0)),
-    ),
+    tween: Tween<double>(
+      begin: 0.35,
+      end: 0.15,
+    ).chain(CurveTween(curve: const Cubic(0.4, 0.0, 0.6, 1.0))),
     weight: 50,
   ),
   TweenSequenceItem(
-    tween: Tween<double>(begin: 0.15, end: 0.35).chain(
-      CurveTween(curve: const Cubic(0.4, 0.0, 0.6, 1.0)),
-    ),
+    tween: Tween<double>(
+      begin: 0.15,
+      end: 0.35,
+    ).chain(CurveTween(curve: const Cubic(0.4, 0.0, 0.6, 1.0))),
     weight: 50,
   ),
 ]);
@@ -37,7 +41,8 @@ class SkeletonPulseScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<SkeletonPulseScope>()?.opacity;
 
   static Animation<double> of(BuildContext context) =>
-      maybeOf(context) ?? const AlwaysStoppedAnimation(_kSkeletonReducedMotionOpacity);
+      maybeOf(context) ??
+      const AlwaysStoppedAnimation(_kSkeletonReducedMotionOpacity);
 
   @override
   bool updateShouldNotify(covariant SkeletonPulseScope oldWidget) =>
@@ -69,7 +74,8 @@ class _SkeletonPulseHostState extends State<SkeletonPulseHost>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disabled != _animationsDisabled || (!_controller.isAnimating && !disabled)) {
+    if (disabled != _animationsDisabled ||
+        (!_controller.isAnimating && !disabled)) {
       _animationsDisabled = disabled;
       if (disabled) {
         _controller.stop();
@@ -96,11 +102,7 @@ class _SkeletonPulseHostState extends State<SkeletonPulseHost>
 
 /// Rectangular 0px-radius placeholder block animated by [SkeletonPulseScope].
 class SkeletonBox extends StatelessWidget {
-  const SkeletonBox({
-    super.key,
-    this.width,
-    required this.height,
-  });
+  const SkeletonBox({super.key, this.width, required this.height});
 
   final double? width;
   final double height;
@@ -114,9 +116,18 @@ class SkeletonBox extends StatelessWidget {
         builder: (context, _) => SizedBox(
           width: width,
           height: height,
-          child: ColoredBox(
-            color: ReceiptTokens.fadedInk.withValues(alpha: animation.value),
-          ),
+          child: context.isCalmV2
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: CalmTokens.faint.withValues(alpha: animation.value),
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusSm),
+                  ),
+                )
+              : ColoredBox(
+                  color: ReceiptTokens.fadedInk.withValues(
+                    alpha: animation.value,
+                  ),
+                ),
         ),
       ),
     );

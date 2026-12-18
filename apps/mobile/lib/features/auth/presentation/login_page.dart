@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../../data/remote/core_api_client.dart';
 import '../data/altcha_solver.dart';
@@ -15,14 +17,14 @@ import '../data/token_store.dart';
 
 final captchaSolverProvider =
     Provider<Future<String> Function(AltchaChallengeDto)>((ref) {
-  return (challenge) => AltchaSolver.solve(
+      return (challenge) => AltchaSolver.solve(
         algorithm: challenge.algorithm,
         challenge: challenge.challenge,
         maxNumber: challenge.maxNumber,
         salt: challenge.salt,
         signature: challenge.signature,
       );
-});
+    });
 
 /// S16 Phone OTP Login / Sign-up screen (Receipt Design System, 005/T035).
 class LoginPage extends ConsumerStatefulWidget {
@@ -136,7 +138,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         VerifyOtpRequest(phone: phone, code: code),
       );
       final existing = await ref.read(tokenStoreProvider).readSession();
-      await ref.read(tokenStoreProvider).saveSession(
+      await ref
+          .read(tokenStoreProvider)
+          .saveSession(
             DeviceSession(
               deviceId: existing?.deviceId ?? resp.user.id,
               accessToken: resp.tokens.accessToken,
@@ -166,7 +170,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = !_loading && _normalizedPhone != null && _resendSeconds == 0;
+    final canSend =
+        !_loading && _normalizedPhone != null && _resendSeconds == 0;
+    final calm = context.isCalmV2;
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: calm
+          ? BorderRadius.circular(CalmTokens.radiusRow)
+          : BorderRadius.zero,
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -178,26 +189,56 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: ReceiptTokens.paper,
-                  border: Border.all(color: ReceiptTokens.ink, width: 2),
+                  color: calm ? CalmTokens.card : ReceiptTokens.paper,
+                  borderRadius: calm
+                      ? BorderRadius.circular(CalmTokens.radius)
+                      : BorderRadius.zero,
+                  border: calm
+                      ? null
+                      : Border.all(color: ReceiptTokens.ink, width: 2),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'ورود با شماره موبایل',
+                    if (calm)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: CalmTokens.primary50,
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusRow,
+                            ),
+                          ),
+                          child: const Text(
+                            'ح',
+                            style: TextStyle(
+                              color: CalmTokens.primary,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Text(
+                      calm && _codeSent
+                          ? 'کد تأیید رو وارد کن'
+                          : 'ورود با شماره موبایل',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: ReceiptTokens.ink,
+                        color: calm ? CalmTokens.ink : ReceiptTokens.ink,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'برای همگام‌سازی و پشتیبان‌گیری رمزنگاری‌شده وارد شوید.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: ReceiptTokens.fadedInk,
+                        color: calm ? CalmTokens.muted : ReceiptTokens.fadedInk,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -207,11 +248,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'شماره موبایل (مثلاً ۰۹۱۲۳۴۵۶۷۸۹)',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.zero,
-                        ),
+                        border: fieldBorder,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -246,11 +285,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         keyboardType: TextInputType.number,
                         textDirection: TextDirection.ltr,
                         maxLength: 5,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'کد تأیید ۵ رقمی',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.zero,
-                          ),
+                          border: fieldBorder,
                         ),
                       ),
                     ],
@@ -262,13 +299,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: ReceiptTokens.redTint,
-                    border: Border.all(color: ReceiptTokens.red),
+                    color: calm ? CalmTokens.red50 : ReceiptTokens.redTint,
+                    borderRadius: calm
+                        ? BorderRadius.circular(CalmTokens.radiusRow)
+                        : BorderRadius.zero,
+                    border: calm ? null : Border.all(color: ReceiptTokens.red),
                   ),
                   child: Text(
                     _errorMessage!,
-                    style: const TextStyle(
-                      color: ReceiptTokens.redText,
+                    style: TextStyle(
+                      color: calm ? CalmTokens.red : ReceiptTokens.redText,
                       fontSize: 13,
                     ),
                   ),
@@ -325,6 +365,14 @@ class _ChannelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      return ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: onTap == null ? null : (_) => onTap!(),
+        showCheckmark: false,
+      );
+    }
     return InkWell(
       onTap: onTap,
       child: Container(

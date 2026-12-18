@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smartfinance/core/theme/receipt_theme.dart';
+import 'package:smartfinance/core/theme/calm_theme.dart';
+import 'package:smartfinance/core/theme/calm_tokens.dart';
 import 'package:smartfinance/features/lock/app_lock_controller.dart';
 import 'package:smartfinance/features/lock/lock_page.dart';
 import 'package:smartfinance/features/lock/pin_hasher.dart';
 
 void main() {
-  testWidgets('LockPage shows error on wrong PIN and unlocks on right PIN',
-      (tester) async {
+  testWidgets('LockPage shows error on wrong PIN and unlocks on right PIN', (
+    tester,
+  ) async {
     var now = DateTime.utc(2026, 12, 4, 12, 0, 0);
     final store = InMemoryAppLockStore();
     final ctrl = AppLockController(
@@ -24,11 +26,9 @@ void main() {
     var unlocked = false;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appLockControllerProvider.overrideWith((ref) => ctrl),
-        ],
+        overrides: [appLockControllerProvider.overrideWith((ref) => ctrl)],
         child: MaterialApp(
-          theme: ReceiptTheme.light(),
+          theme: CalmTheme.light(),
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: LockPage(onUnlocked: () => unlocked = true),
@@ -37,6 +37,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle &&
+            widget.constraints?.maxWidth == 16 &&
+            (widget.decoration! as BoxDecoration).color == CalmTokens.card,
+      ),
+      findsNWidgets(4),
+    );
 
     // Enter wrong PIN 1111
     for (var i = 0; i < 4; i++) {
