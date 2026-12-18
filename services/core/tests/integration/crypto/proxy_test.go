@@ -100,6 +100,14 @@ func (p *countingRateProvider) GetUSDTIRRRate(ctx context.Context) (string, erro
 	return "670000", nil
 }
 
+// tokenAsDeviceVerifier accepts any bearer token and uses its text as the
+// device id, so a test picks its rate-limit bucket with the token.
+type tokenAsDeviceVerifier struct{}
+
+func (tokenAsDeviceVerifier) VerifyUserToken(token string) (*middleware.UserVerifiedClaims, error) {
+	return &middleware.UserVerifiedClaims{DeviceID: token, Role: "guest", IsGuest: true}, nil
+}
+
 func setupTestProxyRouter(
 	bal ports.BalanceProvider,
 	price ports.PriceProvider,
@@ -125,8 +133,9 @@ func setupTestProxyRouter(
 	r.Use(middleware.Localization())
 	r.Use(middleware.Recovery())
 
-	r.POST("/v1/crypto/balances", ctrl.GetBalances)
-	r.GET("/v1/crypto/prices", ctrl.GetPrices)
+	g := r.Group("/v1/crypto", middleware.UserAuthMiddleware(tokenAsDeviceVerifier{}))
+	g.POST("/balances", ctrl.GetBalances)
+	g.GET("/prices", ctrl.GetPrices)
 
 	return r
 }
@@ -148,8 +157,7 @@ func TestCryptoProxy_SingleflightCoalescing(t *testing.T) {
 			defer wg.Done()
 			req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(reqBody))
 			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer valid-token")
-			req.Header.Set("X-Device-Id", "singleflight-device")
+			req.Header.Set("Authorization", "Bearer singleflight-device")
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
 			responses[idx] = w.Code

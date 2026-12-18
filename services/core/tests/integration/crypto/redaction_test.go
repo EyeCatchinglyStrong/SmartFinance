@@ -62,8 +62,9 @@ func TestCryptoRedaction_Pipeline(t *testing.T) {
 	ctrl := v1.NewCryptoController(balUC, priceUC, nil)
 
 	router := routes.SetupRouter(routes.RouterConfig{
-		Env:        "ci",
-		CryptoCtrl: ctrl,
+		Env:               "ci",
+		CryptoCtrl:        ctrl,
+		UserTokenVerifier: tokenAsDeviceVerifier{},
 	})
 
 	reqBody := map[string]any{
