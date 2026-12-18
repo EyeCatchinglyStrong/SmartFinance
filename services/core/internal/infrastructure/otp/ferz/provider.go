@@ -145,6 +145,7 @@ func (p *Provider) Send(ctx context.Context, phoneE164, channel, code string) er
 			p.logger.Warn("otp.ferz.rejected",
 				slog.String("masked_phone", masked),
 				slog.String("channel", channel),
+				slog.String("error", lastErr.Error()),
 			)
 			return lastErr
 		}
@@ -153,6 +154,7 @@ func (p *Provider) Send(ctx context.Context, phoneE164, channel, code string) er
 	p.logger.Error("otp.ferz.unavailable",
 		slog.String("masked_phone", masked),
 		slog.String("channel", channel),
+		slog.String("error", lastErr.Error()),
 	)
 	return lastErr
 }
@@ -166,7 +168,7 @@ func (p *Provider) sendOnce(ctx context.Context, endpoint string, body []byte) (
 
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return true, "", fmt.Errorf("ferz: request failed: %w", ErrDeliveryUnavailable)
+		return true, "", fmt.Errorf("ferz: request failed (%v): %w", err, ErrDeliveryUnavailable)
 	}
 	defer func() {
 		_, _ = io.Copy(io.Discard, resp.Body)

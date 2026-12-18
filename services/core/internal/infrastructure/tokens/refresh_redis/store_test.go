@@ -63,6 +63,26 @@ func (f *fakeRedisHashClient) Set(_ context.Context, key string, value any, _ ti
 	return redis.NewStatusResult("OK", nil)
 }
 
+func (f *fakeRedisHashClient) SetNX(_ context.Context, key string, value any, _ time.Duration) *redis.BoolCmd {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, exists := f.kv[key]; exists {
+		return redis.NewBoolResult(false, nil)
+	}
+	f.kv[key] = value.(string)
+	return redis.NewBoolResult(true, nil)
+}
+
+func (f *fakeRedisHashClient) Get(_ context.Context, key string) *redis.StringCmd {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	v, ok := f.kv[key]
+	if !ok {
+		return redis.NewStringResult("", redis.Nil)
+	}
+	return redis.NewStringResult(v, nil)
+}
+
 func (f *fakeRedisHashClient) Exists(_ context.Context, keys ...string) *redis.IntCmd {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -94,6 +114,24 @@ func TestRefreshStore_RotateGraceAndReuseRevocation(t *testing.T) {
 	require.Equal(t, "tok-2", res1.NextToken)
 	require.False(t, res1.GraceHit)
 
+	// Neither tok-1 nor tok-2 may appear in plaintext anywhere in Redis.
+	rdb.mu.Lock()
+	for k, h := range rdb.hashes {
+		require.NotContains(t, k, "tok-1")
+		require.NotContains(t, k, "tok-2")
+		for _, v := range h {
+			require.NotContains(t, v, "tok-1")
+			require.NotContains(t, v, "tok-2")
+		}
+	}
+	for k, v := range rdb.kv {
+		require.NotContains(t, k, "tok-1")
+		require.NotContains(t, k, "tok-2")
+		require.NotContains(t, v, "tok-1")
+		require.NotContains(t, v, "tok-2")
+	}
+	rdb.mu.Unlock()
+
 	// Concurrent retry within 10s grace window returns the same next token without revoking.
 	resGrace, err := store.Rotate(ctx, "tok-1", "tok-ignored", ttl, now.Add(1*time.Minute+5*time.Second))
 	require.NoError(t, err)
@@ -113,4 +151,46 @@ func TestRefreshStore_RotateGraceAndReuseRevocation(t *testing.T) {
 	require.NoError(t, store.RevokeFamily(ctx, "fam-2", ttl))
 	_, err = store.Rotate(ctx, "tok-a", "tok-b", ttl, now.Add(time.Second))
 	require.ErrorIs(t, err, refresh_redis.ErrTokenRevoked)
+}
+
+func TestRefreshStore_ConcurrentRotateReturnsSingleReplacement(t *testing.T) {
+	ctx := context.Background()
+	rdb := newFakeRedisHashClient()
+	store, err := refresh_redis.NewStore(rdb, []byte("shared-replica-grace-key-32bytes"))
+	require.NoError(t, err)
+
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+	ttl := 30 * 24 * time.Hour
+	require.NoError(t, store.Issue(ctx, "dev-c", "usr-c", "fam-c", "tok-init", ttl, now))
+
+	const workers = 8
+	results := make([]*refresh_redis.RotateResult, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			results[idx], errs[idx] = store.Rotate(ctx, "tok-init", "tok-next-"+string(rune('a'+idx)), ttl, now.Add(time.Second))
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	var winner string
+	var nonGrace int
+	for i := 0; i < workers; i++ {
+		require.NoError(t, errs[i])
+		require.Equal(t, "usr-c", results[i].UserID)
+		if winner == "" {
+			winner = results[i].NextToken
+		}
+		require.Equal(t, winner, results[i].NextToken, "all concurrent rotations must receive the same replacement token")
+		if !results[i].GraceHit {
+			nonGrace++
+		}
+	}
+	require.Equal(t, 1, nonGrace, "exactly one goroutine should win initial rotation")
 }

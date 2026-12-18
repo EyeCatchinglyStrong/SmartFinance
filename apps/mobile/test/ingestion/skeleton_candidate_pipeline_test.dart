@@ -63,5 +63,26 @@ void main() {
         isNull,
       );
     });
+
+    test('drops bank-like SMS from personal mobile phone senders (INV-2)', () {
+      const bankLikeBody =
+          'واریز مبلغ 500,000 ریال به حساب شما در تاریخ 1404/09/25 انجام شد';
+      for (final personalSender in const [
+        '+989123456789',
+        '09123456789',
+        '989123456789',
+        '۰۹۱۲۳۴۵۶۷۸۹',
+      ]) {
+        expect(
+          SkeletonCandidateDetector.detect(
+            senderId: personalSender,
+            body: bankLikeBody,
+            bundleVersion: 1,
+          ),
+          isNull,
+          reason: 'personal sender $personalSender must never be queued',
+        );
+      }
+    });
   });
 }

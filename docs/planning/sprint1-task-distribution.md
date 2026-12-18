@@ -1,5 +1,7 @@
 # Sprint 1 Task Distribution (proposal)
 
+> **Superseded 2026-12-15.** Assignments here are replaced by [`sprint-plan-2026-12-16.md`](sprint-plan-2026-12-16.md). Kept for history.
+
 Proposal for splitting the 440 Sprint 1 tasks (`specs/001`–`specs/011`) across the team. Dependencies and blockers: [`sprint1-dependencies.md`](sprint1-dependencies.md). Full list with owners: [`sprint1-assignments.csv`](sprint1-assignments.csv). Roham's existing AI work: [`roham-ai-progress.md`](roham-ai-progress.md). Not yet applied on GitHub.
 
 ## 1. How it was split

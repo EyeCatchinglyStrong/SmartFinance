@@ -188,3 +188,25 @@ func TestTelemetryService_ExternalQuotaStore(t *testing.T) {
 	_, _, err = svc.SubmitSkeletons(context.Background(), "dev-1", []SkeletonItem{{BankID: "mellat", SkeletonText: "خرید {amount}"}})
 	require.ErrorIs(t, err, ErrRateLimited)
 }
+
+func TestSubmitSkeletons_DropsPersonalPhoneSenders(t *testing.T) {
+	require.True(t, IsPersonalPhoneSender("+989123456789"))
+	require.True(t, IsPersonalPhoneSender("09123456789"))
+	require.True(t, IsPersonalPhoneSender("۰۹۱۲۳۴۵۶۷۸۹"))
+	require.False(t, IsPersonalPhoneSender("9830001"))
+	require.False(t, IsPersonalPhoneSender("BankMelli"))
+
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	repo := &stubTelRepo{seen: make(map[string]bool)}
+	ai := &stubAIForwarder{}
+	svc := NewTelemetryService(repo, ai, []byte("hmac-key"), func() time.Time { return now })
+
+	acc, drp, err := svc.SubmitSkeletons(context.Background(), "dev-p", []SkeletonItem{
+		{BankID: "unknown", SenderID: "+989123456789", SkeletonText: "واریز {amount} ریال"},
+		{BankID: "mellat", SenderID: "9830001", SkeletonText: "خرید {amount} ریال"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, acc)
+	require.Equal(t, 1, drp)
+	require.Equal(t, 1, ai.count)
+}

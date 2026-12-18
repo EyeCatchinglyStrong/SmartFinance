@@ -5,10 +5,15 @@ package refresh_redis
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +23,7 @@ import (
 
 const (
 	tokenKeyPrefix  = "refresh:tok:"
+	graceKeyPrefix  = "refresh:grace:"
 	familyKeyPrefix = "refresh:family_revoked:"
 	graceWindow     = 10 * time.Second
 )
@@ -35,6 +41,8 @@ type RedisClient interface {
 	HSet(ctx context.Context, key string, values ...any) *redis.IntCmd
 	Expire(ctx context.Context, key string, expiration time.Duration) *redis.BoolCmd
 	Set(ctx context.Context, key string, value any, expiration time.Duration) *redis.StatusCmd
+	SetNX(ctx context.Context, key string, value any, expiration time.Duration) *redis.BoolCmd
+	Get(ctx context.Context, key string) *redis.StringCmd
 	Exists(ctx context.Context, keys ...string) *redis.IntCmd
 }
 
@@ -48,16 +56,35 @@ type RotateResult struct {
 }
 
 // Store persists hashed refresh-token records in Redis.
+// Grace-window replacement tokens are stored encrypted with AES-256-GCM under
+// a separate 10-second TTL key so no plaintext refresh token ever resides in Redis.
 type Store struct {
-	rdb RedisClient
+	rdb  RedisClient
+	aead cipher.AEAD
 }
 
 // NewStore constructs a Redis-backed refresh-token Store.
-func NewStore(rdb RedisClient) (*Store, error) {
+// An optional graceKey may be supplied so multiple replicas can decrypt
+// 10-second grace-window retries; if omitted, an ephemeral 32-byte key is generated.
+func NewStore(rdb RedisClient, graceKey ...[]byte) (*Store, error) {
 	if rdb == nil {
 		return nil, errors.New("refresh_redis: redis client is required")
 	}
-	return &Store{rdb: rdb}, nil
+	var keyBytes [32]byte
+	if len(graceKey) > 0 && len(graceKey[0]) > 0 {
+		keyBytes = sha256.Sum256(graceKey[0])
+	} else if _, err := io.ReadFull(rand.Reader, keyBytes[:]); err != nil {
+		return nil, fmt.Errorf("refresh_redis: generate grace key: %w", err)
+	}
+	block, err := aes.NewCipher(keyBytes[:])
+	if err != nil {
+		return nil, fmt.Errorf("refresh_redis: init aes: %w", err)
+	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, fmt.Errorf("refresh_redis: init gcm: %w", err)
+	}
+	return &Store{rdb: rdb, aead: aead}, nil
 }
 
 func tokenHash(raw string) string {
@@ -69,8 +96,37 @@ func tokenKey(raw string) string {
 	return tokenKeyPrefix + tokenHash(raw)
 }
 
+func graceKey(raw string) string {
+	return graceKeyPrefix + tokenHash(raw)
+}
+
 func familyRevokedKey(familyID string) string {
 	return familyKeyPrefix + familyID
+}
+
+func (s *Store) encryptGraceToken(rawToken string) (string, error) {
+	nonce := make([]byte, s.aead.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", fmt.Errorf("refresh_redis: grace nonce: %w", err)
+	}
+	sealed := s.aead.Seal(nonce, nonce, []byte(rawToken), nil)
+	return base64.RawURLEncoding.EncodeToString(sealed), nil
+}
+
+func (s *Store) decryptGraceToken(encoded string) (string, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(encoded)
+	if err != nil {
+		return "", fmt.Errorf("refresh_redis: decode grace token: %w", err)
+	}
+	ns := s.aead.NonceSize()
+	if len(raw) < ns {
+		return "", errors.New("refresh_redis: truncated grace ciphertext")
+	}
+	plain, err := s.aead.Open(nil, raw[:ns], raw[ns:], nil)
+	if err != nil {
+		return "", fmt.Errorf("refresh_redis: decrypt grace token: %w", err)
+	}
+	return string(plain), nil
 }
 
 // Issue stores a newly minted refresh token belonging to familyID.
@@ -96,7 +152,8 @@ func (s *Store) Issue(ctx context.Context, deviceID, userID, familyID, rawToken 
 
 // Rotate exchanges rawToken for nextToken. Retrying the same rawToken within
 // 10 seconds returns the same replacement token; reusing it after 10 seconds
-// revokes the entire token family.
+// revokes the entire token family. Concurrent rotations are serialized atomically
+// via SetNX on the short-lived encrypted grace key.
 func (s *Store) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (*RotateResult, error) {
 	key := tokenKey(rawToken)
 	fields, err := s.rdb.HGetAll(ctx, key).Result()
@@ -124,17 +181,26 @@ func (s *Store) Rotate(ctx context.Context, rawToken, nextToken string, ttl time
 		return nil, ErrInvalidToken
 	}
 
+	gKey := graceKey(rawToken)
+
 	if rotStr := fields["rotated_at"]; rotStr != "" {
 		rotNano, _ := strconv.ParseInt(rotStr, 10, 64)
 		rotatedAt := time.Unix(0, rotNano).UTC()
-		if now.UTC().Sub(rotatedAt) <= graceWindow && fields["grace_next_token"] != "" {
-			return &RotateResult{
-				DeviceID:  deviceID,
-				UserID:    userID,
-				FamilyID:  familyID,
-				NextToken: fields["grace_next_token"],
-				GraceHit:  true,
-			}, nil
+		if now.UTC().Sub(rotatedAt) <= graceWindow {
+			encNext, getErr := s.rdb.Get(ctx, gKey).Result()
+			if getErr == nil && encNext != "" {
+				plainNext, decErr := s.decryptGraceToken(encNext)
+				if decErr != nil {
+					return nil, decErr
+				}
+				return &RotateResult{
+					DeviceID:  deviceID,
+					UserID:    userID,
+					FamilyID:  familyID,
+					NextToken: plainNext,
+					GraceHit:  true,
+				}, nil
+			}
 		}
 		if revErr := s.RevokeFamily(ctx, familyID, ttl); revErr != nil {
 			return nil, revErr
@@ -142,15 +208,45 @@ func (s *Store) Rotate(ctx context.Context, rawToken, nextToken string, ttl time
 		return nil, ErrTokenReuse
 	}
 
-	if err := s.rdb.HSet(ctx, key,
-		"rotated_at", strconv.FormatInt(now.UTC().UnixNano(), 10),
-		"grace_next_token", nextToken,
-	).Err(); err != nil {
-		return nil, fmt.Errorf("refresh_redis: mark rotated: %w", err)
+	encNext, err := s.encryptGraceToken(nextToken)
+	if err != nil {
+		return nil, err
+	}
+
+	won, err := s.rdb.SetNX(ctx, gKey, encNext, graceWindow).Result()
+	if err != nil {
+		return nil, fmt.Errorf("refresh_redis: claim grace slot: %w", err)
+	}
+	if !won {
+		// Another concurrent request already won the rotation; return its replacement token.
+		encWinner, getErr := s.rdb.Get(ctx, gKey).Result()
+		if getErr != nil {
+			if revErr := s.RevokeFamily(ctx, familyID, ttl); revErr != nil {
+				return nil, revErr
+			}
+			return nil, ErrTokenReuse
+		}
+		winnerNext, decErr := s.decryptGraceToken(encWinner)
+		if decErr != nil {
+			return nil, decErr
+		}
+		return &RotateResult{
+			DeviceID:  deviceID,
+			UserID:    userID,
+			FamilyID:  familyID,
+			NextToken: winnerNext,
+			GraceHit:  true,
+		}, nil
 	}
 
 	if err := s.Issue(ctx, deviceID, userID, familyID, nextToken, ttl, now); err != nil {
 		return nil, err
+	}
+
+	if err := s.rdb.HSet(ctx, key,
+		"rotated_at", strconv.FormatInt(now.UTC().UnixNano(), 10),
+	).Err(); err != nil {
+		return nil, fmt.Errorf("refresh_redis: mark rotated: %w", err)
 	}
 
 	return &RotateResult{

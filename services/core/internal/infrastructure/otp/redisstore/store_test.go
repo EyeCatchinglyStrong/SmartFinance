@@ -62,6 +62,19 @@ func (f *fakeRedis) HSet(ctx context.Context, key string, values ...any) *redis.
 	return redis.NewIntResult(added, nil)
 }
 
+func (f *fakeRedis) HSetNX(_ context.Context, key, field string, value any) *redis.BoolCmd {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.data[key] == nil {
+		f.data[key] = make(map[string]string)
+	}
+	if _, exists := f.data[key][field]; exists {
+		return redis.NewBoolResult(false, nil)
+	}
+	f.data[key][field] = stringify(value)
+	return redis.NewBoolResult(true, nil)
+}
+
 func (f *fakeRedis) HIncrBy(ctx context.Context, key, field string, incr int64) *redis.IntCmd {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -211,5 +224,51 @@ func TestStore_SaveVerifyCooldownBurnAndPrivacy(t *testing.T) {
 	}
 	if err := store.Save(ctx, phone, "sms", "23456", 120*time.Second, 60*time.Second, now.Add(5*time.Minute)); err != nil {
 		t.Fatalf("Save after Delete: %v", err)
+	}
+}
+
+func TestStore_ConcurrentVerifySingleUse(t *testing.T) {
+	rdb := newFakeRedis()
+	pepper := []byte("0123456789abcdef0123456789abcdef")
+	otpKey := []byte("fedcba9876543210fedcba9876543210")
+
+	store, err := NewStore(rdb, pepper, otpKey)
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+
+	ctx := context.Background()
+	now := time.Date(2026, 12, 14, 16, 0, 0, 0, time.UTC)
+	phone := "+989123456789"
+	code := "54321"
+	if err := store.Save(ctx, phone, "sms", code, 120*time.Second, 60*time.Second, now); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	const workers = 8
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			errs[idx] = store.Verify(ctx, phone, code, 5, now.Add(time.Second))
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	var successes int
+	for _, e := range errs {
+		if e == nil {
+			successes++
+		} else if !errors.Is(e, ports.ErrOTPExpiredOrBurned) {
+			t.Fatalf("unexpected error: %v", e)
+		}
+	}
+	if successes != 1 {
+		t.Fatalf("expected exactly 1 successful OTP verification, got %d", successes)
 	}
 }

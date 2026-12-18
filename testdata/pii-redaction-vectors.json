@@ -1,0 +1,230 @@
+{
+  "version": "1.0.0",
+  "description": "Synthetic cases for log redaction (spec 001 R8). Card -> ****-****-****-LAST4 (Luhn-checked 16 digits, any separator). IBAN IR + 24 digits -> IR + 20 stars + last 4. Iranian mobile (09xxxxxxxxx, +989xxxxxxxxx) -> every digit except the last 2 becomes *, a leading + is kept. Persian and Arabic-Indic digits are normalised to ASCII before matching, so masked output is ASCII. Values that match no rule stay byte-for-byte unchanged. All numbers are invented.",
+  "cases": [
+    {
+      "id": "card-plain",
+      "category": "card",
+      "input": "card 6037991122334455 approved",
+      "expected": "card ****-****-****-4455 approved",
+      "note": ""
+    },
+    {
+      "id": "card-dashes",
+      "category": "card",
+      "input": "card 6104-3378-9012-3456 approved",
+      "expected": "card ****-****-****-3456 approved",
+      "note": ""
+    },
+    {
+      "id": "card-spaces",
+      "category": "card",
+      "input": "card 6219 8610 0000 1239 approved",
+      "expected": "card ****-****-****-1239 approved",
+      "note": ""
+    },
+    {
+      "id": "card-persian-digits",
+      "category": "card",
+      "input": "کارت ۶۰۳۷۹۹۱۱۲۲۳۳۴۴۵۵ مانده",
+      "expected": "کارت ****-****-****-4455 مانده",
+      "note": "Persian digits normalised before matching"
+    },
+    {
+      "id": "card-persian-digits-dashes",
+      "category": "card",
+      "input": "کارت ۶۲۷۴-۱۲۰۰-۰۰۴۵-۶۷۸۲",
+      "expected": "کارت ****-****-****-6782",
+      "note": ""
+    },
+    {
+      "id": "card-arabic-indic-digits",
+      "category": "card",
+      "input": "کارت ٥٨٩٤ ٦٣٠٠ ٠٠١١ ١٢٢١",
+      "expected": "کارت ****-****-****-1221",
+      "note": ""
+    },
+    {
+      "id": "card-two-cards",
+      "category": "card",
+      "input": "6037991122334455 -> 6219-8610-0000-1239",
+      "expected": "****-****-****-4455 -> ****-****-****-1239",
+      "note": ""
+    },
+    {
+      "id": "card-persian-sentence",
+      "category": "card",
+      "input": "خرید با کارت 6104 3378 9012 3456 انجام شد",
+      "expected": "خرید با کارت ****-****-****-3456 انجام شد",
+      "note": ""
+    },
+    {
+      "id": "card-luhn-invalid-unchanged",
+      "category": "unchanged",
+      "input": "order 6037991122334456 saved",
+      "expected": "order 6037991122334456 saved",
+      "note": "16 digits but fails Luhn"
+    },
+    {
+      "id": "card-luhn-invalid-spaced-unchanged",
+      "category": "unchanged",
+      "input": "ref 6274 1200 0045 6785",
+      "expected": "ref 6274 1200 0045 6785",
+      "note": ""
+    },
+    {
+      "id": "iban-plain-1",
+      "category": "iban",
+      "input": "to IR120560081680001234567890",
+      "expected": "to IR********************7890",
+      "note": "IR + 20 stars + last 4"
+    },
+    {
+      "id": "iban-plain-2",
+      "category": "iban",
+      "input": "to IR062960000000100324200001",
+      "expected": "to IR********************0001",
+      "note": "IR + 20 stars + last 4"
+    },
+    {
+      "id": "iban-persian-digits",
+      "category": "iban",
+      "input": "شبا IR۱۲۰۵۶۰۰۸۱۶۸۰۰۰۱۲۳۴۵۶۷۸۹۰",
+      "expected": "شبا IR********************7890",
+      "note": ""
+    },
+    {
+      "id": "iban-lowercase",
+      "category": "iban",
+      "input": "sheba ir580540105180021273113007",
+      "expected": "sheba IR********************3007",
+      "note": ""
+    },
+    {
+      "id": "mobile-09-1",
+      "category": "mobile",
+      "input": "call 09123456789 now",
+      "expected": "call *********89 now",
+      "note": "digits masked except last 2"
+    },
+    {
+      "id": "mobile-09-2",
+      "category": "mobile",
+      "input": "call 09351112233 now",
+      "expected": "call *********33 now",
+      "note": "digits masked except last 2"
+    },
+    {
+      "id": "mobile-09-3",
+      "category": "mobile",
+      "input": "call 09901234567 now",
+      "expected": "call *********67 now",
+      "note": "digits masked except last 2"
+    },
+    {
+      "id": "mobile-plus98",
+      "category": "mobile",
+      "input": "call +989121234567 now",
+      "expected": "call +**********67 now",
+      "note": ""
+    },
+    {
+      "id": "mobile-plus98-2",
+      "category": "mobile",
+      "input": "otp to +989351112233",
+      "expected": "otp to +**********33",
+      "note": ""
+    },
+    {
+      "id": "mobile-persian-digits",
+      "category": "mobile",
+      "input": "موبایل ۰۹۱۲۳۴۵۶۷۸۹ تایید",
+      "expected": "موبایل *********89 تایید",
+      "note": ""
+    },
+    {
+      "id": "mobile-persian-plus98",
+      "category": "mobile",
+      "input": "موبایل +۹۸۹۱۲۱۲۳۴۵۶۷",
+      "expected": "موبایل +**********67",
+      "note": ""
+    },
+    {
+      "id": "mobile-arabic-indic",
+      "category": "mobile",
+      "input": "موبایل ٠٩٣٥١١١٢٢٣٣",
+      "expected": "موبایل *********33",
+      "note": ""
+    },
+    {
+      "id": "combo-card-iban-mobile",
+      "category": "combo",
+      "input": "6037-9911-2233-4455 IR120560081680001234567890 09123456789",
+      "expected": "****-****-****-4455 IR********************7890 *********89",
+      "note": ""
+    },
+    {
+      "id": "benign-amount",
+      "category": "unchanged",
+      "input": "amount 1,250,000 IRR",
+      "expected": "amount 1,250,000 IRR",
+      "note": ""
+    },
+    {
+      "id": "benign-amount-persian",
+      "category": "unchanged",
+      "input": "مبلغ ۱٬۲۵۰٬۰۰۰ ریال",
+      "expected": "مبلغ ۱٬۲۵۰٬۰۰۰ ریال",
+      "note": "benign Persian digits stay as written"
+    },
+    {
+      "id": "benign-date",
+      "category": "unchanged",
+      "input": "date 1403/09/15 14:32",
+      "expected": "date 1403/09/15 14:32",
+      "note": ""
+    },
+    {
+      "id": "benign-iso-date",
+      "category": "unchanged",
+      "input": "date 2026-12-18",
+      "expected": "date 2026-12-18",
+      "note": ""
+    },
+    {
+      "id": "benign-ten-digit",
+      "category": "unchanged",
+      "input": "balance 1234567890",
+      "expected": "balance 1234567890",
+      "note": ""
+    },
+    {
+      "id": "benign-twelve-digit",
+      "category": "unchanged",
+      "input": "ref 123456789012",
+      "expected": "ref 123456789012",
+      "note": ""
+    },
+    {
+      "id": "benign-short-mobile-lookalike",
+      "category": "unchanged",
+      "input": "code 0912345",
+      "expected": "code 0912345",
+      "note": "too short for a mobile number"
+    },
+    {
+      "id": "benign-empty",
+      "category": "unchanged",
+      "input": "",
+      "expected": "",
+      "note": ""
+    },
+    {
+      "id": "benign-text",
+      "category": "unchanged",
+      "input": "hello world",
+      "expected": "hello world",
+      "note": ""
+    }
+  ]
+}

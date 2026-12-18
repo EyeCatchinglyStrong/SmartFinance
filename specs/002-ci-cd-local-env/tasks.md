@@ -26,9 +26,9 @@ Not applicable. No user-facing screen.
 ## Phase 1: Setup
 
 - [ ] T001 [devops] Create directories `deploy/docker/`, `deploy/compose/{postgres,nginx/templates,nginx/html}/`, `scripts/ci/tests/`, `.github/{workflows,ISSUE_TEMPLATE}/`, `docs/security/zap/`
-- [ ] T002 [P] [devops] Add root `.dockerignore` excluding `.git`, `**/.env`, `**/node_modules`, `**/.venv`, `**/__pycache__`, `**/.dart_tool`, `**/build`, `.tools/`, `.agents/`, `dist/`, `**/coverage*`, `**/htmlcov` (FR-024)
+- [x] T002 [P] [devops] Add root `.dockerignore` excluding `.git`, `**/.env`, `**/node_modules`, `**/.venv`, `**/__pycache__`, `**/.dart_tool`, `**/build`, `.tools/`, `.agents/`, `dist/`, `**/coverage*`, `**/htmlcov` (FR-024)
 - [ ] T003 [P] [devops] Add `deploy/compose/versions.env` with `POSTGRES_IMAGE=pgvector/pgvector:pg16@sha256:<digest>`, `REDIS_IMAGE=redis:7-alpine@sha256:<digest>`, `RABBITMQ_IMAGE=rabbitmq:3.13-management-alpine@sha256:<digest>`, `NGINX_IMAGE=nginx:1.27-alpine@sha256:<digest>`, `MIGRATE_IMAGE=migrate/migrate:v4@sha256:<digest>`, with digests resolved by `docker buildx imagetools inspect` at implementation time (FR-026, FR-036)
-- [ ] T004 [P] [devops] Add `deploy/compose/.env.example` with the keys in contracts §4, all values `dev-only-change-me` style placeholders, and confirm `.env` is git-ignored (FR-034, rubric #24)
+- [x] T004 [P] [devops] Add `deploy/compose/.env.example` with the keys in contracts §4, all values `dev-only-change-me` style placeholders, and confirm `.env` is git-ignored (FR-034, rubric #24)
 
 ---
 
@@ -50,17 +50,17 @@ Not applicable. No user-facing screen.
 ### Tests for User Story 4
 
 - [ ] T007 [P] [US4] [devops] Write `scripts/ci/tests/check-branch-name_test.sh`: accepts `sprint1/feat/core-otp-provider`, `sprint12/chore/ci-cd-local-env`, `main`, `hotfix/x`, `dependabot/go_modules/services/core/x`; rejects `feature/foo`, `sprint1/feature/x`, `Sprint1/feat/x`, `sprint1/feat/Foo_Bar`, `feat/sprint1/x` (FR-008)
-- [ ] T008 [P] [US4] [devops] Write `scripts/ci/tests/check-commits_test.sh`: accepts `feat(core): add money allocation`, `chore(ci): release 0.2.0`, `fix(app)!: drop legacy route`, `docs: update adr index`; rejects `Update stuff`, `feat(deps): x` (scope not approved), `feat(core): Add x` (capitalized), headers > 72 chars; skips merge commits (FR-008, research R6)
+- [x] T008 [P] [US4] [devops] Write `scripts/ci/tests/check-commits_test.sh`: accepts `feat(core): add money allocation`, `chore(ci): release 0.2.0`, `fix(app)!: drop legacy route`, `docs: update adr index`; rejects `Update stuff`, `feat(deps): x` (scope not approved), `feat(core): Add x` (capitalized), headers > 72 chars; skips merge commits (FR-008, research R6)
 
 ### Implementation for User Story 4
 
-- [ ] T009 [US4] [devops] Implement `scripts/ci/check-branch-name.sh` (reads `$BRANCH_NAME` from the environment, never from argv interpolation) and `scripts/ci/check-commits.sh` (reads subjects from `git log --no-merges --format=%s "$BASE..HEAD"`), plus the `make ci-governance` target and a `commit-msg` stage hook in `.pre-commit-config.yaml`
+- [x] T009 [US4] [devops] Implement `scripts/ci/check-branch-name.sh` (reads `$BRANCH_NAME` from the environment, never from argv interpolation) and `scripts/ci/check-commits.sh` (reads subjects from `git log --no-merges --format=%s "$BASE..HEAD"`), plus the `make ci-governance` target and a `commit-msg` stage hook in `.pre-commit-config.yaml`
 - [ ] T010 [P] [US4] [devops] Write `.github/pull_request_template.md` with the six sections and checklist in contracts §6 (FR-050)
-- [ ] T011 [P] [US4] [devops] Write issue forms `.github/ISSUE_TEMPLATE/{task.yml,bug.yml,spike.yml}` (each with a required domain dropdown `front|back|devops|ai|design`, a feature dropdown `001`–`011`, a spec task ID field `T###`, and acceptance criteria) and `config.yml` (blank issues disabled) (FR-050)
-- [ ] T012 [P] [US4] [devops] Write `.github/CODEOWNERS` covering `services/core/**`, `services/ai/**`, `apps/mobile/**`, `proto/**` + `services/core/api/**` (back + consuming team), `.github/**` + `deploy/**` + `Makefile` + `scripts/**` (devops), `docs/design-system/**` (design), `specs/**` + `docs/architecture/**` (all leads), using placeholder teams `@EyeCatchinglyStrong/{backend,ai,frontend,devops,design}-team` (FR-050)
+- [x] T011 [P] [US4] [devops] Write issue forms `.github/ISSUE_TEMPLATE/{task.yml,bug.yml,spike.yml}` (each with a required domain dropdown `front|back|devops|ai|design`, a feature dropdown `001`–`011`, a spec task ID field `T###`, and acceptance criteria) and `config.yml` (blank issues disabled) (FR-050)
+- [x] T012 [P] [US4] [devops] Write `.github/CODEOWNERS` covering `services/core/**`, `services/ai/**`, `apps/mobile/**`, `proto/**` + `services/core/api/**` (back + consuming team), `.github/**` + `deploy/**` + `Makefile` + `scripts/**` (devops), `docs/design-system/**` (design), `specs/**` + `docs/architecture/**` (all leads), using placeholder teams `@EyeCatchinglyStrong/{backend,ai,frontend,devops,design}-team` (FR-050)
 - [ ] T013 [P] [US4] [devops] Write `.github/labels.yml` with every label, color, and description in contracts §5 (FR-051)
 - [ ] T014 [P] [US4] [devops] Write `.github/dependabot.yml`: weekly Saturday 06:00 Asia/Tehran; ecosystems `gomod` (`/services/core`, prefix `chore(core)`), `uv` (`/services/ai`, `chore(ai)`), `pub` (`/apps/mobile`, `chore(app)`), `github-actions` (`/`, `chore(ci)`), `docker` (`/deploy/docker`, `chore(ci)`); one group per ecosystem; open-PR limit 3 (FR-054, research R12)
-- [ ] T015 [P] [US4] [devops] Write `docs/security/dependency-review.md`: scanners and triggers (research R11 table), severity policy, triage steps, suppression format with owner + expiry date (`.trivyignore`, `osv-scanner.toml`, `pip-audit --ignore-vuln`, govulncheck has no suppression → fix or document), and an empty "Reviewed findings" log table (FR-058, rubric #43)
+- [x] T015 [P] [US4] [devops] Write `docs/security/dependency-review.md`: scanners and triggers (research R11 table), severity policy, triage steps, suppression format with owner + expiry date (`.trivyignore`, `osv-scanner.toml`, `pip-audit --ignore-vuln`, govulncheck has no suppression → fix or document), and an empty "Reviewed findings" log table (FR-058, rubric #43)
 - [ ] T016 [US4] [devops] Add a "Required checks & branch protection" section to `docs/guidelines/git-workflow.md`: require `ci-ok`, 1 approving review, code-owner review, dismiss stale approvals, linear history, no force-push or deletion on `main`, squash or rebase merge only, applied by a repo admin; and add a short "Branching & merging" section to root `README.md` linking to it (FR-056, FR-059, rubric #15, #20)
 
 **Checkpoint**: Repo meta files exist. Governance scripts pass their tests.

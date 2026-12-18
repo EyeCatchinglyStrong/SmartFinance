@@ -49,6 +49,35 @@ func (r *deviceRepository) GetByPublicKey(ctx context.Context, pubKey []byte) (*
 	return toDeviceDomain(&m), nil
 }
 
+func (r *deviceRepository) LinkUser(ctx context.Context, deviceID, userID uuidv7.UUID) error {
+	now := time.Now()
+	res := r.db.WithContext(ctx).
+		Model(&DeviceModel{}).
+		Where("id = ? AND revoked_at IS NULL", deviceID.ToGoogleUUID()).
+		Updates(map[string]any{
+			"user_id":      userID.ToGoogleUUID(),
+			"last_seen_at": now,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return postgres.ErrNotFound
+	}
+	return nil
+}
+
+func (r *deviceRepository) CountByUserID(ctx context.Context, userID uuidv7.UUID) (int, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).
+		Model(&DeviceModel{}).
+		Where("user_id = ? AND revoked_at IS NULL", userID.ToGoogleUUID()).
+		Count(&count).Error; err != nil {
+		return 0, err
+	}
+	return int(count), nil
+}
+
 func (r *deviceRepository) UpdateLastSeen(ctx context.Context, id uuidv7.UUID) error {
 	now := time.Now()
 	return r.db.WithContext(ctx).Model(&DeviceModel{}).Where("id = ?", id.ToGoogleUUID()).Update("last_seen_at", now).Error

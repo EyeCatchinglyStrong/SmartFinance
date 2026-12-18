@@ -34,8 +34,8 @@ description: "Task list for 011-dashboard"
 
 - [ ] T003 [US1] [front] Write widget + golden tests against `s02_dashboard.png` (populated, hidden balances, stale crypto, Toman mode), then implement `dashboard_page.dart` as independent slivers: net-worth slip with breakdown lines, last bank sync (hidden if none), month spend + 4 bars (budget line hidden, FR-005), recent 5 rows + «مشاهده همه (N قلم)», bottom nav (FR-001, FR-004, US1 AS1–AS5)
 - [ ] T004 [US1] [front] Wire `ReceiptTopBar`: lock button → 005 (`/lock` when enabled, PIN setup when not), «ریال | تومان» toggle → `currencyModeProvider`, bell → `notifications` route with `watchUnreadCount()` badge (FR-006, US4 AS1–AS2)
-- [ ] T005 [US1] [front] Add a perf + live-update patrol test `integration_test/dashboard_test.dart` (2,000 seeded txns; first frame < 500 ms; `adb emu sms send` with S02 open → update < 1 s) (FR-020, SC-002)
-- [ ] T006 [US1] [front] (Blocked by c03 dashboard approval in 004) Implement the dashboard empty state with «اجازه دسترسی» (when SMS isn't granted, → S01 permission flow) and «ثبت دستی» (→ S06); golden (US1 AS6)
+- [x] T005 [US1] [front] Add a perf + live-update patrol test `integration_test/dashboard_test.dart` (2,000 seeded txns; first frame < 500 ms; `adb emu sms send` with S02 open → update < 1 s) (FR-020, SC-002)
+- [x] T006 [US1] [front] (Blocked by c03 dashboard approval in 004) Implement the dashboard empty state with «اجازه دسترسی» (when SMS isn't granted, → S01 permission flow) and «ثبت دستی» (→ S06); golden (US1 AS6)
 
 ---
 
@@ -47,7 +47,7 @@ description: "Task list for 011-dashboard"
 
 ## Phase 4: User Story 3 - Notifications M05 (Priority: P2)
 
-- [ ] T008 [P] [US3] [front] Add ARB keys `notif_<kind>_title/body` (fa + en) for `review_needed`, `income_received`, `template_updated` and write tests, then implement `notification_renderer.dart` (kind → icon/ink/action, params formatted by `formatMoney` in the current mode) (FR-010)
+- [x] T008 [P] [US3] [front] Add ARB keys `notif_<kind>_title/body` (fa + en) for `review_needed`, `income_received`, `template_updated` and write tests, then implement `notification_renderer.dart` (kind → icon/ink/action, params formatted by `formatMoney` in the current mode) (FR-010)
 - [x] T009 [US3] [front] Write widget + golden tests against `m05_notifications_modal.png` (items, empty), then implement `notifications_sheet.dart` (unread count header, newest first, mark visible read on open, «پاک کردن همه» dismiss-all, actions only to `review` and `txnDetail`) (FR-010, US3 AS1–AS3)
 - [x] T010 [US3] [front] Add the `template_updated` hook in 006 `bundle_service.dart` (one notification per activated version) with a test (FR-011, US3 AS4)
 
@@ -55,7 +55,7 @@ description: "Task list for 011-dashboard"
 
 ## Phase 5: Polish
 
-- [ ] T011 [P] [front] Confirm goldens for every S02/M05 state listed in FR-021 and the token guard pass
+- [x] T011 [P] [front] Confirm goldens for every S02/M05 state listed in FR-021 and the token guard pass
 - [ ] T012 [front] Usability check with 3 teammates for SC-003 and record results in `specs/011-dashboard/quickstart.md` "Measured"
 - [x] T013 [P] [back] Update `specs/RUBRIC-COVERAGE.md` row #11 (dashboard E2E) and #1/#64 notes (approved prototype linkage S02 ↔ M04/M05)
 

@@ -75,6 +75,21 @@ func (m *memRedis) HSet(_ context.Context, key string, values ...any) *redis.Int
 	return redis.NewIntResult(int64(len(values)/2), nil)
 }
 
+func (m *memRedis) HSetNX(_ context.Context, key, field string, value any) *redis.BoolCmd {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	h, ok := m.hashes[key]
+	if !ok {
+		h = make(map[string]string)
+		m.hashes[key] = h
+	}
+	if _, exists := h[field]; exists {
+		return redis.NewBoolResult(false, nil)
+	}
+	h[field] = fmt.Sprint(value)
+	return redis.NewBoolResult(true, nil)
+}
+
 func (m *memRedis) HIncrBy(_ context.Context, key, field string, incr int64) *redis.IntCmd {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -125,6 +140,26 @@ func (m *memRedis) Set(_ context.Context, key string, value any, _ time.Duration
 	return redis.NewStatusResult("OK", nil)
 }
 
+func (m *memRedis) SetNX(_ context.Context, key string, value any, _ time.Duration) *redis.BoolCmd {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, exists := m.kv[key]; exists {
+		return redis.NewBoolResult(false, nil)
+	}
+	m.kv[key] = value.(string)
+	return redis.NewBoolResult(true, nil)
+}
+
+func (m *memRedis) Get(_ context.Context, key string) *redis.StringCmd {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, ok := m.kv[key]
+	if !ok {
+		return redis.NewStringResult("", redis.Nil)
+	}
+	return redis.NewStringResult(v, nil)
+}
+
 func (m *memRedis) Exists(_ context.Context, keys ...string) *redis.IntCmd {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -171,12 +206,12 @@ func (a jwtAdapter) VerifyUserToken(tok string) (*middleware.UserVerifiedClaims,
 
 type refreshAdapter struct{ *refresh_redis.Store }
 
-func (a refreshAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, error) {
+func (a refreshAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, string, error) {
 	res, err := a.Store.Rotate(ctx, rawToken, nextToken, ttl, now)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", err
 	}
-	return res.DeviceID, res.FamilyID, res.NextToken, nil
+	return res.DeviceID, res.UserID, res.FamilyID, res.NextToken, nil
 }
 
 type stubAdminStatsRepo struct{}
@@ -211,7 +246,7 @@ func TestAuthFlow_EndToEnd(t *testing.T) {
 	otpStore, err := redisstore.NewStore(rdb, []byte("test-phone-pepper-at-least-32-bytes"), []byte("test-otp-hmac-key-at-least-32-bytes"))
 	require.NoError(t, err)
 	otpProv := &capturingOTPProvider{}
-	otpSvc := auth.NewOTPService(otpProv, jwtAdapter{iss}, false).WithStore(otpStore)
+	otpSvc := auth.NewOTPService(otpProv, jwtAdapter{iss}, false).WithStore(otpStore).WithRefreshStore(refreshAdapter{refStore})
 
 	engine := routes.SetupRouter(routes.RouterConfig{
 		Env:                "test",
@@ -304,11 +339,24 @@ func TestAuthFlow_EndToEnd(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	var verResp struct {
 		Tokens struct {
-			AccessToken string `json:"access_token"`
+			AccessToken  string `json:"access_token"`
+			RefreshToken string `json:"refresh_token"`
 		} `json:"tokens"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &verResp))
 	userTok := verResp.Tokens.AccessToken
+
+	// 7b. Refreshing user's OTP-issued refresh token preserves user claims (not downgraded to guest).
+	userRefBody, _ := json.Marshal(devices.RefreshRequest{RefreshToken: verResp.Tokens.RefreshToken})
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/auth/token/refresh", bytes.NewReader(userRefBody))
+	req.Header.Set("Content-Type", "application/json")
+	engine.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	var userRefResp devices.TokenPair
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &userRefResp))
+	require.NotEmpty(t, userRefResp.AccessToken)
+	userTok = userRefResp.AccessToken
 
 	// 8. /v1/me as user -> 200 masked phone
 	w = httptest.NewRecorder()

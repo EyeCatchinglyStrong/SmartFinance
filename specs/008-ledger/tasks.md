@@ -30,7 +30,7 @@ description: "Task list for 008-ledger"
 ## Phase 1: Setup
 
 - [x] T001 [P] [design] Create `docs/design-system/screens/c08_ledger_search_and_trash.{html,png}`: (a) S04 with a sentence typed in search, the «جستجوی هوشمند» action, applied interpretation chips (e.g. «کافه و رستوران» «مهر ۱۴۰۵» «بیشتر از ۲۰۰ هزار تومان»), and the offline fallback notice; (b) trash list («سطل زباله») with rows showing «۱۲ روز تا حذف دائمی» and restore; Receipt tokens only; catalog row Pending
-- [ ] T002 [P] [front] Write `testdata/money-allocate-vectors.json` (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go `Allocate` test read it too (shared vectors)
+- [x] T002 [P] [front] Write `testdata/money-allocate-vectors.json` (≥ 20 cases: odd totals, many parts, zero ratios, ties to earlier rows) and make the 001 Go `Allocate` test read it too (shared vectors)
 - [x] T003 [back] Add `ledger_fts` (FTS5 derived table, device only, owner 008) to `docs/architecture/data-model.md` §2 with columns and the trigger rules
 
 ---
@@ -82,9 +82,9 @@ description: "Task list for 008-ledger"
 
 ## Phase 8: User Story 4 - Delete, undo, trash (Priority: P2)
 
-- [ ] T019 [P] [US4] [front] Write tests, then implement `lib/features/transaction/delete_flow.dart` (soft delete txn + splits, unlink transfer pair, undo restore within 5 s, all in one DB transaction) (FR-030)
-- [ ] T020 [US4] [front] (Blocked by M07 re-approval in 003 T001) Implement the M07 dialog per the re-approved mockup with `ConfirmDialog` summary rows and wire it to `delete_flow.dart` from S05; goldens
-- [ ] T021 [US4] [front] (Blocked by T001 approval) Implement `trash_page.dart` per c08(b) (S04 overflow entry, days-left label, restore) with goldens; FakeClock test that the 003 maintenance job purges after 30 days (US4 AS2–AS3)
+- [x] T019 [P] [US4] [front] Write tests, then implement `lib/features/transaction/delete_flow.dart` (soft delete txn + splits, unlink transfer pair, undo restore within 5 s, all in one DB transaction) (FR-030)
+- [x] T020 [US4] [front] (Blocked by M07 re-approval in 003 T001) Implement the M07 dialog per the re-approved mockup with `ConfirmDialog` summary rows and wire it to `delete_flow.dart` from S05; goldens
+- [x] T021 [US4] [front] (Blocked by T001 approval) Implement `trash_page.dart` per c08(b) (S04 overflow entry, days-left label, restore) with goldens; FakeClock test that the 003 maintenance job purges after 30 days (US4 AS2–AS3)
 
 ---
 

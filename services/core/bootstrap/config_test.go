@@ -83,14 +83,11 @@ func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
 	})
 
 	t.Run("loads token from FERZ_TOKEN_FILE", func(t *testing.T) {
-		tokFile := filepath.Join(t.TempDir(), "ferz_token")
-		if err := os.WriteFile(tokFile, []byte("file-secret-token\n"), 0o600); err != nil {
-			t.Fatalf("write token file: %v", err)
-		}
+		secrets := setProductionSecrets(t)
 		t.Setenv("APP_ENV", "production")
 		t.Setenv("OTP_PROVIDER", "ferz")
 		t.Setenv("FERZ_TOKEN", "")
-		t.Setenv("FERZ_TOKEN_FILE", tokFile)
+		t.Setenv("FERZ_TOKEN_FILE", secrets["ferz_token"])
 
 		cfg, err := bootstrap.LoadConfig()
 		if err != nil {
@@ -150,4 +147,38 @@ func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
 			t.Fatalf("PhonePepper = %q, want pepper-secret-value", cfg.PhonePepper)
 		}
 	})
+}
+
+func TestLoadConfig_ClassifyTimeout(t *testing.T) {
+	t.Run("defaults to 8s", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CLASSIFY_TIMEOUT", "")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.ClassifyTimeout != 8*time.Second {
+			t.Fatalf("ClassifyTimeout = %v, want 8s", cfg.ClassifyTimeout)
+		}
+	})
+	t.Run("reads CLASSIFY_TIMEOUT", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CLASSIFY_TIMEOUT", "5s")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.ClassifyTimeout != 5*time.Second {
+			t.Fatalf("ClassifyTimeout = %v, want 5s", cfg.ClassifyTimeout)
+		}
+	})
+	for _, bad := range []string{"abc", "0s", "-1s"} {
+		t.Run("rejects "+bad, func(t *testing.T) {
+			t.Setenv("APP_ENV", "local")
+			t.Setenv("CLASSIFY_TIMEOUT", bad)
+			if _, err := bootstrap.LoadConfig(); err == nil {
+				t.Fatalf("LoadConfig accepted CLASSIFY_TIMEOUT=%q", bad)
+			}
+		})
+	}
 }

@@ -73,7 +73,7 @@ description: "Task list for 013-shared-spaces"
 
 - [ ] T016 [US1] [front] Write widget + golden tests against `s11_shared_spaces.png` (populated, guest/empty after c16 approval, offline cached with «آخرین بروزرسانی»), then implement `spaces_page.dart`, `space_controller.dart`, and `space_cache.dart` (drift schema step adding `space_cache` and `transactions.space_expense_id`); route `/spaces` reachable from c15 after approval (FR-040, research R8)
 - [ ] T017 [US1] [front] (Blocked by c12 approval) Write tests, then implement `create_join_sheet.dart` (create, join by code, claim placeholder, 429/expired error copy via c04)
-- [ ] T018 [US2] [front] (Blocked by c13 approval) Write tests using the shared vectors for `split_allocator.dart` (Dart mirror of Go), then implement `add_expense_sheet.dart` with live remainder and `Idempotency-Key` per submit (FR-011)
+- [x] T018 [US2] [front] (Blocked by c13 approval) Write tests using the shared vectors for `split_allocator.dart` (Dart mirror of Go), then implement `add_expense_sheet.dart` with live remainder and `Idempotency-Key` per submit (FR-011)
 - [ ] T019 [US2] [front] (Blocked by c13 approval) Write tests, then implement `share_to_space_action.dart` on S05: description pre-filled from the scrubbed merchant name (never raw SMS), editable; stores `space_expense_id` (FR-041)
 - [ ] T020 [US4] [front] (Blocked by c14 approval) Write tests, then implement `space_settings_sheet.dart` (owner vs member actions, zero-balance guards with server 409 mapping)
 - [ ] T021 [US3] [front] Write widget + golden tests against `s12_space_detail_splitter.png`, then implement `space_detail_page.dart` (my balance, totals, plan rows, «پرداخت کردم»/«تأیید وصول», expense list with paging)
