@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -55,6 +56,17 @@ func (m *mockRateProvider) GetUSDTIRRRate(ctx context.Context) (string, error) {
 	return "672500", nil
 }
 
+// tokenAsDeviceVerifier accepts any token except "invalid" and uses the token
+// text as the device id, so a test picks its rate-limit bucket with the bearer.
+type tokenAsDeviceVerifier struct{}
+
+func (tokenAsDeviceVerifier) VerifyUserToken(token string) (*middleware.UserVerifiedClaims, error) {
+	if token == "invalid" {
+		return nil, errors.New("bad token")
+	}
+	return &middleware.UserVerifiedClaims{DeviceID: token, Role: "guest", IsGuest: true}, nil
+}
+
 func setupCryptoRouter(
 	balProvider ports.BalanceProvider,
 	priceProvider ports.PriceProvider,
@@ -80,8 +92,9 @@ func setupCryptoRouter(
 	r.Use(middleware.Localization())
 	r.Use(middleware.Recovery())
 
-	r.POST("/v1/crypto/balances", ctrl.GetBalances)
-	r.GET("/v1/crypto/prices", ctrl.GetPrices)
+	g := r.Group("/v1/crypto", middleware.UserAuthMiddleware(tokenAsDeviceVerifier{}))
+	g.POST("/balances", ctrl.GetBalances)
+	g.GET("/prices", ctrl.GetPrices)
 
 	return r
 }
@@ -131,8 +144,7 @@ func TestCryptoController_Balances(t *testing.T) {
 		body := `{"wallets":[{"chain":"evm","network":"ethereum","address":"0x52908400098527886E0F7030069857D2E4169EE7"},{"chain":"bitcoin","network":"bitcoin","address":"bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"}]}`
 		req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Authorization", "Bearer test-jwt-token")
-		req.Header.Set("X-Device-Id", "device-test-1")
+		req.Header.Set("Authorization", "Bearer device-test-1")
 
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
@@ -169,8 +181,7 @@ func TestCryptoController_Balances(t *testing.T) {
 		for i := 0; i < 30; i++ {
 			req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(body))
 			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer test-token")
-			req.Header.Set("X-Device-Id", "device-rate-test")
+			req.Header.Set("Authorization", "Bearer device-rate-test")
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {
@@ -181,8 +192,7 @@ func TestCryptoController_Balances(t *testing.T) {
 		// 31st request
 		req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Authorization", "Bearer test-token")
-		req.Header.Set("X-Device-Id", "device-rate-test")
+		req.Header.Set("Authorization", "Bearer device-rate-test")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 
@@ -265,8 +275,7 @@ func TestCryptoController_Prices(t *testing.T) {
 
 	t.Run("200 OK conforms to OpenAPI response schema", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "http://localhost:8080/v1/crypto/prices?symbols=BTC,USDT", nil)
-		req.Header.Set("Authorization", "Bearer valid-token")
-		req.Header.Set("X-Device-Id", "price-device-1")
+		req.Header.Set("Authorization", "Bearer price-device-1")
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 
@@ -314,8 +323,7 @@ func TestCryptoController_Prices(t *testing.T) {
 
 		for i := 0; i < 60; i++ {
 			req := httptest.NewRequest(http.MethodGet, "http://localhost:8080/v1/crypto/prices?symbols=BTC", nil)
-			req.Header.Set("Authorization", "Bearer valid-token")
-			req.Header.Set("X-Device-Id", "price-limit-device")
+			req.Header.Set("Authorization", "Bearer price-limit-device")
 			w := httptest.NewRecorder()
 			router429.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {
@@ -325,12 +333,49 @@ func TestCryptoController_Prices(t *testing.T) {
 
 		// 61st request
 		req := httptest.NewRequest(http.MethodGet, "http://localhost:8080/v1/crypto/prices?symbols=BTC", nil)
-		req.Header.Set("Authorization", "Bearer valid-token")
-		req.Header.Set("X-Device-Id", "price-limit-device")
+		req.Header.Set("Authorization", "Bearer price-limit-device")
 		w := httptest.NewRecorder()
 		router429.ServeHTTP(w, req)
 		if w.Code != http.StatusTooManyRequests {
 			t.Fatalf("expected 429, got %d", w.Code)
+		}
+	})
+}
+
+func TestCryptoController_RejectsInvalidAndIgnoresSpoofedDeviceHeader(t *testing.T) {
+	balMock := &mockBalanceProvider{
+		balancesFn: func(ctx context.Context, chain, network, address string) ([]ports.AssetBalance, error) {
+			return []ports.AssetBalance{{Symbol: "ETH", BalanceRaw: "1", Decimals: 18}}, nil
+		},
+	}
+	body := `{"wallets":[{"chain":"evm","network":"ethereum","address":"0x52908400098527886E0F7030069857D2E4169EE7"}]}`
+
+	t.Run("401 when the token fails verification", func(t *testing.T) {
+		r := setupCryptoRouter(balMock, nil, nil, nil, nil)
+		req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer invalid")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("X-Device-Id cannot open a fresh rate-limit bucket", func(t *testing.T) {
+		r := setupCryptoRouter(balMock, nil, nil, nil, infraCrypto.NewDeviceRateLimiter())
+		var last int
+		for i := 0; i < 31; i++ {
+			req := httptest.NewRequest(http.MethodPost, "http://localhost:8080/v1/crypto/balances", bytes.NewBufferString(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer real-device")
+			req.Header.Set("X-Device-Id", "spoofed-"+strconv.Itoa(i))
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			last = w.Code
+		}
+		if last != http.StatusTooManyRequests {
+			t.Fatalf("31st request with rotating X-Device-Id: expected 429, got %d", last)
 		}
 	})
 }

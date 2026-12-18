@@ -68,10 +68,9 @@ func NewCryptoController(
 	}
 }
 
-// GetBalances handles POST /v1/crypto/balances.
+// GetBalances handles POST /v1/crypto/balances. The route group must run
+// middleware.UserAuthMiddleware first.
 func (c *CryptoController) GetBalances(ctx *gin.Context) {
-	c.checkAuth(ctx)
-
 	deviceID := c.getDeviceID(ctx)
 	allowed, retryAfter := c.deviceLimiter.AllowBalances(deviceID)
 	if !allowed {
@@ -121,8 +120,6 @@ func (c *CryptoController) GetBalances(ctx *gin.Context) {
 
 // GetPrices handles GET /v1/crypto/prices.
 func (c *CryptoController) GetPrices(ctx *gin.Context) {
-	c.checkAuth(ctx)
-
 	deviceID := c.getDeviceID(ctx)
 	allowed, retryAfter := c.deviceLimiter.AllowPrices(deviceID)
 	if !allowed {
@@ -165,24 +162,15 @@ func (c *CryptoController) GetPrices(ctx *gin.Context) {
 	})
 }
 
-func (c *CryptoController) checkAuth(ctx *gin.Context) {
-	authHeader := ctx.GetHeader("Authorization")
-	if !strings.HasPrefix(authHeader, "Bearer ") || len(strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))) == 0 {
+// getDeviceID returns the device id from the verified JWT. UserAuthMiddleware
+// sets it on the route group; it is the only source for rate-limit keys, so a
+// caller cannot pick its own bucket with a header (TD-001).
+func (c *CryptoController) getDeviceID(ctx *gin.Context) string {
+	deviceID := strings.TrimSpace(ctx.GetString("device_id"))
+	if deviceID == "" {
 		panic(exceptions.NewUnauthorizedError("Bearer authentication token is required"))
 	}
-}
-
-func (c *CryptoController) getDeviceID(ctx *gin.Context) string {
-	if deviceID := strings.TrimSpace(ctx.GetString("device_id")); deviceID != "" {
-		return deviceID
-	}
-	if deviceID := ctx.GetHeader("X-Device-Id"); deviceID != "" {
-		return deviceID
-	}
-	if auth := ctx.GetHeader("Authorization"); auth != "" {
-		return auth
-	}
-	return ctx.ClientIP()
+	return deviceID
 }
 
 func isValidChainNetwork(chain, network string) bool {
