@@ -50,11 +50,11 @@ Not applicable. No user-facing screen.
 ### Tests for User Story 4
 
 - [ ] T007 [P] [US4] [devops] Write `scripts/ci/tests/check-branch-name_test.sh`: accepts `sprint1/feat/core-otp-provider`, `sprint12/chore/ci-cd-local-env`, `main`, `hotfix/x`, `dependabot/go_modules/services/core/x`; rejects `feature/foo`, `sprint1/feature/x`, `Sprint1/feat/x`, `sprint1/feat/Foo_Bar`, `feat/sprint1/x` (FR-008)
-- [ ] T008 [P] [US4] [devops] Write `scripts/ci/tests/check-commits_test.sh`: accepts `feat(core): add money allocation`, `chore(ci): release 0.2.0`, `fix(app)!: drop legacy route`, `docs: update adr index`; rejects `Update stuff`, `feat(deps): x` (scope not approved), `feat(core): Add x` (capitalized), headers > 72 chars; skips merge commits (FR-008, research R6)
+- [x] T008 [P] [US4] [devops] Write `scripts/ci/tests/check-commits_test.sh`: accepts `feat(core): add money allocation`, `chore(ci): release 0.2.0`, `fix(app)!: drop legacy route`, `docs: update adr index`; rejects `Update stuff`, `feat(deps): x` (scope not approved), `feat(core): Add x` (capitalized), headers > 72 chars; skips merge commits (FR-008, research R6)
 
 ### Implementation for User Story 4
 
-- [ ] T009 [US4] [devops] Implement `scripts/ci/check-branch-name.sh` (reads `$BRANCH_NAME` from the environment, never from argv interpolation) and `scripts/ci/check-commits.sh` (reads subjects from `git log --no-merges --format=%s "$BASE..HEAD"`), plus the `make ci-governance` target and a `commit-msg` stage hook in `.pre-commit-config.yaml`
+- [x] T009 [US4] [devops] Implement `scripts/ci/check-branch-name.sh` (reads `$BRANCH_NAME` from the environment, never from argv interpolation) and `scripts/ci/check-commits.sh` (reads subjects from `git log --no-merges --format=%s "$BASE..HEAD"`), plus the `make ci-governance` target and a `commit-msg` stage hook in `.pre-commit-config.yaml`
 - [ ] T010 [P] [US4] [devops] Write `.github/pull_request_template.md` with the six sections and checklist in contracts §6 (FR-050)
 - [ ] T011 [P] [US4] [devops] Write issue forms `.github/ISSUE_TEMPLATE/{task.yml,bug.yml,spike.yml}` (each with a required domain dropdown `front|back|devops|ai|design`, a feature dropdown `001`–`011`, a spec task ID field `T###`, and acceptance criteria) and `config.yml` (blank issues disabled) (FR-050)
 - [ ] T012 [P] [US4] [devops] Write `.github/CODEOWNERS` covering `services/core/**`, `services/ai/**`, `apps/mobile/**`, `proto/**` + `services/core/api/**` (back + consuming team), `.github/**` + `deploy/**` + `Makefile` + `scripts/**` (devops), `docs/design-system/**` (design), `specs/**` + `docs/architecture/**` (all leads), using placeholder teams `@EyeCatchinglyStrong/{backend,ai,frontend,devops,design}-team` (FR-050)
