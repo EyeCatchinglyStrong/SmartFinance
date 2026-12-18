@@ -17,6 +17,8 @@ make mobile-e2e TEST=accounts
 - The synthetic PAN scan checked stored rows, SQLite file bytes, captured logs, and the crash sink. It found zero full-card matches.
 - M08 and M09 Calm v2 goldens cover normal and 1.3× text scale. The automated test fixtures use the approved local Calm v2 references.
 - The three-person manual card-entry timing and full Accounts Patrol flow remain pending.
+- Galaxy A53 profile Patrol on the isolated `ir.smartfinance.smartfinance.ledgerbench` package reached M09 but did not observe the synthetic card on S07 after Save. The add-card-to-picker-to-filtered-Ledger flow remains unverified.
+- A further attempt after hiding the keyboard stalled in the device test and was stopped. No three-person timing was recorded.
 
 ### Prior Receipt kit verification
 

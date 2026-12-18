@@ -29,13 +29,14 @@ void main() {
     open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
     final db = AppDatabase(NativeDatabase.memory());
     await _seedLedger(db);
-    final router = buildAppRouter(initialLocation: '/accounts');
+    final router = buildAppRouter(initialLocation: '/ledger');
     final tester = $.tester;
     final timings = <FrameTiming>[];
     final recordTimings = timings.addAll;
     final binding = tester.binding;
 
     try {
+      final coldClock = Stopwatch()..start();
       await $.pumpWidget(
         ProviderScope(
           overrides: [localDatabaseProvider.overrideWith((ref) async => db)],
@@ -46,6 +47,13 @@ void main() {
           ),
         ),
       );
+      final coldRow = find.text(_merchant(_fixtureCount - 1));
+      await _pumpUntil(tester, coldRow);
+      coldClock.stop();
+      print('S04_COLD_FIRST_ROW_US=${coldClock.elapsedMicroseconds}');
+      expect(coldRow, findsOneWidget);
+      router.go('/accounts');
+      await tester.pumpAndSettle();
       final historyAction = find.byKey(
         const ValueKey('s07-ledger-selected-card'),
       );
@@ -99,8 +107,19 @@ void main() {
         'build_p95_us=${buildUs[p95Index]} raster_p95_us=${rasterUs[p95Index]} '
         'build_max_us=${buildUs.last} raster_max_us=${rasterUs.last}',
       );
+      for (final timing in timings.where(
+        (frame) => frame.buildDuration.inMicroseconds > _frameBudgetUs,
+      )) {
+        print(
+          'S04_SLOW_FRAME build_us=${timing.buildDuration.inMicroseconds} '
+          'raster_us=${timing.rasterDuration.inMicroseconds} '
+          'frame=${timing.frameNumber}',
+        );
+      }
+      expect(coldClock.elapsedMicroseconds, lessThan(300000));
       expect(startup.elapsedMicroseconds, lessThan(300000));
       expect(buildUs[p95Index], lessThanOrEqualTo(_frameBudgetUs));
+      expect(buildUs.last, lessThanOrEqualTo(_frameBudgetUs));
       expect(rasterUs[p95Index], lessThanOrEqualTo(_frameBudgetUs));
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
