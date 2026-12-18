@@ -41,7 +41,7 @@ func TestReadinessIntegration_DBUp_AIDown_Returns200Degraded(t *testing.T) {
 	}
 	defer sqlDB.Close()
 
-	checker := health.NewChecker(sqlDB, &degradedAIPinger{})
+	checker := health.NewChecker(sqlDB, &degradedAIPinger{}, nil)
 	sysCtrl := controllers.NewSystemController(checker)
 	router := routes.SetupRouter(routes.RouterConfig{
 		Env:        "local",

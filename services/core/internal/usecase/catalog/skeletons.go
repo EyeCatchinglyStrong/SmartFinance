@@ -25,10 +25,11 @@ var (
 )
 
 var (
-	digitRunRe      = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
-	ibanShapeRe     = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
-	placeholderRe   = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
-	allowedPlacehld = map[string]struct{}{
+	digitRunRe       = regexp.MustCompile(`[0-9۰-۹٠-٩]{2,}`)
+	ibanShapeRe      = regexp.MustCompile(`(?i)\bIR[0-9]{10,24}\b`)
+	placeholderRe    = regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
+	personalMobileRe = regexp.MustCompile(`^(?:\+98|0098|0)?9[0-9]{9}$`)
+	allowedPlacehld  = map[string]struct{}{
 		"amount":   {},
 		"balance":  {},
 		"date":     {},
@@ -40,11 +41,37 @@ var (
 	}
 )
 
+// IsPersonalPhoneSender reports whether senderID looks like a personal Iranian
+// mobile number (ASCII or Persian/Arabic digits) rather than a bank shortcode.
+func IsPersonalPhoneSender(senderID string) bool {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(senderID) {
+		switch {
+		case r >= '۰' && r <= '۹':
+			b.WriteRune('0' + (r - '۰'))
+		case r >= '٠' && r <= '٩':
+			b.WriteRune('0' + (r - '٠'))
+		case r == ' ' || r == '-' || r == '\u200c':
+			continue
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return personalMobileRe.MatchString(b.String())
+}
+
 // SkeletonItem represents one anonymized SMS skeleton submitted by a consented device.
 type SkeletonItem struct {
 	BankID        string `json:"bank_id"`
+	SenderID      string `json:"sender_id,omitempty"`
 	SkeletonText  string `json:"skeleton_text"`
 	BundleVersion int    `json:"bundle_version"`
+}
+
+// SkeletonQuotaStore tracks per-device daily skeleton submission counts.
+type SkeletonQuotaStore interface {
+	Reserve(ctx context.Context, deviceID, day string, count, limit int) (bool, error)
+	Release(ctx context.Context, deviceID, day string, count int) error
 }
 
 // ParseStatItem represents daily match/fallback counts for a template.
@@ -65,9 +92,10 @@ type TelemetryService struct {
 	ai      AISkeletonForwarder
 	hmacKey []byte
 	now     func() time.Time
+	quota   SkeletonQuotaStore
 
 	quotaMu sync.Mutex
-	daily   map[string]int // key: deviceID + "|" + YYYY-MM-DD
+	daily   map[string]int // fallback when quota store is nil
 }
 
 func NewTelemetryService(repo portpg.AdminRepository, ai AISkeletonForwarder, hmacKey []byte, now func() time.Time) *TelemetryService {
@@ -80,6 +108,40 @@ func NewTelemetryService(repo portpg.AdminRepository, ai AISkeletonForwarder, hm
 		hmacKey: append([]byte(nil), hmacKey...),
 		now:     now,
 		daily:   make(map[string]int),
+	}
+}
+
+// WithQuotaStore configures a shared (e.g. Redis-backed) daily quota store.
+func (s *TelemetryService) WithQuotaStore(q SkeletonQuotaStore) *TelemetryService {
+	s.quota = q
+	return s
+}
+
+func (s *TelemetryService) reserveQuota(ctx context.Context, deviceID, day string, count int) (bool, error) {
+	if s.quota != nil {
+		return s.quota.Reserve(ctx, deviceID, day, count, MaxSkeletonsPerDayPerDevice)
+	}
+	qKey := deviceID + "|" + day
+	s.quotaMu.Lock()
+	defer s.quotaMu.Unlock()
+	if s.daily[qKey]+count > MaxSkeletonsPerDayPerDevice {
+		return false, nil
+	}
+	s.daily[qKey] += count
+	return true, nil
+}
+
+func (s *TelemetryService) releaseQuota(ctx context.Context, deviceID, day string, count int) {
+	if s.quota != nil {
+		_ = s.quota.Release(ctx, deviceID, day, count)
+		return
+	}
+	qKey := deviceID + "|" + day
+	s.quotaMu.Lock()
+	defer s.quotaMu.Unlock()
+	s.daily[qKey] -= count
+	if s.daily[qKey] < 0 {
+		s.daily[qKey] = 0
 	}
 }
 
@@ -113,19 +175,18 @@ func (s *TelemetryService) SubmitSkeletons(ctx context.Context, deviceID string,
 		return 0, 0, fmt.Errorf("%w: items must be between 1 and %d", ErrValidation, MaxSkeletonsPerDayPerDevice)
 	}
 	today := s.now().UTC().Format("2006-01-02")
-	qKey := deviceID + "|" + today
 
-	s.quotaMu.Lock()
-	used := s.daily[qKey]
-	if used+len(items) > MaxSkeletonsPerDayPerDevice {
-		s.quotaMu.Unlock()
+	ok, err := s.reserveQuota(ctx, deviceID, today, len(items))
+	if err != nil {
+		return 0, 0, err
+	}
+	if !ok {
 		return 0, 0, ErrRateLimited
 	}
-	s.quotaMu.Unlock()
 
 	clean := make([]SkeletonItem, 0, len(items))
 	for _, it := range items {
-		if strings.TrimSpace(it.BankID) == "" || !ScrubSkeleton(it.SkeletonText) {
+		if strings.TrimSpace(it.BankID) == "" || IsPersonalPhoneSender(it.SenderID) || !ScrubSkeleton(it.SkeletonText) {
 			dropped++
 			continue
 		}
@@ -133,17 +194,15 @@ func (s *TelemetryService) SubmitSkeletons(ctx context.Context, deviceID string,
 	}
 
 	if s.ai == nil {
+		s.releaseQuota(ctx, deviceID, today, len(items))
 		return 0, dropped, ErrAIUnavailable
 	}
 	if len(clean) > 0 {
 		if err := s.ai.SubmitSkeletons(ctx, s.contributorHMAC(deviceID), clean); err != nil {
+			s.releaseQuota(ctx, deviceID, today, len(items))
 			return 0, dropped, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
 		}
 	}
-
-	s.quotaMu.Lock()
-	s.daily[qKey] += len(items)
-	s.quotaMu.Unlock()
 
 	return len(clean), dropped, nil
 }

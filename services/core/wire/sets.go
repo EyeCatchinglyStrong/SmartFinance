@@ -2,6 +2,8 @@ package wire
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"time"
@@ -18,15 +20,20 @@ import (
 	infraClassify "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/classify"
 	infraCrypto "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/crypto/address"
+	infraEnvelope "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/envelope"
 	aigrpc "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc"
+	aiv1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/health"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/observability"
 	otpFake "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/fake"
 	otpFerz "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/ferz"
 	otpRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/otp/redisstore"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence"
+	infraRepo "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/persistence/repository/postgres"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/ratelimit"
+	infraRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/redis"
 	infraJWT "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/jwt"
+	refreshRedis "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/tokens/refresh_redis"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers"
 	v1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/controllers/v1"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/presentation/middleware"
@@ -46,6 +53,7 @@ type ApplicationAPI struct {
 	Engine   *gin.Engine
 	Config   *bootstrap.Config
 	DB       *gorm.DB
+	Redis    *infraRedis.Client
 	AIClient *aigrpc.Client
 	Metrics  *observability.Registry
 }
@@ -81,8 +89,40 @@ func (a aiHealthAdapter) Ping(ctx context.Context) error {
 	return a.client.Health(ctx)
 }
 
+// ProvideRedisClient initializes the single shared Redis client pool if REDIS_URL is configured.
+func ProvideRedisClient(cfg *bootstrap.Config) (*infraRedis.Client, error) {
+	if cfg == nil || cfg.RedisURL == "" {
+		return nil, nil
+	}
+	client, err := infraRedis.NewClient(cfg.RedisURL)
+	if err != nil {
+		return nil, fmt.Errorf("wire shared redis client: %w", err)
+	}
+	return client, nil
+}
+
+// ProvideRefreshStore initializes the shared Redis-backed refresh-token store when Redis is configured.
+func ProvideRefreshStore(cfg *bootstrap.Config, redisClient *infraRedis.Client) (*refreshRedis.Store, error) {
+	if redisClient == nil {
+		return nil, nil
+	}
+	var graceKey []byte
+	if cfg != nil {
+		if cfg.KEK != "" {
+			graceKey = []byte(cfg.KEK)
+		} else if cfg.OTPHMACKey != "" {
+			graceKey = []byte(cfg.OTPHMACKey)
+		}
+	}
+	store, err := refreshRedis.NewStore(redisClient.Raw(), graceKey)
+	if err != nil {
+		return nil, fmt.Errorf("wire refresh store: %w", err)
+	}
+	return store, nil
+}
+
 // ProvideHealthChecker initializes the health and readiness checker.
-func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client) *health.Checker {
+func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client, redisClient *infraRedis.Client) *health.Checker {
 	var sqlDB health.DBPinger
 	if db != nil {
 		if s, err := db.DB(); err == nil {
@@ -93,7 +133,11 @@ func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client) *health.Checker 
 	if aiClient != nil {
 		aiPinger = aiHealthAdapter{client: aiClient}
 	}
-	return health.NewChecker(sqlDB, aiPinger)
+	var redisPinger health.RedisPinger
+	if redisClient != nil {
+		redisPinger = redisClient
+	}
+	return health.NewChecker(sqlDB, aiPinger, redisPinger)
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.
@@ -201,6 +245,48 @@ func ProvideCatalogController(uow ports.UnitOfWork) *v1.CatalogController {
 	return v1.NewCatalogController(taxUC, bundleUC, ratelimit.NewDeviceLimiter(60, time.Hour))
 }
 
+type aiSkeletonForwarderAdapter struct {
+	ai *aigrpc.AIClient
+}
+
+func (a aiSkeletonForwarderAdapter) SubmitSkeletons(ctx context.Context, contributorHMAC []byte, items []catalogUseCase.SkeletonItem) error {
+	pbItems := make([]*aiv1.Skeleton, 0, len(items))
+	for _, it := range items {
+		senderID := it.SenderID
+		if senderID == "" {
+			senderID = it.BankID
+		}
+		sum := sha256.Sum256([]byte(it.SkeletonText))
+		pbItems = append(pbItems, &aiv1.Skeleton{
+			BankId:          it.BankID,
+			SenderId:        senderID,
+			SkeletonText:    it.SkeletonText,
+			ContributorHmac: contributorHMAC,
+			BundleVersion:   int32(it.BundleVersion),
+			SkeletonHash:    hex.EncodeToString(sum[:]),
+		})
+	}
+	_, err := a.ai.SubmitSkeletons(ctx, pbItems)
+	return err
+}
+
+// ProvideCatalogTelemetryController builds POST /v1/catalog/skeletons and POST /v1/catalog/parse-stats (018, N-10).
+func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *aigrpc.AIClient, redisClient *infraRedis.Client) *v1.CatalogTelemetryController {
+	var fwd catalogUseCase.AISkeletonForwarder
+	if ai != nil {
+		fwd = aiSkeletonForwarderAdapter{ai: ai}
+	}
+	hmacKey := []byte(cfg.FeedbackHMACKey)
+	if len(hmacKey) == 0 && cfg.AppEnv != bootstrap.EnvProduction {
+		hmacKey = []byte("dev-skeleton-hmac-key-at-least-32b")
+	}
+	svc := catalogUseCase.NewTelemetryService(infraRepo.NewAdminRepository(db), fwd, hmacKey, nil)
+	if redisClient != nil {
+		svc.WithQuotaStore(ratelimit.NewRedisSkeletonQuotaStore(redisClient.Raw()))
+	}
+	return v1.NewCatalogTelemetryController(svc)
+}
+
 // ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
 func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.CatalogDictionaryController {
 	var knowledge ports.AIKnowledge
@@ -277,9 +363,29 @@ func ProvideUserTokenVerifier(issuer *infraJWT.Issuer) middleware.UserTokenVerif
 	return jwtIssuerAdapter{issuer: issuer}
 }
 
-// ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856).
-func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer) *v1.DevicesController {
-	return v1.NewDevicesController(devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer}))
+type refreshStoreAdapter struct {
+	store *refreshRedis.Store
+}
+
+func (a refreshStoreAdapter) Issue(ctx context.Context, deviceID, userID, familyID, rawToken string, ttl time.Duration, now time.Time) error {
+	return a.store.Issue(ctx, deviceID, userID, familyID, rawToken, ttl, now)
+}
+
+func (a refreshStoreAdapter) Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (string, string, string, string, error) {
+	res, err := a.store.Rotate(ctx, rawToken, nextToken, ttl, now)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	return res.DeviceID, res.UserID, res.FamilyID, res.NextToken, nil
+}
+
+// ProvideDevicesController builds /v1/devices/* and /v1/auth/token/refresh (#856, 005/T006).
+func ProvideDevicesController(uow ports.UnitOfWork, issuer *infraJWT.Issuer, refreshStore *refreshRedis.Store) *v1.DevicesController {
+	svc := devicesUseCase.NewService(uow, jwtIssuerAdapter{issuer: issuer})
+	if refreshStore != nil {
+		svc = svc.WithRefreshStore(refreshStoreAdapter{store: refreshStore})
+	}
+	return v1.NewDevicesController(svc)
 }
 
 // ProvideAdminStatsController builds GET /admin/v1/stats (005/T021, INV-9).
@@ -288,7 +394,7 @@ func ProvideAdminStatsController(db *gorm.DB) *v1.AdminStatsController {
 }
 
 // ProvideAuthOTPController builds /v1/auth/otp/send and /v1/auth/otp/verify (005).
-func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*v1.AuthOTPController, error) {
+func ProvideAuthOTPController(cfg *bootstrap.Config, db *gorm.DB, uow ports.UnitOfWork, issuer *infraJWT.Issuer, redisClient *infraRedis.Client, refreshStore *refreshRedis.Store) (*v1.AuthOTPController, error) {
 	var (
 		provider authUseCase.OTPProvider
 		useFake  bool
@@ -315,26 +421,48 @@ func ProvideAuthOTPController(cfg *bootstrap.Config, issuer *infraJWT.Issuer) (*
 
 	svc := authUseCase.NewOTPService(provider, jwtIssuerAdapter{issuer: issuer}, useFake)
 
-	if cfg.RedisURL != "" {
-		rdb, err := otpRedis.NewClient(cfg.RedisURL)
-		if err != nil {
-			return nil, fmt.Errorf("wire otp redis client: %w", err)
+	pepper := cfg.PhonePepper
+	otpKey := cfg.OTPHMACKey
+	if cfg.AppEnv != bootstrap.EnvProduction {
+		if pepper == "" {
+			pepper = "dev-phone-pepper-at-least-32-bytes"
 		}
-		pepper := cfg.PhonePepper
-		otpKey := cfg.OTPHMACKey
-		if cfg.AppEnv != bootstrap.EnvProduction {
-			if pepper == "" {
-				pepper = "dev-phone-pepper-at-least-32-bytes"
-			}
-			if otpKey == "" {
-				otpKey = "dev-otp-hmac-key-at-least-32-bytes"
-			}
+		if otpKey == "" {
+			otpKey = "dev-otp-hmac-key-at-least-32-bytes"
 		}
-		store, err := otpRedis.NewStore(rdb, []byte(pepper), []byte(otpKey))
+	}
+
+	if redisClient != nil {
+		store, err := otpRedis.NewStore(redisClient.Raw(), []byte(pepper), []byte(otpKey))
 		if err != nil {
 			return nil, fmt.Errorf("wire otp redis store: %w", err)
 		}
 		svc = svc.WithStore(store)
+	}
+	if refreshStore != nil {
+		svc = svc.WithRefreshStore(refreshStoreAdapter{store: refreshStore})
+	}
+	if db != nil && uow != nil {
+		hasher, err := infraCrypto.NewPhoneHasher([]byte(pepper))
+		if err != nil {
+			return nil, fmt.Errorf("wire otp phone hasher: %w", err)
+		}
+		kekRaw := cfg.KEK
+		kekID := cfg.KEKID
+		if cfg.AppEnv != bootstrap.EnvProduction {
+			if kekRaw == "" {
+				kekRaw = "dev-user-kek-at-least-32-bytes!!"
+			}
+			if kekID == "" {
+				kekID = "dev-kek-v1"
+			}
+		}
+		kekSum := sha256.Sum256([]byte(kekRaw))
+		kekProv, err := infraEnvelope.NewLocalKEKProvider(kekID, kekSum[:])
+		if err != nil {
+			return nil, fmt.Errorf("wire otp kek provider: %w", err)
+		}
+		svc = svc.WithPersistence(uow, hasher, infraEnvelope.NewUserKeyring(kekProv))
 	}
 
 	return v1.NewAuthOTPController(svc), nil
@@ -353,30 +481,34 @@ func ProvideRouter(
 	classifyCtrl *v1.ClassifyController,
 	feedbackCtrl *v1.FeedbackController,
 	catalogCtrl *v1.CatalogController,
+	catalogTelemetryCtrl *v1.CatalogTelemetryController,
 	dictCtrl *v1.CatalogDictionaryController,
 	searchCtrl *v1.SearchController,
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
-		Env:               cfg.AppEnv,
-		SystemCtrl:        sysCtrl,
-		ExamplesCtrl:      exCtrl,
-		CryptoCtrl:        cryptoCtrl,
-		DevicesCtrl:       devicesCtrl,
-		AdminStatsCtrl:    adminStatsCtrl,
-		AuthOTPCtrl:       authOTPCtrl,
-		UserTokenVerifier: userVerifier,
-		ClassifyCtrl:      classifyCtrl,
-		FeedbackCtrl:      feedbackCtrl,
-		CatalogCtrl:       catalogCtrl,
-		DictionaryCtrl:    dictCtrl,
-		SearchCtrl:        searchCtrl,
-		Metrics:           metrics,
+		Env:                  cfg.AppEnv,
+		SystemCtrl:           sysCtrl,
+		ExamplesCtrl:         exCtrl,
+		CryptoCtrl:           cryptoCtrl,
+		DevicesCtrl:          devicesCtrl,
+		AdminStatsCtrl:       adminStatsCtrl,
+		AuthOTPCtrl:          authOTPCtrl,
+		UserTokenVerifier:    userVerifier,
+		ClassifyCtrl:         classifyCtrl,
+		FeedbackCtrl:         feedbackCtrl,
+		CatalogCtrl:          catalogCtrl,
+		CatalogTelemetryCtrl: catalogTelemetryCtrl,
+		DictionaryCtrl:       dictCtrl,
+		SearchCtrl:           searchCtrl,
+		Metrics:              metrics,
 	})
 }
 
 var CoreSet = wire.NewSet(
 	ProvideDatabase,
+	ProvideRedisClient,
+	ProvideRefreshStore,
 	ProvideMetrics,
 	ProvideAIClient,
 	ProvideAIAdapter,
@@ -400,6 +532,7 @@ var PresentationSet = wire.NewSet(
 	ProvideClassifyController,
 	ProvideFeedbackController,
 	ProvideCatalogController,
+	ProvideCatalogTelemetryController,
 	ProvideDictionaryController,
 	ProvideSearchController,
 	ProvideRouter,

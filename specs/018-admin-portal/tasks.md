@@ -92,8 +92,8 @@ description: "Task list for 018-admin-portal"
 ## Phase 7: User Story 5 - Mobile contribution (Priority: P3)
 
 - [x] T031 [US5] [front] Write tests from `testdata/skeleton-vectors.json`, then implement `skeleton_builder.dart` on the 006 generic-fallback path (drop on any leftover digit) and `skeleton_queue` (drift schema step) (research R5)
-- [ ] T032 [US5] [front] (Blocked by c27 approval) Implement the consent toggle (`skeleton_upload_consent`, default off) under the c07 row with golden test
-- [ ] T033 [US5] [front] Write tests (no uploads without consent; ≤ 20/day; dedupe; parse stats only with c07 consent; outbound log entries field names only), then implement `parse_stats.dart` and `catalog_upload_job.dart` (WorkManager, daily) (FR-041)
+- [x] T032 [US5] [front] (Blocked by c27 approval) Implement the consent toggle (`skeleton_upload_consent`, default off) under the c07 row with golden test
+- [x] T033 [US5] [front] Write tests (no uploads without consent; ≤ 20/day; dedupe; parse stats only with c07 consent; outbound log entries field names only), then implement `parse_stats.dart` and `catalog_upload_job.dart` (WorkManager, daily) (FR-041)
 
 ---
 

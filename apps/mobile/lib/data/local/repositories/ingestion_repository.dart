@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../../../features/privacy/domain/parse_stats.dart';
+import '../../../features/privacy/domain/skeleton_candidate.dart';
 import '../../../ingestion/classify/transaction_classifier.dart';
 import '../../../ingestion/ledger/account_discovery.dart';
 import '../../../ingestion/parse/fallback_parser.dart';
@@ -31,7 +33,8 @@ class IngestionRepository {
       _scrubber = SmsScrubber(
         nameMarkers: (catalog['name_markers'] as List? ?? const [])
             .cast<String>(),
-      );
+      ),
+      _bundleVersion = (catalog['bundle_version'] as num?)?.toInt() ?? 1;
 
   final AppDatabase _db;
   final TemplateEngine _templates;
@@ -39,6 +42,7 @@ class IngestionRepository {
   final List<({String? bank, RegExp pattern, bool purge})> _ignores;
   final SmsScrubber _scrubber;
   final TransactionClassifier _classifier;
+  final int _bundleVersion;
 
   // Short-lived in-memory merchant hints extracted from dynamic-OTP ("رمز پویا")
   // SMS messages (keyed by amountMinor, 10 min TTL). OTP codes are never read
@@ -263,7 +267,38 @@ class IngestionRepository {
         status: parsed == null ? 'fallback' : 'parsed',
         templateId: parsed?.templateId,
       );
+      final settings = SettingsRepository(_db);
+      final day = _dayIso(receivedAt);
+      final stats = ParseStatsTracker(settings);
+      if (parsed != null) {
+        await stats.record(
+          day: day,
+          templateId: parsed.templateId,
+          matched: 1,
+        );
+      } else {
+        await stats.record(day: day, templateId: resolvedBank, fallback: 1);
+        if (await settings.skeletonUploadConsent()) {
+          final candidate = SkeletonCandidateDetector.detect(
+            senderId: sender,
+            body: body,
+            bundleVersion: _bundleVersion,
+            bankId: resolvedBank,
+          );
+          if (candidate != null) {
+            await SkeletonCandidateStore(settings).enqueue(candidate);
+          }
+        }
+      }
       return transactionId;
     });
+  }
+
+  static String _dayIso(int millis) {
+    final utc = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+    final y = utc.year.toString().padLeft(4, '0');
+    final m = utc.month.toString().padLeft(2, '0');
+    final d = utc.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
   }
 }

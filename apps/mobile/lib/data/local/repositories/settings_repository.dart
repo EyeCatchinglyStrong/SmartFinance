@@ -77,6 +77,14 @@ class SettingsRepository {
   Future<void> setCloudFeedbackConsent(bool value) =>
       _write('cloud_feedback_consent', value.toString());
 
+  Future<bool> skeletonUploadConsent() =>
+      _read('skeleton_upload_consent').then((value) => value == 'true');
+  Future<void> setSkeletonUploadConsent(bool value) =>
+      _write('skeleton_upload_consent', value.toString());
+
+  Future<String?> readSetting(String key) => _read(key);
+  Future<void> writeSetting(String key, String? value) => _write(key, value);
+
   Future<int?> lastTemplateCheckAt() =>
       _read('last_template_check_at')
           .then((value) => int.tryParse(value ?? ''));

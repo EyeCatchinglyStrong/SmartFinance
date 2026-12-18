@@ -30,6 +30,7 @@ var reSemver = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$
 // TokenIssuer mints EdDSA access tokens and opaque refresh tokens.
 type TokenIssuer interface {
 	IssueGuest(deviceID string) (accessToken string, expiresIn int, err error)
+	IssueUser(deviceID, userID string) (accessToken string, expiresIn int, err error)
 	NewRefreshToken() (string, error)
 }
 
@@ -74,11 +75,18 @@ type refreshEntry struct {
 	expiresAt time.Time
 }
 
+// RefreshTokenStore persists refresh-token families across restarts (005/T006).
+type RefreshTokenStore interface {
+	Issue(ctx context.Context, deviceID, userID, familyID, rawToken string, ttl time.Duration, now time.Time) error
+	Rotate(ctx context.Context, rawToken, nextToken string, ttl time.Duration, now time.Time) (deviceID, userID, familyID, effectiveNext string, err error)
+}
+
 // Service handles /v1/devices/challenge, /v1/devices/register, and /v1/auth/token/refresh.
 type Service struct {
-	uow    ports.UnitOfWork
-	issuer TokenIssuer
-	now    func() time.Time
+	uow          ports.UnitOfWork
+	issuer       TokenIssuer
+	now          func() time.Time
+	refreshStore RefreshTokenStore
 
 	mu              sync.Mutex
 	challenges      map[string]time.Time
@@ -96,6 +104,12 @@ func NewService(uow ports.UnitOfWork, issuer TokenIssuer) *Service {
 		refreshTokens:   make(map[string]*refreshEntry),
 		revokedFamilies: make(map[string]bool),
 	}
+}
+
+// WithRefreshStore attaches an external (e.g. Redis-backed) refresh token store.
+func (s *Service) WithRefreshStore(store RefreshTokenStore) *Service {
+	s.refreshStore = store
+	return s
 }
 
 // Challenge mints a single-use 60-second registration nonce.
@@ -152,7 +166,7 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		}
 	}
 
-	pair, err := s.mintPair(devID.String(), uuidv7.New().String())
+	pair, err := s.mintPair(ctx, devID.String(), uuidv7.New().String())
 	if err != nil {
 		return nil, err
 	}
@@ -164,10 +178,39 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 
 // Refresh rotates a single-use refresh token. Reuse of a previously rotated
 // token revokes the entire token family.
-func (s *Service) Refresh(_ context.Context, req RefreshRequest) (*TokenPair, error) {
+func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, error) {
 	tok := strings.TrimSpace(req.RefreshToken)
 	if tok == "" {
 		return nil, exceptions.NewUnauthorizedError("refresh_token required")
+	}
+
+	if s.refreshStore != nil {
+		nextTok, err := s.issuer.NewRefreshToken()
+		if err != nil {
+			return nil, fmt.Errorf("devices: issue refresh token: %w", err)
+		}
+		deviceID, userID, _, effectiveNext, err := s.refreshStore.Rotate(ctx, tok, nextTok, refreshTTL, s.now().UTC())
+		if err != nil {
+			return nil, exceptions.NewUnauthorizedError("invalid or reused refresh token")
+		}
+		var (
+			access string
+			expIn  int
+		)
+		if userID != "" {
+			access, expIn, err = s.issuer.IssueUser(deviceID, userID)
+		} else {
+			access, expIn, err = s.issuer.IssueGuest(deviceID)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("devices: issue access token: %w", err)
+		}
+		return &TokenPair{
+			AccessToken:  access,
+			TokenType:    "Bearer",
+			ExpiresIn:    expIn,
+			RefreshToken: effectiveNext,
+		}, nil
 	}
 
 	s.mu.Lock()
@@ -189,14 +232,14 @@ func (s *Service) Refresh(_ context.Context, req RefreshRequest) (*TokenPair, er
 	deviceID, familyID := entry.deviceID, entry.familyID
 	s.mu.Unlock()
 
-	pair, err := s.mintPair(deviceID, familyID)
+	pair, err := s.mintPair(ctx, deviceID, familyID)
 	if err != nil {
 		return nil, err
 	}
 	return &pair, nil
 }
 
-func (s *Service) mintPair(deviceID, familyID string) (TokenPair, error) {
+func (s *Service) mintPair(ctx context.Context, deviceID, familyID string) (TokenPair, error) {
 	access, expIn, err := s.issuer.IssueGuest(deviceID)
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("devices: issue access token: %w", err)
@@ -205,13 +248,19 @@ func (s *Service) mintPair(deviceID, familyID string) (TokenPair, error) {
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("devices: issue refresh token: %w", err)
 	}
-	s.mu.Lock()
-	s.refreshTokens[refresh] = &refreshEntry{
-		deviceID:  deviceID,
-		familyID:  familyID,
-		expiresAt: s.now().UTC().Add(refreshTTL),
+	if s.refreshStore != nil {
+		if err := s.refreshStore.Issue(ctx, deviceID, "", familyID, refresh, refreshTTL, s.now().UTC()); err != nil {
+			return TokenPair{}, fmt.Errorf("devices: persist refresh token: %w", err)
+		}
+	} else {
+		s.mu.Lock()
+		s.refreshTokens[refresh] = &refreshEntry{
+			deviceID:  deviceID,
+			familyID:  familyID,
+			expiresAt: s.now().UTC().Add(refreshTTL),
+		}
+		s.mu.Unlock()
 	}
-	s.mu.Unlock()
 	return TokenPair{
 		AccessToken:  access,
 		TokenType:    "Bearer",

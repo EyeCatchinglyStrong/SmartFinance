@@ -16,7 +16,7 @@ import (
 
 func TestRoutes_MetricsCardinality_OnlyTemplatesAndUnmatched(t *testing.T) {
 	reg := observability.NewRegistry()
-	checker := health.NewChecker(nil, nil)
+	checker := health.NewChecker(nil, nil, nil)
 	engine := routes.SetupRouter(routes.RouterConfig{
 		Env:          "local",
 		SystemCtrl:   controllers.NewSystemController(checker),

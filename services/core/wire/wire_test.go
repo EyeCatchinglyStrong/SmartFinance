@@ -45,6 +45,8 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		{http.MethodGet, "/v1/catalog/taxonomy"},
 		{http.MethodGet, "/v1/catalog/templates"},
 		{http.MethodGet, "/v1/catalog/merchant-dictionary"},
+		{http.MethodPost, "/v1/catalog/skeletons"},
+		{http.MethodPost, "/v1/catalog/parse-stats"},
 		{http.MethodPost, "/v1/crypto/balances"},
 		{http.MethodGet, "/v1/crypto/prices"},
 		{http.MethodGet, "/admin/v1/stats"},
@@ -75,7 +77,7 @@ func TestWire_InitializeAPIAndWorker(t *testing.T) {
 		t.Errorf("expected nil DB when CoreDatabaseURL is empty, got %v", db)
 	}
 
-	checker := wire.ProvideHealthChecker(nil, appAPI.AIClient)
+	checker := wire.ProvideHealthChecker(nil, appAPI.AIClient, nil)
 	if checker == nil {
 		t.Errorf("expected non-nil checker")
 	}
@@ -129,6 +131,10 @@ func TestWire_InitializeAPI_FerzOTPProvider(t *testing.T) {
 		if appAPI == nil || appAPI.Engine == nil {
 			t.Fatal("expected initialized API engine")
 		}
+		if appAPI.Redis == nil {
+			t.Fatal("expected shared Redis client to be initialized")
+		}
+		t.Cleanup(func() { _ = appAPI.Redis.Close() })
 	})
 
 	t.Run("fails when redis url is invalid", func(t *testing.T) {

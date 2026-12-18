@@ -1,0 +1,216 @@
+{
+  "version": "mk1",
+  "description": "Synthetic merchant-key cases for merchantKey() in lib/ingestion/privacy/merchant_key.dart. Cover Arabic/Persian letter variants, ZWNJ, tatweel, diacritics, terminal markers (* #), 3+ digit runs and mixed scripts.",
+  "cases": [
+    {
+      "id": "arabic-yeh",
+      "input": "ديجی‌کالا",
+      "expected": "دیجیکالا",
+      "note": "arabic yeh to persian yeh"
+    },
+    {
+      "id": "arabic-kaf",
+      "input": "كافه رز",
+      "expected": "کافه رز",
+      "note": "arabic kaf to persian kaf"
+    },
+    {
+      "id": "both-arabic-letters",
+      "input": "كتابفروشي مدرن",
+      "expected": "کتابفروشی مدرن",
+      "note": "kaf and yeh together"
+    },
+    {
+      "id": "teh-marbuta",
+      "input": "فاطمة",
+      "expected": "فاطمه",
+      "note": "teh marbuta to heh"
+    },
+    {
+      "id": "zwnj-removed",
+      "input": "دیجی‌کالا",
+      "expected": "دیجیکالا",
+      "note": "ZWNJ stripped"
+    },
+    {
+      "id": "zwnj-double",
+      "input": "نان‌‌وایی",
+      "expected": "نانوایی",
+      "note": "two ZWNJ stripped"
+    },
+    {
+      "id": "tatweel",
+      "input": "فروشگاـه",
+      "expected": "فروشگاه",
+      "note": "tatweel removed"
+    },
+    {
+      "id": "diacritics",
+      "input": "فُروشگاهِ مَرکزی",
+      "expected": "فروشگاه مرکزی",
+      "note": "harakat removed"
+    },
+    {
+      "id": "snapp-star",
+      "input": "SNAPP*TRIP",
+      "expected": "snapptrip",
+      "note": "star removed, lowercased"
+    },
+    {
+      "id": "snapp-star-persian",
+      "input": "اسنپ*سفر",
+      "expected": "اسنپسفر",
+      "note": "star removed"
+    },
+    {
+      "id": "hash-sign",
+      "input": "TAPSI#RIDE",
+      "expected": "tapsiride",
+      "note": "hash removed"
+    },
+    {
+      "id": "branch-3-digits",
+      "input": "فروشگاه رفاه شعبه 123",
+      "expected": "فروشگاه رفاه شعبه",
+      "note": "three-digit branch number removed"
+    },
+    {
+      "id": "branch-persian-digits",
+      "input": "فروشگاه رفاه ۱۲۳۴",
+      "expected": "فروشگاه رفاه",
+      "note": "Persian digits run removed"
+    },
+    {
+      "id": "branch-arabic-indic-digits",
+      "input": "فروشگاه رفاه ٤٥٦",
+      "expected": "فروشگاه رفاه",
+      "note": "Arabic-Indic digits run removed"
+    },
+    {
+      "id": "short-digits-kept",
+      "input": "پیتزا 24",
+      "expected": "پیتزا 24",
+      "note": "two digits kept"
+    },
+    {
+      "id": "two-digit-kept-mid",
+      "input": "کافه 7 رز",
+      "expected": "کافه 7 رز",
+      "note": "single digit kept"
+    },
+    {
+      "id": "latin-uppercase",
+      "input": "DIGIKALA",
+      "expected": "digikala",
+      "note": "lowercased"
+    },
+    {
+      "id": "latin-mixed-case",
+      "input": "Snapp Food",
+      "expected": "snapp food",
+      "note": "lowercased"
+    },
+    {
+      "id": "mixed-latin-persian",
+      "input": "Snapp اسنپ",
+      "expected": "snapp اسنپ",
+      "note": "mixed scripts"
+    },
+    {
+      "id": "mixed-with-zwnj",
+      "input": "Digikala دیجی‌کالا",
+      "expected": "digikala دیجیکالا",
+      "note": "mixed scripts with ZWNJ"
+    },
+    {
+      "id": "extra-spaces",
+      "input": "  رستوران    شاندیز  ",
+      "expected": "رستوران شاندیز",
+      "note": "spaces collapsed and trimmed"
+    },
+    {
+      "id": "tabs-newlines",
+      "input": "رستوران\tشاندیز\nمشهد",
+      "expected": "رستوران شاندیز مشهد",
+      "note": "whitespace collapsed"
+    },
+    {
+      "id": "empty",
+      "input": "",
+      "expected": "",
+      "note": "empty stays empty"
+    },
+    {
+      "id": "only-spaces",
+      "input": "   ",
+      "expected": "",
+      "note": "spaces only"
+    },
+    {
+      "id": "only-digits-long",
+      "input": "12345678",
+      "expected": "",
+      "note": "digits-only becomes empty"
+    },
+    {
+      "id": "digits-then-name",
+      "input": "0012 فروشگاه",
+      "expected": "فروشگاه",
+      "note": "long digit run dropped, name kept"
+    },
+    {
+      "id": "pos-code",
+      "input": "POS 4455667 کافه",
+      "expected": "pos کافه",
+      "note": "POS code dropped"
+    },
+    {
+      "id": "star-and-branch",
+      "input": "SNAPP*TRIP 0912",
+      "expected": "snapptrip",
+      "note": "star and digits removed"
+    },
+    {
+      "id": "persian-yeh-already",
+      "input": "پیتزا یاسین",
+      "expected": "پیتزا یاسین",
+      "note": "already normalised"
+    },
+    {
+      "id": "kaf-in-latin-context",
+      "input": "Cafe كافه",
+      "expected": "cafe کافه",
+      "note": "Latin plus Arabic kaf"
+    },
+    {
+      "id": "stacked-diacritics",
+      "input": "مُحَمَّد",
+      "expected": "محمد",
+      "note": "shadda and harakat removed"
+    },
+    {
+      "id": "hamza-decomposed",
+      "input": "مأمون",
+      "expected": "مامون",
+      "note": "alef-hamza decomposes and the hamza mark is removed"
+    },
+    {
+      "id": "url-like",
+      "input": "shop.example.com",
+      "expected": "shop.example.com",
+      "note": "dots kept"
+    },
+    {
+      "id": "ampersand",
+      "input": "کافه & رستوران",
+      "expected": "کافه & رستوران",
+      "note": "ampersand kept"
+    },
+    {
+      "id": "parentheses",
+      "input": "کافه (شعبه مرکزی)",
+      "expected": "کافه (شعبه مرکزی)",
+      "note": "parentheses kept"
+    }
+  ]
+}

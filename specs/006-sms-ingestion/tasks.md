@@ -21,16 +21,16 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 ## Phase 1: Setup — data, vectors, privacy guardrails
 
-- [ ] T001 [P] [back] Write `catalog/templates/banks.yaml` for `blubank`, `bank-mellat`, `bank-melli`, `bank-pasargad`, `bank-saderat`, `bank-tejarat` (Persian label, SMS sender IDs, banking-app package names, card BINs), gathered by the team from public sources and their own devices (FR-030)
+- [x] T001 [P] [back] Write `catalog/templates/banks.yaml` for `blubank`, `bank-mellat`, `bank-melli`, `bank-pasargad`, `bank-saderat`, `bank-tejarat` (Persian label, SMS sender IDs, banking-app package names, card BINs), gathered by the team from public sources and their own devices (FR-030)
 - [ ] T002 [P] [devops] Implement `scripts/catalog/scrub_check.py` per FR-040 (Luhn 16-digit, `IR`+24, Iranian mobiles, names not in `catalog/templates/synthetic-names.txt`) with tests `scripts/catalog/test_scrub_check.py`; add it to pre-commit (files under `catalog/templates/` and `testdata/`) and to the 002 `contracts` CI job
-- [ ] T003 [P] [front] Write `testdata/scrubber-vectors.json` (≥ 40 synthetic cases: cards with separators, Luhn-invalid look-alikes kept, IBANs, mobiles in three digit scripts, names after «به نام», «از طرف», «انتقال به», account-number patterns, benign merchant text unchanged) and `testdata/merchant-key-vectors.json` (≥ 30 cases: ی/ي, ک/ك, ZWNJ, `SNAPP*TRIP`, branch numbers, mixed Latin/Persian) (FR-014, FR-015)
-- [ ] T004 [P] [back] Draft a constitution clarification PR text in `docs/governance/proposals/2026-11-constitution-fixtures.md` changing Art. VI §2 "committed real-world notification test fixtures" to "fixtures that reproduce real bank message formats with synthetic values only (no real customer data)", bumping the version to 2.1.1 on leads' approval (ratification is by the leads, not this task)
+- [x] T003 [P] [front] Write `testdata/scrubber-vectors.json` (≥ 40 synthetic cases: cards with separators, Luhn-invalid look-alikes kept, IBANs, mobiles in three digit scripts, names after «به نام», «از طرف», «انتقال به», account-number patterns, benign merchant text unchanged) and `testdata/merchant-key-vectors.json` (≥ 30 cases: ی/ي, ک/ك, ZWNJ, `SNAPP*TRIP`, branch numbers, mixed Latin/Persian) (FR-014, FR-015)
+- [x] T004 [P] [back] Draft a constitution clarification PR text in `docs/governance/proposals/2026-11-constitution-fixtures.md` changing Art. VI §2 "committed real-world notification test fixtures" to "fixtures that reproduce real bank message formats with synthetic values only (no real customer data)", bumping the version to 2.1.1 on leads' approval (ratification is by the leads, not this task)
 
 ---
 
 ## Phase 2: Foundational — catalog validator & signer (Go, TDD)
 
-- [ ] T005 [back] Write tests, then implement `services/core/internal/infrastructure/catalog/{loader.go,re2lint.go,fixtures.go}`: load YAMLs → validate against `bundle.schema.json` (santhosh-tekuri/jsonschema) → compile patterns with `regexp` and reject constructs outside research R2 → run every fixture (normalizers + extraction) and compare `expect` exactly → check `category_hint` IDs exist in `catalog/taxonomy/v1.yaml` (FR-031)
+- [x] T005 [back] Write tests, then implement `services/core/internal/infrastructure/catalog/{loader.go,re2lint.go,fixtures.go}`: load YAMLs → validate against `bundle.schema.json` (santhosh-tekuri/jsonschema) → compile patterns with `regexp` and reject constructs outside research R2 → run every fixture (normalizers + extraction) and compare `expect` exactly → check `category_hint` IDs exist in `catalog/taxonomy/v1.yaml` (FR-031)
 - [ ] T006 [back] Write tests, then implement `internal/infrastructure/catalog/signer.go` (JCS canonicalization, Ed25519 sign/verify, `key_id`) and `cmd/api/catalog.go` subcommands `validate` and `publish [--dry-run --out]` via use cases `internal/usecase/catalog/{validate.go,publish.go}` (monotonic version, immutable insert, audit) (FR-032, FR-036)
 - [ ] T007 [devops] Add a `catalog` CI job (runs when `catalog/**` changes): `api catalog validate`, scrub-check, and the Dart fixture parity test (T014). Add the `catalog-release` GitHub environment (required reviewers) holding `CATALOG_SIGNING_KEY`, and a manual workflow `catalog-release.yml` that runs `publish --dry-run --out apps/mobile/assets/catalog/bundle.v<N>.json` and opens a PR with the signed baseline (FR-036, research R3)
 
@@ -60,11 +60,11 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 ### Templates (data, one bank per task)
 
-- [ ] T013 [P] [US1] [back] Write `catalog/templates/ignore.yaml` (ads, loan offers, OTP/2FA with `purge_body: true`, "new message" notifications) with ≥ 3 fixtures per rule, and `name_markers`
+- [x] T013 [P] [US1] [back] Write `catalog/templates/ignore.yaml` (ads, loan offers, OTP/2FA with `purge_body: true`, "new message" notifications) with ≥ 3 fixtures per rule, and `name_markers`
 - [x] T014 [US1] [front] Write `apps/mobile/test/ingestion/template_fixtures_test.dart` that loads every template and fixture (YAML → JSON via `make generate` into `test/fixtures/templates.json`) and runs them through the Dart engine; this is the parity half of FR-031 (fails until T021)
-- [ ] T015 [P] [US1] [back] Write `catalog/templates/bank-mellat.yaml`: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee, balance-only (ignore or balance update), each with ≥ 3 synthetic fixtures copied from real layouts (FR-030, FR-040)
-- [ ] T016 [P] [US1] [back] Write `catalog/templates/bank-melli.yaml` (same message-type coverage as T015)
-- [ ] T017 [P] [US1] [back] Write `catalog/templates/blubank.yaml` (SMS and in-app notification formats)
+- [x] T015 [P] [US1] [back] Write `catalog/templates/bank-mellat.yaml`: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee, balance-only (ignore or balance update), each with ≥ 3 synthetic fixtures copied from real layouts (FR-030, FR-040)
+- [x] T016 [P] [US1] [back] Write `catalog/templates/bank-melli.yaml` (same message-type coverage as T015)
+- [x] T017 [P] [US1] [back] Write `catalog/templates/blubank.yaml` (SMS and in-app notification formats)
 - [x] T018 [P] [US1] [back] Write `catalog/templates/bank-pasargad.yaml` (SMS + Vipod notification formats)
 - [x] T019 [P] [US1] [back] Write `catalog/templates/bank-saderat.yaml`
 - [x] T020 [P] [US1] [back] Write `catalog/templates/bank-tejarat.yaml`
@@ -121,10 +121,10 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 - [ ] T040 [front] Add the debug ingestion log page to the 004 gallery (`lib/dev/gallery/ingestion_log.dart`): hash, sender, template ID, status, timings only (FR-041)
 - [ ] T041 [devops] Write `scripts/dev/sms-soak.sh` (1,000 synthetic messages, random `am force-stop` and emulator reboot) and run it in the nightly emulator job; compare native-capture count with `raw_messages` count; capture traffic with mitmproxy and grep for fixture text (SC-002, SC-006)
-- [ ] T042 [P] [back] Record fixture parse rates per bank in `specs/006-sms-ingestion/quickstart.md` "Measured" (SC-001)
+- [x] T042 [P] [back] Record fixture parse rates per bank in `specs/006-sms-ingestion/quickstart.md` "Measured" (SC-001)
 - [ ] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
-- [ ] T044 [P] [back] Update `docs/architecture/architecture.md` §9.4 (template bundle format → link to `bundle.schema.json`) and the ADR-0006 "Consequences" with the dual-engine parity rule
-- [ ] T045 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)
+- [x] T044 [P] [back] Update `docs/architecture/architecture.md` §9.4 (template bundle format → link to `bundle.schema.json`) and the ADR-0006 "Consequences" with the dual-engine parity rule
+- [x] T045 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)
 - [x] T046 [back] Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
 
 ---
