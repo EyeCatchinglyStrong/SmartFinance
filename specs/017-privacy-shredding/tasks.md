@@ -54,7 +54,7 @@ description: "Task list for 017-privacy-shredding"
 
 ## Phase 4: Device foundations
 
-- [ ] T012 [front] Write tests (field-name extraction from nested JSON, path templating, no values stored, 500-row / 30-day pruning), then add drift table `outbound_audit` (schema step) and `outbound_audit_interceptor.dart` on the 005 API client (FR-010, FR-011, research R5)
+- [x] T012 [front] Write tests (field-name extraction from nested JSON, path templating, no values stored, 500-row / 30-day pruning), then add drift table `outbound_audit` (schema step) and `outbound_audit_interceptor.dart` on the 005 API client (FR-010, FR-011, research R5)
 
 ---
 

@@ -55,7 +55,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	}
 	userTokenVerifier := ProvideUserTokenVerifier(issuer)
 	registry := ProvideMetrics(db)
-	aiClient := ProvideAIAdapter(client, registry)
+	aiClient := ProvideAIAdapter(cfg, client, registry)
 	classifyController := ProvideClassifyController(aiClient, unitOfWork, registry)
 	feedbackController := ProvideFeedbackController(cfg, unitOfWork)
 	catalogController := ProvideCatalogController(unitOfWork)

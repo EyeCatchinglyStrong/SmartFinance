@@ -1,0 +1,12 @@
+# Local git hooks (002 T009). Install once with:
+#   pre-commit install --hook-type commit-msg
+default_install_hook_types: [commit-msg]
+repos:
+  - repo: local
+    hooks:
+      - id: conventional-commit-header
+        name: conventional commit header
+        entry: bash scripts/ci/check-commits.sh --message-file
+        language: system
+        stages: [commit-msg]
+        always_run: true

@@ -1,5 +1,7 @@
 # Sprints 3–5 Task Assignments
 
+> **Superseded 2026-12-15.** Assignments here are replaced by [`sprint-plan-2026-12-16.md`](sprint-plan-2026-12-16.md). Kept for history.
+
 Prepared 2026-11-20. Status of each kind of assignment:
 
 | What | Status | Where |
