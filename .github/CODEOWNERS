@@ -1,0 +1,25 @@
+# Code owners (002 T012, FR-050). Teams are placeholders until the GitHub
+# organization creates them; until then GitHub shows "unknown owner" warnings
+# and does not request reviews from them. Last matching pattern wins.
+
+# Backend, AI, mobile
+/services/core/**   @EyeCatchinglyStrong/backend-team
+/services/ai/**     @EyeCatchinglyStrong/ai-team
+/apps/mobile/**     @EyeCatchinglyStrong/frontend-team
+
+# Contracts are shared: the team that serves them and the team that consumes them
+/proto/**                  @EyeCatchinglyStrong/backend-team @EyeCatchinglyStrong/ai-team
+/services/core/api/**      @EyeCatchinglyStrong/backend-team @EyeCatchinglyStrong/frontend-team
+
+# CI/CD, deployment, tooling
+/.github/**    @EyeCatchinglyStrong/devops-team
+/deploy/**     @EyeCatchinglyStrong/devops-team
+/Makefile      @EyeCatchinglyStrong/devops-team
+/scripts/**    @EyeCatchinglyStrong/devops-team
+
+# Design system and mockups
+/docs/design-system/**   @EyeCatchinglyStrong/design-team
+
+# Specs and architecture need every lead
+/specs/**                 @EyeCatchinglyStrong/backend-team @EyeCatchinglyStrong/ai-team @EyeCatchinglyStrong/frontend-team @EyeCatchinglyStrong/devops-team @EyeCatchinglyStrong/design-team
+/docs/architecture/**     @EyeCatchinglyStrong/backend-team @EyeCatchinglyStrong/ai-team @EyeCatchinglyStrong/frontend-team @EyeCatchinglyStrong/devops-team @EyeCatchinglyStrong/design-team
