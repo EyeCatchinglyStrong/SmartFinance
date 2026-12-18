@@ -61,7 +61,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 ### Templates (data, one bank per task)
 
 - [x] T013 [P] [US1] [back] Write `catalog/templates/ignore.yaml` (ads, loan offers, OTP/2FA with `purge_body: true`, "new message" notifications) with ≥ 3 fixtures per rule, and `name_markers`
-- [ ] T014 [US1] [front] Write `apps/mobile/test/ingestion/template_fixtures_test.dart` that loads every template and fixture (YAML → JSON via `make generate` into `test/fixtures/templates.json`) and runs them through the Dart engine; this is the parity half of FR-031 (fails until T021)
+- [x] T014 [US1] [front] Write `apps/mobile/test/ingestion/template_fixtures_test.dart` that loads every template and fixture (YAML → JSON via `make generate` into `test/fixtures/templates.json`) and runs them through the Dart engine; this is the parity half of FR-031 (fails until T021)
 - [x] T015 [P] [US1] [back] Write `catalog/templates/bank-mellat.yaml`: templates for purchase, ATM withdrawal, transfer out, transfer in/deposit, salary, fee, balance-only (ignore or balance update), each with ≥ 3 synthetic fixtures copied from real layouts (FR-030, FR-040)
 - [x] T016 [P] [US1] [back] Write `catalog/templates/bank-melli.yaml` (same message-type coverage as T015)
 - [x] T017 [P] [US1] [back] Write `catalog/templates/blubank.yaml` (SMS and in-app notification formats)
@@ -81,9 +81,9 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 ### Kotlin capture
 
-- [ ] T028 [P] [US1] [front] Write JVM unit tests, then implement `capture/AllowList.kt` and `capture/NativeInbox.kt` (Keystore AES-GCM row encryption, `append`, `drain(limit)`, `ack`, `stats`; survives process death) (FR-003)
-- [ ] T029 [US1] [front] Implement `capture/SmsReceiver.kt` (manifest-registered, sender check before body read, multipart concat, `goAsync`, append, enqueue unique `process-inbox` work, emit `captured` event) and wire the `drainInbox`/`ack`/`updateAllowList`/`inboxStats` methods in `CapturePlugin.kt` (FR-001, FR-004, FR-005)
-- [ ] T030 [US1] [front] Register the `workmanager` callback dispatcher → `ingestMain`, foreground drain on app resume and on the `captured` event, guarded by `captureModeProvider` (FR-010)
+- [x] T028 [P] [US1] [front] Write JVM unit tests, then implement `capture/AllowList.kt` and `capture/NativeInbox.kt` (Keystore AES-GCM row encryption, `append`, `drain(limit)`, `ack`, `stats`; survives process death) (FR-003)
+- [x] T029 [US1] [front] Implement `capture/SmsReceiver.kt` (manifest-registered, sender check before body read, multipart concat, `goAsync`, append, enqueue unique `process-inbox` work, emit `captured` event) and wire the `drainInbox`/`ack`/`updateAllowList`/`inboxStats` methods in `CapturePlugin.kt` (FR-001, FR-004, FR-005)
+- [x] T030 [US1] [front] Register the `workmanager` callback dispatcher → `ingestMain`, foreground drain on app resume and on the `captured` event, guarded by `captureModeProvider` (FR-010)
 - [ ] T031 [US1] [front] Write the instrumented test `android/app/src/androidTest/.../SmsCaptureTest.kt` + patrol `integration_test/ingestion_test.dart` using `adb emu sms send`: allow-listed SMS with the app killed → transaction within 30 s; non-allow-listed → inbox unchanged (US1 AS1–AS2, SC-003)
 
 **Checkpoint**: Live SMS capture works end to end for 6 banks.
@@ -96,7 +96,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 **Independent Test**: quickstart step 3.
 
-- [ ] T032 [P] [US2] [front] Write tests, then implement `lib/ingestion/ledger/deduper.dart` (fingerprint current + adjacent bucket, merge rule per research R4; SMS+notification 2 min apart → 1; identical 5 min apart → 2) (FR-016, SC-004)
+- [x] T032 [P] [US2] [front] Write tests, then implement `lib/ingestion/ledger/deduper.dart` (fingerprint current + adjacent bucket, merge rule per research R4; SMS+notification 2 min apart → 1; identical 5 min apart → 2) (FR-016, SC-004)
 - [ ] T033 [US2] [front] Implement `capture/FinanceNotificationListener.kt` (allow-listed packages, title + big text, skip group summaries/ongoing, content hash from key + postTime, append + enqueue), replacing 005's empty service; add a debug-only allow-list override for the test app (FR-002)
 - [ ] T034 [US2] [front] Add patrol/instrumented test `integration_test/notification_dedupe_test.dart` using a debug helper app (`apps/mobile/tools/notify_helper/`) posting synthetic bank notifications, with and without a matching SMS (US2 AS1–AS4)
 
@@ -104,14 +104,14 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 
 ## Phase 6: User Story 3 - Internal transfers (Priority: P2)
 
-- [ ] T035 [US3] [front] Write tests, then implement `lib/ingestion/ledger/transfer_matcher.dart` per research R4 (10 min window, closest first, deterministic tie-break, unlink list respected, category `transfer.internal`), invoked from the pipeline inside the insert transaction; expose `unlinkTransfer(groupId)` for feature 008 (FR-017)
+- [x] T035 [US3] [front] Write tests, then implement `lib/ingestion/ledger/transfer_matcher.dart` per research R4 (10 min window, closest first, deterministic tie-break, unlink list respected, category `transfer.internal`), invoked from the pipeline inside the insert transaction; expose `unlinkTransfer(groupId)` for feature 008 (FR-017)
 
 ---
 
 ## Phase 7: User Story 4 - Backfill (Priority: P2)
 
-- [ ] T036 [US4] [front] Implement `readSmsInbox` in `CapturePlugin.kt` (ContentResolver query on allow-listed senders, `date >= since`, paged by `_id`) with an instrumented test
-- [ ] T037 [US4] [front] Write tests, then implement `lib/ingestion/backfill.dart` (90 days, batches of 50 in a background isolate, resumable `backfill_cursor`, same pipeline, triggered when `permissions.sms` becomes granted) (FR-020)
+- [x] T036 [US4] [front] Implement `readSmsInbox` in `CapturePlugin.kt` (ContentResolver query on allow-listed senders, `date >= since`, paged by `_id`) with an instrumented test
+- [x] T037 [US4] [front] Write tests, then implement `lib/ingestion/backfill.dart` (90 days, batches of 50 in a background isolate, resumable `backfill_cursor`, same pipeline, triggered when `permissions.sms` becomes granted) (FR-020)
 - [ ] T038 [US4] [front] Implement coalesced M05 notifications (backfill summary; `review_needed` at most once per 10 min; salary-type credit → `income_received`) through `NotificationRepository` (FR-021)
 - [ ] T039 [US4] [front] Add `scripts/dev/seed-sms-inbox.sh` (writes N synthetic fixture messages into the emulator inbox via `adb shell content insert`) and a patrol perf test: 300 messages < 60 s, frame build times recorded (SC-005)
 

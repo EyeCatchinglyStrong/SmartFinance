@@ -61,7 +61,7 @@ description: "Task list for 009-accounts"
 ## Phase 6: Polish
 
 - [ ] T011 [front] Patrol E2E `integration_test/accounts_test.dart`: add card → appears in S07 and M08 → «گردش کارت» opens a filtered S04; record SC-001 timings in quickstart "Measured"
-- [ ] T012 [P] [front] Confirm every screen uses only kit widgets with goldens per state (token guard) (FR-040)
+- [x] T012 [P] [front] Confirm every screen uses only kit widgets with goldens per state (token guard) (FR-040)
 
 ---
 

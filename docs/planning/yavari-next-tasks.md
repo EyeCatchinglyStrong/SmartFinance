@@ -1,5 +1,7 @@
 # Next Tasks for Mohammad Yavari (proposal)
 
+> **Superseded 2026-12-15.** Assignments here are replaced by [`sprint-plan-2026-12-16.md`](sprint-plan-2026-12-16.md). Kept for history.
+
 Prepared 2026-11-20 after pulling `main` (`54196f2`). Roles: `[back]`, `[design]`, and simple `[devops]`, as in Sprint 1. Sorted by priority: first what other people are waiting on, then by rubric points and sprint order. Hours use the Sprint 1 scale (see [`next-tasks.md`](next-tasks.md) §1); ranges are −20 % / +25 %. Nothing here is assigned yet.
 
 ## 1. Where things stand
