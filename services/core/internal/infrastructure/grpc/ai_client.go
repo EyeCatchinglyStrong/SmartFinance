@@ -15,8 +15,9 @@ import (
 
 // Deadlines from 007 T018 and backend-architecture §8.1.
 const (
-	// ClassifyTimeout bounds ClassifierService.Classify.
-	ClassifyTimeout = 3 * time.Second
+	// ClassifyTimeout bounds ClassifierService.Classify. It sits above the AI
+	// service's 6 s per-level timeout so a slow level can still fail over (TD-008).
+	ClassifyTimeout = 8 * time.Second
 	// KnowledgeTimeout bounds KnowledgeService calls (dictionary delta, search).
 	KnowledgeTimeout = 5 * time.Second
 )

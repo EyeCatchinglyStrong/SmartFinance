@@ -191,11 +191,14 @@ func ProvideMetrics(db *gorm.DB) *observability.Registry {
 }
 
 // ProvideAIAdapter builds the circuit-broken AIClient adapter when an AI gRPC connection exists.
-func ProvideAIAdapter(aiClient *aigrpc.Client, metrics *observability.Registry) *aigrpc.AIClient {
+func ProvideAIAdapter(cfg *bootstrap.Config, aiClient *aigrpc.Client, metrics *observability.Registry) *aigrpc.AIClient {
 	if aiClient == nil {
 		return nil
 	}
 	opts := aigrpc.AIClientOptions{}
+	if cfg != nil {
+		opts.ClassifyTimeout = cfg.ClassifyTimeout
+	}
 	if metrics != nil {
 		opts.OnStateChange = func(_ string, _, to aigrpc.State) {
 			metrics.SetAICircuitState(int(to))
