@@ -1,4 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:shamsi_date/shamsi_date.dart';
+
+import '../../../core/format/jalali.dart';
+import 'money_format.dart';
+
+const Object _unset = Object();
 
 /// Transaction monetary direction.
 enum TransactionDirection { debit, credit, transfer }
@@ -20,6 +27,17 @@ enum ClassificationLevel {
 /// Quick filter chips shown in S04 Ledger History.
 enum LedgerQuickFilter { all, thisMonth, expenses, income, transfers }
 
+/// Jalali calendar date presets supported by M06 Advanced Filter.
+enum LedgerDatePreset {
+  all,
+  thisMonth,
+  lastMonth,
+  lastThreeMonths,
+  lastSevenDays,
+  today,
+  custom,
+}
+
 /// Local account or bank card.
 @immutable
 class LedgerAccount {
@@ -30,6 +48,7 @@ class LedgerAccount {
     required this.maskedPan,
     required this.balanceMinor,
     this.isCash = false,
+    this.isArchived = false,
   });
 
   final String id;
@@ -38,8 +57,9 @@ class LedgerAccount {
   final String maskedPan;
   final int balanceMinor;
   final bool isCash;
+  final bool isArchived;
 
-  LedgerAccount copyWith({int? balanceMinor}) {
+  LedgerAccount copyWith({int? balanceMinor, bool? isArchived}) {
     return LedgerAccount(
       id: id,
       title: title,
@@ -47,6 +67,7 @@ class LedgerAccount {
       maskedPan: maskedPan,
       balanceMinor: balanceMinor ?? this.balanceMinor,
       isCash: isCash,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 }
@@ -219,18 +240,364 @@ class LedgerTransaction {
   }
 }
 
+/// Persistent in-memory filter state for S04 and M06, serializable to route query parameters.
+@immutable
+class LedgerFilters {
+  const LedgerFilters({
+    this.preset = LedgerDatePreset.all,
+    this.dates,
+    this.direction,
+    this.accounts = const {},
+    this.categories = const {},
+    this.minimum,
+    this.maximum,
+    this.quickFilter = LedgerQuickFilter.all,
+  });
+
+  final LedgerDatePreset preset;
+  final DateTimeRange? dates;
+  final TransactionDirection? direction;
+  final Set<String> accounts;
+  final Set<String> categories;
+  final int? minimum;
+  final int? maximum;
+  final LedgerQuickFilter quickFilter;
+
+  bool get hasAdvancedFilters =>
+      preset != LedgerDatePreset.all ||
+      dates != null ||
+      direction != null ||
+      accounts.isNotEmpty ||
+      categories.isNotEmpty ||
+      minimum != null ||
+      maximum != null;
+
+  bool get isDefault =>
+      !hasAdvancedFilters && quickFilter == LedgerQuickFilter.all;
+
+  LedgerFilters copyWith({
+    LedgerDatePreset? preset,
+    Object? dates = _unset,
+    Object? direction = _unset,
+    Set<String>? accounts,
+    Set<String>? categories,
+    Object? minimum = _unset,
+    Object? maximum = _unset,
+    LedgerQuickFilter? quickFilter,
+  }) {
+    return LedgerFilters(
+      preset: preset ?? this.preset,
+      dates: identical(dates, _unset) ? this.dates : dates as DateTimeRange?,
+      direction: identical(direction, _unset)
+          ? this.direction
+          : direction as TransactionDirection?,
+      accounts: accounts ?? this.accounts,
+      categories: categories ?? this.categories,
+      minimum: identical(minimum, _unset) ? this.minimum : minimum as int?,
+      maximum: identical(maximum, _unset) ? this.maximum : maximum as int?,
+      quickFilter: quickFilter ?? this.quickFilter,
+    );
+  }
+
+  /// Computes UTC calendar-day [DateTimeRange] for a Jalali [preset] using Tehran time.
+  static DateTimeRange? presetRange(LedgerDatePreset preset, DateTime nowUtc) {
+    final j = toJalali(nowUtc);
+    final gToday = Jalali(j.year, j.month, j.day).toUtcDateTime();
+    switch (preset) {
+      case LedgerDatePreset.all:
+      case LedgerDatePreset.custom:
+        return null;
+      case LedgerDatePreset.today:
+        return DateTimeRange(start: gToday, end: gToday);
+      case LedgerDatePreset.lastSevenDays:
+        return DateTimeRange(
+          start: DateTime.utc(gToday.year, gToday.month, gToday.day - 6),
+          end: gToday,
+        );
+      case LedgerDatePreset.thisMonth:
+        return DateTimeRange(
+          start: Jalali(j.year, j.month, 1).toUtcDateTime(),
+          end: gToday,
+        );
+      case LedgerDatePreset.lastMonth:
+        final prevYear = j.month == 1 ? j.year - 1 : j.year;
+        final prevMonth = j.month == 1 ? 12 : j.month - 1;
+        final lastDay = jalaliMonthLength(prevYear, prevMonth);
+        return DateTimeRange(
+          start: Jalali(prevYear, prevMonth, 1).toUtcDateTime(),
+          end: Jalali(prevYear, prevMonth, lastDay).toUtcDateTime(),
+        );
+      case LedgerDatePreset.lastThreeMonths:
+        var startYear = j.year;
+        var startMonth = j.month - 2;
+        if (startMonth <= 0) {
+          startYear -= 1;
+          startMonth += 12;
+        }
+        return DateTimeRange(
+          start: Jalali(startYear, startMonth, 1).toUtcDateTime(),
+          end: gToday,
+        );
+    }
+  }
+
+  bool matches(LedgerTransaction tx) {
+    final date = tx.occurredAt.toUtc().add(tehranOffset);
+    final day = DateTime.utc(date.year, date.month, date.day);
+    final range = dates;
+    if (range != null &&
+        (day.isBefore(
+              DateTime.utc(
+                range.start.year,
+                range.start.month,
+                range.start.day,
+              ),
+            ) ||
+            day.isAfter(
+              DateTime.utc(range.end.year, range.end.month, range.end.day),
+            ))) {
+      return false;
+    }
+    if (direction != null) {
+      switch (direction!) {
+        case TransactionDirection.transfer:
+          if (!tx.isInternalTransfer &&
+              tx.direction != TransactionDirection.transfer) {
+            return false;
+          }
+        case TransactionDirection.debit:
+          if (tx.isInternalTransfer ||
+              tx.direction != TransactionDirection.debit) {
+            return false;
+          }
+        case TransactionDirection.credit:
+          if (tx.isInternalTransfer ||
+              tx.direction != TransactionDirection.credit) {
+            return false;
+          }
+      }
+    }
+    if (accounts.isNotEmpty && !accounts.contains(tx.accountId)) return false;
+    if (categories.isNotEmpty) {
+      final rows = tx.splits.isEmpty
+          ? [tx.categoryId]
+          : tx.splits.map((split) => split.categoryId);
+      if (!rows.any(
+        (id) => categories.any(
+          (category) => id == category || id.startsWith('$category.'),
+        ),
+      )) {
+        return false;
+      }
+    }
+    return (minimum == null || tx.amountMinor >= minimum!) &&
+        (maximum == null || tx.amountMinor <= maximum!);
+  }
+
+  /// Serializes active filters into route query parameters.
+  Map<String, String> toQueryParameters() {
+    final params = <String, String>{};
+    if (accounts.isNotEmpty) {
+      final sorted = accounts.toList()..sort();
+      params['account'] = sorted.join(',');
+    }
+    if (direction != null) {
+      params['dir'] = direction!.name;
+    }
+    if (categories.isNotEmpty) {
+      final sorted = categories.toList()..sort();
+      params['cat'] = sorted.join(',');
+    }
+    if (preset != LedgerDatePreset.all) {
+      params['preset'] = preset.name;
+    }
+    if (dates != null) {
+      params['from'] = _formatJalaliParam(dates!.start);
+      params['to'] = _formatJalaliParam(dates!.end);
+    }
+    if (minimum != null) {
+      params['min'] = minimum.toString();
+    }
+    if (maximum != null) {
+      params['max'] = maximum.toString();
+    }
+    if (quickFilter != LedgerQuickFilter.all) {
+      params['quick'] = quickFilter.name;
+    }
+    return params;
+  }
+
+  /// Restores [LedgerFilters] from route query parameters.
+  static LedgerFilters fromQueryParameters(
+    Map<String, String> params, {
+    DateTime Function()? now,
+  }) {
+    final clock = now ?? (() => DateTime.now().toUtc());
+    final rawAccounts = params['account'] ?? '';
+    final accounts = {
+      for (final id in rawAccounts.split(','))
+        if (id.trim().isNotEmpty) id.trim(),
+    };
+    final rawCats = params['cat'] ?? '';
+    final categories = {
+      for (final id in rawCats.split(','))
+        if (id.trim().isNotEmpty) id.trim(),
+    };
+    final direction = switch (params['dir']) {
+      'debit' => TransactionDirection.debit,
+      'credit' => TransactionDirection.credit,
+      'transfer' => TransactionDirection.transfer,
+      _ => null,
+    };
+    final quickFilter = switch (params['quick']) {
+      'thisMonth' => LedgerQuickFilter.thisMonth,
+      'expenses' => LedgerQuickFilter.expenses,
+      'income' => LedgerQuickFilter.income,
+      'transfers' => LedgerQuickFilter.transfers,
+      _ => LedgerQuickFilter.all,
+    };
+    var preset = LedgerDatePreset.values.firstWhere(
+      (p) => p.name == params['preset'],
+      orElse: () => LedgerDatePreset.all,
+    );
+
+    final fromDate = _parseDateParam(params['from']);
+    final toDate = _parseDateParam(params['to']);
+    DateTimeRange? dates;
+    if (fromDate != null && toDate != null && !fromDate.isAfter(toDate)) {
+      dates = DateTimeRange(start: fromDate, end: toDate);
+      if (preset == LedgerDatePreset.all) {
+        preset = LedgerDatePreset.custom;
+      }
+    } else if (preset != LedgerDatePreset.all &&
+        preset != LedgerDatePreset.custom) {
+      dates = presetRange(preset, clock());
+    }
+
+    final minRaw = params['min'];
+    final maxRaw = params['max'];
+    final parsedMin = minRaw == null ? null : int.tryParse(minRaw);
+    final parsedMax = maxRaw == null ? null : int.tryParse(maxRaw);
+    final minimum = (parsedMin != null && parsedMin >= 0) ? parsedMin : null;
+    final maximum = (parsedMax != null && parsedMax >= 0) ? parsedMax : null;
+
+    return LedgerFilters(
+      preset: preset,
+      dates: dates,
+      direction: direction,
+      accounts: Set.unmodifiable(accounts),
+      categories: Set.unmodifiable(categories),
+      minimum: minimum,
+      maximum: maximum,
+      quickFilter: quickFilter,
+    );
+  }
+
+  static String _formatJalaliParam(DateTime date) {
+    final j = Jalali.fromDateTime(DateTime(date.year, date.month, date.day));
+    final mm = j.month.toString().padLeft(2, '0');
+    final dd = j.day.toString().padLeft(2, '0');
+    return '${j.year}-$mm-$dd';
+  }
+
+  static DateTime? _parseDateParam(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final normalized = MoneyFormat.normalizeSearchText(raw.trim());
+    final match = RegExp(r'^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$')
+        .firstMatch(normalized);
+    if (match == null) return null;
+    final year = int.tryParse(match[1]!);
+    final month = int.tryParse(match[2]!);
+    final day = int.tryParse(match[3]!);
+    if (year == null || month == null || day == null) return null;
+    if (year < 1800) {
+      try {
+        if (month < 1 || month > 12) return null;
+        final maxDay = jalaliMonthLength(year, month);
+        if (day < 1 || day > maxDay) return null;
+        return Jalali(year, month, day).toUtcDateTime();
+      } on Object {
+        return null;
+      }
+    }
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return DateTime.utc(year, month, day);
+  }
+}
+
 /// Structured filter returned by `POST /v1/search/interpret`.
 @immutable
 class SmartSearchFilter {
   const SmartSearchFilter({
     this.categoryIds = const [],
     this.merchants = const [],
+    this.merchantKeysByLabel = const {},
     this.direction,
+    this.jalaliFrom,
+    this.jalaliTo,
     this.amountMinMinor = 0,
     this.amountMaxMinor = 0,
     this.textTerms = const [],
     this.explanationFa = '',
   });
+
+  final List<String> categoryIds;
+  final List<String> merchants;
+  final Map<String, String> merchantKeysByLabel;
+  final TransactionDirection? direction;
+  final String? jalaliFrom;
+  final String? jalaliTo;
+  final int amountMinMinor;
+  final int amountMaxMinor;
+  final List<String> textTerms;
+  final String explanationFa;
+
+  bool get hasDateRange =>
+      (jalaliFrom != null && jalaliFrom!.isNotEmpty) ||
+      (jalaliTo != null && jalaliTo!.isNotEmpty);
+
+  bool get isEmpty =>
+      categoryIds.isEmpty &&
+      merchants.isEmpty &&
+      direction == null &&
+      !hasDateRange &&
+      amountMinMinor <= 0 &&
+      amountMaxMinor <= 0 &&
+      textTerms.isEmpty;
+
+  /// Parses [jalaliFrom] into Tehran start-of-day UTC instant.
+  DateTime? get startOccurredAtUtc => parseJalaliDateUtc(jalaliFrom);
+
+  /// Parses [jalaliTo] into Tehran end-of-day UTC instant.
+  DateTime? get endOccurredAtUtc =>
+      parseJalaliDateUtc(jalaliTo, endOfDay: true);
+
+  /// Converts a `YYYY-MM-DD` Jalali string into a Tehran-local UTC [DateTime].
+  static DateTime? parseJalaliDateUtc(String? raw, {bool endOfDay = false}) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final normalized = MoneyFormat.normalizeSearchText(raw.trim());
+    final match = RegExp(r'^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$')
+        .firstMatch(normalized);
+    if (match == null) return null;
+    final year = int.tryParse(match[1]!);
+    final month = int.tryParse(match[2]!);
+    final day = int.tryParse(match[3]!);
+    if (year == null || month == null || day == null) return null;
+    try {
+      final base = jalaliToUtc(
+        year,
+        month,
+        day,
+        hour: endOfDay ? 23 : 0,
+        minute: endOfDay ? 59 : 0,
+      );
+      return endOfDay
+          ? base.add(const Duration(seconds: 59, milliseconds: 999))
+          : base;
+    } on Object {
+      return null;
+    }
+  }
 
   Iterable<({String label, SmartSearchFilter remaining})>
   get removableFilters sync* {
@@ -251,6 +618,20 @@ class SmartSearchFilter {
       };
       yield (label: label, remaining: _without(removeDirection: true));
     }
+    if (hasDateRange) {
+      final fromText = jalaliFrom != null && jalaliFrom!.isNotEmpty
+          ? MoneyFormat.toPersianDigits(jalaliFrom!)
+          : null;
+      final toText = jalaliTo != null && jalaliTo!.isNotEmpty
+          ? MoneyFormat.toPersianDigits(jalaliTo!)
+          : null;
+      final label = fromText != null && toText != null
+          ? 'تاریخ: $fromText تا $toText'
+          : fromText != null
+          ? 'از $fromText'
+          : 'تا $toText';
+      yield (label: label, remaining: _without(removeDates: true));
+    }
     if (amountMinMinor > 0) {
       yield (
         label: 'حداقل $amountMinMinor ریال',
@@ -270,21 +651,22 @@ class SmartSearchFilter {
     String? merchant,
     String? term,
     bool removeDirection = false,
+    bool removeDates = false,
     bool removeMin = false,
     bool removeMax = false,
   }) => SmartSearchFilter(
     categoryIds: categoryIds.where((id) => id != category).toList(),
     merchants: merchants.where((name) => name != merchant).toList(),
+    merchantKeysByLabel: {
+      for (final entry in merchantKeysByLabel.entries)
+        if (entry.key != merchant) entry.key: entry.value,
+    },
     textTerms: textTerms.where((text) => text != term).toList(),
     direction: removeDirection ? null : direction,
+    jalaliFrom: removeDates ? null : jalaliFrom,
+    jalaliTo: removeDates ? null : jalaliTo,
     amountMinMinor: removeMin ? 0 : amountMinMinor,
     amountMaxMinor: removeMax ? 0 : amountMaxMinor,
+    explanationFa: explanationFa,
   );
-  final List<String> categoryIds;
-  final List<String> merchants;
-  final TransactionDirection? direction;
-  final int amountMinMinor;
-  final int amountMaxMinor;
-  final List<String> textTerms;
-  final String explanationFa;
 }

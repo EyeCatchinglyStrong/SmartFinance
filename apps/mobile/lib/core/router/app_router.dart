@@ -171,7 +171,9 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
               GoRoute(
                 path: '/ledger',
                 name: 'ledger',
-                builder: (context, state) => const LedgerScreen(),
+                builder: (context, state) => LedgerScreen(
+                  initialQueryParameters: state.uri.queryParameters,
+                ),
                 routes: [
                   GoRoute(
                     path: 'new',

@@ -132,6 +132,7 @@ class AppDatabase extends _$AppDatabase {
             await customStatement('PRAGMA foreign_keys = ON');
           }
         }
+        await repairLedgerSearchIndex(this);
       }
       await customStatement('PRAGMA foreign_keys = ON');
     },

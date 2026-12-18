@@ -6,8 +6,10 @@ import '../../../features/ledger/domain/money_format.dart';
 import '../../../ingestion/privacy/merchant_key.dart';
 import '../app_database.dart';
 import 'account_repository.dart';
+import 'rule_repository.dart';
 import 'split_repository.dart';
 import 'transaction_repository.dart';
+import 'transfer_matcher.dart';
 
 class TrashedTransaction {
   const TrashedTransaction(
@@ -24,9 +26,10 @@ class TrashedTransaction {
 }
 
 class LedgerStorage {
-  LedgerStorage(this._db);
+  LedgerStorage(this._db, {this.requireActiveAccounts = false});
 
   final AppDatabase _db;
+  final bool requireActiveAccounts;
 
   Stream<List<TrashedTransaction>> watchTrash() =>
       (_db.select(_db.transactions)
@@ -67,17 +70,20 @@ class LedgerStorage {
     }
   });
 
+  Future<void> unlinkTransfer(String transactionId) =>
+      TransferMatcher(_db).unlinkTransfer(transactionId);
+
   Stream<Set<String>> watchSearchMatches(String query) {
     final text = MoneyFormat.normalizeSearchText(query);
-    final numeric = RegExp(r'^[0-9,٬،\s]+$').hasMatch(text)
-        ? int.tryParse(text.replaceAll(RegExp(r'[,٬،\s]'), ''))
-        : null;
-    if (numeric != null) {
-      final asToman = numeric <= 922337203685477580 ? numeric * 10 : numeric;
+    final amountCandidates = MoneyFormat.searchAmountCandidates(text);
+    if (amountCandidates != null) {
+      final placeholders = List.filled(amountCandidates.length, '?').join(', ');
       return _db
           .customSelect(
-            'SELECT id FROM transactions WHERE deleted_at IS NULL AND amount_minor IN (?, ?)',
-            variables: [Variable<int>(numeric), Variable<int>(asToman)],
+            'SELECT id FROM transactions WHERE deleted_at IS NULL AND amount_minor IN ($placeholders)',
+            variables: [
+              for (final amount in amountCandidates) Variable<int>(amount),
+            ],
             readsFrom: {_db.transactions},
           )
           .watch()
@@ -93,7 +99,11 @@ class LedgerStorage {
           'SELECT t.id FROM ledger_fts JOIN transactions t ON t.rowid = ledger_fts.rowid '
           'WHERE ledger_fts MATCH ? AND t.deleted_at IS NULL',
           variables: [Variable<String>(tokens)],
-          readsFrom: {_db.transactions, _db.transactionSplits},
+          readsFrom: {
+            _db.transactions,
+            _db.transactionSplits,
+            _db.taxonomyCategories,
+          },
         )
         .watch()
         .map((rows) => {for (final row in rows) row.read<String>('id')});
@@ -155,10 +165,13 @@ class LedgerStorage {
       _db.accounts,
     )..where((row) => row.id.equals(account.id))).getSingleOrNull();
     if (existing != null) {
-      if (existing.deletedAt != null)
-        throw StateError('The account was deleted.');
+      if (existing.deletedAt != null ||
+          (requireActiveAccounts && existing.archivedAt != null)) {
+        throw StateError('The account is inactive.');
+      }
       return;
     }
+    if (requireActiveAccounts) throw StateError('Unknown ledger account.');
     final suffix = RegExp(r'[0-9]{4}$').firstMatch(account.maskedPan)?.group(0);
     await AccountRepository(
       _db,
@@ -216,39 +229,120 @@ class LedgerStorage {
     );
   }
 
-  Future<void> update(LedgerTransaction transaction) =>
-      _db.transaction(() async {
-        final category =
-            await (_db.select(_db.taxonomyCategories)..where(
-                  (row) =>
-                      row.id.equals(transaction.categoryId) &
-                      row.isActive.equals(1),
-                ))
-                .getSingleOrNull();
-        await TransactionRepository(_db).update(
-          transaction.id,
-          TransactionsCompanion(
-            note: Value(transaction.note),
-            categoryId: Value(category?.id),
-            isBusiness: Value(transaction.isBusiness ? 1 : 0),
-          ),
+  Future<void> update(
+    LedgerTransaction transaction,
+  ) => _db.transaction(() async {
+    final current =
+        await (_db.select(_db.transactions)..where(
+              (row) => row.id.equals(transaction.id) & row.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    if (current == null) return;
+
+    final category =
+        await (_db.select(_db.taxonomyCategories)..where(
+              (row) =>
+                  row.id.equals(transaction.categoryId) &
+                  row.isActive.equals(1),
+            ))
+            .getSingleOrNull();
+    final account = transaction.accountId.isEmpty
+        ? null
+        : await (_db.select(_db.accounts)..where(
+                (row) =>
+                    row.id.equals(transaction.accountId) &
+                    row.deletedAt.isNull(),
+              ))
+              .getSingleOrNull();
+
+    final categoryChanged =
+        category != null &&
+        category.id != current.categoryId &&
+        transaction.splits.isEmpty;
+    final isManual = current.source == 'manual';
+    final canChangeAccount = current.isInternalTransfer == 0;
+    final canEditManualFields = isManual && canChangeAccount;
+
+    if (canEditManualFields && transaction.amountMinor <= 0) {
+      throw ArgumentError('Amount must be positive.');
+    }
+
+    final splits = SplitRepository(_db);
+    if (transaction.splits.isEmpty ||
+        (canEditManualFields &&
+            transaction.amountMinor != current.amountMinor)) {
+      await splits.clearSplits(transaction.id);
+    }
+
+    final directionStr = current.isInternalTransfer == 1
+        ? current.direction
+        : (transaction.direction == TransactionDirection.credit
+              ? 'credit'
+              : 'debit');
+    final typeStr = current.isInternalTransfer == 1
+        ? current.type
+        : (directionStr == 'credit'
+              ? (category?.id == 'income.salary' ? 'salary' : 'other')
+              : 'purchase');
+
+    await TransactionRepository(_db).update(
+      transaction.id,
+      TransactionsCompanion(
+        accountId: canChangeAccount && account != null
+            ? Value(account.id)
+            : const Value.absent(),
+        note: Value(transaction.note),
+        categoryId: category != null
+            ? Value(category.id)
+            : const Value.absent(),
+        isBusiness: Value(transaction.isBusiness ? 1 : 0),
+        classLevel: categoryChanged
+            ? const Value('user_rule')
+            : const Value.absent(),
+        confidence: categoryChanged ? const Value(1.0) : const Value.absent(),
+        merchantText: isManual
+            ? Value(transaction.merchant)
+            : const Value.absent(),
+        merchantKey: isManual
+            ? Value(merchantKey(transaction.merchant))
+            : const Value.absent(),
+        amountMinor: canEditManualFields
+            ? Value(transaction.amountMinor)
+            : const Value.absent(),
+        occurredAt: canEditManualFields
+            ? Value(transaction.occurredAt.millisecondsSinceEpoch)
+            : const Value.absent(),
+        direction: isManual ? Value(directionStr) : const Value.absent(),
+        type: isManual ? Value(typeStr) : const Value.absent(),
+      ),
+    );
+
+    if (categoryChanged) {
+      final resolvedKey = current.merchantKey?.trim().isNotEmpty == true
+          ? current.merchantKey!.trim()
+          : merchantKey(transaction.merchant);
+      if (resolvedKey.isNotEmpty) {
+        await RuleRepository(_db).upsertFromCorrection(
+          resolvedKey,
+          category.id,
+          id: 'rule-${transaction.id}-${DateTime.now().microsecondsSinceEpoch}',
         );
-        final splits = SplitRepository(_db);
-        if (transaction.splits.isEmpty) {
-          await splits.clearSplits(transaction.id);
-          return;
-        }
-        await splits.replaceSplits(transaction.id, [
-          for (final (index, split) in transaction.splits.indexed)
-            TransactionSplitsCompanion(
-              id: Value('${transaction.id}-split-$index'),
-              categoryId: Value(split.categoryId),
-              amountMinor: Value(split.amountMinor),
-              note: Value(split.note),
-              isBusiness: Value(split.isBusiness ? 1 : 0),
-            ),
-        ]);
-      });
+      }
+    }
+
+    if (transaction.splits.isNotEmpty) {
+      await splits.replaceSplits(transaction.id, [
+        for (final (index, split) in transaction.splits.indexed)
+          TransactionSplitsCompanion(
+            id: Value('${transaction.id}-split-$index'),
+            categoryId: Value(split.categoryId),
+            amountMinor: Value(split.amountMinor),
+            note: Value(split.note.isEmpty ? null : split.note),
+            isBusiness: Value(split.isBusiness ? 1 : 0),
+          ),
+      ]);
+    }
+  });
 
   Future<Future<void> Function()> delete(String id) =>
       _db.transaction(() async {
@@ -304,7 +398,7 @@ class LedgerStorage {
           await repository.restore(id);
           if (canRelink) {
             await repository.update(
-              counterpart!.id,
+              counterpart.id,
               TransactionsCompanion(
                 transferGroupId: Value(group),
                 isInternalTransfer: const Value(1),
@@ -322,7 +416,9 @@ class LedgerStorage {
         });
       });
 
-  Stream<List<LedgerTransaction>> watchTransactions() {
+  Stream<List<LedgerTransaction>> watchTransactions({
+    bool includeTransferCredits = false,
+  }) {
     final transactions = _db.transactions;
     final accounts = _db.accounts;
     final categories = _db.taxonomyCategories;
@@ -365,17 +461,37 @@ class LedgerStorage {
                   ),
                 );
           }
+          final pairedByGroup = <String, Map<String, String>>{};
+          for (final result in rows) {
+            final row = result.readTable(transactions);
+            final group = row.transferGroupId;
+            if (row.isInternalTransfer == 1 && group != null) {
+              final alias = result.readTableOrNull(accounts)?.alias ?? '';
+              pairedByGroup.putIfAbsent(group, () => {})[row.direction] = alias;
+            }
+          }
           final items = <LedgerTransaction>[];
           for (final result in rows) {
             final row = result.readTable(transactions);
             final linkedAccount = result.readTableOrNull(accounts);
             final category = result.readTableOrNull(categories);
-            if (row.isInternalTransfer == 1 && row.direction == 'credit')
+            if (!includeTransferCredits &&
+                row.isInternalTransfer == 1 &&
+                row.direction == 'credit') {
               continue;
+            }
             final occurred = DateTime.fromMillisecondsSinceEpoch(
               row.occurredAt,
               isUtc: true,
             );
+            final group = row.transferGroupId;
+            final counterpartDir = row.direction == 'debit'
+                ? 'credit'
+                : 'debit';
+            String? pairedAlias;
+            if (row.isInternalTransfer == 1 && group != null) {
+              pairedAlias = pairedByGroup[group]?[counterpartDir];
+            }
             items.add(
               LedgerTransaction(
                 id: row.id,
@@ -419,6 +535,7 @@ class LedgerStorage {
                 isBusiness: row.isBusiness == 1,
                 isInternalTransfer: row.isInternalTransfer == 1,
                 isExcluded: row.isExcluded == 1,
+                pairedAccountTitle: pairedAlias,
               ),
             );
           }

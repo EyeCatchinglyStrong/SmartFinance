@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/format/money.dart';
 import '../../core/settings/currency_mode_provider.dart';
@@ -15,6 +14,8 @@ import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/balances.dart';
 import '../ledger/domain/ledger_models.dart';
 import '../ledger/domain/money_format.dart';
+import 'account_edit_sheet.dart';
+import 'accounts_provider.dart';
 
 Future<String?> showAccountPicker(
   BuildContext context, {
@@ -44,14 +45,32 @@ class _AccountPicker extends ConsumerWidget {
   final List<LedgerAccount> accounts;
   final String? selectedId;
 
+  Future<void> _handleAddNew(BuildContext context) async {
+    final createdId = await showAccountEditSheet(context);
+    if (context.mounted && createdId != null) {
+      Navigator.pop(context, createdId);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isCalm = context.isCalmV2;
     final hide = ref.watch(hideBalancesProvider);
     final mode = ref.watch(currencyModeProvider);
+    final snapshot = ref.watch(s07AccountSnapshotProvider).valueOrNull;
+    final archivedIds = snapshot == null
+        ? const <String>{}
+        : {
+            for (final account in snapshot.accounts)
+              if (account.isArchived) account.id,
+          };
+    final visible = [
+      for (final account in accounts)
+        if (!account.isArchived && !archivedIds.contains(account.id)) account,
+    ];
     final ordered = [
-      ...accounts.where((account) => !account.isCash),
-      ...accounts.where((account) => account.isCash),
+      ...visible.where((account) => !account.isCash),
+      ...visible.where((account) => account.isCash),
     ];
 
     if (isCalm) {
@@ -85,13 +104,26 @@ class _AccountPicker extends ConsumerWidget {
                   Row(
                     children: [
                       const Expanded(
-                        child: Text(
-                          'انتخاب حساب',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: CalmTokens.ink,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'انتخاب حساب یا کارت بانکی',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: CalmTokens.ink,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'حساب مورد نظر برای کسر یا واریز وجه را انتخاب کنید',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: CalmTokens.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       CalmCircleButton(
@@ -112,18 +144,45 @@ class _AccountPicker extends ConsumerWidget {
                           _calmRow(context, ref, ordered[index], hide, mode),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  CalmPillButton(
-                    label: 'مدیریت کارت‌ها',
-                    icon: Icons.credit_card_outlined,
-                    backgroundColor: CalmTokens.primary50,
-                    foregroundColor: CalmTokens.primary,
-                    height: 44,
-                    onPressed: () {
-                      final router = GoRouter.of(context);
-                      Navigator.pop(context);
-                      router.go('/accounts');
-                    },
+                  const SizedBox(height: 12),
+                  InkWell(
+                    key: const ValueKey('m08-add-account'),
+                    borderRadius: BorderRadius.circular(CalmTokens.radiusRow),
+                    onTap: () => _handleAddNew(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(
+                          CalmTokens.radiusRow,
+                        ),
+                        border: Border.all(
+                          color: CalmTokens.switchOff,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_rounded,
+                            size: 18,
+                            color: CalmTokens.primary,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'افزودن کارت بانکی یا حساب جدید',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: CalmTokens.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -143,13 +202,10 @@ class _AccountPicker extends ConsumerWidget {
             for (final account in ordered)
               _row(context, ref, account, hide, mode),
             TextButton.icon(
-              icon: const Icon(Icons.credit_card),
-              label: const Text('مدیریت کارت‌ها'),
-              onPressed: () {
-                final router = GoRouter.of(context);
-                Navigator.pop(context);
-                router.go('/accounts');
-              },
+              key: const ValueKey('m08-add-account'),
+              icon: const Icon(Icons.add),
+              label: const Text('افزودن کارت بانکی یا حساب جدید'),
+              onPressed: () => _handleAddNew(context),
             ),
           ],
         ),

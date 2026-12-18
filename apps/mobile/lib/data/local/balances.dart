@@ -63,7 +63,6 @@ Stream<AccountBalance?> watchComputedBalance(
     LEFT JOIN transactions t
       ON t.account_id = a.id
       AND t.deleted_at IS NULL
-      AND t.occurred_at >= a.created_at
     WHERE a.id = ? AND a.deleted_at IS NULL
     GROUP BY a.id
     ''',

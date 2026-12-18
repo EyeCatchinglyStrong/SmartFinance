@@ -60,4 +60,25 @@ class TransferMatcher {
       updateKind: UpdateKind.update,
     );
   }
+
+  /// Unlinks an active internal transfer pair inside a single DB transaction.
+  Future<void> unlinkTransfer(String transactionId) => _db.transaction(() async {
+    final table = _db.transactions;
+    final current =
+        await (_db.select(table)..where(
+              (row) => row.id.equals(transactionId) & row.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    if (current == null || current.transferGroupId == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.customUpdate(
+      'UPDATE transactions '
+      'SET transfer_group_id = NULL, is_internal_transfer = 0, '
+      'updated_at = ?, version = version + 1 '
+      'WHERE transfer_group_id = ? AND deleted_at IS NULL',
+      variables: [Variable<int>(now), Variable<String>(current.transferGroupId!)],
+      updates: {table},
+      updateKind: UpdateKind.update,
+    );
+  });
 }

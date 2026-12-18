@@ -1,12 +1,16 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format/jalali.dart';
 import '../../../data/local/balances.dart';
+import '../../../data/local/ledger_queries.dart';
+import '../../../data/local/repositories/category_repository.dart';
 import '../../../data/local/repositories/ledger_storage.dart';
+import '../../accounts/accounts_controller.dart';
 import '../domain/ledger_models.dart';
-import '../domain/money_format.dart';
 
 @immutable
 class LedgerState {
@@ -14,11 +18,13 @@ class LedgerState {
     required this.accounts,
     required this.categories,
     required this.transactions,
+    this.isLoading = false,
   });
 
   final List<LedgerAccount> accounts;
   final List<LedgerCategory> categories;
   final List<LedgerTransaction> transactions;
+  final bool isLoading;
 
   LedgerTransaction? findById(String id) {
     for (final tx in transactions) {
@@ -38,11 +44,13 @@ class LedgerState {
     List<LedgerAccount>? accounts,
     List<LedgerCategory>? categories,
     List<LedgerTransaction>? transactions,
+    bool? isLoading,
   }) {
     return LedgerState(
       accounts: accounts ?? this.accounts,
       categories: categories ?? this.categories,
       transactions: transactions ?? this.transactions,
+      isLoading: isLoading ?? this.isLoading,
     );
   }
 }
@@ -51,8 +59,97 @@ final ledgerProvider = NotifierProvider<LedgerNotifier, LedgerState>(
   LedgerNotifier.new,
 );
 
+/// In-memory filter state persisted while the app runs (008/T008).
+final ledgerFilterProvider =
+    NotifierProvider<LedgerFilterNotifier, LedgerFilters>(
+      LedgerFilterNotifier.new,
+    );
+
+class LedgerFilterNotifier extends Notifier<LedgerFilters> {
+  @override
+  LedgerFilters build() => const LedgerFilters();
+
+  void setFilters(LedgerFilters filters) => state = filters;
+
+  void setQuickFilter(LedgerQuickFilter quickFilter) =>
+      state = state.copyWith(quickFilter: quickFilter);
+
+  void setAccountFilter(String? accountId) {
+    if (accountId == null || accountId.isEmpty) {
+      state = state.copyWith(accounts: const {});
+    } else {
+      state = state.copyWith(accounts: {accountId});
+    }
+  }
+
+  void applyQueryParameters(
+    Map<String, String> params, {
+    DateTime Function()? now,
+  }) {
+    state = LedgerFilters.fromQueryParameters(params, now: now);
+  }
+
+  void reset() => state = const LedgerFilters();
+}
+
+/// Optional keyset-paginated SQL query source.
+/// Resolves synchronously to `null` outside Android unless overridden in tests.
+final ledgerQueriesProvider = Provider<AsyncValue<LedgerQueries?>>((ref) {
+  if (kIsWeb || !Platform.isAndroid) {
+    return const AsyncValue.data(null);
+  }
+  return ref.watch(localDatabaseProvider).whenData(LedgerQueries.new);
+});
+
 final _ledgerStorageProvider = FutureProvider<LedgerStorage>((ref) async {
-  return LedgerStorage(await ref.watch(localDatabaseProvider.future));
+  return LedgerStorage(
+    await ref.watch(localDatabaseProvider.future),
+    requireActiveAccounts: true,
+  );
+});
+
+final _storedCategoriesProvider = FutureProvider<List<LedgerCategory>>((
+  ref,
+) async {
+  final database = await ref.watch(localDatabaseProvider.future);
+  final categories = await CategoryRepository(database).taxonomy();
+  return [
+    for (final category in categories)
+      LedgerCategory(
+        id: category.id,
+        labelFa: category.labelFa,
+        kind: category.kind,
+      ),
+  ];
+});
+
+final _storedAccountsProvider = StreamProvider<List<LedgerAccount>>((
+  ref,
+) async* {
+  final db = await ref.watch(localDatabaseProvider.future);
+  final accounts = db.select(db.accounts)
+    ..where((row) => row.deletedAt.isNull() & row.archivedAt.isNull())
+    ..orderBy([
+      (row) => OrderingTerm.desc(row.isPrimary),
+      (row) => OrderingTerm.asc(row.createdAt),
+    ]);
+  yield* accounts.watch().map(
+    (rows) => [
+      for (final row in rows)
+        LedgerAccount(
+          id: row.id,
+          title: row.alias.trim().isEmpty
+              ? bankLabelFa(row.bankId)
+              : row.alias.trim(),
+          bankName: bankLabelFa(row.bankId),
+          maskedPan: row.kind == 'cash'
+              ? 'نقدی'
+              : '•••• ${row.last4 ?? '----'}',
+          balanceMinor: row.initialBalanceMinor,
+          isCash: row.kind == 'cash',
+        ),
+    ],
+  );
 });
 
 /// Transactions from the durable local vault, ordered newest first by storage.
@@ -65,6 +162,24 @@ final storedTransactionsProvider = StreamProvider<List<LedgerTransaction>>((
   yield* storage.watchTransactions();
 });
 
+final _ledgerTransactionsProvider = StreamProvider<List<LedgerTransaction>>((
+  ref,
+) async* {
+  final storage = await ref.watch(_ledgerStorageProvider.future);
+  yield* storage.watchTransactions(includeTransferCredits: true);
+});
+
+/// Browse uses keyset queries on Android. Keep full transaction hydration out
+/// of its startup path when the screen only needs account and category choices.
+final ledgerBrowseProvider = Provider<LedgerState>((ref) {
+  if (kIsWeb || !Platform.isAndroid) return ref.watch(ledgerProvider);
+  return LedgerState(
+    accounts: ref.watch(_storedAccountsProvider).valueOrNull ?? [],
+    categories: ref.watch(_storedCategoriesProvider).valueOrNull ?? [],
+    transactions: const [],
+  );
+});
+
 /// Local-first ledger state seeded with Arash's demo persona (INV-3, INV-7).
 class LedgerNotifier extends Notifier<LedgerState> {
   bool get _durable => !kIsWeb && Platform.isAndroid;
@@ -74,26 +189,38 @@ class LedgerNotifier extends Notifier<LedgerState> {
   LedgerState build() {
     final seed = _seedArashState();
     if (_durable) {
-      ref.listen(storedTransactionsProvider, (_, next) {
+      ref.listen(_storedAccountsProvider, (_, next) {
+        next.whenData((accounts) => state = state.copyWith(accounts: accounts));
+      });
+      ref.listen(_storedCategoriesProvider, (_, next) {
+        next.whenData(
+          (categories) => state = state.copyWith(categories: categories),
+        );
+      });
+      ref.listen(_ledgerTransactionsProvider, (_, next) {
         next.whenData(_mergePersistedTransactions);
-      }, fireImmediately: true);
+      });
+      final transactions = ref.read(_ledgerTransactionsProvider).valueOrNull;
+      _persistedIds
+        ..clear()
+        ..addAll(
+          (transactions ?? const <LedgerTransaction>[]).map((tx) => tx.id),
+        );
+      return seed.copyWith(
+        accounts: ref.read(_storedAccountsProvider).valueOrNull ?? [],
+        categories: ref.read(_storedCategoriesProvider).valueOrNull ?? [],
+        transactions: transactions ?? [],
+        isLoading: transactions == null,
+      );
     }
     return seed;
   }
 
   void _mergePersistedTransactions(List<LedgerTransaction> transactions) {
-    final samples = state.transactions
-        .where((tx) => !_persistedIds.contains(tx.id))
-        .toList();
     _persistedIds
       ..clear()
       ..addAll(transactions.map((tx) => tx.id));
-    state = state.copyWith(
-      transactions: [
-        ...transactions,
-        ...samples.where((tx) => !_persistedIds.contains(tx.id)),
-      ],
-    );
+    state = state.copyWith(transactions: transactions, isLoading: false);
   }
 
   /// Refreshes transactions from durable local storage without discarding
@@ -101,7 +228,9 @@ class LedgerNotifier extends Notifier<LedgerState> {
   Future<void> refresh() async {
     if (!_durable) return;
     final storage = await ref.read(_ledgerStorageProvider.future);
-    final latest = await storage.watchTransactions().first;
+    final latest = await storage
+        .watchTransactions(includeTransferCredits: true)
+        .first;
     _mergePersistedTransactions(latest);
   }
 
@@ -147,20 +276,14 @@ class LedgerNotifier extends Notifier<LedgerState> {
     final fromAcc = state.findAccountById(fromAccountId);
     final toAcc = state.findAccountById(toAccountId);
     if (fromAcc == null || toAcc == null || fromAccountId == toAccountId) {
-      return;
+      throw StateError('Choose two different active accounts.');
     }
     if (amountMinor <= 0) return;
 
-    final nowMs = occurredAt.millisecondsSinceEpoch;
-    final hh = MoneyFormat.toPersianDigits(
-      occurredAt.hour.toString().padLeft(2, '0'),
-    );
-    final mm = MoneyFormat.toPersianDigits(
-      occurredAt.minute.toString().padLeft(2, '0'),
-    );
+    final now = DateTime.now().toUtc();
 
     final outTx = LedgerTransaction(
-      id: 'manual-xfer-out-$nowMs',
+      id: 'manual-xfer-out-${now.microsecondsSinceEpoch}',
       accountId: fromAcc.id,
       accountTitle: fromAcc.title,
       merchant: 'انتقال به ${toAcc.bankName}',
@@ -169,9 +292,9 @@ class LedgerNotifier extends Notifier<LedgerState> {
       direction: TransactionDirection.transfer,
       amountMinor: amountMinor,
       occurredAt: occurredAt,
-      jalaliDayLabel: 'امروز',
-      jalaliDateText: 'امروز',
-      timeText: '$hh:$mm',
+      jalaliDayLabel: formatDayHeader(occurredAt, now),
+      jalaliDateText: formatJalaliDate(occurredAt),
+      timeText: formatTime(occurredAt),
       source: TransactionSource.manual,
       level: ClassificationLevel.manual,
       modelId: 'local-manual',
@@ -220,6 +343,51 @@ class LedgerNotifier extends Notifier<LedgerState> {
       transactions: [
         for (final tx in state.transactions)
           if (tx.id == updated.id) updated else tx,
+      ],
+    );
+  }
+
+  /// Unlinks an internal transfer pair so both halves behave as normal transactions.
+  Future<void> unlinkTransfer(String id) async {
+    if (_durable && _persistedIds.contains(id)) {
+      final storage = await ref.read(_ledgerStorageProvider.future);
+      await storage.unlinkTransfer(id);
+      return;
+    }
+    state = state.copyWith(
+      transactions: [
+        for (final tx in state.transactions)
+          if (tx.id == id)
+            LedgerTransaction(
+              id: tx.id,
+              accountId: tx.accountId,
+              accountTitle: tx.accountTitle,
+              merchant: tx.merchant,
+              categoryId: tx.categoryId,
+              categoryLabelFa: tx.categoryLabelFa,
+              direction: tx.direction == TransactionDirection.transfer
+                  ? TransactionDirection.debit
+                  : tx.direction,
+              amountMinor: tx.amountMinor,
+              occurredAt: tx.occurredAt,
+              jalaliDayLabel: tx.jalaliDayLabel,
+              jalaliDateText: tx.jalaliDateText,
+              timeText: tx.timeText,
+              trackingCode: tx.trackingCode,
+              source: tx.source,
+              level: tx.level,
+              modelId: tx.modelId,
+              promptVersion: tx.promptVersion,
+              confidencePercent: tx.confidencePercent,
+              isBusiness: tx.isBusiness,
+              note: tx.note,
+              splits: tx.splits,
+              isInternalTransfer: false,
+              isExcluded: tx.isExcluded,
+              pairedAccountTitle: null,
+            )
+          else
+            tx,
       ],
     );
   }

@@ -16,7 +16,7 @@ description: "Task list for 009-accounts"
 | Screen | Assets | Status |
 |---|---|---|
 | S07 Accounts & Cards | `docs/design-system/screens/s07_accounts_cards.{html,png}` | APPROVED (Mohammad Yavari, 2026-10-31) |
-| M09 Add & Edit Card | `m09_add_card_modal.{html,png}` | **PENDING RE-APPROVAL** (003 T001), so T007 and T009 are blocked |
+| M09 Add & Edit Card | `m09_add_card_modal_v2.{html,png}` | **APPROVED** in the [Calm v2 approval register](../../docs/design-system/SCREEN_CATALOG.md#calm-money-v2-approval-register-adr-0016) |
 | Empty state | c03 cards variant (004) | PENDING in 004 |
 
 ## Format: `[ID] [P?] [Story] [domain] Description`
@@ -33,28 +33,28 @@ description: "Task list for 009-accounts"
 
 ## Phase 2: User Story 1 - See all cards and wallets (Priority: P1) 🎯 MVP
 
-- [ ] T004 [US1] [front] Write a 15-case balance test matrix (reported only, computed only, both, archived, negative deposit, cash) for `accounts_controller.dart` (display balance + label, card-only total, header counts) (FR-002, SC-003)
-- [ ] T005 [US1] [front] Write widget + golden tests against `s07_accounts_cards.png` (populated, hidden balances, empty c03, archived section collapsed), then implement `accounts_page.dart`: sections, `BankCardSlip`s with primary/active stamps, «آخرین پیامک» relative time, hide toggle, «ویرایش نام» → `accountEdit`, «گردش کارت» → `ledger?account=<id>`, add button (FR-001)
+- [x] T004 [US1] [front] Write a 15-case balance test matrix (reported only, computed only, both, archived, negative deposit, cash) for `accounts_controller.dart` (display balance + label, card-only total, header counts) (FR-002, SC-003)
+- [x] T005 [US1] [front] Write widget + golden tests against `s07_accounts_cards.png` (populated, hidden balances, empty c03, archived section collapsed), then implement `accounts_page.dart`: sections, `BankCardSlip`s with primary/active stamps, «آخرین پیامک» relative time, hide toggle, «ویرایش نام» → `accountEdit`, «گردش کارت» → `ledger?account=<id>`, add button (FR-001)
 
 ---
 
 ## Phase 3: User Story 2 - Add / edit card (Priority: P1)
 
-- [ ] T006 [US2] [front] Write tests for the M09 controller: normalization of Persian/Latin digits and separators, Luhn states, BIN detection and unknown-BIN bank picker, upsert by (bank, kind, last4), single primary, edit mode read-only number, stored columns limited to the allowed set (FR-010–FR-012)
-- [ ] T007 [US2] [front] (Blocked by M09 re-approval) Write widget + golden tests against the re-approved `m09_add_card_modal.png`, then implement `account_edit_sheet.dart` (live preview slip, 5 color tokens, `AmountField` starting balance, primary toggle, save/cancel; sensitive-input settings and controller cleared on dispose per research R2) (FR-011)
-- [ ] T008 [US2] [front] Write `test/features/accounts/pan_leak_test.dart`: after adding cards with synthetic numbers, scan the DB file contents (decrypted test DB), captured logs, and a fake Sentry transport for the full 16-digit strings; 0 matches (SC-002)
+- [x] T006 [US2] [front] Write tests for the M09 controller: normalization of Persian/Latin digits and separators, Luhn states, BIN detection and unknown-BIN bank picker, upsert by (bank, kind, last4), single primary, edit mode read-only number, stored columns limited to the allowed set (FR-010–FR-012)
+- [x] T007 [US2] [front] Write widget + golden tests against the approved `m09_add_card_modal_v2.png`, then implement `account_edit_sheet.dart` (live preview slip, 5 color tokens, `AmountField` starting balance, primary toggle, save/cancel; sensitive-input settings and controller cleared on dispose per research R2) (FR-011)
+- [x] T008 [US2] [front] Write `test/features/accounts/pan_leak_test.dart`: after adding cards with synthetic numbers, scan the DB file contents (decrypted test DB), captured logs, and a fake Sentry transport for the full 16-digit strings; 0 matches (SC-002)
 
 ---
 
 ## Phase 4: User Story 3 - Cash wallets (Priority: P2)
 
-- [ ] T009 [US3] [front] (Blocked by M09 re-approval; reuses its layout) Write tests, then implement cash wallet create (kind `cash`, alias, initial balance ≥ 0) and `cash_adjust.dart` «تنظیم موجودی» creating an adjustment `manual`/`other` transaction for the difference (FR-020)
+- [x] T009 [US3] [front] Write tests, then implement cash wallet create (kind `cash`, alias, initial balance ≥ 0) and `cash_adjust.dart` «تنظیم موجودی» creating an adjustment `manual`/`other` transaction for the difference (FR-020)
 
 ---
 
 ## Phase 5: User Story 4 - Archive / delete (Priority: P3)
 
-- [ ] T010 [US4] [front] Write tests, then add archive (accounts with transactions) and soft delete (without) actions to S07's overflow, with the archived section and exclusion from M08 (`accountsProvider(includeArchived: false)`) (FR-030)
+- [x] T010 [US4] [front] Write tests, then add archive (accounts with transactions) and soft delete (without) actions to S07's overflow, with the archived section and exclusion from M08 (`accountsProvider(includeArchived: false)`) (FR-030)
 
 ---
 

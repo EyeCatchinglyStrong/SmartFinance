@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format/jalali.dart';
 import '../../../core/theme/app_design_system.dart';
 import '../../../core/theme/calm_components.dart';
 import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
+import '../../../ui/receipt/input/jalali_date_time_field.dart';
 import '../../accounts/account_picker_sheet.dart';
 import '../../category_picker/category_picker_sheet.dart';
 import '../../category_picker/category_search.dart';
@@ -14,7 +16,9 @@ import '../../ledger/domain/money_format.dart';
 
 /// S06: Manual Transaction Entry with integer-only keypad (INV-7) and account/category selection.
 class ManualEntryScreen extends ConsumerStatefulWidget {
-  const ManualEntryScreen({super.key});
+  const ManualEntryScreen({super.key, this.clock});
+
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<ManualEntryScreen> createState() => _ManualEntryScreenState();
@@ -25,6 +29,8 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   String _amountDigits = '';
   String? _selectedAccountId;
   String? _destinationAccountId;
+  DateTime get _now => (widget.clock ?? DateTime.now)().toUtc();
+  late DateTime _occurredAt = _now;
   String _selectedCategoryId = 'food';
   final TextEditingController _merchantController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
@@ -51,7 +57,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   int get _amountMinor => int.tryParse(_amountDigits) ?? 0;
 
   void _appendDigits(String digits) {
-    if (_amountDigits.length + digits.length > 12) return;
+    if (_amountDigits.length + digits.length > 15) return;
     if (_amountDigits.isEmpty && (digits == '0' || digits == '000')) return;
     setState(() {
       _amountDigits = '$_amountDigits$digits';
@@ -81,16 +87,22 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
     if (accounts.isEmpty) return;
 
     final sourceAcc = ledgerState.findAccountById(
-          _selectedAccountId ?? accounts.first.id,
-        ) ??
-        accounts.first;
+      _selectedAccountId ?? accounts.first.id,
+    );
+    if (sourceAcc == null || sourceAcc.isArchived) {
+      setState(() => _validationError = 'یک حساب مبدأ فعال انتخاب کنید.');
+      return;
+    }
 
     if (_direction == TransactionDirection.transfer) {
       final destAcc = ledgerState.findAccountById(
-            _destinationAccountId ??
-                (accounts.length > 1 ? accounts[1].id : accounts.first.id),
-          ) ??
-          accounts.first;
+        _destinationAccountId ??
+            (accounts.length > 1 ? accounts[1].id : accounts.first.id),
+      );
+      if (destAcc == null || destAcc.isArchived) {
+        setState(() => _validationError = 'یک حساب مقصد فعال انتخاب کنید.');
+        return;
+      }
       if (sourceAcc.id == destAcc.id) {
         setState(() {
           _validationError = 'حساب مبدأ و مقصد نمی‌توانند یکسان باشند.';
@@ -98,45 +110,55 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
         return;
       }
 
-      _save(() => ref.read(ledgerProvider.notifier).addInternalTransfer(
-            fromAccountId: sourceAcc.id,
-            toAccountId: destAcc.id,
-            amountMinor: amount,
-            occurredAt: DateTime.now(),
-            note: _noteController.text.trim(),
-          ));
+      _save(
+        () => ref
+            .read(ledgerProvider.notifier)
+            .addInternalTransfer(
+              fromAccountId: sourceAcc.id,
+              toAccountId: destAcc.id,
+              amountMinor: amount,
+              occurredAt: _occurredAt,
+              note: _noteController.text.trim(),
+            ),
+      );
       return;
     }
 
     final category = _direction == TransactionDirection.credit
-        ? const LedgerCategory(id: 'income.salary', labelFa: 'درآمد', kind: 'income')
-        : _quickCategories.firstWhere(
-            (c) => c.id == _selectedCategoryId,
-            orElse: () => _quickCategories.last,
-          );
+        ? const LedgerCategory(
+            id: 'income.salary',
+            labelFa: 'درآمد',
+            kind: 'income',
+          )
+        : [
+            ...ledgerState.categories,
+            ..._quickCategories,
+          ].where((category) => category.id == _selectedCategoryId).firstOrNull;
+    if (category == null) {
+      setState(() => _validationError = 'یک دسته‌بندی معتبر انتخاب کنید.');
+      return;
+    }
 
-    final now = DateTime.now();
-    final hh = MoneyFormat.toPersianDigits(now.hour.toString().padLeft(2, '0'));
-    final mm = MoneyFormat.toPersianDigits(now.minute.toString().padLeft(2, '0'));
+    final now = DateTime.now().toUtc();
     final merchantText = _merchantController.text.trim();
 
     final tx = LedgerTransaction(
-      id: 'manual-${now.millisecondsSinceEpoch}',
+      id: 'manual-${now.microsecondsSinceEpoch}',
       accountId: sourceAcc.id,
       accountTitle: sourceAcc.title,
       merchant: merchantText.isNotEmpty
           ? merchantText
           : (_direction == TransactionDirection.credit
-              ? 'واریز دستی'
-              : category.labelFa),
+                ? 'واریز دستی'
+                : category.labelFa),
       categoryId: category.id,
       categoryLabelFa: category.labelFa,
       direction: _direction,
       amountMinor: amount,
-      occurredAt: now,
-      jalaliDayLabel: 'امروز',
-      jalaliDateText: 'امروز',
-      timeText: '$hh:$mm',
+      occurredAt: _occurredAt,
+      jalaliDayLabel: formatDayHeader(_occurredAt, now),
+      jalaliDateText: formatJalaliDate(_occurredAt),
+      timeText: formatTime(_occurredAt),
       source: TransactionSource.manual,
       level: ClassificationLevel.manual,
       modelId: 'local-manual',
@@ -158,7 +180,9 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
       if (mounted) Navigator.of(context).maybePop();
     } catch (_) {
       if (mounted) {
-        setState(() => _validationError = 'ذخیرهٔ تراکنش انجام نشد. دوباره تلاش کنید.');
+        setState(
+          () => _validationError = 'ذخیرهٔ تراکنش انجام نشد. دوباره تلاش کنید.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -169,9 +193,10 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   Widget build(BuildContext context) {
     final ledgerState = ref.watch(ledgerProvider);
     final accounts = ledgerState.accounts;
-    final selectedAccId = _selectedAccountId ??
-        (accounts.isNotEmpty ? accounts.first.id : null);
-    final destAccId = _destinationAccountId ??
+    final selectedAccId =
+        _selectedAccountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
+    final destAccId =
+        _destinationAccountId ??
         (accounts.length > 1 ? accounts[1].id : selectedAccId);
 
     final isCalm = context.isCalmV2;
@@ -250,8 +275,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                                       );
                                       if (picked != null && mounted) {
                                         setState(
-                                          () =>
-                                              _selectedCategoryId = picked.id,
+                                          () => _selectedCategoryId = picked.id,
                                         );
                                       }
                                     },
@@ -285,6 +309,17 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                               },
                             ),
                           ],
+                          const SizedBox(height: 12),
+                          JalaliDateTimeField(
+                            key: const ValueKey('manual-entry-date-time'),
+                            value: _occurredAt,
+                            min: _now.subtract(const Duration(days: 365)),
+                            max: _now,
+                            onChanged: (value) => setState(() {
+                              _occurredAt = value;
+                              _validationError = null;
+                            }),
+                          ),
                           const SizedBox(height: 12),
                           if (_direction != TransactionDirection.transfer) ...[
                             TextField(
@@ -524,9 +559,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
           color: CalmTokens.bg,
-          border: Border(
-            bottom: BorderSide(color: CalmTokens.line, width: 1),
-          ),
+          border: Border(bottom: BorderSide(color: CalmTokens.line, width: 1)),
         ),
         child: Column(
           children: [
@@ -554,8 +587,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
       );
     }
     final amountColor = switch (_direction) {
-      TransactionDirection.debit =>
-        isCalm ? CalmTokens.red : ReceiptTokens.red,
+      TransactionDirection.debit => isCalm ? CalmTokens.red : ReceiptTokens.red,
       TransactionDirection.credit =>
         isCalm ? CalmTokens.green : ReceiptTokens.green,
       TransactionDirection.transfer =>
@@ -643,11 +675,21 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
             ),
             child: TextButton(
               onPressed: () async {
-                final selected = await showAccountPicker(context, accounts: accounts, selectedId: value);
+                final selected = await showAccountPicker(
+                  context,
+                  accounts: accounts,
+                  selectedId: value,
+                );
                 if (mounted && selected != null) onChanged(selected);
               },
-              child: Text(accounts.where((account) => account.id == value).firstOrNull?.title ?? 'انتخاب حساب',
-                overflow: TextOverflow.ellipsis),
+              child: Text(
+                accounts
+                        .where((account) => account.id == value)
+                        .firstOrNull
+                        ?.title ??
+                    'انتخاب حساب',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
         ),
@@ -706,10 +748,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
     ];
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: isCalm ? 4 : 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: isCalm ? 4 : 10),
       decoration: isCalm
           ? null
           : BoxDecoration(

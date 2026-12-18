@@ -14,6 +14,7 @@ import 'settings_repository.dart';
 import 'rule_repository.dart';
 import 'notification_repository.dart';
 import '../app_database.dart';
+import '../fts.dart';
 import 'ingestion_repository.dart';
 
 const _catalogPublicKey = 'WSufVRO8OQYZnVVxajfEnZCS8UeZUBRrjylctH6h87U';
@@ -192,6 +193,7 @@ Future<IngestionRepository> _openBundledIngestion(
                     ),
                   );
             }
+            await rebuildLedgerSearchIndex(db);
           }
           await db.customStatement(
             'UPDATE template_bundles SET is_active=0 WHERE is_active=1',
