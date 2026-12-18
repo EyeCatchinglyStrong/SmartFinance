@@ -148,3 +148,37 @@ func TestLoadConfig_OTPProviderAndFerz(t *testing.T) {
 		}
 	})
 }
+
+func TestLoadConfig_ClassifyTimeout(t *testing.T) {
+	t.Run("defaults to 8s", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CLASSIFY_TIMEOUT", "")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.ClassifyTimeout != 8*time.Second {
+			t.Fatalf("ClassifyTimeout = %v, want 8s", cfg.ClassifyTimeout)
+		}
+	})
+	t.Run("reads CLASSIFY_TIMEOUT", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CLASSIFY_TIMEOUT", "5s")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.ClassifyTimeout != 5*time.Second {
+			t.Fatalf("ClassifyTimeout = %v, want 5s", cfg.ClassifyTimeout)
+		}
+	})
+	for _, bad := range []string{"abc", "0s", "-1s"} {
+		t.Run("rejects "+bad, func(t *testing.T) {
+			t.Setenv("APP_ENV", "local")
+			t.Setenv("CLASSIFY_TIMEOUT", bad)
+			if _, err := bootstrap.LoadConfig(); err == nil {
+				t.Fatalf("LoadConfig accepted CLASSIFY_TIMEOUT=%q", bad)
+			}
+		})
+	}
+}

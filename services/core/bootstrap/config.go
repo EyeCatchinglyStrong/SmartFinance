@@ -14,7 +14,9 @@ type Config struct {
 	CoreDatabaseURL        string
 	CoreMigrateDatabaseURL string
 	AIGRPCAddr             string
-	SentryDSN              string
+	// ClassifyTimeout is the deadline for one AI classify call (CLASSIFY_TIMEOUT, default 8s).
+	ClassifyTimeout time.Duration
+	SentryDSN       string
 	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
 	// the outbox relay and the consumers in core-worker.
 	RabbitMQURL        string
@@ -148,12 +150,22 @@ func LoadConfig() (*Config, error) {
 		ferzTimeout = d
 	}
 
+	classifyTimeout := DefaultClassifyTimeout
+	if rawTimeout := strings.TrimSpace(os.Getenv("CLASSIFY_TIMEOUT")); rawTimeout != "" {
+		d, err := time.ParseDuration(rawTimeout)
+		if err != nil || d <= 0 {
+			return nil, fmt.Errorf("invalid CLASSIFY_TIMEOUT %q: must be a positive duration", rawTimeout)
+		}
+		classifyTimeout = d
+	}
+
 	cfg := &Config{
 		AppEnv:                 appEnv,
 		HTTPAddr:               httpAddr,
 		CoreDatabaseURL:        os.Getenv("CORE_DATABASE_URL"),
 		CoreMigrateDatabaseURL: os.Getenv("CORE_MIGRATE_DATABASE_URL"),
 		AIGRPCAddr:             aiGRPCAddr,
+		ClassifyTimeout:        classifyTimeout,
 		SentryDSN:              os.Getenv("SENTRY_DSN"),
 		RabbitMQURL:            strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
 		LogLevel:               logLevel,

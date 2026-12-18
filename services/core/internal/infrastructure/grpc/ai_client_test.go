@@ -162,7 +162,7 @@ func TestClassifyMapsRequestAndResponse(t *testing.T) {
 	}
 }
 
-func TestClassifyAppliesThreeSecondDeadlineAndMetadata(t *testing.T) {
+func TestClassifyAppliesEightSecondDeadlineAndMetadata(t *testing.T) {
 	cls := &fakeClassifier{resp: &aiv1.ClassifyResponse{Predictions: []*aiv1.Prediction{{ItemId: "a"}, {ItemId: "b"}}}}
 	c := startAI(t, cls, &fakeKnowledge{}, AIClientOptions{})
 
@@ -173,8 +173,8 @@ func TestClassifyAppliesThreeSecondDeadlineAndMetadata(t *testing.T) {
 	if !cls.hasDL {
 		t.Fatal("no deadline on the server side")
 	}
-	if d := cls.deadline.Sub(start); d < 2*time.Second || d > 3*time.Second+500*time.Millisecond {
-		t.Errorf("deadline in %v, want about 3s", d)
+	if d := cls.deadline.Sub(start); d < 7*time.Second || d > 8*time.Second+500*time.Millisecond {
+		t.Errorf("deadline in %v, want about 8s", d)
 	}
 	if got := cls.md.Get(MetadataRequestID); len(got) != 1 || got[0] != "req-2" {
 		t.Errorf("x-request-id = %v", got)
@@ -315,5 +315,18 @@ func TestSubmitSkeletonsForwardsAndSharesBreaker(t *testing.T) {
 	}
 	if _, err := c.SubmitSkeletons(context.Background(), []*aiv1.Skeleton{{BankId: "bank-mellat"}}); !errors.Is(err, ErrCircuitOpen) {
 		t.Fatalf("err = %v, want ErrCircuitOpen", err)
+	}
+}
+
+func TestClassifyHonoursConfiguredTimeout(t *testing.T) {
+	cls := &fakeClassifier{resp: &aiv1.ClassifyResponse{Predictions: []*aiv1.Prediction{{ItemId: "a"}, {ItemId: "b"}}}}
+	c := startAI(t, cls, &fakeKnowledge{}, AIClientOptions{ClassifyTimeout: 2 * time.Second})
+
+	start := time.Now()
+	if _, err := c.Classify(WithRequestID(ctxWithTrace(t), "req-3"), 1, sampleItems()); err != nil {
+		t.Fatalf("Classify: %v", err)
+	}
+	if d := cls.deadline.Sub(start); d < time.Second || d > 2*time.Second+500*time.Millisecond {
+		t.Errorf("deadline in %v, want about 2s", d)
 	}
 }
