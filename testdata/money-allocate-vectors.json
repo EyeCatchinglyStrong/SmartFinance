@@ -1,0 +1,377 @@
+{
+  "version": "1.0.0",
+  "currency": "IRR",
+  "description": "Largest-remainder allocation. Remainder units go to the largest fractional share, ties to the earlier row. Negative totals allocate the absolute value and negate each part.",
+  "vectors": [
+    {
+      "id": "odd-total-3-equal",
+      "total_minor": 100,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        34,
+        33,
+        33
+      ]
+    },
+    {
+      "id": "odd-total-2-equal",
+      "total_minor": 101,
+      "weights": [
+        1,
+        1
+      ],
+      "expected": [
+        51,
+        50
+      ]
+    },
+    {
+      "id": "seven-parts",
+      "total_minor": 100,
+      "weights": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        15,
+        15,
+        14,
+        14,
+        14,
+        14,
+        14
+      ]
+    },
+    {
+      "id": "many-parts-small-total",
+      "total_minor": 5,
+      "weights": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "zero-ratio-first",
+      "total_minor": 90,
+      "weights": [
+        0,
+        1,
+        2
+      ],
+      "expected": [
+        0,
+        30,
+        60
+      ]
+    },
+    {
+      "id": "zero-ratio-middle",
+      "total_minor": 90,
+      "weights": [
+        1,
+        0,
+        2
+      ],
+      "expected": [
+        30,
+        0,
+        60
+      ]
+    },
+    {
+      "id": "zero-ratio-last",
+      "total_minor": 91,
+      "weights": [
+        3,
+        4,
+        0
+      ],
+      "expected": [
+        39,
+        52,
+        0
+      ]
+    },
+    {
+      "id": "ties-go-to-earlier-rows",
+      "total_minor": 10,
+      "weights": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "ties-go-to-earlier-rows-2",
+      "total_minor": 2,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "single-part",
+      "total_minor": 777,
+      "weights": [
+        5
+      ],
+      "expected": [
+        777
+      ]
+    },
+    {
+      "id": "zero-total",
+      "total_minor": 0,
+      "weights": [
+        1,
+        2,
+        3
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "total-one",
+      "total_minor": 1,
+      "weights": [
+        1,
+        1
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "weighted-60-30-10",
+      "total_minor": 1000001,
+      "weights": [
+        6,
+        3,
+        1
+      ],
+      "expected": [
+        600001,
+        300000,
+        100000
+      ]
+    },
+    {
+      "id": "weighted-uneven",
+      "total_minor": 99999,
+      "weights": [
+        7,
+        13,
+        29
+      ],
+      "expected": [
+        14286,
+        26530,
+        59183
+      ]
+    },
+    {
+      "id": "negative-total",
+      "total_minor": -100,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        -34,
+        -33,
+        -33
+      ]
+    },
+    {
+      "id": "negative-total-weighted",
+      "total_minor": -1001,
+      "weights": [
+        2,
+        3
+      ],
+      "expected": [
+        -400,
+        -601
+      ]
+    },
+    {
+      "id": "large-total",
+      "total_minor": 9000000000000,
+      "weights": [
+        1,
+        1,
+        3
+      ],
+      "expected": [
+        1800000000000,
+        1800000000000,
+        5400000000000
+      ]
+    },
+    {
+      "id": "large-total-odd",
+      "total_minor": 9000000000001,
+      "weights": [
+        1,
+        2,
+        2
+      ],
+      "expected": [
+        1800000000000,
+        3600000000001,
+        3600000000000
+      ]
+    },
+    {
+      "id": "large-weights",
+      "total_minor": 1000,
+      "weights": [
+        1000000,
+        2000000,
+        3000000
+      ],
+      "expected": [
+        167,
+        333,
+        500
+      ]
+    },
+    {
+      "id": "one-heavy-weight",
+      "total_minor": 3,
+      "weights": [
+        1000,
+        1
+      ],
+      "expected": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "tie-with-remainder-order",
+      "total_minor": 7,
+      "weights": [
+        1,
+        2,
+        4
+      ],
+      "expected": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "two-largest-remainders",
+      "total_minor": 10,
+      "weights": [
+        5,
+        3,
+        2,
+        0
+      ],
+      "expected": [
+        5,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "rials-split-for-room",
+      "total_minor": 1250000,
+      "weights": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        312500,
+        312500,
+        312500,
+        312500
+      ]
+    },
+    {
+      "id": "rials-split-odd-people",
+      "total_minor": 1000000,
+      "weights": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        142858,
+        142857,
+        142857,
+        142857,
+        142857,
+        142857,
+        142857
+      ]
+    }
+  ]
+}
