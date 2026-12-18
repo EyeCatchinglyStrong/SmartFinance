@@ -1,0 +1,403 @@
+{
+  "version": "1.0.0",
+  "description": "Synthetic cases for the SMS scrubber (Dart lib/ingestion/privacy/scrubber.dart, Go parity in internal/infrastructure/scrub). All card, IBAN, phone and name values are invented. Mask token is [redacted]. options.counterparty and options.name_markers mirror SmsScrubber arguments.",
+  "mask": "[redacted]",
+  "cases": [
+    {
+      "id": "card-plain",
+      "category": "card",
+      "input": "خرید با کارت 6037991122334455 انجام شد",
+      "options": {},
+      "expected": "خرید با کارت [redacted] انجام شد"
+    },
+    {
+      "id": "card-dashes",
+      "category": "card",
+      "input": "کارت 6104-3378-9012-3456 برداشت 500,000 ریال",
+      "options": {},
+      "expected": "کارت [redacted] برداشت 500,000 ریال"
+    },
+    {
+      "id": "card-spaces",
+      "category": "card",
+      "input": "کارت 6219 8610 0000 1239 واریز شد",
+      "options": {},
+      "expected": "کارت [redacted] واریز شد"
+    },
+    {
+      "id": "card-persian-digits",
+      "category": "card",
+      "input": "کارت ۶۰۳۷-۹۹۱۱-۲۲۳۳-۴۴۵۵ مانده 1,200,000",
+      "options": {},
+      "expected": "کارت [redacted] مانده 1,200,000"
+    },
+    {
+      "id": "card-arabic-indic-digits",
+      "category": "card",
+      "input": "کارت ٦٢٧٤ ١٢٠٠ ٠٠٤٥ ٦٧٨٢ خرید",
+      "options": {},
+      "expected": "کارت [redacted] خرید"
+    },
+    {
+      "id": "card-in-english-text",
+      "category": "card",
+      "input": "Payment from card 6104337890123456 approved",
+      "options": {},
+      "expected": "Payment from card [redacted] approved"
+    },
+    {
+      "id": "card-two-cards",
+      "category": "card",
+      "input": "از 6037991122334455 به 6219861000001239 انتقال یافت",
+      "options": {},
+      "expected": "از [redacted] به [redacted] انتقال یافت"
+    },
+    {
+      "id": "card-luhn-invalid-kept",
+      "category": "kept",
+      "input": "شماره سفارش 6037991122334456 ثبت شد",
+      "options": {},
+      "expected": "شماره سفارش 6037991122334456 ثبت شد"
+    },
+    {
+      "id": "card-15-digits-kept",
+      "category": "kept",
+      "input": "کد 603799112233445 پیگیری",
+      "options": {},
+      "expected": "کد 603799112233445 پیگیری"
+    },
+    {
+      "id": "card-17-digits-kept",
+      "category": "kept",
+      "input": "شناسه 60379911223344557 ثبت",
+      "options": {},
+      "expected": "شناسه 60379911223344557 ثبت"
+    },
+    {
+      "id": "iban-plain",
+      "category": "iban",
+      "input": "واریز به شبا IR120560081680001234567890",
+      "options": {},
+      "expected": "واریز به شبا [redacted]"
+    },
+    {
+      "id": "iban-lowercase",
+      "category": "iban",
+      "input": "شبا ir062960000000100324200001 ثبت شد",
+      "options": {},
+      "expected": "شبا [redacted] ثبت شد"
+    },
+    {
+      "id": "iban-spaced",
+      "category": "iban",
+      "input": "شبا IR12 0560 0816 8000 1234 5678 90",
+      "options": {},
+      "expected": "شبا [redacted]"
+    },
+    {
+      "id": "iban-persian-digits",
+      "category": "iban",
+      "input": "شبا IR۱۲۰۵۶۰۰۸۱۶۸۰۰۰۱۲۳۴۵۶۷۸۹۰",
+      "options": {},
+      "expected": "شبا [redacted]"
+    },
+    {
+      "id": "iban-too-short-kept",
+      "category": "kept",
+      "input": "شبا IR1205600816800012345678 ناقص",
+      "options": {},
+      "expected": "شبا IR1205600816800012345678 ناقص"
+    },
+    {
+      "id": "mobile-09",
+      "category": "phone",
+      "input": "تماس با 09123456789 برقرار شد",
+      "options": {},
+      "expected": "تماس با [redacted] برقرار شد"
+    },
+    {
+      "id": "mobile-plus98",
+      "category": "phone",
+      "input": "شماره +989351112233 ثبت شد",
+      "options": {},
+      "expected": "شماره [redacted] ثبت شد"
+    },
+    {
+      "id": "mobile-0098",
+      "category": "phone",
+      "input": "شماره 00989351112233 ثبت شد",
+      "options": {},
+      "expected": "شماره [redacted] ثبت شد"
+    },
+    {
+      "id": "mobile-bare-9",
+      "category": "phone",
+      "input": "شماره 9121234567 ثبت شد",
+      "options": {},
+      "expected": "شماره [redacted] ثبت شد"
+    },
+    {
+      "id": "mobile-persian-digits",
+      "category": "phone",
+      "input": "موبایل ۰۹۱۲۱۲۳۴۵۶۷ تایید شد",
+      "options": {},
+      "expected": "موبایل [redacted] تایید شد"
+    },
+    {
+      "id": "mobile-arabic-indic-digits",
+      "category": "phone",
+      "input": "موبایل ٠٩٣٥١٢٣٤٥٦٧ تایید شد",
+      "options": {},
+      "expected": "موبایل [redacted] تایید شد"
+    },
+    {
+      "id": "mobile-with-dashes",
+      "category": "phone",
+      "input": "شماره 0912-123-4567 ثبت شد",
+      "options": {},
+      "expected": "شماره [redacted] ثبت شد"
+    },
+    {
+      "id": "mobile-with-spaces",
+      "category": "phone",
+      "input": "شماره +98 912 123 4567 ثبت شد",
+      "options": {},
+      "expected": "شماره [redacted] ثبت شد"
+    },
+    {
+      "id": "name-bename",
+      "category": "name",
+      "input": "انتقال وجه به نام علی رضایی انجام شد",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "انتقال وجه به نام [redacted] شد"
+    },
+    {
+      "id": "name-az-taraf",
+      "category": "name",
+      "input": "دریافت از طرف مریم احمدی در تاریخ 1403/09/15",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "دریافت از طرف [redacted] تاریخ 1403/09/15"
+    },
+    {
+      "id": "name-enteghal-be",
+      "category": "name",
+      "input": "انتقال به سارا محمدی موفق بود",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "انتقال به [redacted] بود"
+    },
+    {
+      "id": "name-with-colon",
+      "category": "name",
+      "input": "به نام: حسین کریمی واریز",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "به نام: [redacted]"
+    },
+    {
+      "id": "name-single-word",
+      "category": "name",
+      "input": "به نام رضا",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "به نام [redacted]"
+    },
+    {
+      "id": "name-zwnj",
+      "category": "name",
+      "input": "به نام نیک‌پور واریز شد",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "به نام [redacted]"
+    },
+    {
+      "id": "name-three-words-max",
+      "category": "name",
+      "input": "به نام محمد علی اکبر زاده پرداخت",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "به نام [redacted] زاده پرداخت"
+    },
+    {
+      "id": "name-marker-not-configured-kept",
+      "category": "kept",
+      "input": "به نام علی رضایی",
+      "options": {
+        "name_markers": []
+      },
+      "expected": "به نام علی رضایی"
+    },
+    {
+      "id": "name-counterparty-exact",
+      "category": "name",
+      "input": "واریز از علی رضایی به حساب شما",
+      "options": {
+        "counterparty": "علی رضایی"
+      },
+      "expected": "واریز از [redacted] به حساب شما"
+    },
+    {
+      "id": "name-counterparty-zwnj",
+      "category": "name",
+      "input": "واریز از علی‌ رضایی به حساب شما",
+      "options": {
+        "counterparty": "علی رضایی"
+      },
+      "expected": "واریز از [redacted] به حساب شما"
+    },
+    {
+      "id": "name-counterparty-empty-kept",
+      "category": "kept",
+      "input": "واریز از علی رضایی",
+      "options": {
+        "counterparty": "  "
+      },
+      "expected": "واریز از علی رضایی"
+    },
+    {
+      "id": "account-dotted",
+      "category": "account",
+      "input": "حساب 1234.567.8901234 مانده 2,000",
+      "options": {},
+      "expected": "حساب [redacted] مانده 2,000"
+    },
+    {
+      "id": "account-dashed",
+      "category": "account",
+      "input": "حساب 100-200-3456789",
+      "options": {},
+      "expected": "حساب [redacted]"
+    },
+    {
+      "id": "account-persian-digits",
+      "category": "account",
+      "input": "حساب ۱۲۳۴-۵۶۷-۸۹۰۱۲ بروز شد",
+      "options": {},
+      "expected": "حساب [redacted] بروز شد"
+    },
+    {
+      "id": "date-slash-kept",
+      "category": "kept",
+      "input": "تاریخ 1403/09/15 ساعت 14:32",
+      "options": {},
+      "expected": "تاریخ 1403/09/15 ساعت 14:32"
+    },
+    {
+      "id": "date-dashed-short-kept",
+      "category": "kept",
+      "input": "تاریخ 1403-09-15 ثبت",
+      "options": {},
+      "expected": "تاریخ 1403-09-15 ثبت"
+    },
+    {
+      "id": "amount-kept",
+      "category": "kept",
+      "input": "مبلغ 1,250,000 ریال برداشت شد",
+      "options": {},
+      "expected": "مبلغ 1,250,000 ریال برداشت شد"
+    },
+    {
+      "id": "amount-persian-digits-normalized",
+      "category": "normalize",
+      "input": "مبلغ ۱,۲۵۰,۰۰۰ ریال",
+      "options": {},
+      "expected": "مبلغ 1,250,000 ریال"
+    },
+    {
+      "id": "merchant-kept",
+      "category": "kept",
+      "input": "خرید از فروشگاه دیجی‌کالا 450,000 ریال",
+      "options": {},
+      "expected": "خرید از فروشگاه دیجی‌کالا 450,000 ریال"
+    },
+    {
+      "id": "merchant-latin-kept",
+      "category": "kept",
+      "input": "SNAPP*TRIP 187,000 IRR",
+      "options": {},
+      "expected": "SNAPP*TRIP 187,000 IRR"
+    },
+    {
+      "id": "balance-ten-digit-kept",
+      "category": "kept",
+      "input": "مانده 1234567890 ریال",
+      "options": {},
+      "expected": "مانده 1234567890 ریال"
+    },
+    {
+      "id": "combo-bank-sms",
+      "category": "combo",
+      "input": "برداشت 2,500,000 ریال از 6037-9911-2233-4455 شبا IR120560081680001234567890 تماس 09121112233 انتقال به نام زهرا حسینی",
+      "options": {
+        "name_markers": [
+          "به نام"
+        ]
+      },
+      "expected": "برداشت 2,500,000 ریال از [redacted] شبا [redacted] تماس [redacted] انتقال به نام [redacted]"
+    },
+    {
+      "id": "combo-all-persian",
+      "category": "combo",
+      "input": "کارت ۶۱۰۴-۳۳۷۸-۹۰۱۲-۳۴۵۶ شماره ۰۹۳۵۱۱۱۲۲۳۳ از طرف نادر شمس",
+      "options": {
+        "name_markers": [
+          "به نام",
+          "از طرف",
+          "انتقال به"
+        ]
+      },
+      "expected": "کارت [redacted] شماره [redacted] از طرف [redacted]"
+    },
+    {
+      "id": "empty-string",
+      "category": "kept",
+      "input": "",
+      "options": {},
+      "expected": ""
+    },
+    {
+      "id": "plain-text-kept",
+      "category": "kept",
+      "input": "پیامک تبلیغاتی بدون اطلاعات شخصی",
+      "options": {},
+      "expected": "پیامک تبلیغاتی بدون اطلاعات شخصی"
+    }
+  ]
+}
