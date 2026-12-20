@@ -6,10 +6,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"math"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/wire"
+	"golang.org/x/time/rate"
 	"gorm.io/gorm"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/bootstrap"
@@ -148,29 +150,53 @@ func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error
 		return nil, err
 	}
 
-	evm := infraCrypto.NewEtherscanProvider("", cfg.EtherscanAPIKey, tokens, nil)
-	btc := infraCrypto.NewEsploraProvider("", nil)
-	tron := infraCrypto.NewTronGridProvider("", cfg.TronGridAPIKey, tokens, nil)
-	cg := infraCrypto.NewCoinGeckoProvider("", cfg.CoinGeckoAPIKey, nil)
-	nob := infraCrypto.NewNobitexProvider(cfg.NobitexBaseURL, nil)
-
 	var (
-		evmProv  cryptoPorts.BalanceProvider = evm
-		btcProv  cryptoPorts.BalanceProvider = btc
-		tronProv cryptoPorts.BalanceProvider = tron
-		cgProv   cryptoPorts.PriceProvider   = cg
-		nobProv  cryptoPorts.IRRRateProvider = nob
+		evmProv  cryptoPorts.BalanceProvider
+		btcProv  cryptoPorts.BalanceProvider
+		tronProv cryptoPorts.BalanceProvider
+		cgProv   cryptoPorts.PriceProvider
+		nobProv  cryptoPorts.IRRRateProvider
 	)
-	if cfg.DemoCryptoFallback {
+	if cfg.CryptoProviders == "fake" {
 		fake := infraCrypto.NewFakeCryptoProvider()
-		evmProv = infraCrypto.NewFallbackBalanceProvider(evm, fake)
-		btcProv = infraCrypto.NewFallbackBalanceProvider(btc, fake)
-		tronProv = infraCrypto.NewFallbackBalanceProvider(tron, fake)
-		cgProv = infraCrypto.NewFallbackPriceProvider(cg, fake)
-		nobProv = infraCrypto.NewFallbackIRRRateProvider(nob, fake)
+		evmProv = fake
+		btcProv = fake
+		tronProv = fake
+		cgProv = fake
+		nobProv = fake
+	} else {
+		evm := infraCrypto.NewEtherscanProvider(cfg.EtherscanBaseURL, cfg.EtherscanAPIKey, tokens, nil)
+		btc := infraCrypto.NewEsploraProvider(cfg.EsploraBaseURL, nil)
+		tron := infraCrypto.NewTronGridProvider(cfg.TronGridBaseURL, cfg.TronGridAPIKey, tokens, nil)
+		cg := infraCrypto.NewCoinGeckoProvider(cfg.CoinGeckoBaseURL, cfg.CoinGeckoAPIKey, nil)
+		nob := infraCrypto.NewNobitexProvider(cfg.NobitexBaseURL, nil)
+
+		evmProv = evm
+		btcProv = btc
+		tronProv = tron
+		cgProv = cg
+		nobProv = nob
+		if cfg.DemoCryptoFallback {
+			fake := infraCrypto.NewFakeCryptoProvider()
+			evmProv = infraCrypto.NewFallbackBalanceProvider(evm, fake)
+			btcProv = infraCrypto.NewFallbackBalanceProvider(btc, fake)
+			tronProv = infraCrypto.NewFallbackBalanceProvider(tron, fake)
+			cgProv = infraCrypto.NewFallbackPriceProvider(cg, fake)
+			nobProv = infraCrypto.NewFallbackIRRRateProvider(nob, fake)
+		}
 	}
 
 	limiter := infraCrypto.NewProviderRateLimiter()
+	applyRate := func(name string, rps float64) {
+		if rps > 0 {
+			limiter.SetLimiter(name, rate.Limit(rps), max(1, int(math.Ceil(rps))))
+		}
+	}
+	applyRate("etherscan", cfg.CryptoRateEtherscanRPS)
+	applyRate("trongrid", cfg.CryptoRateTronGridRPS)
+	applyRate("mempool", cfg.CryptoRateMempoolRPS)
+	applyRate("coingecko", cfg.CryptoRateCoinGeckoRPS)
+	applyRate("nobitex", cfg.CryptoRateNobitexRPS)
 	valAdapter := address.NewValidatorAdapter()
 	balUC := cryptoUseCase.NewBalancesUseCase(evmProv, btcProv, tronProv, valAdapter, cache, limiter)
 	priceUC := cryptoUseCase.NewPricesUseCase(cgProv, nobProv, cache, limiter)
