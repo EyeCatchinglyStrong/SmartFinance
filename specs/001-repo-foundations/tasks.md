@@ -65,7 +65,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 ### Tests for User Story 1
 
-- [ ] T015 [P] [US1] [devops] Write the POSIX sh test `scripts/tests/check-toolchain_test.sh` (fake tools on a temp `PATH`) asserting: all tools present → exit 0; a missing tool → non-zero with `need <tool> >= <version>`; an older version → non-zero with `need <tool> >= <version>, found <found>`
+- [x] T015 [P] [US1] [devops] Write the POSIX sh test `scripts/tests/check-toolchain_test.sh` (fake tools on a temp `PATH`) asserting: all tools present → exit 0; a missing tool → non-zero with `need <tool> >= <version>`; an older version → non-zero with `need <tool> >= <version>, found <found>`
 
 ### Implementation for User Story 1
 
