@@ -1,0 +1,22 @@
+# Allowed synthetic persona names for catalog templates and fixtures (006/T002, FR-040).
+آرش
+آرش رحیمی
+سارا
+سارا محمدی
+امید
+مریم
+رضا
+علی
+فاطمه
+امیر
+نگار
+حسین
+زهرا
+Arash
+Arash Rahimi
+Sara
+Omid
+Reza
+Ali
+Maryam
+Test User
