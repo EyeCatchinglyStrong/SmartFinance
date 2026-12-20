@@ -115,6 +115,34 @@ jobs:
           image=$(grep -E '^POSTGRES_IMAGE=' deploy/compose/versions.env 2>/dev/null | head -n 1 | cut -d= -f2- || true)
           echo "postgres=${image:-pgvector/pgvector:pg16}" >> "$GITHUB_OUTPUT"
 
+  governance:
+    name: governance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check branch name
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: bash scripts/ci/check-branch-name.sh
+
+      - name: Check commit subjects
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/ci/check-commits.sh
+
+      - name: Run governance script unit tests
+        run: |
+          bash scripts/ci/tests/check-branch-name_test.sh
+          bash scripts/ci/tests/check-commits_test.sh
+
   backend:
     name: backend
     needs: changes
