@@ -518,3 +518,38 @@ jobs:
         run: |
           flutter pub get
           flutter test test/ingestion/template_fixtures_test.dart
+
+  workflow-lint:
+    name: workflow-lint
+    needs: changes
+    if: needs.changes.outputs.ci == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go uv
+
+      - name: Run pinned actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          actionlint .github/workflows/*.yml
+
+      - name: Run pinned zizmor
+        run: uv tool run zizmor==1.5.2 --min-severity medium .github/workflows
+
+  ai-eval:
+    name: ai-eval
+    needs: changes
+    if: needs.changes.outputs.ai == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Placeholder eval gate
+        run: echo "eval suite arrives in feature 007"
