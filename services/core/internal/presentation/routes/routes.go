@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -192,12 +193,24 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			adm.GET("/template-drafts/:draft_id", cfg.AdminStudioCtrl.GetDraft)
 			adm.PUT("/template-drafts/:draft_id", cfg.AdminStudioCtrl.UpdateDraft)
 			adm.DELETE("/template-drafts/:draft_id", cfg.AdminStudioCtrl.DeleteDraft)
-			adm.POST("/template-drafts/:draft_id/test", cfg.AdminStudioCtrl.TestDraft)
+			adm.POST("/template-drafts/:draft_id", func(c *gin.Context) {
+				if strings.HasSuffix(c.Param("draft_id"), ":test") {
+					cfg.AdminStudioCtrl.TestDraft(c)
+					return
+				}
+				controllers.RenderProblem(c, http.StatusNotFound, "not-found", "route not found", nil)
+			})
 		}
 		if cfg.AdminProposalsCtrl != nil {
 			adm.GET("/proposals", cfg.AdminProposalsCtrl.ListProposals)
 			adm.GET("/proposals/:proposal_id/samples", cfg.AdminProposalsCtrl.GetSamples)
-			adm.POST("/proposals/:proposal_id/reject", cfg.AdminProposalsCtrl.RejectProposal)
+			adm.POST("/proposals/:proposal_id", func(c *gin.Context) {
+				if strings.HasSuffix(c.Param("proposal_id"), ":reject") {
+					cfg.AdminProposalsCtrl.RejectProposal(c)
+					return
+				}
+				controllers.RenderProblem(c, http.StatusNotFound, "not-found", "route not found", nil)
+			})
 			adm.GET("/quality", cfg.AdminProposalsCtrl.GetQuality)
 		}
 	}

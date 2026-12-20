@@ -526,33 +526,41 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 
 	// Draft create -> test -> update -> publish
 	draftYAML := "id: mellat_pos_v2\nbank_id: mellat\npattern: '^خرید (?P<amount>[0-9]+)$'\nfixtures:\n  - id: f1\n    input: 'خرید 12000'\n    matched: true\n"
-	dReqBody, _ := json.Marshal(map[string]any{"bank_id": "mellat", "yaml": draftYAML})
+	dReqBody, _ := json.Marshal(map[string]any{"source": "empty", "bank_id": "mellat", "yaml": draftYAML})
 	req = httptest.NewRequest(http.MethodPost, "/admin/v1/template-drafts", bytes.NewReader(dReqBody))
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	req.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusCreated, w.Code)
-	var createdDraft entities.TemplateDraft
+	var createdDraft struct {
+		ID string `json:"id"`
+	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &createdDraft))
 
 	// Test draft
-	req = httptest.NewRequest(http.MethodPost, "/admin/v1/template-drafts/"+createdDraft.ID.String()+"/test", nil)
+	req = httptest.NewRequest(http.MethodPost, "/admin/v1/template-drafts/"+createdDraft.ID+":test", nil)
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	w = httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
-	var rep admin.DraftTestReport
+	var rep struct {
+		Passed   bool `json:"passed"`
+		Fixtures []struct {
+			Passed bool `json:"passed"`
+		} `json:"fixtures"`
+	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &rep))
-	require.True(t, rep.Valid)
-	require.Equal(t, 1, rep.FixturesPassed)
+	require.True(t, rep.Passed)
+	require.Len(t, rep.Fixtures, 1)
+	require.True(t, rep.Fixtures[0].Passed)
 
 	// Publish bundle with step-up TOTP
 	now = now.Add(30 * time.Second)
 	code3 := totp.GenerateCode(grantRes.TOTPSeed, now.Unix()/30)
 	pubBody, _ := json.Marshal(map[string]any{
-		"totp_code":               code3,
-		"draft_ids":               []string{createdDraft.ID.String()},
+		"totp":                    code3,
+		"draft_ids":               []string{createdDraft.ID},
 		"expected_active_version": 3,
 	})
 	req = httptest.NewRequest(http.MethodPost, "/admin/v1/bundles:publish", bytes.NewReader(pubBody))
@@ -596,14 +604,14 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, w.Code)
 
 	// Get, Update (200 and 409), Delete draft
-	req = httptest.NewRequest(http.MethodGet, "/admin/v1/template-drafts/"+createdDraft.ID.String(), nil)
+	req = httptest.NewRequest(http.MethodGet, "/admin/v1/template-drafts/"+createdDraft.ID, nil)
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	w = httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
 
 	updBody, _ := json.Marshal(map[string]any{"version": 2, "yaml": draftYAML})
-	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID.String(), bytes.NewReader(updBody))
+	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID, bytes.NewReader(updBody))
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	req.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
@@ -611,7 +619,7 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 
 	badUpdBody, _ := json.Marshal(map[string]any{"version": 1, "yaml": draftYAML})
-	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID.String(), bytes.NewReader(badUpdBody))
+	req = httptest.NewRequest(http.MethodPut, "/admin/v1/template-drafts/"+createdDraft.ID, bytes.NewReader(badUpdBody))
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	req.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
@@ -626,7 +634,7 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 	engine.ServeHTTP(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
 
-	req = httptest.NewRequest(http.MethodPost, "/admin/v1/proposals/"+propID.String()+"/reject", strings.NewReader(`{"reason":"dup"}`))
+	req = httptest.NewRequest(http.MethodPost, "/admin/v1/proposals/"+propID.String()+":reject", strings.NewReader(`{"reason":"duplicate"}`))
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	req.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
@@ -634,7 +642,7 @@ func TestAdminPortal_RBACMatrixAndFlows(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, w.Code)
 
 	// Delete draft
-	req = httptest.NewRequest(http.MethodDelete, "/admin/v1/template-drafts/"+createdDraft.ID.String(), nil)
+	req = httptest.NewRequest(http.MethodDelete, "/admin/v1/template-drafts/"+createdDraft.ID, nil)
 	req.Header.Set("Authorization", "Bearer "+accessTok)
 	w = httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
