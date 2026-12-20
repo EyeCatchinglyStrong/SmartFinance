@@ -50,8 +50,8 @@ func seedSyntheticUser(t *testing.T, dbExec func(string, ...any) error) uuidv7.U
 	if _, err := rand.Read(hmac); err != nil {
 		t.Fatalf("rand hmac: %v", err)
 	}
-	err := dbExec(`INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id) VALUES ($1, $2, 'user', $3, 'e2e-kek')`,
-		uid.ToGoogleUUID(), hmac, []byte{0x01})
+	err := dbExec(`INSERT INTO core.users (id, phone_hmac, role) VALUES ($1, $2, 'user')`,
+		uid.ToGoogleUUID(), hmac)
 	if err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
