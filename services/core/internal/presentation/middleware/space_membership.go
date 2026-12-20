@@ -24,12 +24,16 @@ type SpaceMemberLookup interface {
 }
 
 func writeProblem(c *gin.Context, status int, slug, detail string) {
+	c.Header("Content-Type", "application/problem+json")
 	c.AbortWithStatusJSON(status, gin.H{
-		"type":   "https://smartfinance.local/problems/" + slug,
-		"title":  http.StatusText(status),
-		"status": status,
-		"detail": detail,
+		"type":       "https://smartfinance.local/problems/" + slug,
+		"title":      http.StatusText(status),
+		"status":     status,
+		"detail":     detail,
+		"instance":   c.Request.URL.Path,
+		"request_id": c.GetString("request_id"),
 	})
+	c.Header("Content-Type", "application/problem+json")
 }
 
 // SpaceMembershipMiddleware verifies the authenticated user is an active member of :space_id.
