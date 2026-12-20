@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -67,6 +67,18 @@ core-format-check: ## Check gofmt -s formatting of services/core (generated code
 
 core-lint: ## Run golangci-lint on services/core
 	@cd services/core && golangci-lint run $(CORE_LINT_ARGS)
+
+ai-format-check: ## Check ruff formatting in services/ai
+	@cd services/ai && uv run ruff format --check .
+
+ai-lint: ## Run ruff lint and mypy in services/ai
+	@cd services/ai && uv run ruff check . && uv run mypy src tests
+
+ai-test: ## Run pytest in services/ai
+	@cd services/ai && uv run pytest -q --junitxml=junit.xml
+
+ai-coverage: ## Run pytest with coverage reports in services/ai
+	@cd services/ai && uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml --junitxml=junit.xml
 
 .PHONY: mobile-drift-schema
 mobile-drift-schema: ## Export the device schema and generate migration verification helpers
