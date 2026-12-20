@@ -1,0 +1,76 @@
+# Manual workflow to sign a catalog baseline bundle via the catalog-release environment
+# and open a PR with the signed artifact (006/T007, FR-036, research R3).
+name: catalog-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      key_id:
+        description: Signing key identifier (defaults to vars.CATALOG_KEY_ID or prod-v1)
+        required: false
+        default: prod-v1
+
+permissions:
+  contents: read
+
+jobs:
+  publish-baseline:
+    name: publish-baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: catalog-release
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Go toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go
+
+      - name: Read bundle_version from banks.yaml
+        id: version
+        run: |
+          ver="$(awk -F: '/^bundle_version:[[:space:]]*/ { gsub(/[[:space:]]/, "", $2); print $2; exit }' catalog/templates/banks.yaml)"
+          if [ -z "$ver" ]; then
+            echo "catalog-release: could not read bundle_version from catalog/templates/banks.yaml" >&2
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Sign catalog bundle (dry run)
+        working-directory: services/core
+        env:
+          BUNDLE_VERSION: ${{ steps.version.outputs.version }}
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+          CATALOG_KEY_ID: ${{ inputs.key_id || vars.CATALOG_KEY_ID || 'prod-v1' }}
+        run: |
+          if [ -z "$CATALOG_SIGNING_KEY" ]; then
+            echo "catalog-release: CATALOG_SIGNING_KEY secret is not configured in the catalog-release environment" >&2
+            exit 1
+          fi
+          keyfile="$(mktemp)"
+          trap 'rm -f "$keyfile"' EXIT
+          chmod 600 "$keyfile"
+          printf '%s' "$CATALOG_SIGNING_KEY" > "$keyfile"
+          CATALOG_SIGNING_KEY_FILE="$keyfile" \
+            go run ./cmd/api catalog publish \
+              --dir ../../catalog/templates \
+              --dry-run \
+              --out "../../apps/mobile/assets/catalog/bundle.v${BUNDLE_VERSION}.json"
+
+      - name: Open pull request with signed baseline
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: sprint4/chore/catalog-bundle-v${{ steps.version.outputs.version }}
+          commit-message: "chore(app): publish signed catalog baseline v${{ steps.version.outputs.version }}"
+          title: "chore(app): publish signed catalog baseline v${{ steps.version.outputs.version }}"
+          body: |
+            Automated signed catalog baseline generated from `catalog/templates/` via
+            `api catalog publish --dry-run` inside the `catalog-release` environment (006/T007).
+          add-paths: apps/mobile/assets/catalog/bundle.v${{ steps.version.outputs.version }}.json
