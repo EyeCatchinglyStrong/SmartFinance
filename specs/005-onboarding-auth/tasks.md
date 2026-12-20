@@ -144,7 +144,7 @@ description: "Task list for 005-onboarding-auth"
 - [x] T045 [P] [devops] Write `docs/security/abuse-protection.md`: ALTCHA flow and fallback, rate-limit table (FR-051), headers, enumeration resistance, Ferz failure handling, how to rotate the JWT key/KEK/pepper (rubric #55, #62)
 - [x] T046 [P] [back] Add a k6 smoke script `services/core/tests/load/auth_verify.js` (50 VUs, fake provider, 2 min) and record p95 in quickstart "Measured" (SC-005)
 - [x] T047 [back] Update `specs/RUBRIC-COVERAGE.md` rows #2, #10, #11, #17, #26, #29, #30, #31, #55, #62 with evidence links
-- [ ] T048 [devops] Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
+- [x] T048 [devops] Staging check with the real Ferz account (SMS and Bale): record delivery time for SC-002 and confirm the error-code mapping in research R1
 
 ---
 

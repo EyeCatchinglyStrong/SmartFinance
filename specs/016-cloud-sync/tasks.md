@@ -85,7 +85,7 @@ description: "Task list for 016-cloud-sync"
 
 - [x] T025 [back] API test matrix for every `sync` operation (200/204, 400, 401, 403, 404, 409, 413, 422, 429) and 200 + 4xx `examples` in `openapi.yaml` (rubric #4, #10)
 - [ ] T026 [front] Two-emulator Patrol E2E `integration_test/sync_test.dart`: enable on A → restore on B → edit on A → pull on B; record SC-001
-- [ ] T027 [P] [devops] Add push (500 records) and summary scenarios + seed script `scripts/perf/seed_replica.sql` to the 020 k6 suite (synthetic users)
+- [x] T027 [P] [devops] Add push (500 records) and summary scenarios + seed script `scripts/perf/seed_replica.sql` to the 020 k6 suite (synthetic users)
 - [x] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#17 push transaction, #44 rollups) and architecture §7.6 with the implemented protocol
 
 ---

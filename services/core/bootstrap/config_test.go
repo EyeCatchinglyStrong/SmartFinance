@@ -182,3 +182,123 @@ func TestLoadConfig_ClassifyTimeout(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadConfig_CryptoProvidersAndRates(t *testing.T) {
+	t.Run("defaults to fake outside production", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CRYPTO_PROVIDERS", "")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.CryptoProviders != "fake" {
+			t.Fatalf("CryptoProviders = %q, want fake", cfg.CryptoProviders)
+		}
+	})
+
+	t.Run("defaults to real in production", func(t *testing.T) {
+		setProductionSecrets(t)
+		t.Setenv("CRYPTO_PROVIDERS", "")
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.CryptoProviders != "real" {
+			t.Fatalf("CryptoProviders = %q, want real", cfg.CryptoProviders)
+		}
+	})
+
+	t.Run("rejects fake in production", func(t *testing.T) {
+		setProductionSecrets(t)
+		t.Setenv("CRYPTO_PROVIDERS", "fake")
+		if _, err := bootstrap.LoadConfig(); err == nil {
+			t.Fatal("expected error when APP_ENV=production and CRYPTO_PROVIDERS=fake")
+		}
+	})
+
+	t.Run("rejects invalid CRYPTO_PROVIDERS", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CRYPTO_PROVIDERS", "mock")
+		if _, err := bootstrap.LoadConfig(); err == nil {
+			t.Fatal("expected error for invalid CRYPTO_PROVIDERS")
+		}
+	})
+
+	t.Run("loads API keys from *_FILE, base URLs, and rate limits", func(t *testing.T) {
+		dir := t.TempDir()
+		ethKey := filepath.Join(dir, "etherscan_key")
+		tronKey := filepath.Join(dir, "trongrid_key")
+		cgKey := filepath.Join(dir, "coingecko_key")
+		for p, v := range map[string]string{
+			ethKey:  "eth-secret\n",
+			tronKey: "tron-secret\n",
+			cgKey:   "cg-secret\n",
+		} {
+			if err := os.WriteFile(p, []byte(v), 0o600); err != nil {
+				t.Fatalf("write %s: %v", p, err)
+			}
+		}
+
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("CRYPTO_PROVIDERS", "real")
+		t.Setenv("ETHERSCAN_API_KEY", "")
+		t.Setenv("ETHERSCAN_API_KEY_FILE", ethKey)
+		t.Setenv("TRONGRID_API_KEY", "")
+		t.Setenv("TRONGRID_API_KEY_FILE", tronKey)
+		t.Setenv("COINGECKO_API_KEY", "")
+		t.Setenv("COINGECKO_API_KEY_FILE", cgKey)
+		t.Setenv("ETHERSCAN_BASE_URL", "https://eth.example")
+		t.Setenv("ESPLORA_BASE_URL", "https://btc.example")
+		t.Setenv("TRONGRID_BASE_URL", "https://tron.example")
+		t.Setenv("COINGECKO_BASE_URL", "https://cg.example")
+		t.Setenv("NOBITEX_BASE_URL", "https://nob.example")
+		t.Setenv("CRYPTO_RATE_ETHERSCAN_RPS", "4")
+		t.Setenv("CRYPTO_RATE_TRONGRID_RPS", "10")
+		t.Setenv("CRYPTO_RATE_MEMPOOL_RPS", "5")
+		t.Setenv("CRYPTO_RATE_COINGECKO_RPS", "0.5")
+		t.Setenv("CRYPTO_RATE_NOBITEX_RPS", "2")
+
+		cfg, err := bootstrap.LoadConfig()
+		if err != nil {
+			t.Fatalf("LoadConfig: %v", err)
+		}
+		if cfg.CryptoProviders != "real" {
+			t.Fatalf("CryptoProviders = %q, want real", cfg.CryptoProviders)
+		}
+		if cfg.EtherscanAPIKey != "eth-secret" || cfg.TronGridAPIKey != "tron-secret" || cfg.CoinGeckoAPIKey != "cg-secret" {
+			t.Fatalf("unexpected API keys: eth=%q tron=%q cg=%q", cfg.EtherscanAPIKey, cfg.TronGridAPIKey, cfg.CoinGeckoAPIKey)
+		}
+		if cfg.EtherscanBaseURL != "https://eth.example" ||
+			cfg.EsploraBaseURL != "https://btc.example" ||
+			cfg.TronGridBaseURL != "https://tron.example" ||
+			cfg.CoinGeckoBaseURL != "https://cg.example" ||
+			cfg.NobitexBaseURL != "https://nob.example" {
+			t.Fatalf("unexpected base URLs: %+v", cfg)
+		}
+		if cfg.CryptoRateEtherscanRPS != 4 ||
+			cfg.CryptoRateTronGridRPS != 10 ||
+			cfg.CryptoRateMempoolRPS != 5 ||
+			cfg.CryptoRateCoinGeckoRPS != 0.5 ||
+			cfg.CryptoRateNobitexRPS != 2 {
+			t.Fatalf("unexpected rate limits: %+v", cfg)
+		}
+	})
+
+	for _, key := range []string{
+		"CRYPTO_RATE_ETHERSCAN_RPS",
+		"CRYPTO_RATE_TRONGRID_RPS",
+		"CRYPTO_RATE_MEMPOOL_RPS",
+		"CRYPTO_RATE_COINGECKO_RPS",
+		"CRYPTO_RATE_NOBITEX_RPS",
+	} {
+		for _, bad := range []string{"abc", "0", "-1.5"} {
+			t.Run("rejects "+key+"="+bad, func(t *testing.T) {
+				t.Setenv("APP_ENV", "local")
+				t.Setenv(key, bad)
+				if _, err := bootstrap.LoadConfig(); err == nil {
+					t.Fatalf("LoadConfig accepted %s=%q", key, bad)
+				}
+			})
+		}
+	}
+}

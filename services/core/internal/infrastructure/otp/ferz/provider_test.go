@@ -264,3 +264,71 @@ func TestProvider_Send_UnsupportedChannelRejectedWithoutHTTP(t *testing.T) {
 		t.Fatalf("expected 0 HTTP attempts for unsupported channel, got %d", got)
 	}
 }
+
+func TestProvider_Send_LiveFerzResponseShapes(t *testing.T) {
+	t.Run("200 accepted with request_id logs request_id", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"status":200,"request_id":"bdbadd2a-51bd-457d-bcc5-56bb9d0dd047","code":"ACCEPTED"}`))
+		}))
+		defer srv.Close()
+
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logBuf, nil))
+		p, err := NewProvider(Config{BaseURL: srv.URL, Token: "tok", Logger: logger})
+		if err != nil {
+			t.Fatalf("NewProvider: %v", err)
+		}
+
+		if err := p.Send(context.Background(), "+989123456789", "sms", "12345"); err != nil {
+			t.Fatalf("Send: %v", err)
+		}
+		if !strings.Contains(logBuf.String(), "bdbadd2a-51bd-457d-bcc5-56bb9d0dd047") {
+			t.Fatalf("expected log to contain request_id, got %s", logBuf.String())
+		}
+	})
+
+	errorCases := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{
+			name:   "400 D01 invalid destination does not retry",
+			status: http.StatusBadRequest,
+			body:   `{"message":"invalid","status":400,"track_id":"12709927-a80a-44a6-a50a-f5273741054c","error":{"code":"D01","detail":"Invalid phone number format"}}`,
+		},
+		{
+			name:   "403 T02 invalid token does not retry",
+			status: http.StatusForbidden,
+			body:   `{"message":"forbidden","status":403,"track_id":"acc8d679-6ad3-46c5-9d81-db686c2bd9e7","error":{"code":"T02","detail":"Token is not usable"}}`,
+		},
+	}
+
+	for _, tc := range errorCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var attempts atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				attempts.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+
+			p, err := NewProvider(Config{BaseURL: srv.URL, Token: "tok"})
+			if err != nil {
+				t.Fatalf("NewProvider: %v", err)
+			}
+
+			err = p.Send(context.Background(), "+989123456789", "sms", "12345")
+			if !errors.Is(err, ErrDeliveryRejected) {
+				t.Fatalf("expected ErrDeliveryRejected, got %v", err)
+			}
+			if got := attempts.Load(); got != 1 {
+				t.Fatalf("expected 1 attempt, got %d", got)
+			}
+		})
+	}
+}

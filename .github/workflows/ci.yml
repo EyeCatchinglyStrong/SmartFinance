@@ -36,6 +36,7 @@ jobs:
       ai: ${{ steps.areas.outputs.ai }}
       mobile: ${{ steps.areas.outputs.mobile }}
       contracts: ${{ steps.filter.outputs.contracts }}
+      catalog: ${{ steps.filter.outputs.catalog }}
       docs: ${{ steps.filter.outputs.docs }}
       ci: ${{ steps.filter.outputs.ci }}
       postgres_image: ${{ steps.images.outputs.postgres }}
@@ -62,11 +63,19 @@ jobs:
               - 'catalog/**'
             mobile:
               - 'apps/mobile/**'
+              - 'scripts/generate-mobile-api.sh'
+              - 'scripts/setup-openapi-generator.sh'
+              - 'scripts/mobile-api/**'
               - 'testdata/**'
               - 'docs/design-system/fonts/**'
             contracts:
               - 'proto/**'
               - 'services/core/api/**'
+            catalog:
+              - 'catalog/**'
+              - 'scripts/catalog/**'
+              - 'apps/mobile/assets/catalog/**'
+              - 'apps/mobile/test/ingestion/template_fixtures_test.dart'
             docs:
               - 'docs/architecture/**'
               - 'scripts/ci/check_diagrams.sh'
@@ -108,6 +117,86 @@ jobs:
         run: |
           image=$(grep -E '^POSTGRES_IMAGE=' deploy/compose/versions.env 2>/dev/null | head -n 1 | cut -d= -f2- || true)
           echo "postgres=${image:-pgvector/pgvector:pg16}" >> "$GITHUB_OUTPUT"
+
+  governance:
+    name: governance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check branch name
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: bash scripts/ci/check-branch-name.sh
+
+      - name: Check commit subjects
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/ci/check-commits.sh
+
+      - name: Run governance script unit tests
+        run: |
+          bash scripts/ci/tests/check-branch-name_test.sh
+          bash scripts/ci/tests/check-commits_test.sh
+
+  contracts:
+    name: contracts
+    needs: changes
+    if: ${{ needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go buf uv
+
+      - name: Install pinned oasdiff
+        run: |
+          go install github.com/oasdiff/oasdiff@v1.11.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Lint protobuf contracts
+        run: make proto-lint
+
+      - name: Validate OpenAPI specification
+        run: cd services/core && go test -run TestAuthAndAdminStats_OpenAPIContract ./tests/contract/...
+
+      - name: Check breaking contract changes
+        run: |
+          git show-ref --verify --quiet refs/heads/main || git branch main origin/main
+          make contracts-breaking
+
+      - name: Check generated artifacts
+        run: make check-generated
+
+      - name: Report diff on failure
+        if: failure()
+        run: |
+          git diff --stat
+          git diff > contracts.diff
+
+      - name: Upload contracts diff
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-diff
+          path: contracts.diff
+          if-no-files-found: ignore
+          retention-days: 7
 
   backend:
     name: backend
@@ -235,6 +324,153 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: core
+          files: services/core/coverage.out
+
+  ai:
+    name: ai
+    needs: changes
+    if: needs.changes.outputs.ai == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: python uv
+
+      - name: Cache uv packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('services/ai/uv.lock', '.tool-versions') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
+
+      - name: Install AI dependencies
+        run: cd services/ai && uv sync --frozen
+
+      - name: Format check
+        run: make ai-format-check
+
+      - name: Lint and typecheck
+        run: make ai-lint
+
+      - name: Unit tests and coverage
+        run: make ai-coverage
+
+      - name: Upload AI reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-reports
+          path: |
+            services/ai/htmlcov/
+            services/ai/coverage.xml
+            services/ai/junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: ai
+          files: services/ai/coverage.xml
+
+  mobile:
+    name: mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: flutter java
+
+      - name: Cache pub and Gradle packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+          key: mobile-${{ runner.os }}-${{ hashFiles('apps/mobile/pubspec.lock', '.tool-versions') }}
+          restore-keys: |
+            mobile-${{ runner.os }}-
+
+      - name: Install mobile dependencies
+        run: cd apps/mobile && flutter pub get
+
+      - name: Check generated mobile artifacts
+        run: make check-generated-mobile
+
+      # Report-only until the pre-existing 118-file dart format backlog is cleared.
+      - name: Format check (report-only)
+        continue-on-error: true
+        run: make mobile-format-check
+
+      # Report-only until the pre-existing 44 design-token violations are cleared.
+      - name: Lint (report-only)
+        continue-on-error: true
+        run: make mobile-lint
+
+      # Report-only until the 2 pre-existing ingestion test failures are fixed
+      # (scrubber_vectors_test.dart, skeleton_candidate_pipeline_test.dart).
+      - name: Unit tests and coverage (report-only)
+        continue-on-error: true
+        run: make mobile-test
+
+      - name: Build debug APK
+        run: cd apps/mobile && flutter build apk --debug
+
+      - name: Upload mobile reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-reports
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            apps/mobile/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: mobile
+          files: apps/mobile/coverage/lcov.info
+
   docs:
     name: docs-diagrams
     needs: changes
@@ -250,3 +486,105 @@ jobs:
 
       - name: Verify architecture Mermaid blocks and C4 export freshness
         run: bash scripts/ci/check_diagrams.sh
+
+  catalog:
+    name: catalog
+    needs: changes
+    if: ${{ needs.changes.outputs.catalog == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Go toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Validate catalog templates and fixtures
+        working-directory: services/core
+        run: go run ./cmd/api catalog validate --dir ../../catalog/templates
+
+      - name: Scrub-check catalog templates
+        run: python3 scripts/catalog/scrub_check.py catalog/templates/
+
+      - name: Run Dart fixture parity tests
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter test test/ingestion/template_fixtures_test.dart
+
+  workflow-lint:
+    name: workflow-lint
+    needs: changes
+    if: needs.changes.outputs.ci == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go uv
+
+      - name: Run pinned actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          actionlint .github/workflows/*.yml
+
+      # Report-only until pre-existing findings in ai-service.yml, jira-sync.yml,
+      # and publish.yml are cleared by the workflow security audit (002/T050).
+      - name: Run pinned zizmor (report-only)
+        continue-on-error: true
+        run: uv tool run zizmor==1.5.2 --min-severity medium .github/workflows
+
+  ai-eval:
+    name: ai-eval
+    needs: changes
+    if: needs.changes.outputs.ai == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Placeholder eval gate
+        run: echo "eval suite arrives in feature 007"
+
+  ci-ok:
+    name: ci-ok
+    needs: [changes, governance, contracts, backend, ai, mobile, catalog, docs, workflow-lint, ai-eval]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check all upstream CI job results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          bad = []
+          for name, info in sorted(needs.items()):
+              result = info.get("result", "")
+              print(f"{name:16s} {result}")
+              if result not in ("success", "skipped"):
+                  bad.append((name, result))
+          if bad:
+              print("ci-ok FAILED:", ", ".join(f"{n}={r}" for n, r in bad), file=sys.stderr)
+              sys.exit(1)
+          print("ci-ok PASSED")
+          EOF

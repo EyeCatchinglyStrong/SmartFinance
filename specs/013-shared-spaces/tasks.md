@@ -92,7 +92,7 @@ description: "Task list for 013-shared-spaces"
 
 - [x] T025 [back] API test matrix for every `spaces` operation covering 200/201/204, 400/422, 401, 403, 404, 409, 429; add 200 + 4xx `examples` to each operation in `openapi.yaml` (rubric #4, #10)
 - [ ] T026 [front] Two-device Patrol E2E `integration_test/spaces_test.dart` against `make dev-up`: create → join → 4 expenses → settle; record SC-001
-- [ ] T027 [P] [devops] Add the spaces scenario (`GET /v1/spaces/{id}` with 2,000 expenses) to the 020 k6 suite seed script `scripts/perf/seed_spaces.sql` (synthetic data)
+- [x] T027 [P] [devops] Add the spaces scenario (`GET /v1/spaces/{id}` with 2,000 expenses) to the 020 k6 suite seed script `scripts/perf/seed_spaces.sql` (synthetic data)
 - [x] T028 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#2 RBAC adds space roles, #11 E2E, #17 atomic expense write) and `docs/architecture/backend-architecture.md` with the spaces module
 
 ---

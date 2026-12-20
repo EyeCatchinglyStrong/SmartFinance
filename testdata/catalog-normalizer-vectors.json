@@ -1,0 +1,175 @@
+{
+  "description": "Shared parity vectors for template normalizers jalali_date, time_hm, merchant_clean, and occurred_at (Asia/Tehran +03:30 to UTC).",
+  "jalali_date": [
+    {
+      "name": "four-digit slash",
+      "input": "1404/01/15",
+      "want": "1404-01-15"
+    },
+    {
+      "name": "four-digit dash",
+      "input": "1404-11-22",
+      "want": "1404-11-22"
+    },
+    {
+      "name": "single-digit month and day",
+      "input": "1404/7/5",
+      "want": "1404-07-05"
+    },
+    {
+      "name": "two-digit year maps to 1400+",
+      "input": "04/08/09",
+      "want": "1404-08-09"
+    },
+    {
+      "name": "persian digits and spaces",
+      "input": " ۱۴۰۴/۰۳/۱۷ ",
+      "want": "1404-03-17"
+    },
+    {
+      "name": "arabic-indic digits",
+      "input": "١٤٠٤-٠٦-٣١",
+      "want": "1404-06-31"
+    },
+    {
+      "name": "leap year 1403 esfand 30 valid",
+      "input": "1403/12/30",
+      "want": "1403-12-30"
+    },
+    {
+      "name": "leap year 1399 esfand 30 valid",
+      "input": "1399-12-30",
+      "want": "1399-12-30"
+    },
+    {
+      "name": "non-leap year 1404 esfand 30 invalid",
+      "input": "1404/12/30",
+      "want_error": true
+    },
+    {
+      "name": "month 13 invalid",
+      "input": "1404/13/01",
+      "want_error": true
+    },
+    {
+      "name": "month 7 day 31 invalid",
+      "input": "1404/07/31",
+      "want_error": true
+    },
+    {
+      "name": "month 0 invalid",
+      "input": "1404/00/10",
+      "want_error": true
+    },
+    {
+      "name": "day 0 invalid",
+      "input": "1404/02/00",
+      "want_error": true
+    },
+    {
+      "name": "malformed text invalid",
+      "input": "not-a-date",
+      "want_error": true
+    }
+  ],
+  "time_hm": [
+    {
+      "name": "single-digit hour padded",
+      "input": "9:05",
+      "want": "09:05"
+    },
+    {
+      "name": "24-hour standard",
+      "input": "14:30",
+      "want": "14:30"
+    },
+    {
+      "name": "strips seconds",
+      "input": "14:30:45",
+      "want": "14:30"
+    },
+    {
+      "name": "persian digits trimmed",
+      "input": " ۰۸:۰۷ ",
+      "want": "08:07"
+    },
+    {
+      "name": "midnight valid",
+      "input": "00:00",
+      "want": "00:00"
+    },
+    {
+      "name": "end of day valid",
+      "input": "23:59",
+      "want": "23:59"
+    },
+    {
+      "name": "hour 24 invalid",
+      "input": "24:00",
+      "want_error": true
+    },
+    {
+      "name": "minute 60 invalid",
+      "input": "12:60",
+      "want_error": true
+    },
+    {
+      "name": "malformed text invalid",
+      "input": "morning",
+      "want_error": true
+    }
+  ],
+  "merchant_clean": [
+    {
+      "name": "arabic yeh and kaf normalized to persian",
+      "input": "كافه يزد",
+      "want": "کافه یزد"
+    },
+    {
+      "name": "arabic teh marbuta normalized to heh",
+      "input": "مدرسة البرز",
+      "want": "مدرسه البرز"
+    },
+    {
+      "name": "collapses whitespace nbsp tabs newlines",
+      "input": "اسنپ\u00a0\u00a0  فود\t\nتهران",
+      "want": "اسنپ فود تهران"
+    },
+    {
+      "name": "trims leading and trailing noise punctuation",
+      "input": "  :--_•،. فروشگاه لمیز * / \\  ",
+      "want": "فروشگاه لمیز"
+    },
+    {
+      "name": "empty after trim",
+      "input": "  --**..  ",
+      "want": ""
+    }
+  ],
+  "occurred_at": [
+    {
+      "name": "nowruz midnight wrap-around to previous UTC day",
+      "date": "1404-01-01",
+      "time": "01:00",
+      "want_utc": "2025-03-20T21:30:00Z"
+    },
+    {
+      "name": "leap day 1403-12-30 noon tehran",
+      "date": "1403-12-30",
+      "time": "12:00",
+      "want_utc": "2025-03-20T08:30:00Z"
+    },
+    {
+      "name": "missing time defaults to 00:00 tehran",
+      "date": "1404-01-02",
+      "time": "",
+      "want_utc": "2025-03-21T20:30:00Z"
+    },
+    {
+      "name": "mid-day summer date fixed offset +03:30 (no DST)",
+      "date": "1404-04-15",
+      "time": "14:30",
+      "want_utc": "2025-07-06T11:00:00Z"
+    }
+  ]
+}

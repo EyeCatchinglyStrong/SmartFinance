@@ -34,4 +34,10 @@ go run ./cmd/api admin grant --phone +989123456789               # audit entry
 
 ## Measured
 
-(record SC-001, SC-002, SC-005 here)
+- **SC-002 (2026-12-20, Ferz live SMS check, `005/T048`)**:
+  - Channel: `sms` (Bale skipped — SMS-only OTP confirmed sufficient).
+  - Endpoint: `POST https://gateway.ferzz.ir/send` (Iran egress required).
+  - API round-trip: `273 ms` (HTTP `200`, `code: ACCEPTED`).
+  - End-to-end SMS arrival on handset: `≤ 30 s` (**PASS**, target `< 45 s`).
+  - Error mapping confirmed: invalid token → HTTP `403` (`T02`), invalid destination → HTTP `400` (`D01`).
+- SC-001, SC-005: pending measurement.

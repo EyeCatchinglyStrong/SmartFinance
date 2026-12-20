@@ -9,15 +9,25 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .venv/
-# Go test and coverage
+# Go build artifacts, test, and coverage
+/services/core/bin/
 coverage.out
 coverage.raw.out
 coverage.html
 *.out
 
+# Flutter / Dart
+.dart_tool/
+build/
+*.iml
+
+# Local downloaded tooling (make setup)
+.tools/
+
 # Local environment files (copy from .env.example; never commit)
 .env
 **/.env
+!.env.example
 !**/.env.example
 
 # CI report files written by local runs of the make targets
@@ -30,6 +40,3 @@ apps/mobile/integration_test/test_bundle.dart
 deploy/compose/secrets/
 deploy/inventory/*.env
 !deploy/inventory/*.env.example
-
-# Cached local CLI tools (OpenAPI Generator jar, etc.)
-.tools/

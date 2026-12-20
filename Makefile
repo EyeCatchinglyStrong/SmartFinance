@@ -1,4 +1,4 @@
-.PHONY: help ci-governance generate-proto generate-mobile-api generate-mobile-l10n contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto generate-mobile-api generate-mobile-l10n contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated check-generated-mobile core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -18,6 +18,9 @@ IMAGE_TAG ?= $(or $(shell sed -n 's/^IMAGE_TAG=//p' $(COMPOSE_ENV) 2>/dev/null),
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
+setup: ## Download pinned local tools (openapi-generator-cli) into .tools/
+	@sh scripts/setup-openapi-generator.sh
+
 ci-governance: ## Check branch name and commit subjects against git-workflow.md (needs origin/main fetched)
 	@BRANCH_NAME="$$(git branch --show-current)" bash scripts/ci/check-branch-name.sh
 	@bash scripts/ci/check-commits.sh
@@ -30,6 +33,9 @@ docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device
 check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render and C4 exports are fresh
 	@./scripts/ci/check_diagrams.sh
 
+proto-lint: ## Lint protobuf contracts with buf
+	cd proto && buf lint
+
 generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
 	cd proto && buf generate
 
@@ -39,17 +45,27 @@ generate-mobile-api: ## Generate deterministic Dart REST client smartfinance_api
 generate-mobile-l10n: ## Generate Dart localization files from ARB templates
 	@cd apps/mobile && $(FLUTTER) gen-l10n
 
-generate: generate-mobile-api generate-mobile-l10n ## Generate taxonomy seed files, mobile REST client, and mobile l10n
-	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
+generate: ## Generate taxonomy seed files for core, mobile, and ai
+	@uv run --with pyyaml python scripts/catalog/gen_taxonomy.py
 
 catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
-check-generated: generate mobile-drift-schema ## Verify no git diff or untracked drift in generated taxonomy, mobile API, mobile l10n, and Drift schema files
-	@git diff --cached --exit-code HEAD -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/
-	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/
-	@untracked=$$(git status --porcelain --untracked-files=normal -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/ | grep '^??' || true); \
+TAXONOMY_GENERATED_PATHS := catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+MOBILE_GENERATED_PATHS := apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/
+
+define check-generated-paths
+	@git diff --cached --exit-code HEAD -- $(1)
+	@git diff --exit-code -- $(1)
+	@untracked=$$(git status --porcelain --untracked-files=normal -- $(1) | grep '^??' || true); \
 	if [ -n "$$untracked" ]; then echo "Untracked generated files detected:"; echo "$$untracked"; exit 1; fi
+endef
+
+check-generated: generate ## Verify generated taxonomy files have no drift
+	$(call check-generated-paths,$(TAXONOMY_GENERATED_PATHS))
+
+check-generated-mobile: generate-mobile-api generate-mobile-l10n mobile-drift-schema ## Verify generated Flutter artifacts have no drift
+	$(call check-generated-paths,$(MOBILE_GENERATED_PATHS))
 
 contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
 	@bash scripts/ci/contracts-breaking.sh
@@ -62,16 +78,34 @@ core-format-check: ## Check gofmt -s formatting of services/core (generated code
 core-lint: ## Run golangci-lint on services/core
 	@cd services/core && golangci-lint run $(CORE_LINT_ARGS)
 
+ai-format-check: ## Check ruff formatting in services/ai
+	@cd services/ai && uv run ruff format --check .
+
+ai-lint: ## Run ruff lint and mypy in services/ai
+	@cd services/ai && uv run ruff check . && uv run mypy src tests
+
+ai-test: ## Run pytest in services/ai
+	@cd services/ai && uv run pytest -q --junitxml=junit.xml
+
+ai-coverage: ## Run pytest with coverage reports in services/ai
+	@cd services/ai && uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml --junitxml=junit.xml
+
 .PHONY: mobile-drift-schema
 mobile-drift-schema: ## Export the current device schema (v2) and generate migration verification helpers
 	@cd apps/mobile && mkdir -p drift_schemas test/generated_migrations
 	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v2.json
 	@cd apps/mobile && dart run drift_dev schema generate drift_schemas test/generated_migrations
 
+mobile-format-check: ## Check dart formatting in apps/mobile
+	@cd apps/mobile && dart format --output=none --set-exit-if-changed lib test
+
 mobile-lint: ## Check mobile design tokens and database access, then analyze Flutter source
 	@bash scripts/check-design-tokens.sh
 	@bash scripts/check-table-access.sh
 	@cd apps/mobile && $(FLUTTER) analyze
+
+mobile-test: ## Run mobile tests with coverage
+	@cd apps/mobile && $(FLUTTER) test --coverage $(FLUTTER_TEST_ARGS)
 
 mobile-coverage: ## Run mobile tests with coverage and check >=85% receipt/format gate
 	@cd apps/mobile && $(FLUTTER) test --coverage $(FLUTTER_TEST_ARGS)

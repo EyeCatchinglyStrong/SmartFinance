@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -29,10 +30,12 @@ func (ctrl *AdminStudioController) ListTemplates(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{
-		"bundle_version": ver,
-		"templates":      items,
-	})
+	var bundleSHA, keyID string
+	if bundles, berr := ctrl.svc.ListBundles(c.Request.Context(), 1); berr == nil && len(bundles) > 0 {
+		bundleSHA = bundles[0].SHA256
+		keyID = bundles[0].KeyID
+	}
+	c.JSON(http.StatusOK, toAdminTemplateListDTO(items, ver, bundleSHA, keyID))
 }
 
 func (ctrl *AdminStudioController) ListBundles(c *gin.Context) {
@@ -47,14 +50,20 @@ func (ctrl *AdminStudioController) ListBundles(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"bundles": bundles})
+	out := make([]bundleInfoDTO, 0, len(bundles))
+	for _, b := range bundles {
+		out = append(out, toBundleInfoDTO(b))
+	}
+	c.JSON(http.StatusOK, gin.H{"bundles": out})
 }
 
 type createDraftRequest struct {
-	BankID         string  `json:"bank_id" binding:"required"`
+	Source         string  `json:"source" binding:"required"`
+	TemplateID     *string `json:"template_id"`
 	BaseTemplateID *string `json:"base_template_id"`
 	ProposalID     *string `json:"proposal_id"`
-	YAML           string  `json:"yaml" binding:"required"`
+	BankID         string  `json:"bank_id"`
+	YAML           string  `json:"yaml"`
 }
 
 func (ctrl *AdminStudioController) CreateDraft(c *gin.Context) {
@@ -67,21 +76,73 @@ func (ctrl *AdminStudioController) CreateDraft(c *gin.Context) {
 		controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "invalid draft payload", nil)
 		return
 	}
+	bankID := strings.TrimSpace(req.BankID)
+	baseTemplateID := req.BaseTemplateID
+	if baseTemplateID == nil && req.TemplateID != nil && strings.TrimSpace(*req.TemplateID) != "" {
+		t := strings.TrimSpace(*req.TemplateID)
+		baseTemplateID = &t
+	}
+	yamlBody := strings.TrimSpace(req.YAML)
 	var propID *uuidv7.UUID
-	if req.ProposalID != nil && strings.TrimSpace(*req.ProposalID) != "" {
-		parsed, err := uuidv7.Parse(*req.ProposalID)
+
+	switch strings.TrimSpace(req.Source) {
+	case "proposal":
+		if req.ProposalID == nil || strings.TrimSpace(*req.ProposalID) == "" {
+			controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "proposal_id is required when source is proposal", nil)
+			return
+		}
+		parsed, err := uuidv7.Parse(strings.TrimSpace(*req.ProposalID))
 		if err != nil {
 			controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "invalid proposal_id", nil)
 			return
 		}
 		propID = &parsed
+		prop, err := ctrl.svc.GetProposal(c.Request.Context(), parsed)
+		if err != nil {
+			if errors.Is(err, portpg.ErrNotFound) {
+				controllers.RenderProblem(c, http.StatusNotFound, "not-found", "proposal not found", nil)
+				return
+			}
+			mapAdminErr(c, err)
+			return
+		}
+		if bankID == "" {
+			bankID = prop.BankID
+		}
+		if baseTemplateID == nil {
+			baseTemplateID = prop.BaseTemplateID
+		}
+		if yamlBody == "" {
+			yamlBody = strings.TrimSpace(prop.ProposedYAML)
+		}
+	case "template":
+		if baseTemplateID == nil || strings.TrimSpace(*baseTemplateID) == "" {
+			controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "template_id is required when source is template", nil)
+			return
+		}
+		if bankID == "" {
+			bankID = "bank-unknown"
+		}
+	case "empty":
+		if bankID == "" {
+			controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "bank_id is required when source is empty", nil)
+			return
+		}
+	default:
+		controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "source must be one of template, proposal, empty", nil)
+		return
 	}
-	draft, err := ctrl.svc.CreateDraft(c.Request.Context(), uid, req.BankID, req.BaseTemplateID, propID, req.YAML)
+
+	if yamlBody == "" {
+		yamlBody = "id: draft_" + bankID + "\nbank_id: " + bankID + "\npattern: '^$'\nfixtures: []\n"
+	}
+
+	draft, err := ctrl.svc.CreateDraft(c.Request.Context(), uid, bankID, baseTemplateID, propID, yamlBody)
 	if err != nil {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, draft)
+	c.JSON(http.StatusCreated, toTemplateDraftDTO(draft))
 }
 
 func (ctrl *AdminStudioController) ListDrafts(c *gin.Context) {
@@ -90,7 +151,11 @@ func (ctrl *AdminStudioController) ListDrafts(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"drafts": items})
+	out := make([]templateDraftDTO, 0, len(items))
+	for i := range items {
+		out = append(out, toTemplateDraftDTO(&items[i]))
+	}
+	c.JSON(http.StatusOK, gin.H{"drafts": out})
 }
 
 func parseDraftParam(c *gin.Context) (uuidv7.UUID, bool) {
@@ -118,7 +183,7 @@ func (ctrl *AdminStudioController) GetDraft(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, draft)
+	c.JSON(http.StatusOK, toTemplateDraftDTO(draft))
 }
 
 type updateDraftRequest struct {
@@ -149,7 +214,7 @@ func (ctrl *AdminStudioController) UpdateDraft(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, draft)
+	c.JSON(http.StatusOK, toTemplateDraftDTO(draft))
 }
 
 func (ctrl *AdminStudioController) DeleteDraft(c *gin.Context) {
@@ -186,12 +251,12 @@ func (ctrl *AdminStudioController) TestDraft(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, rep)
+	c.JSON(http.StatusOK, toDraftTestResultDTO(*rep))
 }
 
 type publishBundleRequest struct {
-	TOTPCode              string   `json:"totp_code" binding:"required"`
-	DraftIDs              []string `json:"draft_ids"`
+	TOTP                  string   `json:"totp" binding:"required"`
+	DraftIDs              []string `json:"draft_ids" binding:"required,min=1"`
 	ExpectedActiveVersion int      `json:"expected_active_version"`
 }
 
@@ -214,7 +279,7 @@ func (ctrl *AdminStudioController) PublishBundle(c *gin.Context) {
 		}
 		ids = append(ids, id)
 	}
-	res, err := ctrl.svc.PublishBundle(c.Request.Context(), uid, req.TOTPCode, ids, req.ExpectedActiveVersion)
+	res, err := ctrl.svc.PublishBundle(c.Request.Context(), uid, req.TOTP, ids, req.ExpectedActiveVersion)
 	if err != nil {
 		if errors.Is(err, portpg.ErrNotFound) {
 			controllers.RenderProblem(c, http.StatusNotFound, "not-found", "draft not found", nil)
@@ -223,5 +288,12 @@ func (ctrl *AdminStudioController) PublishBundle(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, res)
+	c.JSON(http.StatusCreated, bundleInfoDTO{
+		Version:       res.Version,
+		SHA256:        res.SHA256,
+		KeyID:         res.KeyID,
+		PublishedAt:   time.Now().UTC().Format(time.RFC3339),
+		PublishedBy:   nil,
+		TemplateCount: len(ids),
+	})
 }

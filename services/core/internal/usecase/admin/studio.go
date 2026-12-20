@@ -135,6 +135,10 @@ func (s *StudioService) DeleteDraft(ctx context.Context, id uuidv7.UUID) error {
 	return s.repo.DeleteDraft(ctx, id)
 }
 
+func (s *StudioService) GetProposal(ctx context.Context, id uuidv7.UUID) (*entities.TemplateProposal, error) {
+	return s.repo.GetProposal(ctx, id)
+}
+
 func (s *StudioService) TestDraft(ctx context.Context, actorID, id uuidv7.UUID) (*DraftTestReport, error) {
 	draft, err := s.repo.GetDraft(ctx, id)
 	if err != nil {

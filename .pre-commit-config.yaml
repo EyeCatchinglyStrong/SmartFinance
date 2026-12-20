@@ -1,7 +1,30 @@
-# Local git hooks (002 T009). Install once with:
-#   pre-commit install --hook-type commit-msg
-default_install_hook_types: [commit-msg]
+# Local git hooks (001/T019, 002/T009). Install once with:
+#   uvx pre-commit install
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--unsafe]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^services/ai/.*\.py$
+      - id: ruff-format
+        files: ^services/ai/.*\.py$
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
   - repo: local
     hooks:
       - id: conventional-commit-header
@@ -10,3 +33,31 @@ repos:
         language: system
         stages: [commit-msg]
         always_run: true
+      - id: gofmt
+        name: gofmt
+        entry: bash -c 'gofmt -s -w "$@"' --
+        language: system
+        files: ^services/core/.*\.go$
+        exclude: (\.pb\.go|_gen\.go|tests/archtest/testdata/|internal/infrastructure/grpc/gen/)
+      - id: dart-format
+        name: dart format
+        entry: dart format
+        language: system
+        files: ^apps/mobile/.*\.dart$
+        exclude: (\.g\.dart|\.freezed\.dart|packages/smartfinance_api/)
+      - id: buf-format
+        name: buf format
+        entry: buf format -w
+        language: system
+        files: ^proto/.*\.proto$
+      - id: block-mcp-config
+        name: block .agents/mcp_config.json
+        entry: bash -c 'echo "Refusing to stage .agents/mcp_config.json (may contain auth-bearing MCP URLs)" >&2; exit 1'
+        language: system
+        files: ^\.agents/mcp_config\.json$
+      - id: scrub-check
+        name: catalog & fixture scrub check
+        entry: python3 scripts/catalog/scrub_check.py
+        language: system
+        files: ^(catalog/templates/|testdata/)
+        exclude: (pii-redaction-vectors|scrubber-vectors|skeleton-vectors)\.json$

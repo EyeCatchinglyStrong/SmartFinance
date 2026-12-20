@@ -3,7 +3,6 @@ package v1
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -30,7 +29,11 @@ func (ctrl *AdminProposalsController) ListProposals(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"proposals": items})
+	out := make([]templateProposalDTO, 0, len(items))
+	for _, p := range items {
+		out = append(out, toTemplateProposalDTO(p))
+	}
+	c.JSON(http.StatusOK, gin.H{"proposals": out})
 }
 
 func parseProposalParam(c *gin.Context) (uuidv7.UUID, bool) {
@@ -58,7 +61,17 @@ func (ctrl *AdminProposalsController) GetSamples(c *gin.Context) {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"samples": samples})
+	if len(samples) > 10 {
+		samples = samples[:10]
+	}
+	out := make([]proposalSampleDTO, 0, len(samples))
+	for _, s := range samples {
+		out = append(out, proposalSampleDTO{
+			SkeletonText: s.SkeletonText,
+			DeviceCount:  s.SeenCount,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"samples": out})
 }
 
 type rejectProposalRequest struct {
@@ -75,7 +88,10 @@ func (ctrl *AdminProposalsController) RejectProposal(c *gin.Context) {
 		return
 	}
 	var req rejectProposalRequest
-	_ = c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil || len(strings.TrimSpace(req.Reason)) < 3 {
+		controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "reason must be at least 3 characters", nil)
+		return
+	}
 	if err := ctrl.svc.RejectProposal(c.Request.Context(), uid, id, req.Reason); err != nil {
 		if errors.Is(err, portpg.ErrNotFound) {
 			controllers.RenderProblem(c, http.StatusNotFound, "not-found", "proposal not found", nil)
@@ -88,16 +104,22 @@ func (ctrl *AdminProposalsController) RejectProposal(c *gin.Context) {
 }
 
 func (ctrl *AdminProposalsController) GetQuality(c *gin.Context) {
-	windowDays := 7
-	if raw := c.Query("window_days"); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-			windowDays = n
-		}
+	windowDays := 1
+	switch strings.TrimSpace(c.Query("window")) {
+	case "", "24h":
+		windowDays = 1
+	case "7d":
+		windowDays = 7
+	case "30d":
+		windowDays = 30
+	default:
+		controllers.RenderProblem(c, http.StatusUnprocessableEntity, "invalid-params", "window must be one of 24h, 7d, 30d", nil)
+		return
 	}
 	stats, err := ctrl.svc.GetQuality(c.Request.Context(), windowDays)
 	if err != nil {
 		mapAdminErr(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, stats)
+	c.JSON(http.StatusOK, toQualityStatsDTO(stats))
 }

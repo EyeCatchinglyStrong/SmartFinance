@@ -4,15 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-GENERATOR_VERSION="7.28.0"
-GENERATOR_SHA256="5790e99b92fb0d3c423aebe524222fbb7b835e7088bafcc4f241f93f73845b00"
-
 OPENAPITOOLS_CONFIG="${REPO_ROOT}/apps/mobile/openapitools.json"
 OPENAPITOOLS_DIR="$(dirname "${OPENAPITOOLS_CONFIG}")"
-TOOLS_DIR="${REPO_ROOT}/.tools"
-JAR_PATH="${TOOLS_DIR}/openapi-generator-cli-${GENERATOR_VERSION}.jar"
-DEFAULT_URL="https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/${GENERATOR_VERSION}/openapi-generator-cli-${GENERATOR_VERSION}.jar"
-JAR_URL="${OPENAPI_GENERATOR_URL:-${DEFAULT_URL}}"
 
 if [[ ! -f "${OPENAPITOOLS_CONFIG}" ]]; then
   echo "error: openapitools.json not found at ${OPENAPITOOLS_CONFIG}" >&2
@@ -67,11 +60,6 @@ EOF
 } < <(dart run "${TMP_CONFIG_PARSER}" "${OPENAPITOOLS_CONFIG}" | tr -d '\r')
 rm -f "${TMP_CONFIG_PARSER}"
 trap - EXIT
-
-if [[ "${CONFIG_VERSION}" != "${GENERATOR_VERSION}" ]]; then
-  echo "error: ${OPENAPITOOLS_CONFIG} pins version '${CONFIG_VERSION}', expected '${GENERATOR_VERSION}'" >&2
-  exit 1
-fi
 
 SPEC_PATH="$(cd "${OPENAPITOOLS_DIR}/$(dirname "${INPUT_SPEC_REL}")" && pwd)/$(basename "${INPUT_SPEC_REL}")"
 OUT_PARENT_REL="$(dirname "${OUTPUT_REL}")"
@@ -128,29 +116,12 @@ if [[ "${JAVA_MAJOR}" == "1" ]]; then
 fi
 
 if ! [[ "${JAVA_MAJOR}" =~ ^[0-9]+$ ]] || (( JAVA_MAJOR < 17 )); then
-  echo "error: OpenAPI Generator ${GENERATOR_VERSION} requires Java >= 17, but '${JAVA_CMD}' reported: ${JAVA_VERSION_RAW}" >&2
+  echo "error: OpenAPI Generator requires Java >= 17, but '${JAVA_CMD}' reported: ${JAVA_VERSION_RAW}" >&2
   echo "hint: Set JAVA_HOME or JAVA_BIN to JDK 17+ (e.g. D:/android/android/jbr on Windows)." >&2
   exit 1
 fi
 
-mkdir -p "${TOOLS_DIR}"
-if [[ ! -f "${JAR_PATH}" ]]; then
-  echo "Downloading OpenAPI Generator CLI ${GENERATOR_VERSION} from ${JAR_URL}..."
-  TMP_JAR="${JAR_PATH}.tmp.$$"
-  trap 'rm -f "${TMP_JAR}"' EXIT
-  curl -fsSL "${JAR_URL}" -o "${TMP_JAR}"
-  mv "${TMP_JAR}" "${JAR_PATH}"
-  trap - EXIT
-fi
-
-ACTUAL_SHA256="$(compute_sha256 "${JAR_PATH}")"
-if [[ "${ACTUAL_SHA256}" != "${GENERATOR_SHA256}" ]]; then
-  echo "error: SHA-256 checksum mismatch for ${JAR_PATH}" >&2
-  echo "  expected: ${GENERATOR_SHA256}" >&2
-  echo "  actual:   ${ACTUAL_SHA256}" >&2
-  echo "Refusing to execute unverified JAR." >&2
-  exit 1
-fi
+JAR_PATH="$(sh "${SCRIPT_DIR}/setup-openapi-generator.sh" "${CONFIG_VERSION}")"
 
 # Generate into a clean package so stale build_runner state cannot affect output.
 if [[ -d "${OUT_DIR}" ]]; then

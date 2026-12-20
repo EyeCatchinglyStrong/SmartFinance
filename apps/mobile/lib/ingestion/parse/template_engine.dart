@@ -11,6 +11,7 @@ class TemplateMatch {
     required this.fields,
     this.balanceAfterMinor,
     this.categoryHint,
+    this.occurredAt,
   });
 
   final String templateId;
@@ -20,6 +21,7 @@ class TemplateMatch {
   final int amountMinor;
   final int? balanceAfterMinor;
   final String? categoryHint;
+  final DateTime? occurredAt;
   final Map<String, String> fields;
 }
 
@@ -55,6 +57,14 @@ class TemplateEngine {
         continue;
       final balance = template.toRials(fields['balance'], 'balance');
       if (fields.containsKey('balance') && balance == null) continue;
+      DateTime? occurredAt;
+      if (fields.containsKey('date')) {
+        try {
+          occurredAt = jalaliDateTimeToUtc(fields['date']!, fields['time']);
+        } on Object {
+          occurredAt = null;
+        }
+      }
       return TemplateMatch(
         templateId: template.id,
         bankId: bankId,
@@ -65,6 +75,7 @@ class TemplateEngine {
         amountMinor: amount,
         balanceAfterMinor: balance,
         categoryHint: template.categoryHint,
+        occurredAt: occurredAt,
         fields: Map.unmodifiable(fields),
       );
     }
@@ -105,10 +116,10 @@ class _Template {
         value = switch (operation) {
           'persian_digits' => normalizeDigits(value!),
           'strip_separators' => value!.replaceAll(RegExp(r'[,٬،\s]'), ''),
-          'trim' ||
-          'merchant_clean' ||
-          'jalali_date' ||
-          'time_hm' => value!.trim(),
+          'trim' => value!.trim(),
+          'merchant_clean' => normalizeMerchantClean(value!),
+          'jalali_date' => normalizeJalaliDate(value!),
+          'time_hm' => normalizeTimeHM(value!),
           'direction_map' || 'toman_to_rial' => value,
           _ => throw const FormatException('Unknown template normalizer.'),
         };
