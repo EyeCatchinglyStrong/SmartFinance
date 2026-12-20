@@ -36,6 +36,7 @@ jobs:
       ai: ${{ steps.areas.outputs.ai }}
       mobile: ${{ steps.areas.outputs.mobile }}
       contracts: ${{ steps.filter.outputs.contracts }}
+      catalog: ${{ steps.filter.outputs.catalog }}
       docs: ${{ steps.filter.outputs.docs }}
       ci: ${{ steps.filter.outputs.ci }}
       postgres_image: ${{ steps.images.outputs.postgres }}
@@ -67,6 +68,11 @@ jobs:
             contracts:
               - 'proto/**'
               - 'services/core/api/**'
+            catalog:
+              - 'catalog/**'
+              - 'scripts/catalog/**'
+              - 'apps/mobile/assets/catalog/**'
+              - 'apps/mobile/test/ingestion/template_fixtures_test.dart'
             docs:
               - 'docs/architecture/**'
               - 'scripts/ci/check_diagrams.sh'
@@ -250,3 +256,41 @@ jobs:
 
       - name: Verify architecture Mermaid blocks and C4 export freshness
         run: bash scripts/ci/check_diagrams.sh
+
+  catalog:
+    name: catalog
+    needs: changes
+    if: ${{ needs.changes.outputs.catalog == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Go toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Validate catalog templates and fixtures
+        working-directory: services/core
+        run: go run ./cmd/api catalog validate --dir ../../catalog/templates
+
+      - name: Scrub-check catalog templates
+        run: python3 scripts/catalog/scrub_check.py catalog/templates/
+
+      - name: Run Dart fixture parity tests
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter test test/ingestion/template_fixtures_test.dart
