@@ -321,6 +321,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: core
+          files: services/core/coverage.out
+
   ai:
     name: ai
     needs: changes
@@ -369,6 +379,16 @@ jobs:
             services/ai/junit.xml
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: ai
+          files: services/ai/coverage.xml
 
   mobile:
     name: mobile
@@ -434,6 +454,16 @@ jobs:
             apps/mobile/coverage/lcov.info
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload coverage to Codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: mobile
+          files: apps/mobile/coverage/lcov.info
 
   docs:
     name: docs-diagrams
