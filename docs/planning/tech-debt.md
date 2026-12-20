@@ -15,7 +15,7 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 | **TD-003** | C-7 | Live Iran-egress verification of Nobitex `USDTIRT` unit (IRR vs IRT) & fallback exchange adapter | P1 | Staging host with Iran egress (`docs/ops/crypto-providers.md`) | Mohammad Yavari | Open |
 | **TD-004** | H-7 | Distributed Redis `SetNX` in-flight lock for `IdempotencyStore` (eliminate concurrent retry TOCTOU) | P2 | Feature `007` Redis `IdempotencyStore` adapter (Part 2) | Mohammad Yavari | Open |
 | **TD-005** | H-9 | `core.outbox_events` `next_retry_at` column + exponential backoff scheduler (eliminate poison-row head-of-line blocking) | P2 | Sprint 2 / Feature `020-performance-hardening` | Mohammad Yavari | Open |
-| **TD-006** | M-7 | Implement `jalali_date`, `time_hm`, and `merchant_clean` normalizers in `catalog/fixtures.go` | P2 | Feature `006` (`006/T005` Part 2, when Persian bank YAML templates land) | Mohammad Yavari | Open |
+| **TD-006** | M-7 | Implement `jalali_date`, `time_hm`, and `merchant_clean` normalizers in `catalog/fixtures.go` | P2 | Feature `006` (`006/T005` Part 2, when Persian bank YAML templates land) | Mohammad Yavari | Closed |
 | **TD-007** | M-5 | Implement `scripts/ci/check-branch-name.sh` so `scripts/ci/tests/check-branch-name_test.sh` passes | P2 | Already tracked as `002/T009` | Mohammad Yavari | Tracked (`002/T009`) |
 
 ---
