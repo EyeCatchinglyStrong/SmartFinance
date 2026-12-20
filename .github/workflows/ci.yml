@@ -370,6 +370,71 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  mobile:
+    name: mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: flutter java
+
+      - name: Cache pub and Gradle packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+          key: mobile-${{ runner.os }}-${{ hashFiles('apps/mobile/pubspec.lock', '.tool-versions') }}
+          restore-keys: |
+            mobile-${{ runner.os }}-
+
+      - name: Install mobile dependencies
+        run: cd apps/mobile && flutter pub get
+
+      # Report-only until the pre-existing 118-file dart format backlog is cleared.
+      - name: Format check (report-only)
+        continue-on-error: true
+        run: make mobile-format-check
+
+      # Report-only until the pre-existing 44 design-token violations are cleared.
+      - name: Lint (report-only)
+        continue-on-error: true
+        run: make mobile-lint
+
+      # Report-only until the 2 pre-existing ingestion test failures are fixed
+      # (scrubber_vectors_test.dart, skeleton_candidate_pipeline_test.dart).
+      - name: Unit tests and coverage (report-only)
+        continue-on-error: true
+        run: make mobile-test
+
+      - name: Build debug APK
+        run: cd apps/mobile && flutter build apk --debug
+
+      - name: Upload mobile reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-reports
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            apps/mobile/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 14
+
   docs:
     name: docs-diagrams
     needs: changes
