@@ -163,7 +163,7 @@ jobs:
 
       - name: Install pinned oasdiff
         run: |
-          go install github.com/tufin/oasdiff@v1.11.7
+          go install github.com/oasdiff/oasdiff@v1.11.7
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Lint protobuf contracts
