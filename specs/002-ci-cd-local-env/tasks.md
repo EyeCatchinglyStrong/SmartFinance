@@ -130,7 +130,7 @@ Not applicable. No user-facing screen.
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] [devops] Implement `scripts/ci/image-size-gate.sh <image-ref> <max-mb>` (sums compressed layer sizes from the manifest; prints a Markdown row for the job summary)
+- [x] T040 [US3] [devops] Implement `scripts/ci/image-size-gate.sh <image-ref> <max-mb>` (sums compressed layer sizes from the manifest; prints a Markdown row for the job summary)
 - [ ] T041 [US3] [devops] Write `.github/workflows/publish.yml`: triggers `push` to `main` and tags `v*.*.*`; top-level `contents: read`; job `images` (matrix `core`, `ai`) with `packages: write`, `id-token: write`, `attestations: write`, `security-events: write`; `docker/metadata-action` tags and labels per research R8; build with `load: true` → Trivy (CRITICAL with fix ⇒ fail; full SARIF uploaded) → size gate (core 40 MB) → push with `provenance: mode=max`, `sbom: true` → `actions/attest-build-provenance`; GHCR login with `GITHUB_TOKEN`; concurrency never cancels (FR-040–FR-043)
 - [ ] T042 [P] [US3] [front] Write `deploy/docker/mobile-build.Dockerfile` on `ghcr.io/cirruslabs/flutter:<pinned>@sha256:…` that runs `flutter pub get` and `flutter build apk --${BUILD_MODE}` and exports the APK through a `scratch` stage for `docker buildx build --output type=local,dest=dist`; add `make apk` (FR-022)
 - [ ] T043 [US3] [devops] Add job `apk-release` to `publish.yml` (main only): build the release APK via `deploy/docker/mobile-build.Dockerfile` (`BUILD_MODE=release`, unsigned) and upload it as an artifact with `retention-days: 30` (FR-044)
