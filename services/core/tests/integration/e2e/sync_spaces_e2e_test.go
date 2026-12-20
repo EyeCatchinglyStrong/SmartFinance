@@ -151,19 +151,19 @@ func TestSync_TwoDevicesPushPullAndRestoreAfterDelete(t *testing.T) {
 		t.Fatalf("device B pull failed: %d %s", pullRec.Code, pullRec.Body.String())
 	}
 	var pull1 struct {
-		Items []struct {
-			Table     string `json:"table"`
-			ID        string `json:"id"`
-			Version   int    `json:"version"`
-			DeletedAt any    `json:"deleted_at"`
-		} `json:"items"`
-		Cursor int64 `json:"cursor"`
+		Changes []struct {
+			TableName string  `json:"TableName"`
+			ID        string  `json:"ID"`
+			Version   int     `json:"Version"`
+			DeletedAt *string `json:"DeletedAt"`
+		} `json:"changes"`
+		NextSeq int64 `json:"next_seq"`
 	}
 	if err := json.Unmarshal(pullRec.Body.Bytes(), &pull1); err != nil {
 		t.Fatalf("unmarshal pull1: %v", err)
 	}
-	if len(pull1.Items) != 4 {
-		t.Fatalf("expected 4 items on initial pull, got %d: %s", len(pull1.Items), pullRec.Body.String())
+	if len(pull1.Changes) != 4 {
+		t.Fatalf("expected 4 items on initial pull, got %d: %s", len(pull1.Changes), pullRec.Body.String())
 	}
 
 	// 3. Device A updates tx1 (v2) and tombstones tx2 (v2)
@@ -188,22 +188,22 @@ func TestSync_TwoDevicesPushPullAndRestoreAfterDelete(t *testing.T) {
 	}
 
 	// 4. Device B pulls incremental delta
-	deltaRec := doReq(devB, http.MethodGet, "/v1/sync/pull?after_seq="+strconv.FormatInt(pull1.Cursor, 10), nil)
+	deltaRec := doReq(devB, http.MethodGet, "/v1/sync/pull?after_seq="+strconv.FormatInt(pull1.NextSeq, 10), nil)
 	if deltaRec.Code != http.StatusOK {
 		t.Fatalf("device B delta pull failed: %d %s", deltaRec.Code, deltaRec.Body.String())
 	}
 	var pull2 struct {
-		Items []struct {
-			ID        string  `json:"id"`
-			Version   int     `json:"version"`
-			DeletedAt *string `json:"deleted_at"`
-		} `json:"items"`
+		Changes []struct {
+			ID        string  `json:"ID"`
+			Version   int     `json:"Version"`
+			DeletedAt *string `json:"DeletedAt"`
+		} `json:"changes"`
 	}
 	if err := json.Unmarshal(deltaRec.Body.Bytes(), &pull2); err != nil {
 		t.Fatalf("unmarshal pull2: %v", err)
 	}
-	if len(pull2.Items) != 2 {
-		t.Fatalf("expected 2 delta items, got %d: %s", len(pull2.Items), deltaRec.Body.String())
+	if len(pull2.Changes) != 2 {
+		t.Fatalf("expected 2 delta items, got %d: %s", len(pull2.Changes), deltaRec.Body.String())
 	}
 
 	// 5. Device B simulates local wipe & restore (after_seq=0)
@@ -212,20 +212,20 @@ func TestSync_TwoDevicesPushPullAndRestoreAfterDelete(t *testing.T) {
 		t.Fatalf("device B restore pull failed: %d %s", restoreRec.Code, restoreRec.Body.String())
 	}
 	var restored struct {
-		Items []struct {
-			ID        string  `json:"id"`
-			Version   int     `json:"version"`
-			DeletedAt *string `json:"deleted_at"`
-		} `json:"items"`
+		Changes []struct {
+			ID        string  `json:"ID"`
+			Version   int     `json:"Version"`
+			DeletedAt *string `json:"DeletedAt"`
+		} `json:"changes"`
 	}
 	if err := json.Unmarshal(restoreRec.Body.Bytes(), &restored); err != nil {
 		t.Fatalf("unmarshal restore: %v", err)
 	}
-	if len(restored.Items) != 4 {
-		t.Fatalf("expected 4 records on full restore, got %d", len(restored.Items))
+	if len(restored.Changes) != 4 {
+		t.Fatalf("expected 4 records on full restore, got %d", len(restored.Changes))
 	}
 	foundTombstone := false
-	for _, item := range restored.Items {
+	for _, item := range restored.Changes {
 		if item.ID == tx2.String() && item.DeletedAt != nil && item.Version == 2 {
 			foundTombstone = true
 		}
@@ -354,9 +354,9 @@ func TestSpaces_TwoUsersExpenseAndSettlementE2E(t *testing.T) {
 	}
 	var plan struct {
 		Transfers []struct {
-			FromMemberID string `json:"from_member_id"`
-			ToMemberID   string `json:"to_member_id"`
-			AmountMinor  int64  `json:"amount_minor"`
+			FromMemberID string `json:"FromMemberID"`
+			ToMemberID   string `json:"ToMemberID"`
+			AmountMinor  int64  `json:"AmountMinor"`
 		} `json:"transfers"`
 	}
 	if err := json.Unmarshal(pr.Body.Bytes(), &plan); err != nil {
