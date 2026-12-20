@@ -4,13 +4,11 @@
 
 BEGIN;
 
-INSERT INTO core.users (id, phone_hmac, role, dek_wrapped, kek_id)
+INSERT INTO core.users (id, phone_hmac, role)
 VALUES (
     '01940000-0000-7000-8000-000000000101',
     decode('0000000000000000000000000000000000000000000000000000000000000101', 'hex'),
-    'user',
-    decode('00', 'hex'),
-    'perf-kek-v1'
+    'user'
 )
 ON CONFLICT (id) DO NOTHING;
 
