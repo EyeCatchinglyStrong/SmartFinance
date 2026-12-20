@@ -556,3 +556,29 @@ jobs:
     steps:
       - name: Placeholder eval gate
         run: echo "eval suite arrives in feature 007"
+
+  ci-ok:
+    name: ci-ok
+    needs: [changes, governance, contracts, backend, ai, mobile, catalog, docs, workflow-lint, ai-eval]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check all upstream CI job results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          bad = []
+          for name, info in sorted(needs.items()):
+              result = info.get("result", "")
+              print(f"{name:16s} {result}")
+              if result not in ("success", "skipped"):
+                  bad.append((name, result))
+          if bad:
+              print("ci-ok FAILED:", ", ".join(f"{n}={r}" for n, r in bad), file=sys.stderr)
+              sys.exit(1)
+          print("ci-ok PASSED")
+          EOF
