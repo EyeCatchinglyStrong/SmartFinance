@@ -1,4 +1,4 @@
-.PHONY: help ci-governance generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -15,8 +15,20 @@ COMPOSE = docker compose -f deploy/compose/compose.yaml --env-file deploy/compos
 IMAGE_REGISTRY ?= $(or $(shell sed -n 's/^IMAGE_REGISTRY=//p' $(COMPOSE_ENV) 2>/dev/null),ghcr.io/eyecatchinglystrong)
 IMAGE_TAG ?= $(or $(shell sed -n 's/^IMAGE_TAG=//p' $(COMPOSE_ENV) 2>/dev/null),dev)
 
+# Pinned openapi-generator-cli jar downloaded by `make setup` (001/T018, R11).
+# Override OPENAPI_GENERATOR_URL to fetch from an internal mirror.
+OPENAPI_GENERATOR_VERSION ?= 7.12.0
+OPENAPI_GENERATOR_SHA256 ?= 33e7dfa7a1f04d58405ee12ae19e2c6fc2a91497cf2e56fa68f1875a95cbf220
+OPENAPI_GENERATOR_URL ?= https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$(OPENAPI_GENERATOR_VERSION)/openapi-generator-cli-$(OPENAPI_GENERATOR_VERSION).jar
+
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
+
+setup: ## Download pinned local tools (openapi-generator-cli) into .tools/
+	@OPENAPI_GENERATOR_VERSION="$(OPENAPI_GENERATOR_VERSION)" \
+	 OPENAPI_GENERATOR_SHA256="$(OPENAPI_GENERATOR_SHA256)" \
+	 OPENAPI_GENERATOR_URL="$(OPENAPI_GENERATOR_URL)" \
+	 sh scripts/setup-openapi-generator.sh
 
 ci-governance: ## Check branch name and commit subjects against git-workflow.md (needs origin/main fetched)
 	@BRANCH_NAME="$$(git branch --show-current)" bash scripts/ci/check-branch-name.sh
