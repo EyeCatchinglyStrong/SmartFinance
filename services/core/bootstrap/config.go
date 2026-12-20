@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -19,31 +20,41 @@ type Config struct {
 	SentryDSN       string
 	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
 	// the outbox relay and the consumers in core-worker.
-	RabbitMQURL        string
-	LogLevel           string
-	NobitexBaseURL     string
-	EtherscanAPIKey    string
-	TronGridAPIKey     string
-	CoinGeckoAPIKey    string
-	MetricsAddr        string
-	PprofEnabled       bool
-	DemoCryptoFallback bool
-	FeedbackHMACKey    string
-	JWTSigningKeyFile  string
-	DemoSmokeToken     string
-	OTPProvider        string
-	FerzBaseURL        string
-	FerzToken          string
-	FerzTokenFile      string
-	FerzTimeout        time.Duration
-	RedisURL           string
-	OTPHMACKey         string
-	PhonePepper        string
-	KEKID              string
-	KEKFile            string
-	KEK                string
-	ALTCHAHMACKey      string
-	ALTCHAHMACKeyFile  string
+	RabbitMQURL            string
+	LogLevel               string
+	CryptoProviders        string
+	EtherscanBaseURL       string
+	EsploraBaseURL         string
+	TronGridBaseURL        string
+	CoinGeckoBaseURL       string
+	NobitexBaseURL         string
+	EtherscanAPIKey        string
+	TronGridAPIKey         string
+	CoinGeckoAPIKey        string
+	CryptoRateEtherscanRPS float64
+	CryptoRateTronGridRPS  float64
+	CryptoRateMempoolRPS   float64
+	CryptoRateCoinGeckoRPS float64
+	CryptoRateNobitexRPS   float64
+	MetricsAddr            string
+	PprofEnabled           bool
+	DemoCryptoFallback     bool
+	FeedbackHMACKey        string
+	JWTSigningKeyFile      string
+	DemoSmokeToken         string
+	OTPProvider            string
+	FerzBaseURL            string
+	FerzToken              string
+	FerzTokenFile          string
+	FerzTimeout            time.Duration
+	RedisURL               string
+	OTPHMACKey             string
+	PhonePepper            string
+	KEKID                  string
+	KEKFile                string
+	KEK                    string
+	ALTCHAHMACKey          string
+	ALTCHAHMACKeyFile      string
 }
 
 // LoadConfig reads and validates configuration from environment variables.
@@ -159,6 +170,54 @@ func LoadConfig() (*Config, error) {
 		classifyTimeout = d
 	}
 
+	cryptoProvidersDefault := "fake"
+	if appEnv == EnvProduction {
+		cryptoProvidersDefault = "real"
+	}
+	cryptoProviders := strings.ToLower(strings.TrimSpace(getEnvOrDefault("CRYPTO_PROVIDERS", cryptoProvidersDefault)))
+	switch cryptoProviders {
+	case "fake", "real":
+	default:
+		return nil, fmt.Errorf("invalid CRYPTO_PROVIDERS %q: must be one of fake, real", cryptoProviders)
+	}
+	if appEnv == EnvProduction && cryptoProviders == "fake" {
+		return nil, fmt.Errorf("CRYPTO_PROVIDERS=fake is forbidden when APP_ENV=production")
+	}
+
+	etherscanAPIKey, err := readEnvOrFile("ETHERSCAN_API_KEY", "ETHERSCAN_API_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
+	tronGridAPIKey, err := readEnvOrFile("TRONGRID_API_KEY", "TRONGRID_API_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
+	coinGeckoAPIKey, err := readEnvOrFile("COINGECKO_API_KEY", "COINGECKO_API_KEY_FILE")
+	if err != nil {
+		return nil, err
+	}
+
+	cryptoRateEtherscanRPS, err := readPositiveFloatEnv("CRYPTO_RATE_ETHERSCAN_RPS")
+	if err != nil {
+		return nil, err
+	}
+	cryptoRateTronGridRPS, err := readPositiveFloatEnv("CRYPTO_RATE_TRONGRID_RPS")
+	if err != nil {
+		return nil, err
+	}
+	cryptoRateMempoolRPS, err := readPositiveFloatEnv("CRYPTO_RATE_MEMPOOL_RPS")
+	if err != nil {
+		return nil, err
+	}
+	cryptoRateCoinGeckoRPS, err := readPositiveFloatEnv("CRYPTO_RATE_COINGECKO_RPS")
+	if err != nil {
+		return nil, err
+	}
+	cryptoRateNobitexRPS, err := readPositiveFloatEnv("CRYPTO_RATE_NOBITEX_RPS")
+	if err != nil {
+		return nil, err
+	}
+
 	cfg := &Config{
 		AppEnv:                 appEnv,
 		HTTPAddr:               httpAddr,
@@ -169,10 +228,20 @@ func LoadConfig() (*Config, error) {
 		SentryDSN:              os.Getenv("SENTRY_DSN"),
 		RabbitMQURL:            strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
 		LogLevel:               logLevel,
+		CryptoProviders:        cryptoProviders,
+		EtherscanBaseURL:       strings.TrimSpace(os.Getenv("ETHERSCAN_BASE_URL")),
+		EsploraBaseURL:         strings.TrimSpace(os.Getenv("ESPLORA_BASE_URL")),
+		TronGridBaseURL:        strings.TrimSpace(os.Getenv("TRONGRID_BASE_URL")),
+		CoinGeckoBaseURL:       strings.TrimSpace(os.Getenv("COINGECKO_BASE_URL")),
 		NobitexBaseURL:         strings.TrimSpace(os.Getenv("NOBITEX_BASE_URL")),
-		EtherscanAPIKey:        strings.TrimSpace(os.Getenv("ETHERSCAN_API_KEY")),
-		TronGridAPIKey:         strings.TrimSpace(os.Getenv("TRONGRID_API_KEY")),
-		CoinGeckoAPIKey:        strings.TrimSpace(os.Getenv("COINGECKO_API_KEY")),
+		EtherscanAPIKey:        etherscanAPIKey,
+		TronGridAPIKey:         tronGridAPIKey,
+		CoinGeckoAPIKey:        coinGeckoAPIKey,
+		CryptoRateEtherscanRPS: cryptoRateEtherscanRPS,
+		CryptoRateTronGridRPS:  cryptoRateTronGridRPS,
+		CryptoRateMempoolRPS:   cryptoRateMempoolRPS,
+		CryptoRateCoinGeckoRPS: cryptoRateCoinGeckoRPS,
+		CryptoRateNobitexRPS:   cryptoRateNobitexRPS,
 		MetricsAddr:            getEnvOrDefault("METRICS_ADDR", ":9090"),
 		PprofEnabled:           strings.EqualFold(strings.TrimSpace(os.Getenv("PPROF_ENABLED")), "true"),
 		DemoCryptoFallback:     strings.EqualFold(strings.TrimSpace(os.Getenv("DEMO_CRYPTO_FALLBACK")), "true"),
@@ -217,4 +286,16 @@ func getEnvOrDefault(key, fallback string) string {
 		return strings.TrimSpace(val)
 	}
 	return fallback
+}
+
+func readPositiveFloatEnv(key string) (float64, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return 0, nil
+	}
+	val, err := strconv.ParseFloat(raw, 64)
+	if err != nil || val <= 0 {
+		return 0, fmt.Errorf("invalid %s %q: must be a positive number", key, raw)
+	}
+	return val, nil
 }

@@ -26,7 +26,7 @@ description: "Task list for 010-crypto-portfolio"
 
 ## Phase 1: Setup
 
-- [ ] T001 [devops] Add `ETHERSCAN_API_KEY_FILE`, `TRONGRID_API_KEY_FILE`, provider base URLs, `CRYPTO_PROVIDERS=fake|real`, and `CRYPTO_RATE_*` to `make dev-secrets`, `deploy/compose/.env.example`, and `services/core/.env.example` (fake by default)
+- [x] T001 [devops] Add `ETHERSCAN_API_KEY_FILE`, `TRONGRID_API_KEY_FILE`, provider base URLs, `CRYPTO_PROVIDERS=fake|real`, and `CRYPTO_RATE_*` to `make dev-secrets`, `deploy/compose/.env.example`, and `services/core/.env.example` (fake by default)
 - [x] T002 [P] [back] Write `testdata/crypto-address-vectors.json` (≥ 40 cases from public EIP-55/BIP-173/BIP-350/base58 test vectors + Tron examples: valid, bad checksum, wrong network, mixed case, BIP-21 URIs) and `testdata/crypto-valuation-expected.json` (balances × prices → expected integer values, incl. overflow) (FR-002, SC-002, SC-003)
 - [x] T003 [P] [back] Write `services/core/config/crypto_tokens.yaml` (USDT/USDC contracts + decimals on ethereum, arbitrum, polygon, bsc, tron) with a startup validator and test (FR-014)
 
