@@ -4,6 +4,12 @@
 
 - **Findings (docs.ferzz.ir, confirmed 2026-12-14 from Go docs)**: Base URL `https://gateway.ferzz.ir`, endpoint `POST /send` with `Content-Type: application/json`. The token goes in the JSON body (`token`). `destination` is the number with country code, no `+`/`00` (`989123456789`). `action: "sms"` uses `payload: {"code": "12345"}`; `action: "sam"` (messengers) uses `payload: {"messenger_type": "bale", "code": "12345"}` (`messenger_type` ∈ `telegram|eitaa|bale`). Ferz also offers `flashcall` and `voice`. Success response: `{"status": 200, "message": "Success", "track_id": "<uuid>"}`. **No verify endpoint, no server-side code generation**: delivery only.
 - **Decision**: `infrastructure/otp/ferz` adapter implementing `OTPProvider.Send(ctx, phoneE164, channel, code) error`. Config: `FERZ_BASE_URL` (default `https://gateway.ferzz.ir`), `FERZ_TOKEN` / `FERZ_TOKEN_FILE` (secret), `FERZ_TIMEOUT=3s`. 2xx → ok; 4xx → non-retryable `ErrDeliveryRejected`; 5xx/timeout → one retry then `ErrDeliveryUnavailable` (503). Verified with `httptest` contract tests in `services/core/internal/infrastructure/otp/ferz/provider_test.go`.
+- **Live verification (2026-12-20, SMS channel; Bale deferred — SMS-only OTP confirmed sufficient)**:
+  - `POST https://gateway.ferzz.ir/send` requires Iran egress (times out from non-IR egress).
+  - Live `200` response: `{"status":200,"request_id":"<uuid>","code":"ACCEPTED"}` (~273 ms API RTT). `provider.go` parses `request_id` (falling back to `track_id`) on 2xx.
+  - Live error responses use real HTTP 4xx status codes with JSON `status`, `track_id`, `message`, and `error: {code, detail}`:
+    - Invalid token → HTTP `403`, `error.code: "T02"` (`Token is not usable`) → `ErrDeliveryRejected` (no retry).
+    - Invalid destination → HTTP `400`, `error.code: "D01"` (`Invalid phone number format`) → `ErrDeliveryRejected` (no retry).
 - **Alternatives**: Kavenegar Verify Lookup (server-side templates, but the user chose Ferz); Bale Bot API directly (needs a bot start step).
 
 ## R2. Code storage and verification

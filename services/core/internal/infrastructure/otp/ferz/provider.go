@@ -62,9 +62,11 @@ type sendRequest struct {
 }
 
 type sendResponse struct {
-	Status  int    `json:"status"`
-	Message string `json:"message"`
-	TrackID string `json:"track_id"`
+	Status    int    `json:"status"`
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	RequestID string `json:"request_id"`
+	TrackID   string `json:"track_id"`
 }
 
 // NewProvider constructs a validated Ferz OTP Provider.
@@ -180,7 +182,11 @@ func (p *Provider) sendOnce(ctx context.Context, endpoint string, body []byte) (
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		var parsed sendResponse
 		_ = json.Unmarshal(respBytes, &parsed)
-		return false, parsed.TrackID, nil
+		id := parsed.RequestID
+		if id == "" {
+			id = parsed.TrackID
+		}
+		return false, id, nil
 	}
 
 	if resp.StatusCode >= 400 && resp.StatusCode < 500 {
