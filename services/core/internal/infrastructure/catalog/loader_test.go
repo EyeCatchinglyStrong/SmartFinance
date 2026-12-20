@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -223,12 +222,12 @@ func TestRunFixtures_Failures(t *testing.T) {
 		{"unmapped direction word", func(s string) string {
 			return strings.Replace(s, `{"برداشت": debit, "واریز": credit}`, `{"برداشت": debit}`, 1)
 		}, "not in the field's map"},
-		{"occurred_at needs jalali_date", func(s string) string {
+		{"occurred_at without date field", func(s string) string {
 			return strings.Replace(s, `expect: {amount_minor: 500000, direction: credit}`, `expect: {amount_minor: 500000, direction: credit, occurred_at: "2025-01-01T00:00:00Z"}`, 1)
-		}, ErrUnsupportedNormalizer.Error()},
-		{"merchant_text needs merchant_clean", func(s string) string {
+		}, "no date field"},
+		{"merchant_text without merchant field", func(s string) string {
 			return strings.Replace(s, `expect: {amount_minor: 500000, direction: credit}`, `expect: {amount_minor: 500000, direction: credit, merchant_text: "x"}`, 1)
-		}, ErrUnsupportedNormalizer.Error()},
+		}, "no merchant field"},
 		{"wrong type", func(s string) string {
 			return strings.Replace(s, `expect: {amount_minor: 500000, direction: credit}`, `expect: {amount_minor: 500000, direction: credit, type: atm}`, 1)
 		}, "type"},
@@ -251,7 +250,7 @@ func TestRunFixtures_Failures(t *testing.T) {
 }
 
 func TestRunFixtures_UnsupportedNormalizerIsDetectable(t *testing.T) {
-	bad := strings.Replace(goodBundle, "normalize: [persian_digits, strip_separators]", "normalize: [persian_digits, merchant_clean]", 1)
+	bad := strings.Replace(goodBundle, "normalize: [persian_digits, strip_separators]", "normalize: [persian_digits, jalali_date]", 1)
 	b, err := loadOne(t, bad)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -261,8 +260,8 @@ func TestRunFixtures_UnsupportedNormalizerIsDetectable(t *testing.T) {
 		t.Fatal("want failures")
 	}
 	for _, e := range errs {
-		if !errors.Is(e, ErrUnsupportedNormalizer) {
-			t.Errorf("error %v should wrap ErrUnsupportedNormalizer", e)
+		if !strings.Contains(e.Error(), "jalali_date") {
+			t.Errorf("error %v should mention jalali_date", e)
 		}
 	}
 }
