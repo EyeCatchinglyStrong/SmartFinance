@@ -90,7 +90,7 @@ Not applicable. No user-facing screen.
 - [ ] T026 [US1] [devops] Add job `security` to `ci.yml` with `permissions: contents: read, security-events: write`: gitleaks with `--redact` on the PR diff range; semgrep `p/golang p/python p/secrets` with SARIF upload; `govulncheck ./...` when `core`; `scripts/ci/dep-scan-python.sh` (uv export → pip-audit JSON → fail on HIGH+ with fix) when `ai`; osv-scanner on `apps/mobile/pubspec.lock` when `mobile` (FR-052, FR-053, FR-055)
 - [ ] T027 [P] [US1] [devops] Implement `scripts/ci/dep-scan-python.sh` with a test fixture lock in `scripts/ci/tests/dep-scan-python_test.sh` (one known-vulnerable pinned package → non-zero) (FR-053)
 - [x] T028 [US1] [devops] Add jobs `workflow-lint` (actionlint + `zizmor --min-severity medium .github/workflows`, both pinned) and `ai-eval` (no-op step printing "eval suite arrives in feature 007", runs only if `ai`) to `ci.yml` (FR-010, FR-063)
-- [ ] T029 [US1] [devops] Add job `ci-ok` to `ci.yml`: `needs` every job above, `if: always()`, fails when any needed job's result is `failure` or `cancelled`, passes on `success` or `skipped` (FR-010, research R1)
+- [x] T029 [US1] [devops] Add job `ci-ok` to `ci.yml`: `needs` every job above, `if: always()`, fails when any needed job's result is `failure` or `cancelled`, passes on `success` or `skipped` (FR-010, research R1)
 - [ ] T030 [US1] [devops] Run the seeded bad-PR matrix from quickstart §3 on throwaway branches `sprint1/test/ci-seed-<n>`; record each PR link and outcome in `specs/002-ci-cd-local-env/quickstart.md` under "Seed results"; close the PRs (SC-001, SC-002)
 
 **Checkpoint**: PRs are gated. Branch protection can be turned on (T016 settings).
