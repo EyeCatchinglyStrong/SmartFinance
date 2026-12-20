@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -86,10 +86,16 @@ mobile-drift-schema: ## Export the device schema and generate migration verifica
 	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v1.json
 	@cd apps/mobile && dart run drift_dev schema generate drift_schemas test/generated_migrations
 
+mobile-format-check: ## Check dart formatting in apps/mobile
+	@cd apps/mobile && dart format --output=none --set-exit-if-changed lib test
+
 mobile-lint: ## Check mobile design tokens and database access, then analyze Flutter source
 	@bash scripts/check-design-tokens.sh
 	@bash scripts/check-table-access.sh
 	@cd apps/mobile && $(FLUTTER) analyze
+
+mobile-test: ## Run mobile tests with coverage
+	@cd apps/mobile && $(FLUTTER) test --coverage $(FLUTTER_TEST_ARGS)
 
 mobile-coverage: ## Run mobile tests with coverage and check >=85% receipt/format gate
 	@cd apps/mobile && $(FLUTTER) test --coverage $(FLUTTER_TEST_ARGS)
