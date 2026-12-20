@@ -20,8 +20,8 @@ type Config struct {
 	SentryDSN       string
 	// RabbitMQURL is the AMQP URL (amqp://user:pass@host:5672/). Empty disables
 	// the outbox relay and the consumers in core-worker.
-	RabbitMQURL        string
-	LogLevel           string
+	RabbitMQURL            string
+	LogLevel               string
 	CryptoProviders        string
 	EtherscanBaseURL       string
 	EsploraBaseURL         string
@@ -36,25 +36,25 @@ type Config struct {
 	CryptoRateMempoolRPS   float64
 	CryptoRateCoinGeckoRPS float64
 	CryptoRateNobitexRPS   float64
-	MetricsAddr        string
-	PprofEnabled       bool
-	DemoCryptoFallback bool
-	FeedbackHMACKey    string
-	JWTSigningKeyFile  string
-	DemoSmokeToken     string
-	OTPProvider        string
-	FerzBaseURL        string
-	FerzToken          string
-	FerzTokenFile      string
-	FerzTimeout        time.Duration
-	RedisURL           string
-	OTPHMACKey         string
-	PhonePepper        string
-	KEKID              string
-	KEKFile            string
-	KEK                string
-	ALTCHAHMACKey      string
-	ALTCHAHMACKeyFile  string
+	MetricsAddr            string
+	PprofEnabled           bool
+	DemoCryptoFallback     bool
+	FeedbackHMACKey        string
+	JWTSigningKeyFile      string
+	DemoSmokeToken         string
+	OTPProvider            string
+	FerzBaseURL            string
+	FerzToken              string
+	FerzTokenFile          string
+	FerzTimeout            time.Duration
+	RedisURL               string
+	OTPHMACKey             string
+	PhonePepper            string
+	KEKID                  string
+	KEKFile                string
+	KEK                    string
+	ALTCHAHMACKey          string
+	ALTCHAHMACKeyFile      string
 }
 
 // LoadConfig reads and validates configuration from environment variables.

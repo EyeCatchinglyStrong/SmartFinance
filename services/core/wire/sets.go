@@ -187,7 +187,7 @@ func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error
 	}
 
 	limiter := infraCrypto.NewProviderRateLimiter()
-	applyRate := func(name string, rps float64) {
+	applyRate := func(name string, rps float64) { //nolint:forbidigo // requests-per-second rate limit, not money (INV-7)
 		if rps > 0 {
 			limiter.SetLimiter(name, rate.Limit(rps), max(1, int(math.Ceil(rps))))
 		}
