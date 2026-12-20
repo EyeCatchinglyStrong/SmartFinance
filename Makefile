@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint mobile-lint mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -41,6 +41,9 @@ docs-diagrams: ## Render Mermaid architecture diagrams to PNG (data-model-device
 
 check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render and C4 exports are fresh
 	@./scripts/ci/check_diagrams.sh
+
+proto-lint: ## Lint protobuf contracts with buf
+	cd proto && buf lint
 
 generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
 	cd proto && buf generate

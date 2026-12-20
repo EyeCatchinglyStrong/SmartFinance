@@ -143,6 +143,58 @@ jobs:
           bash scripts/ci/tests/check-branch-name_test.sh
           bash scripts/ci/tests/check-commits_test.sh
 
+  contracts:
+    name: contracts
+    needs: changes
+    if: ${{ needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install toolchain
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          install_args: go buf uv
+
+      - name: Install pinned oasdiff
+        run: |
+          go install github.com/tufin/oasdiff@v1.11.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Lint protobuf contracts
+        run: make proto-lint
+
+      - name: Validate OpenAPI specification
+        run: cd services/core && go test -run TestAuthAndAdminStats_OpenAPIContract ./tests/contract/...
+
+      - name: Check breaking contract changes
+        run: |
+          git fetch origin main --depth=0 || true
+          make contracts-breaking
+
+      - name: Check generated artifacts
+        run: make check-generated
+
+      - name: Report diff on failure
+        if: failure()
+        run: |
+          git diff --stat
+          git diff > contracts.diff
+
+      - name: Upload contracts diff
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-diff
+          path: contracts.diff
+          if-no-files-found: ignore
+          retention-days: 7
+
   backend:
     name: backend
     needs: changes
