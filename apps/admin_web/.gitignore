@@ -1,0 +1,7 @@
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+node_modules/
+test-results/
+playwright-report/
+**/failures/
