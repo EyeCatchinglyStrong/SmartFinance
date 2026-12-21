@@ -1,3 +1,4 @@
+import 'package:smartfinance_admin/publish.dart';
 import 'package:smartfinance_admin/editor.dart';
 import 'package:smartfinance_admin/style.dart';
 
@@ -170,6 +171,49 @@ void main() {
       matchesGoldenFile('goldens/c25_editor.png'),
     );
     await t.pumpWidget(const SizedBox());
+    s.dispose();
+  });
+  testWidgets('publish requires a fresh six digit code and version', (t) async {
+    final s = Session(
+      MockClient((r) async {
+        if (r.url.path.endsWith('login'))
+          return http.Response(
+            '{"access_token":"test","must_change_password":false}',
+            200,
+          );
+        expect(jsonDecode(r.body), {
+          'draft_ids': ['demo'],
+          'expected_active_version': 42,
+          'totp': '123456',
+        });
+        return http.Response(
+          '{"version":43,"key_id":"demo","sha256":"testhash"}',
+          201,
+        );
+      }),
+    );
+    await s.login({});
+    await t.pumpWidget(
+      MaterialApp(
+        theme: receipt(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Publish(api: s, id: 'demo', version: 42, count: 2),
+          ),
+        ),
+      ),
+    );
+    expect(t.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    await t.enterText(find.byType(TextField), '123456');
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(Publish),
+      matchesGoldenFile('goldens/c26_publish.png'),
+    );
+    await t.tap(find.byType(FilledButton));
+    await t.pumpAndSettle();
+    expect(find.textContaining('testhash'), findsOneWidget);
     s.dispose();
   });
 }

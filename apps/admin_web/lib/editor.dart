@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'session.dart';
 import 'style.dart';
+import 'publish.dart';
 
 class Editor extends StatefulWidget {
   const Editor({
@@ -213,7 +214,32 @@ class _EditorState extends State<Editor> {
                         child: const Text('اجرای تست و ذخیره'),
                       ),
                     ),
-                    // Publish action
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed:
+                            busy ||
+                                dirty ||
+                                conflict ||
+                                r?['passed'] != true ||
+                                r?['re2_safe'] != true
+                            ? null
+                            : () async {
+                                final published = await showDialog<bool>(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (_) => Publish(
+                                    api: widget.api,
+                                    id: draft['id'],
+                                    version: widget.activeVersion,
+                                    count: (r!['fixtures'] as List).length,
+                                  ),
+                                );
+                                if (context.mounted && published == true)
+                                  Navigator.pop(context);
+                              },
+                        child: const Text('ارسال برای انتشار'),
+                      ),
+                    ),
                     Text(
                       busy
                           ? 'در حال پردازش…'
