@@ -42,20 +42,9 @@ class Session extends ChangeNotifier {
     Json? body,
     String? window,
   }) async {
-    const prefix = String.fromEnvironment(
-      'ADMIN_API_PREFIX',
-      defaultValue: '/api',
-    );
-    final uri = Uri.base
-        .resolve('$prefix${op.route(id)}')
-        .replace(queryParameters: window == null ? null : {'window': window});
-    final request = http.Request(op.method, uri);
+    final request = op.request(id: id, body: body, window: window);
     if (_access != null && op != Operation.adminRefresh)
       request.headers['Authorization'] = 'Bearer $_access';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.bodyBytes = utf8.encode(jsonEncode(body));
-    }
     try {
       final response = await http.Response.fromStream(
         await _client.send(request).timeout(const Duration(seconds: 20)),

@@ -82,7 +82,11 @@ class _StudioState extends ConsumerState<Studio> {
           : await api.call(
               Operation.adminCreateDraft,
               body: item['proposed_pattern'] == null
-                  ? {'source': 'template', 'template_id': item['template_id']}
+                  ? {
+                      'source': 'template',
+                      'bank_id': item['bank_id'],
+                      'template_id': item['template_id'],
+                    }
                   : {'source': 'proposal', 'proposal_id': item['id']},
             );
       if (!mounted) return;
