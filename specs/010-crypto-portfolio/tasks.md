@@ -35,7 +35,7 @@ description: "Task list for 010-crypto-portfolio"
 ## Phase 2: Foundational — validation (both sides, TDD)
 
 - [x] T004 [P] [back] Write tests against the vectors, then implement `internal/infrastructure/crypto/address/validate.go` (EIP-55, bech32/bech32m, base58check 0x00/0x05, Tron 0x41) (FR-002)
-- [ ] T005 [P] [front] Write tests against the same vectors, then implement `lib/features/crypto/address_validator.dart` (+ BIP-21 parsing) and `secret_guard.dart` (BIP-39 word list asset, 64-hex, WIF, `xprv`/`yprv`/`zprv` refusal; never logs input) (FR-002, FR-003)
+- [x] T005 [P] [front] Write tests against the same vectors, then implement `lib/features/crypto/address_validator.dart` (+ BIP-21 parsing) and `secret_guard.dart` (BIP-39 word list asset, 64-hex, WIF, `xprv`/`yprv`/`zprv` refusal; never logs input) (FR-002, FR-003)
 
 ---
 

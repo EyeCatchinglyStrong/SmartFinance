@@ -103,7 +103,7 @@ Period 1,Wed 16 – Fri 18 Dec,Mahziar,019/T010,build,devops,1.3,"Add ingress-ng
 Period 1,Wed 16 – Fri 18 Dec,Mahziar,019/T025,confirm,devops,0.1,"Update specs/RUBRIC-COVERAGE.md rows #5, #6, #23, #33, #34, #36, #37, #38, #40, #51 from Deferred to Planned/Done with…",files named by the task already exist on main; confirm and tick
 Period 1,Wed 16 – Fri 18 Dec,Mahziar,N-30,build,mixed,4.0,"Coverage >= 75 % with HTML reports for Go, Python and Dart as CI artifacts (rubric 3 pts)",none
 Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,007/T051,confirm,front,0.1,Run quickstart steps 1–6 and record measurements (SC-001…SC-007) in specs/007-classification-cascade/quickstart.md,files named by the task already exist on main; confirm and tick
-Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,010/T005,build,front,1.8,"Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and…",
+Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,010/T005,build,front,1.8,"Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and…",Done in PR #982
 Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,010/T012,build,front,2.5,"Write widget + golden tests against s09_add_crypto_address.png (empty, valid EVM, invalid checksum, secret refused, du…",
 Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,010/T014,build,front,2.5,"Write tests (fake API), then implement crypto_sync.dart (batches ≤ 20, prices for held symbols, update crypto_assets, …",
 Period 1,Wed 16 – Fri 18 Dec,Mohammad Amin,010/T015,build,front,2.5,"Write widget + golden tests against s08_crypto_portfolio.png (populated, stale banner, partial unavailable, empty c03)…",
@@ -232,7 +232,7 @@ Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T033,verify,front,0.25,"Impleme
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T034,verify,front,0.25,Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tool…,
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T038,verify,front,0.25,Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → i…,
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T039,build,front,1.3,Add scripts/dev/seed-sms-inbox.sh (writes N synthetic fixture messages into the emulator inbox via adb shell content i…,
-Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T043,build,front,0.9,Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCaptur…,
+Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T043,build,front,0.9,Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCaptur…,Done in PR #981
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,007/T026,verify,front,0.25,"Write tests, then implement lib/classification/cascade_classifier.dart implementing 006's TransactionClassifier: L0 → …",
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,007/T027,verify,front,0.25,"Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshol…",
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,007/T028,verify,front,0.25,"Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: bat…",
