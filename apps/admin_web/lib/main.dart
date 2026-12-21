@@ -1,4 +1,5 @@
 import 'studio.dart';
+import 'metrics.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -23,7 +24,7 @@ final routerProvider = Provider((ref) {
       GoRoute(path: '/login', builder: (_, s) => const Login()),
       GoRoute(path: '/password', builder: (_, s) => const Login(change: true)),
       GoRoute(path: '/', builder: (_, s) => const Studio()),
-      GoRoute(path: '/metrics', builder: (_, s) => const Studio()),
+      GoRoute(path: '/metrics', builder: (_, s) => const Metrics()),
     ],
   );
   ref.onDispose(router.dispose);

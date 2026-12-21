@@ -216,4 +216,52 @@ void main() {
     expect(find.textContaining('testhash'), findsOneWidget);
     s.dispose();
   });
+  testWidgets('A03 windows, metrics and offline state', (t) async {
+    final s = Session(
+      MockClient((r) async {
+        if (r.url.path.endsWith('login'))
+          return http.Response(
+            '{"access_token":"test","must_change_password":false}',
+            200,
+          );
+        if (r.url.path.endsWith('quality')) {
+          if (r.url.queryParameters['window'] == '30d')
+            return http.Response('', 503);
+          return http.Response(
+            jsonEncode({
+              'healthy': true,
+              'calibrated_accuracy_bp': 9420,
+              'p95_latency_ms': 24,
+              'offline_resolved_bp': 8650,
+              'llm_cost_usd_cents': '142',
+              'llm_share_bp': 1350,
+              'levels': [
+                {'level': 'rules', 'share_bp': 4400},
+                {'level': 'llm', 'share_bp': 1350},
+              ],
+              'buckets': [
+                {'min_bp': 9500, 'max_bp': 10000, 'share_bp': 6800},
+              ],
+              'predictions_total': 18250,
+              'generated_at': '2026-11-15T15:00:00Z',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          '{"templates":[],"proposals":[],"drafts":[]}',
+          200,
+        );
+      }),
+    );
+    await s.login({});
+    await setup(t, s);
+    await t.tap(find.text('داشبورد کیفیت و متریک‌ها'));
+    await t.pumpAndSettle();
+    expect(find.text('94.20٪'), findsOneWidget);
+    await snapshot(t, 'a03_metrics_dashboard');
+    await t.tap(find.text('۳۰ روز'));
+    await t.pumpAndSettle();
+    expect(find.text('سرویس هوش مصنوعی در دسترس نیست'), findsOneWidget);
+  });
 }
