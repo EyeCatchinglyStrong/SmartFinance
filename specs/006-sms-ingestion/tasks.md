@@ -122,7 +122,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T040 [front] Add the debug ingestion log page to the 004 gallery (`lib/dev/gallery/ingestion_log.dart`): hash, sender, template ID, status, timings only (FR-041)
 - [ ] T041 [devops] Write `scripts/dev/sms-soak.sh` (1,000 synthetic messages, random `am force-stop` and emulator reboot) and run it in the nightly emulator job; compare native-capture count with `raw_messages` count; capture traffic with mitmproxy and grep for fixture text (SC-002, SC-006)
 - [x] T042 [P] [back] Record fixture parse rates per bank in `specs/006-sms-ingestion/quickstart.md` "Measured" (SC-001)
-- [ ] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
+- [x] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
 - [x] T044 [P] [back] Update `docs/architecture/architecture.md` §9.4 (template bundle format → link to `bundle.schema.json`) and the ADR-0006 "Consequences" with the dual-engine parity rule
 - [x] T045 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)
 - [x] T046 [back] Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
