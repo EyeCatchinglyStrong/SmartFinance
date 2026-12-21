@@ -1,3 +1,5 @@
+import 'studio.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,17 +22,8 @@ final routerProvider = Provider((ref) {
     routes: [
       GoRoute(path: '/login', builder: (_, s) => const Login()),
       GoRoute(path: '/password', builder: (_, s) => const Login(change: true)),
-      GoRoute(
-        path: '/',
-        builder: (_, s) => Scaffold(
-          body: Center(
-            child: TextButton(
-              onPressed: session.logout,
-              child: const Text('خروج'),
-            ),
-          ),
-        ),
-      ),
+      GoRoute(path: '/', builder: (_, s) => const Studio()),
+      GoRoute(path: '/metrics', builder: (_, s) => const Studio()),
     ],
   );
   ref.onDispose(router.dispose);
