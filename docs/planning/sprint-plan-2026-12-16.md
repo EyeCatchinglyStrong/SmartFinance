@@ -340,7 +340,7 @@ Everything not listed here can start on day 1 of its period and finish without w
 
 | Task | What | h | Depends on / needed by |
 |---|---|--:|---|
-| 010/T005 | Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and… | 1.8 |  |
+| 010/T005 | **Done** ([PR #982](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/982)) · Write tests against the same vectors, then implement lib/features/crypto/address_validator.dart (+ BIP-21 parsing) and… | 1.8 |  |
 | 010/T012 | Write widget + golden tests against s09_add_crypto_address.png (empty, valid EVM, invalid checksum, secret refused, du… | 2.5 |  |
 | 010/T014 | Write tests (fake API), then implement crypto_sync.dart (batches ≤ 20, prices for held symbols, update crypto_assets, … | 2.5 |  |
 | 010/T015 | Write widget + golden tests against s08_crypto_portfolio.png (populated, stale banner, partial unavailable, empty c03)… | 2.5 |  |
@@ -365,7 +365,7 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 006/T034 | Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tool… *(verify and tick)* | 0.2 |  |
 | 006/T038 | Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → i… *(verify and tick)* | 0.2 |  |
 | 006/T039 | Add scripts/dev/seed-sms-inbox.sh (writes N synthetic fixture messages into the emulator inbox via adb shell content i… | 1.3 |  |
-| 006/T043 | Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCaptur… | 0.9 |  |
+| 006/T043 | **Done** ([PR #981](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/981)) · Document OEM battery-optimization guidance in docs/guidelines/android-background.md and add an inboxStats().lastCaptur… | 0.9 |  |
 | 007/T026 | Write tests, then implement lib/classification/cascade_classifier.dart implementing 006's TransactionClassifier: L0 → … *(verify and tick)* | 0.2 |  |
 | 007/T027 | Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshol… *(verify and tick)* | 0.2 |  |
 | 007/T028 | Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: bat… *(verify and tick)* | 0.2 |  |
