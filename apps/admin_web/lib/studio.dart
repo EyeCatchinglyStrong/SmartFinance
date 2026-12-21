@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'session.dart';
+import 'editor.dart';
 import 'style.dart';
 
 String percent(int? bp) =>
@@ -72,7 +73,36 @@ class _StudioState extends ConsumerState<Studio> {
     }
   }
 
-  // Editor entry
+  Future<void> openEditor(Json item, {bool existing = false}) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final draft = existing
+          ? await api.call(Operation.adminGetDraft, id: item['id'])
+          : await api.call(
+              Operation.adminCreateDraft,
+              body: item['proposed_pattern'] == null
+                  ? {'source': 'template', 'template_id': item['template_id']}
+                  : {'source': 'proposal', 'proposal_id': item['id']},
+            );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => Editor(
+          api: api,
+          draft: draft,
+          activeVersion: bundle!['bundle_version'],
+        ),
+      );
+      if (mounted) await load();
+    } on Failure catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = bundle, p = selected;
@@ -209,7 +239,17 @@ class _StudioState extends ConsumerState<Studio> {
                                         ),
                                         onTap: () => select(item),
                                       ),
-                                    // Draft list
+                                    const Divider(),
+                                    const Text('پیش‌نویس‌ها', style: title),
+                                    for (final d in drafts)
+                                      ListTile(
+                                        title: Text(d['bank_id']),
+                                        subtitle: Text("v${d['version']}"),
+                                        onTap: busy
+                                            ? null
+                                            : () =>
+                                                  openEditor(d, existing: true),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -262,7 +302,13 @@ class _StudioState extends ConsumerState<Studio> {
                                         Text(
                                           "پیشنهادهای باز: ${p['open_proposals']}",
                                         ),
-                                      // Draft action
+                                      const SizedBox(height: 20),
+                                      FilledButton(
+                                        onPressed: busy
+                                            ? null
+                                            : () => openEditor(p),
+                                        child: const Text('ایجاد پیش‌نویس'),
+                                      ),
                                     ],
                                   ],
                                 ),

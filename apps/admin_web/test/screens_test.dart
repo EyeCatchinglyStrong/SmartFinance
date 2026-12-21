@@ -1,3 +1,6 @@
+import 'package:smartfinance_admin/editor.dart';
+import 'package:smartfinance_admin/style.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -105,5 +108,68 @@ void main() {
     expect(find.text('new'), findsOneWidget);
     expect(find.text('[مبلغ]'), findsOneWidget);
     await snapshot(t, 'a02_parser_studio');
+  });
+  testWidgets('draft autosaves, reloads on 409 and runs fixtures', (t) async {
+    int saves = 0;
+    final draft = {
+      'id': 'd',
+      'bank_id': 'demo',
+      'version': 1,
+      'yaml': 'id: demo',
+    };
+    final s = Session(
+      MockClient((r) async {
+        if (r.url.path.endsWith('login'))
+          return http.Response(
+            '{"access_token":"test","must_change_password":false}',
+            200,
+          );
+        if (r.method == 'PUT') {
+          saves++;
+          return http.Response('', 409);
+        }
+        if (r.url.path.endsWith(':test'))
+          return http.Response(
+            '{"passed":true,"re2_safe":true,"fixtures":[{"fixture_id":"demo","passed":true}],"samples_matched":2,"samples_total":3}',
+            200,
+          );
+        return http.Response(
+          jsonEncode({...draft, 'yaml': 'id: latest', 'version': 2}),
+          200,
+        );
+      }),
+    );
+    await s.login({});
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: receipt(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Editor(api: s, draft: draft, activeVersion: 42),
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'id: edit');
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(saves, 1);
+    await t.tap(find.text('بارگیری نسخه سرور'));
+    await t.pumpAndSettle();
+    expect(find.text('id: latest'), findsOneWidget);
+    await t.tap(find.text('اجرای تست و ذخیره'));
+    await t.pumpAndSettle();
+    expect(find.text('PASS'), findsOneWidget);
+    await expectLater(
+      find.byType(Editor),
+      matchesGoldenFile('goldens/c25_editor.png'),
+    );
+    await t.pumpWidget(const SizedBox());
+    s.dispose();
   });
 }
