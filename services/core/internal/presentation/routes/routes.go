@@ -35,6 +35,7 @@ type RouterConfig struct {
 	CatalogTelemetryCtrl *v1.CatalogTelemetryController
 	ClassifyCtrl         *v1.ClassifyController
 	FeedbackCtrl         *v1.FeedbackController
+	ClassifyJobsCtrl     *v1.ClassifyJobsController
 	SearchCtrl           *v1.SearchController
 	Metrics              *observability.Registry
 	CatalogCtrl          *v1.CatalogController
@@ -141,10 +142,14 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	}
 
 	// Classification endpoints (007)
-	if cfg.ClassifyCtrl != nil || cfg.FeedbackCtrl != nil || cfg.SearchCtrl != nil {
+	if cfg.ClassifyCtrl != nil || cfg.ClassifyJobsCtrl != nil || cfg.FeedbackCtrl != nil || cfg.SearchCtrl != nil {
 		g := r.Group("/v1", userAuth...)
 		if cfg.ClassifyCtrl != nil {
 			g.POST("/classify", cfg.ClassifyCtrl.Classify)
+		}
+		if cfg.ClassifyJobsCtrl != nil {
+			g.POST("/classify/jobs", cfg.ClassifyJobsCtrl.Create)
+			g.GET("/classify/jobs/:job_id", cfg.ClassifyJobsCtrl.Get)
 		}
 		if cfg.FeedbackCtrl != nil {
 			g.POST("/feedback", cfg.FeedbackCtrl.Submit)
