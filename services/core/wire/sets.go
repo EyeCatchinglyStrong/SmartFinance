@@ -334,14 +334,19 @@ func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *a
 }
 
 // ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
-func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.CatalogDictionaryController {
+func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork, redisClient *infraRedis.Client) *v1.CatalogDictionaryController {
+	// core-worker invalidates this cache, so it must be shared when Redis exists.
+	var store infraCache.KVStore = infraCache.NewInMemoryKVStore()
+	if redisClient != nil {
+		store = infraCache.NewRedisKVStore(redisClient.Raw())
+	}
 	var knowledge ports.AIKnowledge
 	if ai != nil {
 		knowledge = ai
 	}
 	uc := classifyUseCase.NewDictionary(
 		knowledge,
-		infraCache.NewInMemoryKVStore(),
+		store,
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	)

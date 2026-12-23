@@ -37,6 +37,7 @@ func Queues() []Queue {
 		{Name: "ai.user_deleted", RoutingKeys: []string{"user.deleted"}},
 		{Name: "core.classify.results", RoutingKeys: []string{"classify.job.completed"}},
 		{Name: "core.dictionary.updated", RoutingKeys: []string{"dictionary.updated"}},
+		{Name: "core.template.proposed", RoutingKeys: []string{"template.proposed"}},
 	}
 }
 
