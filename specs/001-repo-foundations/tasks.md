@@ -151,12 +151,12 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 ### Tests for User Story 5
 
-- [ ] T053 [P] [US5] [devops] Write `scripts/tests/check-generated_test.sh`: run `make generate` twice and assert `git status --porcelain` lists no changes under the generated paths (`services/core/internal/infrastructure/grpc/gen/`, `services/ai/src/smartfinance_ai/gen/`, `apps/mobile/packages/smartfinance_api/`, `services/core/wire/wire_gen.go`, `apps/mobile/lib/**/*.g.dart`)
+- [x] T053 [P] [US5] [devops] Write `scripts/tests/check-generated_test.sh`: run `make generate` twice and assert `git status --porcelain` lists no changes under the generated paths (`services/core/internal/infrastructure/grpc/gen/`, `services/ai/src/smartfinance_ai/gen/`, `apps/mobile/packages/smartfinance_api/`, `services/core/wire/wire_gen.go`, `apps/mobile/lib/**/*.g.dart`)
 - [ ] T054 [P] [US5] [back] Write `services/core/tests/contract/proto_userid_test.go` that parses every `.proto` under `proto/smartfinance/ai/` via `buf build -o -` (FileDescriptorSet) and fails if any field name matches `(?i)user_?id|phone|device_?id|msisdn` (FR-045)
 
 ### Implementation for User Story 5
 
-- [ ] T055 [US5] [devops] Write `proto/buf.gen.yaml` (v2) with **local** plugins only: `protoc-gen-go` and `protoc-gen-go-grpc` invoked via `go tool` from `services/core` → `services/core/internal/infrastructure/grpc/gen/`, and Python `grpc_tools.protoc` + `mypy-protobuf` via `uv run --project services/ai` → `services/ai/src/smartfinance_ai/gen/` through the wrapper `scripts/gen-python-proto.sh`, which buf calls as a local plugin; plugin versions pinned in `go.mod` and `uv.lock` (research R10, FR-042)
+- [x] T055 [US5] [devops] Write `proto/buf.gen.yaml` (v2) with **local** plugins only: `protoc-gen-go` and `protoc-gen-go-grpc` invoked via `go tool` from `services/core` → `services/core/internal/infrastructure/grpc/gen/`, and Python `grpc_tools.protoc` + `mypy-protobuf` via `uv run --project services/ai` → `services/ai/src/smartfinance_ai/gen/` through the wrapper `scripts/gen-python-proto.sh`, which buf calls as a local plugin; plugin versions pinned in `go.mod` and `uv.lock` (research R10, FR-042)
 - [ ] T056 [US5] [back] Generate and commit the Go stubs for `smartfinance.ai.v1.DiagnosticsService` in `services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1/`
 - [x] T057 [P] [US5] [ai] Generate and commit the Python stubs plus `.pyi` in `services/ai/src/smartfinance_ai/gen/smartfinance/ai/v1/`, with `__init__.py` files so `from smartfinance_ai.gen.smartfinance.ai.v1 import diagnostics_pb2_grpc` passes `mypy --strict`
 - [ ] T058 [P] [US5] [front] Generate and commit the Dart client with openapi-generator `dart-dio` from `services/core/api/openapi.yaml` into `apps/mobile/packages/smartfinance_api/`, with a pinned `apps/mobile/openapitools.json` config; `MinorUnits` must map to Dart `String` (never `double` or `num`); add the package as a path dependency in `apps/mobile/pubspec.yaml`
@@ -249,7 +249,7 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T092 [devops] Complete `make verify` (`format-check lint check-generated test`) so it runs every story's checks, and make `make test` skip `integration`-tagged tests unless `make test-integration` is called (Docker-free default) [SC-003]
+- [x] T092 [devops] Complete `make verify` (`format-check lint check-generated test`) so it runs every story's checks, and make `make test` skip `integration`-tagged tests unless `make test-integration` is called (Docker-free default) [SC-003]
 - [ ] T093 [devops] Run the quickstart.md validation end to end from a fresh clone on the SC-002 baseline machine; record cold- and warm-cache `make setup` and `make verify` timings, and the time for one engineer to add a throwaway endpoint by copying the US2 example (SC-004), in `specs/001-repo-foundations/quickstart.md` under a "Measured" heading (SC-001, SC-002)
 - [x] T094 [P] [back] Run `semgrep --config p/golang --config p/secrets services/core` and fix or justify every finding (`fp-check` before reporting)
 - [ ] T095 [P] [ai] Run `semgrep --config p/python --config p/secrets services/ai` and fix or justify every finding
