@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
+import 'core/security/secure_window.dart';
 import 'core/theme/app_design_system.dart';
 import 'core/theme/calm_theme.dart';
 import 'core/theme/receipt_theme.dart';
@@ -42,9 +43,16 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
       widget.router ??
       buildAppRouter(initialLocation: _isDemoMode ? '/dashboard' : '/');
 
+  void _applyScreenSecurity() {
+    final matches = _router.routerDelegate.currentConfiguration;
+    if (matches.isEmpty) return;
+    unawaited(setWindowSecure(isSecureLocation(matches.last.matchedLocation)));
+  }
+
   @override
   void initState() {
     super.initState();
+    _router.routerDelegate.addListener(_applyScreenSecurity);
     _lockReady = supportsDemoSms
         ? ref.read(appLockControllerProvider.notifier).initialize()
         : Future.value();
@@ -84,6 +92,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
 
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_applyScreenSecurity);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_captureEvents?.cancel());
     super.dispose();
