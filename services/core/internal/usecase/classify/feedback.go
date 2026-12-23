@@ -113,16 +113,19 @@ func (f *Feedback) Submit(ctx context.Context, caller Caller, req FeedbackReques
 	}
 
 	idemKey := "feedback|" + req.IdempotencyKey
-	rec, err := f.idem.Get(ctx, caller.DeviceID, idemKey)
+	rec, token, err := reserve(ctx, f.idem, caller.DeviceID, idemKey, hash)
 	if err != nil {
-		return fmt.Errorf("read idempotency record: %w", err)
+		return err
 	}
 	if rec != nil {
-		if rec.RequestHash != hash {
-			return exceptions.NewConflictError("Idempotency-Key was already used with a different request")
-		}
 		return nil
 	}
+	queued := false
+	defer func() {
+		if !queued {
+			unlock(ctx, f.idem, caller.DeviceID, idemKey, token, f.log)
+		}
+	}()
 
 	if err := f.checkTaxonomy(ctx, req); err != nil {
 		return err
@@ -177,7 +180,8 @@ func (f *Feedback) Submit(ctx context.Context, caller Caller, req FeedbackReques
 		return fmt.Errorf("write feedback event: %w", err)
 	}
 
-	if err := f.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash}, IdempotencyTTL); err != nil {
+	queued = true
+	if err := f.idem.Complete(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash}, IdempotencyTTL); err != nil {
 		// The vote is already queued; only replay protection is lost.
 		f.log.Error("could not store idempotency record", "error", err)
 	}
