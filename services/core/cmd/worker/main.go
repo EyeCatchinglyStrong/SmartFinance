@@ -57,8 +57,6 @@ func main() {
 		}()
 	}
 
-	logger.Info("no consumers registered")
-
 	// The outbox relay publishes committed events to RabbitMQ. It needs the
 	// database and a broker URL; without either the worker still runs, so a
 	// developer without a broker is not blocked.
@@ -81,6 +79,26 @@ func main() {
 			}
 		}()
 		logger.Info("outbox relay started")
+	}
+
+	// Consumers: results from the AI service come back through these queues.
+	redisClient, err := wire.ProvideRedisClient(cfg)
+	if err != nil {
+		logger.Error("failed to initialize redis", "error", err)
+		os.Exit(1)
+	}
+	if cfg.RabbitMQURL != "" {
+		for _, q := range workerConsumers(app.DB, redisClient, logger) {
+			relayDone.Add(1)
+			go func() {
+				defer relayDone.Done()
+				runConsumer(relayCtx, cfg.RabbitMQURL, q, logger)
+			}()
+			logger.Info("consumer registered", "queue", q.queue)
+		}
+		if redisClient == nil {
+			logger.Warn("classify result and dictionary consumers disabled: REDIS_URL is not set")
+		}
 	}
 
 	// dlq_depth: watch the dead-letter queues. It needs the broker and the
@@ -113,7 +131,7 @@ func main() {
 	sig := <-quit
 	logger.Info("shutdown signal received", "signal", sig.String())
 
-	// Stop the relay first: it drains for up to 10 s so events committed just
+	// Stop the relay and consumers first: it drains for up to 10 s so events committed just
 	// before shutdown are not left waiting for the next start.
 	stopRelay()
 	relayDone.Wait()

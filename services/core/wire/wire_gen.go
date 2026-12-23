@@ -60,7 +60,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	feedbackController := ProvideFeedbackController(cfg, unitOfWork)
 	catalogController := ProvideCatalogController(unitOfWork)
 	catalogTelemetryController := ProvideCatalogTelemetryController(cfg, db, aiClient, redisClient)
-	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork)
+	catalogDictionaryController := ProvideDictionaryController(aiClient, unitOfWork, redisClient)
 	searchController := ProvideSearchController(aiClient, unitOfWork)
 	voiceController := ProvideVoiceController(aiClient, unitOfWork)
 	classifyJobsController := ProvideClassifyJobsController(redisClient, unitOfWork)
