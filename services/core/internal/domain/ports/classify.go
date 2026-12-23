@@ -65,11 +65,17 @@ type IdempotencyRecord struct {
 	Body        []byte
 }
 
-// IdempotencyStore keeps responses per subject and key.
+// IdempotencyStore keeps responses per subject and key, and locks a key while
+// its first request is running so a concurrent retry cannot repeat the work.
 type IdempotencyStore interface {
-	// Get returns the record, or nil when there is none.
-	Get(ctx context.Context, subject, key string) (*IdempotencyRecord, error)
-	Put(ctx context.Context, subject, key string, rec IdempotencyRecord, ttl time.Duration) error
+	// Acquire atomically claims the key. It returns the stored record if the
+	// request already finished; otherwise a non-empty lock token if the caller
+	// now owns the key; otherwise nil and "" while another request owns it.
+	Acquire(ctx context.Context, subject, key string, lockTTL time.Duration) (*IdempotencyRecord, string, error)
+	// Complete stores the response and ends the lock.
+	Complete(ctx context.Context, subject, key string, rec IdempotencyRecord, ttl time.Duration) error
+	// Release drops the lock without storing a response, if token still owns it.
+	Release(ctx context.Context, subject, key, token string) error
 }
 
 // ClassifyJobRecord is an async classification job kept in Redis for 72 hours

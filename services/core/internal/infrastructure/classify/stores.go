@@ -15,6 +15,7 @@ import (
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports/postgres"
+	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/kernel/uuidv7"
 )
 
 // MemoryQuotaStore is a thread-safe in-memory implementation of ports.QuotaStore.
@@ -60,6 +61,7 @@ func (s *MemoryQuotaStore) Release(_ context.Context, subject, day string, n int
 }
 
 type idemEntry struct {
+	token     string // set while the key is locked
 	rec       ports.IdempotencyRecord
 	expiresAt time.Time
 }
@@ -79,28 +81,27 @@ func NewMemoryIdempotencyStore() *MemoryIdempotencyStore {
 	}
 }
 
-// Get returns the stored record for (subject, key), or nil if absent/expired.
-func (s *MemoryIdempotencyStore) Get(_ context.Context, subject, key string) (*ports.IdempotencyRecord, error) {
+// Acquire implements ports.IdempotencyStore.
+func (s *MemoryIdempotencyStore) Acquire(_ context.Context, subject, key string, lockTTL time.Duration) (*ports.IdempotencyRecord, string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := subject + "|" + key
-	e, ok := s.items[k]
-	if !ok {
-		return nil, nil
+	if e, ok := s.items[k]; ok && (e.expiresAt.IsZero() || !s.now().After(e.expiresAt)) {
+		if e.token != "" {
+			return nil, "", nil
+		}
+		return &ports.IdempotencyRecord{
+			RequestHash: e.rec.RequestHash,
+			Body:        append([]byte(nil), e.rec.Body...),
+		}, "", nil
 	}
-	if !e.expiresAt.IsZero() && s.now().After(e.expiresAt) {
-		delete(s.items, k)
-		return nil, nil
-	}
-	cp := ports.IdempotencyRecord{
-		RequestHash: e.rec.RequestHash,
-		Body:        append([]byte(nil), e.rec.Body...),
-	}
-	return &cp, nil
+	token := uuidv7.New().String()
+	s.items[k] = idemEntry{token: token, expiresAt: s.now().Add(lockTTL)}
+	return nil, token, nil
 }
 
-// Put stores rec for (subject, key) with the given TTL.
-func (s *MemoryIdempotencyStore) Put(_ context.Context, subject, key string, rec ports.IdempotencyRecord, ttl time.Duration) error {
+// Complete stores rec for (subject, key) with the given TTL.
+func (s *MemoryIdempotencyStore) Complete(_ context.Context, subject, key string, rec ports.IdempotencyRecord, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var exp time.Time
@@ -113,6 +114,17 @@ func (s *MemoryIdempotencyStore) Put(_ context.Context, subject, key string, rec
 			Body:        append([]byte(nil), rec.Body...),
 		},
 		expiresAt: exp,
+	}
+	return nil
+}
+
+// Release drops the lock on (subject, key) if token still owns it.
+func (s *MemoryIdempotencyStore) Release(_ context.Context, subject, key, token string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := subject + "|" + key
+	if e, ok := s.items[k]; ok && token != "" && e.token == token {
+		delete(s.items, k)
 	}
 	return nil
 }
