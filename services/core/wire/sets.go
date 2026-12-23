@@ -143,8 +143,13 @@ func ProvideHealthChecker(db *gorm.DB, aiClient *aigrpc.Client, redisClient *inf
 }
 
 // ProvideCryptoController initializes the crypto controller with adapters, cache, and rate limiters.
-func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error) {
-	cache := infraCrypto.NewMemoryCryptoCache()
+func ProvideCryptoController(cfg *bootstrap.Config, redisClient *infraRedis.Client) (*v1.CryptoController, error) {
+	var cache cryptoPorts.CryptoCache = infraCrypto.NewMemoryCryptoCache()
+	var devLimiter v1.CryptoDeviceLimiter = infraCrypto.NewDeviceRateLimiter()
+	if redisClient != nil {
+		cache = infraCrypto.NewRedisCryptoCache(redisClient.Raw())
+		devLimiter = infraCrypto.NewRedisDeviceRateLimiter(redisClient.Raw())
+	}
 	tokens, err := infraCrypto.LoadDefaultCryptoTokensConfig()
 	if err != nil {
 		return nil, err
@@ -200,7 +205,6 @@ func ProvideCryptoController(cfg *bootstrap.Config) (*v1.CryptoController, error
 	valAdapter := address.NewValidatorAdapter()
 	balUC := cryptoUseCase.NewBalancesUseCase(evmProv, btcProv, tronProv, valAdapter, cache, limiter)
 	priceUC := cryptoUseCase.NewPricesUseCase(cgProv, nobProv, cache, limiter)
-	devLimiter := infraCrypto.NewDeviceRateLimiter()
 
 	return v1.NewCryptoController(balUC, priceUC, devLimiter), nil
 }
