@@ -336,6 +336,23 @@ Everything not listed here can start on day 1 of its period and finish without w
 
 ## 10. Mohammad Amin: Frontend
 
+### Verification follow-up for 006 and 007
+
+Seven of the 23 verification tasks passed. The [offline ingestion tests](../../apps/mobile/test/ingestion/offline_ingestion_test.dart), [category search tests](../../apps/mobile/test/features/category_picker/category_search_test.dart) and [feedback consent test](../../apps/mobile/test/features/review/feedback_consent_test.dart) cover those completions. The remaining 16 tasks need the following work.
+
+| Tasks | Remaining work |
+|---|---|
+| 006/T010, T011 | Complete the signed bundle rejection and fallback-only tests. Handle a missing valid baseline and refresh the native allow-list when a downloaded bundle activates. |
+| 006/T027 | Exercise the inbox bridge under failure, including rollback, the five-retry limit and acknowledgment after commit. |
+| 006/T033, T034 | Verify the debug notification sender override and exercise notification-only and matching-SMS cases on Android. |
+| 006/T038 | Produce backfill summaries, coalesced review alerts and salary notifications from ingestion. The dashboard already renders notification types. |
+| 007/T026, T029 | Replace the seed-only dictionary lookup with stored snapshot confidence and implement daily ETag updates and tombstones. |
+| 007/T027, T028 | Test protection of manual classifications, remote thresholds and same-key updates. Finish bulk jobs, polling and scheduled retries. |
+| 007/T032 | Verify the M01 selection result, user categories and synonym data in the sheet with widget and golden tests. |
+| 007/T033 | Exclude person-to-person transfers from learned rules and cover undo of category changes and related rows. |
+| 007/T034, T035 | Complete reason lines, alternative choices and the split route. Verify banner totals, review actions and visual states. |
+| 007/T036, T051 | Run the device triage flow, collect teammate timings and record the six quickstart checks in the measurement section. |
+
 ### Period 1: Wed 16 – Fri 18 Dec (3 days) · 17.9 h planned of 18 h
 
 | Task | What | h | Depends on / needed by |
@@ -355,11 +372,11 @@ Everything not listed here can start on day 1 of its period and finish without w
 |---|---|--:|---|
 | 006/T010 | Write test/core/catalog/bundle_service_test.dart: valid signed bundle v2 → active; bad signature → rejected, v1 kept; … *(verify and tick)* | 0.2 |  |
 | 006/T011 | Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online an… *(verify and tick)* | 0.2 |  |
-| 006/T021 | Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research… *(verify and tick)* | 0.2 |  |
-| 006/T022 | Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest… *(verify and tick)* | 0.2 |  |
+| 006/T021 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research… *(verify and tick)* | 0.2 |  |
+| 006/T022 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest… *(verify and tick)* | 0.2 |  |
 | 006/T024 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (… *(verify and tick)* | 0.2 |  |
-| 006/T025 | Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template… *(verify and tick)* | 0.2 |  |
-| 006/T026 | Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → determini… *(verify and tick)* | 0.2 |  |
+| 006/T025 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template… *(verify and tick)* | 0.2 |  |
+| 006/T026 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → determini… *(verify and tick)* | 0.2 |  |
 | 006/T027 | Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback… *(verify and tick)* | 0.2 |  |
 | 006/T033 | Implement capture/FinanceNotificationListener.kt (allow-listed packages, title + big text, skip group summaries/ongoin… *(verify and tick)* | 0.2 |  |
 | 006/T034 | Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tool… *(verify and tick)* | 0.2 |  |
@@ -370,14 +387,14 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 007/T027 | Write tests, then implement lib/classification/prediction_applier.dart (FR-003 rules incl. alternatives_json, threshol… *(verify and tick)* | 0.2 |  |
 | 007/T028 | Write tests (fake API: 200, level=none, 429, offline), then implement lib/classification/classification_sync.dart: bat… *(verify and tick)* | 0.2 |  |
 | 007/T029 | Write tests, then implement lib/classification/dictionary_sync.dart (seed from merchant_dictionary.v1.json asset on fi… *(verify and tick)* | 0.2 |  |
-| 007/T030 | Replace 006's TemplateHintClassifier binding with CascadeClassifier in the ingestion provider graph and add an integra… *(verify and tick)* | 0.2 |  |
-| 007/T031 | Write tests, then implement lib/features/category_picker/category_search.dart (normalization ی/ي ک/ك ZWNJ, label + des… *(verify and tick)* | 0.2 |  |
+| 007/T030 | **Done** (verified in Flutter tests) · Replace 006's TemplateHintClassifier binding with CascadeClassifier in the ingestion provider graph and add an integra… *(verify and tick)* | 0.2 |  |
+| 007/T031 | **Done** (verified in Flutter tests) · Write tests, then implement lib/features/category_picker/category_search.dart (normalization ی/ي ک/ك ZWNJ, label + des… *(verify and tick)* | 0.2 |  |
 | 007/T032 | Write widget + golden tests against m01_category_picker_modal.png, then implement category_picker_sheet.dart on Receip… *(verify and tick)* | 0.2 |  |
 | 007/T033 | Write tests, then implement lib/classification/corrections.dart: confirm, change (manual + L0 rule learned + relabel n… *(verify and tick)* | 0.2 |  |
 | 007/T034 | Write tests, then implement lib/features/review/review_controller.dart (watch needs_review newest first, card view-mod… *(verify and tick)* | 0.2 |  |
 | 007/T035 | Write widget + golden tests against s03_review_queue.png, then implement review_queue_page.dart with ReviewCards, swip… *(verify and tick)* | 0.2 |  |
 | 007/T036 | Patrol E2E integration_test/review_queue_test.dart: 5 seeded reviews → triage all four ways → empty state; screenshots… *(verify and tick)* | 0.2 |  |
-| 007/T040 | Implement consent-gated feedback sending in corrections.dart (app_settings.cloud_feedback_consent, default off; debug-… *(verify and tick)* | 0.2 |  |
+| 007/T040 | **Done** (verified in Flutter tests) · Implement consent-gated feedback sending in corrections.dart (app_settings.cloud_feedback_consent, default off; debug-… *(verify and tick)* | 0.2 |  |
 | 013/T016 | Write widget + golden tests against s11_shared_spaces.png (populated, guest/empty after c16 approval, offline cached w… | 2.5 |  |
 | 013/T017 | Write tests, then implement create_join_sheet.dart (create, join by code, claim placeholder, 429/expired error copy vi… | 1.8 |  |
 | 013/T019 | Write tests, then implement share_to_space_action.dart on S05: description pre-filled from the scrubbed merchant name … | 1.8 |  |
@@ -394,11 +411,11 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 016/T014 | **Done** ([PR #999](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/999)) · Write migration + trigger tests (insert/update on six tables → sync_changes; no entry while sync_apply_guard is set), … | 2.5 |  |
 | 016/T015 | **Done** ([PR #1000](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1000)) · Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement s… | 1.8 |  |
 | 016/T016 | **Done** ([PR #1001](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1001)) · Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull pa… | 1.8 |  |
-| 016/T017 | Write tests, then implement sync_scheduler.dart (foreground 30 s debounce, WorkManager 6 h unmetered/charging, start-u… | 2.5 |  |
-| 016/T018 | Write widget + golden tests, then implement consent_sheet.dart and the S14 enable flow (guest → S16 first) | 2.5 |  |
-| 016/T019 | Write tests, then implement restore_sheet.dart after sign-in when has_replica (restore / later; guest data kept and pu… | 1.8 |  |
+| 016/T017 | **Done** ([PR #1004](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1004)) · Write tests, then implement sync_scheduler.dart (foreground 30 s debounce, WorkManager 6 h unmetered/charging, start-u… | 2.5 |  |
+| 016/T018 | **Done** ([PR #1004](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1004)) · Write widget + golden tests, then implement consent_sheet.dart and the S14 enable flow (guest → S16 first) | 2.5 |  |
+| 016/T019 | **Done** ([PR #1004](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1004)) · Write tests, then implement restore_sheet.dart after sign-in when has_replica (restore / later; guest data kept and pu… | 1.8 |  |
 | 016/T020 | Produce the backup_completed M05 notification on first success and on recovery after errors; renderer + ARB keys with … | 1.3 |  |
-| 016/T021 | Write tests, then implement turn_off_sheet.dart (stop only / stop + DELETE /v1/sync/replica) | 1.8 |  |
+| 016/T021 | **Done** ([PR #1004](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1004)) · Write tests, then implement turn_off_sheet.dart (stop only / stop + DELETE /v1/sync/replica) | 1.8 |  |
 | N-42 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · `/speckit-converge` on 006, 007 front, 013, 016, 018 front and tick `tasks.md` | 2.0 | none |
 
 *Stretch if ahead (6.1 h):* 006/T031 Write the instrumented test android/app/src/androidTest/.../SmsCapture; 006/T040 Add the debug ingestion log page to the 004 gallery (lib/dev/gallery/i; 010/T017 Patrol E2E integration_test/crypto_test.dart with fake providers: add ; 013/T026 Two-device Patrol E2E integration_test/spaces_test.dart against make d; 016/T026 Two-emulator Patrol E2E integration_test/sync_test.dart: enable on A →

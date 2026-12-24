@@ -87,7 +87,7 @@ class TransactionRepository {
         final balance = draft.balanceAfterMinor.value;
         final advancesMessage = received > (account.lastMessageAt ?? -1);
         final advancesBalance =
-            balance != null && occurred >= (account.reportedBalanceAt ?? -1);
+            balance != null && occurred > (account.reportedBalanceAt ?? -1);
         if (advancesMessage || advancesBalance) {
           await (_db.update(
             _db.accounts,
