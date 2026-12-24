@@ -4,11 +4,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class DeviceSession {
   const DeviceSession({
     required this.deviceId,
+    this.userId,
     required this.accessToken,
     required this.refreshToken,
   });
 
   final String deviceId;
+  final String? userId;
   final String accessToken;
   final String refreshToken;
 }
@@ -23,8 +25,9 @@ abstract interface class TokenStore {
 /// Production TokenStore backed by Android Keystore via FlutterSecureStorage.
 class SecureTokenStore implements TokenStore {
   SecureTokenStore([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
+  static const _kUserId = 'sf_signed_in_user';
   static const _kDeviceId = 'sf_device_id';
   static const _kAccessToken = 'sf_access_token';
   static const _kRefreshToken = 'sf_refresh_token';
@@ -41,6 +44,7 @@ class SecureTokenStore implements TokenStore {
     }
     return DeviceSession(
       deviceId: deviceId,
+      userId: await _storage.read(key: _kUserId),
       accessToken: access,
       refreshToken: refresh,
     );
@@ -48,13 +52,18 @@ class SecureTokenStore implements TokenStore {
 
   @override
   Future<void> saveSession(DeviceSession session) async {
+    await _storage.delete(key: _kUserId);
     await _storage.write(key: _kDeviceId, value: session.deviceId);
     await _storage.write(key: _kAccessToken, value: session.accessToken);
     await _storage.write(key: _kRefreshToken, value: session.refreshToken);
+    if (session.userId != null) {
+      await _storage.write(key: _kUserId, value: session.userId);
+    }
   }
 
   @override
   Future<void> clear() async {
+    await _storage.delete(key: _kUserId);
     await _storage.delete(key: _kDeviceId);
     await _storage.delete(key: _kAccessToken);
     await _storage.delete(key: _kRefreshToken);

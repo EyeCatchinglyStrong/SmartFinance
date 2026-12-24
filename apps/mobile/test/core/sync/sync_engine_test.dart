@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/core/network/api_client.dart';
 import 'package:smartfinance/core/sync/sync_engine.dart';
+import 'package:smartfinance/core/sync/sync_status_impl.dart';
 import 'package:smartfinance/data/local/app_database.dart';
 import 'package:smartfinance/core/sync/sync_store.dart';
 import 'package:smartfinance/features/auth/data/token_store.dart';
@@ -56,6 +57,16 @@ class _Server implements HttpClientAdapter, TokenStore {
           },
         );
     if (failures.isNotEmpty) return reply({}, failures.removeAt(0));
+    if (options.path.endsWith('/replica')) return reply({}, 204);
+    if (options.path.endsWith('/status')) {
+      return reply({
+        'has_replica': true,
+        'server_cursor': '1',
+        'record_count': 2,
+        'syncing_devices_30d': 1,
+        'last_push_at': null,
+      });
+    }
     if (options.path.endsWith('/refresh')) {
       return reply({'access_token': 'new', 'refresh_token': 'new-refresh'});
     }
@@ -294,4 +305,97 @@ void main() {
       );
     }
   });
+
+  test('restore merges every page before pushing guest-only rows', () async {
+    await seed(2);
+    await db.customStatement(
+      "INSERT INTO app_settings VALUES ('sync_restore_pending','true',1)",
+    );
+    final second = page(2);
+    ((second['records'] as List).single as Map)['id'] =
+        '0193c000-0000-7000-8000-000000000003';
+    server.pages.addAll([page(1, more: true), second]);
+    await engine().syncNow();
+    expect(server.requests.map((r) => r.path), [
+      '/v1/sync/pull',
+      '/v1/sync/pull',
+      '/v1/sync/push',
+    ]);
+    expect(server.requests.last.data['records'], hasLength(1));
+    expect(server.requests.last.data['records'].single['id'], endsWith('002'));
+    final accounts = await db.select(db.accounts).get();
+    expect(accounts, hasLength(3));
+    expect(accounts.where((a) => a.alias == 'remote'), hasLength(2));
+    expect(await SyncStore(db).setting('sync_restore_pending'), isNull);
+    expect(await pending(), 0);
+  });
+
+  test(
+    'signed-in enable, pause, resume and explicit purge preserve local data',
+    () async {
+      server.session = const DeviceSession(
+        deviceId: id,
+        userId: 'owner',
+        accessToken: 'token',
+        refreshToken: 'refresh',
+      );
+      final status = SyncStatusImpl(() async => db, server, api);
+      addTearDown(status.dispose);
+      await seed(1);
+      await status.ready;
+      expect(status.enabled, false);
+      expect((await status.replica())?.count, 2);
+      await status.enable(restore: false);
+      expect(status.lastSuccessAt, isNotNull);
+      expect(await pending(), 0);
+      await status.stop(deleteReplica: false);
+      expect(await SyncStore(db).setting('sync_enabled'), 'false');
+      expect(server.requests.where((r) => r.method == 'DELETE'), isEmpty);
+      await status.enable(restore: false);
+      await status.stop(deleteReplica: true);
+      expect(server.requests.last.method, 'DELETE');
+      expect(server.requests.last.path, '/v1/sync/replica');
+      expect(await db.select(db.accounts).get(), hasLength(1));
+      expect(await SyncStore(db).setting('sync_cursor'), isNull);
+    },
+  );
+  test('background sync ignores guests and other accounts', () async {
+    await SyncStore(db).enable('owner', restore: false);
+    await runScheduledSync(db, server, api);
+    server.session = const DeviceSession(
+      deviceId: id,
+      userId: 'someone-else',
+      accessToken: 'token',
+      refreshToken: 'refresh',
+    );
+    await runScheduledSync(db, server, api);
+    expect(server.requests, isEmpty);
+  });
+
+  test(
+    'a failed remote purge leaves local rows and a retryable pause',
+    () async {
+      server.session = const DeviceSession(
+        deviceId: id,
+        userId: 'owner',
+        accessToken: 'token',
+        refreshToken: 'refresh',
+      );
+      final status = SyncStatusImpl(() async => db, server, api);
+      addTearDown(status.dispose);
+      await seed(1);
+      await status.ready;
+      await status.enable(restore: false);
+      server.failures.add(503);
+      await expectLater(
+        status.stop(deleteReplica: true),
+        throwsA(isA<DioException>()),
+      );
+      expect(status.enabled, false);
+      expect(await SyncStore(db).setting('sync_owner'), 'owner');
+      expect(await db.select(db.accounts).get(), hasLength(1));
+      await status.stop(deleteReplica: true);
+      expect(await SyncStore(db).setting('sync_owner'), isNull);
+    },
+  );
 }

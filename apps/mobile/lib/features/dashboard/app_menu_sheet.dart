@@ -21,7 +21,8 @@ class AppMenuSheet extends ConsumerWidget {
         useRootNavigator: true,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => AppMenuSheet(onLockTap: onLockTap),
+        builder: (_) =>
+            SingleChildScrollView(child: AppMenuSheet(onLockTap: onLockTap)),
       );
 
   @override
@@ -107,6 +108,17 @@ class AppMenuSheet extends ConsumerWidget {
                 },
               ),
               _MenuItem(
+                icon: Icons.cloud_outlined,
+                title: 'همگام‌سازی ابری',
+                subtitle: 'تنظیمات پشتیبان‌گیری و بازیابی',
+                isCalm: isCalm,
+                onTap: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push('/settings');
+                },
+              ),
+              _MenuItem(
                 icon: Icons.shield_outlined,
                 title: 'حریم خصوصی و حذف داده‌ها',
                 subtitle: 'ممیزی داده‌های ارسالی و پاکسازی کامل حساب',
@@ -177,6 +189,17 @@ class AppMenuSheet extends ConsumerWidget {
             const ReceiptDivider(style: ReceiptDividerStyle.dotted),
             const SizedBox(height: 8),
             _MenuItem(
+              icon: Icons.cloud_outlined,
+              title: 'همگام‌سازی ابری',
+              subtitle: 'تنظیمات پشتیبان‌گیری و بازیابی',
+              isCalm: isCalm,
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.push('/settings');
+              },
+            ),
+            _MenuItem(
               icon: Icons.shield_outlined,
               title: 'حریم خصوصی و حذف داده‌ها',
               subtitle: 'ممیزی داده‌های ارسالی و پاکسازی کامل حساب',
@@ -231,9 +254,7 @@ class _MenuItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isCalm ? CalmTokens.bg : ReceiptTokens.paper,
-            borderRadius: BorderRadius.circular(
-              isCalm ? CalmTokens.radius : 0,
-            ),
+            borderRadius: BorderRadius.circular(isCalm ? CalmTokens.radius : 0),
             border: isCalm
                 ? null
                 : Border.all(

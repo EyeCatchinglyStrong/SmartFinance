@@ -32,6 +32,8 @@ class SyncEngine {
     if (await _store.setting('sync_enabled') != 'true') return;
     try {
       final tables = await _store.prepare();
+      final restoring = await _store.setting('sync_restore_pending') == 'true';
+      if (restoring) await _pull();
       for (final table in tables) {
         var after = '';
         while (true) {
@@ -42,34 +44,42 @@ class SyncEngine {
           after = changes.last.record['id'] as String;
         }
       }
-      // The push response's high-water mark can include unseen remote writes.
-      var cursor = (await _store.setting('sync_cursor'))!;
-      while (true) {
-        final page = await _request(
-          () => api.get<SyncRow>(
-            '/v1/sync/pull',
-            queryParameters: {'cursor': cursor, 'limit': 500},
-          ),
-        );
-        final next = page['next_cursor'],
-            records = page['records'],
-            more = page['has_more'];
-        if (next is! String ||
-            !RegExp(r'^[0-9]{1,19}$').hasMatch(next) ||
-            records is! List ||
-            records.length > 500 ||
-            more is! bool ||
-            BigInt.parse(next) < BigInt.parse(cursor) ||
-            (more && BigInt.parse(next) == BigInt.parse(cursor))) {
-          throw const FormatException('Invalid sync page');
-        }
-        await _store.applyPage(cursor, next, records, deviceId, more);
-        if (!more) break;
-        cursor = next;
+      if (restoring) {
+        await _store.finishRestore();
+      } else {
+        await _pull();
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) await _store.clear();
       rethrow;
+    }
+  }
+
+  Future<void> _pull() async {
+    // The push response's high-water mark can include unseen remote writes.
+    var cursor = (await _store.setting('sync_cursor'))!;
+    while (true) {
+      final page = await _request(
+        () => api.get<SyncRow>(
+          '/v1/sync/pull',
+          queryParameters: {'cursor': cursor, 'limit': 500},
+        ),
+      );
+      final next = page['next_cursor'],
+          records = page['records'],
+          more = page['has_more'];
+      if (next is! String ||
+          !RegExp(r'^[0-9]{1,19}$').hasMatch(next) ||
+          records is! List ||
+          records.length > 500 ||
+          more is! bool ||
+          BigInt.parse(next) < BigInt.parse(cursor) ||
+          (more && BigInt.parse(next) == BigInt.parse(cursor))) {
+        throw const FormatException('Invalid sync page');
+      }
+      await _store.applyPage(cursor, next, records, deviceId, more);
+      if (!more) break;
+      cursor = next;
     }
   }
 
