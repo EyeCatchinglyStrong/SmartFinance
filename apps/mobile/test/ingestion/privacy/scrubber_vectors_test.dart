@@ -7,7 +7,6 @@ import 'package:smartfinance/ingestion/privacy/scrubber.dart';
 
 Map<String, dynamic> _load(String name) {
   final file = File('../../testdata/$name');
-  expect(file.existsSync(), isTrue, reason: '$name must exist');
   return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
 }
 
