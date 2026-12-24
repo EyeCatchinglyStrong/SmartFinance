@@ -344,10 +344,10 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 010/T012 | Write widget + golden tests against s09_add_crypto_address.png (empty, valid EVM, invalid checksum, secret refused, du… | 2.5 |  |
 | 010/T014 | Write tests (fake API), then implement crypto_sync.dart (batches ≤ 20, prices for held symbols, update crypto_assets, … | 2.5 |  |
 | 010/T015 | Write widget + golden tests against s08_crypto_portfolio.png (populated, stale banner, partial unavailable, empty c03)… | 2.5 |  |
-| 018/T025 | Scaffold apps/admin_web (Flutter Web, RTL fa, bundled fonts, Receipt desktop theme from 004 tokens, go_router, Riverpo… | 2.5 | Mahziar P3 (018 T034/T035) builds the admin-web image from this scaffold |
-| 018/T026 | Write widget + golden tests against a02_parser_studio.png, then implement the A02 template list, header (bundle versio… | 2.5 |  |
-| 018/T027 | Write tests, then implement the draft editor (YAML editor with monospace LTR, autosave every 10 s, 409 reload) and tes… | 1.8 |  |
-| 018/T028 | Write tests, then implement publish confirmation with TOTP step-up and result display | 1.8 |  |
+| 018/T025 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Scaffold apps/admin_web (Flutter Web, RTL fa, bundled fonts, Receipt desktop theme from 004 tokens, go_router, Riverpo… | 2.5 | Mahziar P3 (018 T034/T035) builds the admin-web image from this scaffold |
+| 018/T026 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Write widget + golden tests against a02_parser_studio.png, then implement the A02 template list, header (bundle versio… | 2.5 |  |
+| 018/T027 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Write tests, then implement the draft editor (YAML editor with monospace LTR, autosave every 10 s, 409 reload) and tes… | 1.8 |  |
+| 018/T028 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Write tests, then implement publish confirmation with TOTP step-up and result display | 1.8 |  |
 
 ### Period 2: Sat 19 – Tue 22 Dec (4 days) · 23.9 h planned of 24 h
 
@@ -357,7 +357,7 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 006/T011 | Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online an… *(verify and tick)* | 0.2 |  |
 | 006/T021 | Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research… *(verify and tick)* | 0.2 |  |
 | 006/T022 | Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest… *(verify and tick)* | 0.2 |  |
-| 006/T024 | Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (… *(verify and tick)* | 0.2 |  |
+| 006/T024 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (… *(verify and tick)* | 0.2 |  |
 | 006/T025 | Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template… *(verify and tick)* | 0.2 |  |
 | 006/T026 | Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → determini… *(verify and tick)* | 0.2 |  |
 | 006/T027 | Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback… *(verify and tick)* | 0.2 |  |
@@ -384,22 +384,22 @@ Everything not listed here can start on day 1 of its period and finish without w
 | 013/T020 | Write tests, then implement space_settings_sheet.dart (owner vs member actions, zero-balance guards with server 409 ma… | 1.8 |  |
 | 013/T021 | Write widget + golden tests against s12_space_detail_splitter.png, then implement space_detail_page.dart (my balance, … | 2.5 |  |
 | 013/T022 | Write tests, then implement share_summary.dart (ARB text + PNG from RepaintBoundary, share_plus, temp file deleted) (F… | 1.8 |  |
-| 018/T029 | Write widget + golden tests against a03_metrics_dashboard.png, then implement A03 with window switcher and AI-down sta… | 2.5 |  |
-| 018/T030 | Playwright smoke apps/admin_web/e2e/smoke.spec.ts against the Compose stack: login (test TOTP) → A02 → draft → test → … | 1.3 |  |
+| 018/T029 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Write widget + golden tests against a03_metrics_dashboard.png, then implement A03 with window switcher and AI-down sta… | 2.5 |  |
+| 018/T030 | **Done** ([PR #984](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/984)) · Playwright smoke apps/admin_web/e2e/smoke.spec.ts against the Compose stack: login (test TOTP) → A02 → draft → test → … | 1.3 |  |
 
 ### Period 3: Wed 23 – Fri 25 Dec (3 days) · 18.0 h planned of 18 h
 
 | Task | What | h | Depends on / needed by |
 |---|---|--:|---|
-| 016/T014 | Write migration + trigger tests (insert/update on six tables → sync_changes; no entry while sync_apply_guard is set), … | 2.5 |  |
-| 016/T015 | Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement s… | 1.8 |  |
-| 016/T016 | Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull pa… | 1.8 |  |
+| 016/T014 | **Done** ([PR #999](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/999)) · Write migration + trigger tests (insert/update on six tables → sync_changes; no entry while sync_apply_guard is set), … | 2.5 |  |
+| 016/T015 | **Done** ([PR #1000](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1000)) · Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement s… | 1.8 |  |
+| 016/T016 | **Done** ([PR #1001](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1001)) · Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull pa… | 1.8 |  |
 | 016/T017 | Write tests, then implement sync_scheduler.dart (foreground 30 s debounce, WorkManager 6 h unmetered/charging, start-u… | 2.5 |  |
 | 016/T018 | Write widget + golden tests, then implement consent_sheet.dart and the S14 enable flow (guest → S16 first) | 2.5 |  |
 | 016/T019 | Write tests, then implement restore_sheet.dart after sign-in when has_replica (restore / later; guest data kept and pu… | 1.8 |  |
 | 016/T020 | Produce the backup_completed M05 notification on first success and on recovery after errors; renderer + ARB keys with … | 1.3 |  |
 | 016/T021 | Write tests, then implement turn_off_sheet.dart (stop only / stop + DELETE /v1/sync/replica) | 1.8 |  |
-| N-42 | `/speckit-converge` on 006, 007 front, 013, 016, 018 front and tick `tasks.md` | 2.0 | none |
+| N-42 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · `/speckit-converge` on 006, 007 front, 013, 016, 018 front and tick `tasks.md` | 2.0 | none |
 
 *Stretch if ahead (6.1 h):* 006/T031 Write the instrumented test android/app/src/androidTest/.../SmsCapture; 006/T040 Add the debug ingestion log page to the 004 gallery (lib/dev/gallery/i; 010/T017 Patrol E2E integration_test/crypto_test.dart with fake providers: add ; 013/T026 Two-device Patrol E2E integration_test/spaces_test.dart against make d; 016/T026 Two-emulator Patrol E2E integration_test/sync_test.dart: enable on A →
 
