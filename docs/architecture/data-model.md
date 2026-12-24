@@ -339,6 +339,19 @@ An SQLite FTS5 full-text search virtual table enabling rapid local semantic and 
 - Persian digits preserved for reference codes and amounts.
 - Digits-only search queries map directly to `amount_minor` (Rial or ×10 Toman) or reference codes.
 
+### 2.15 `sync_changes` (device only, owner 016)
+
+Drift schema v3 adds a persistent queue keyed by `("table", row_id)`. Both
+columns are text. `changed_at` is an integer UTC millisecond timestamp that
+advances on each local edit, including edits within the same millisecond.
+No financial payload is copied into the queue.
+
+Each writer installs temporary insert and update triggers on accounts,
+transactions, transaction splits, user categories, rules and, once feature
+012 creates it, budgets. Soft deletes count as updates. During a pull,
+`applyPulledChanges` sets the connection-local `sync_apply_guard` inside the
+same transaction as the writes. Rollback restores both data and guard state.
+
 ## 3. Server `core` schema (Sprint 1)
 
 ```mermaid
