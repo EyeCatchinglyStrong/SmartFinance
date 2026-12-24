@@ -74,7 +74,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T021 [US1] [front] Write tests, then implement `lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart}` per research R2 (whole-message digit normalization, `(?P<` → `(?<`, priority order, ignore rules, Toman ×10, Jalali + Tehran → UTC via the 004 formatter, int64 overflow → `failed`) so T014 passes (FR-011, FR-013)
 - [ ] T022 [P] [US1] [front] Write tests, then implement `lib/ingestion/parse/fallback_parser.dart` (keywords برداشت/واریز/خرید/انتقال/…, the largest amount-like number near «ریال»/«تومان», direction mapping; ads and OTP fixtures from `ignore.yaml` must NOT produce transactions) (FR-012)
 - [ ] T023 [P] [US1] [front] Write tests against `testdata/scrubber-vectors.json` + `pii-redaction-vectors.json`, then implement `lib/ingestion/privacy/scrubber.dart` per research R5 (FR-014)
-- [ ] T024 [P] [US1] [front] Write tests against `testdata/merchant-key-vectors.json`, then implement `lib/ingestion/privacy/merchant_key.dart` (`mk1`) (FR-015)
+- [x] T024 [P] [US1] [front] Write tests against `testdata/merchant-key-vectors.json`, then implement `lib/ingestion/privacy/merchant_key.dart` (`mk1`) (FR-015)
 - [ ] T025 [P] [US1] [front] Write tests, then implement `lib/ingestion/ledger/account_discovery.dart` (upsert by bank/kind/last4, bank from template, newer-message-only balance update) (FR-018)
 - [ ] T026 [P] [US1] [front] Write tests, then implement `lib/ingestion/classify/template_hint_classifier.dart` (L1: `type` + `category_hint` → `deterministic` level, confidence 1.0 when a hint exists; otherwise `none` + `needs_review` + `enqueueCloud`) and the `TransactionClassifier` port per contracts (FR-019)
 - [ ] T027 [US1] [front] Write tests with a fake inbox bridge, then implement `lib/ingestion/pipeline.dart` (drain → insertIfNew → parse/fallback/ignore → scrub → classify → insertCaptured (+ dedupe/matcher hooks) → ack, one DB transaction per item, failure → `failed` with retry ≤ 5, no body in logs) and `lib/ingestion/ingest_main.dart` (`@pragma('vm:entry-point')` headless entry) (FR-010, FR-041)
@@ -165,3 +165,7 @@ Task: "T023 scrubber"          Task: "T024 merchant key" Task: "T025 account dis
 
 - Issue export labels: per tag + `feature:006-sms-ingestion`; milestone `006 sms-ingestion`.
 - Real SMS texts never go in git, issues, PRs, or chat; only synthetic fixtures.
+
+## Phase 9: Convergence
+
+- [ ] T047 [front] Exercise NativeCapture.drain with a fake inbox and an injected database failure. Verify that rollback leaves the item unacknowledged, retries stop at five, and a successful replay commits once before ack per T027 and FR-010 (partial)

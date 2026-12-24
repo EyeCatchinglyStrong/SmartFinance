@@ -80,12 +80,12 @@ description: "Task list for 018-admin-portal"
 
 ## Phase 6: Admin web (Flutter Web)
 
-- [ ] T025 [US1] [front] Scaffold `apps/admin_web` (Flutter Web, RTL `fa`, bundled fonts, Receipt desktop theme from 004 tokens, go_router, Riverpod, generated admin client, in-memory access token + refresh on 401); write widget + golden tests against `a01_admin_login.png`, then implement A01 + forced password change (error states after c28 approval) (FR-040, research R9)
-- [ ] T026 [US2] [front] Write widget + golden tests against `a02_parser_studio.png`, then implement the A02 template list, header (bundle version, signature key, hash), proposal diff panel, and sample skeleton list
-- [ ] T027 [US2] [front] (Blocked by c25 approval) Write tests, then implement the draft editor (YAML editor with monospace LTR, autosave every 10 s, 409 reload) and test-results panel
-- [ ] T028 [US2] [front] (Blocked by c26 approval) Write tests, then implement publish confirmation with TOTP step-up and result display
-- [ ] T029 [US4] [front] Write widget + golden tests against `a03_metrics_dashboard.png`, then implement A03 with window switcher and AI-down state (SC-005)
-- [ ] T030 [P] [front] Playwright smoke `apps/admin_web/e2e/smoke.spec.ts` against the Compose stack: login (test TOTP) → A02 → draft → test → publish → A03
+- [x] T025 [US1] [front] Scaffold `apps/admin_web` (Flutter Web, RTL `fa`, bundled fonts, Receipt desktop theme from 004 tokens, go_router, Riverpod, generated admin client, in-memory access token + refresh on 401); write widget + golden tests against `a01_admin_login.png`, then implement A01 + forced password change (error states after c28 approval) (FR-040, research R9)
+- [x] T026 [US2] [front] Write widget + golden tests against `a02_parser_studio.png`, then implement the A02 template list, header (bundle version, signature key, hash), proposal diff panel, and sample skeleton list
+- [x] T027 [US2] [front] (Blocked by c25 approval) Write tests, then implement the draft editor (YAML editor with monospace LTR, autosave every 10 s, 409 reload) and test-results panel
+- [x] T028 [US2] [front] (Blocked by c26 approval) Write tests, then implement publish confirmation with TOTP step-up and result display
+- [x] T029 [US4] [front] Write widget + golden tests against `a03_metrics_dashboard.png`, then implement A03 with window switcher and AI-down state (SC-005)
+- [x] T030 [P] [front] Playwright smoke `apps/admin_web/e2e/smoke.spec.ts` against the Compose stack: login (test TOTP) → A02 → draft → test → publish → A03
 
 ---
 
