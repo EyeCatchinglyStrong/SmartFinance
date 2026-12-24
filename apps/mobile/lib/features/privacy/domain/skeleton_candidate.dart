@@ -78,7 +78,7 @@ class SkeletonCandidateDetector {
   const SkeletonCandidateDetector._();
 
   static final RegExp _personalMobileRe = RegExp(
-    r'^(?:\+98|0098|0)?9[0-9]{9}$',
+    r'^(?:\+?98|0098|0)?9[0-9]{9}$',
   );
 
   /// Returns true when [senderId] looks like a personal Iranian mobile number
