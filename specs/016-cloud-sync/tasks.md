@@ -113,3 +113,7 @@ Each cross-team dependency below has a way to start now. Contracts are sealed, s
 
 - Issue export labels: per tag + `feature:016-cloud-sync`; milestone `016 cloud-sync`.
 - Fixtures use synthetic merchants/notes with unique markers so leak scans are exact.
+
+## Phase 8: Convergence
+
+- [ ] T029 [front] Test restore with two remote pages and a guest-only row. Verify each page merges atomically using the LWW resolver, the guest row survives and its push starts only after the final page per T016, T019, FR-012 and FR-020 (missing)
