@@ -59,7 +59,7 @@ description: "Task list for 016-cloud-sync"
 
 - [x] T014 [front] Write migration + trigger tests (insert/update on six tables → `sync_changes`; no entry while `sync_apply_guard` is set), then add the drift schema step and `change_tracker.dart` (FR-010, research R6)
 - [x] T015 [P] [front] Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement `sync_mapper.dart` both directions (FR-030, SC-003, research R8)
-- [ ] T016 [front] Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull page applied atomically with LWW vectors, backoff on 429 with `Retry-After`, 401 → refresh → retry, account deleted → stop + clear state), then implement `sync_engine.dart` (FR-011, FR-012, SC-004)
+- [x] T016 [front] Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull page applied atomically with LWW vectors, backoff on 429 with `Retry-After`, 401 → refresh → retry, account deleted → stop + clear state), then implement `sync_engine.dart` (FR-011, FR-012, SC-004)
 - [ ] T017 [front] Write tests, then implement `sync_scheduler.dart` (foreground 30 s debounce, WorkManager 6 h unmetered/charging, start-up catch-up > 6 h) and `sync_status_impl.dart` overriding 015's `syncStatusProvider` (FR-013, research R7)
 
 ---
