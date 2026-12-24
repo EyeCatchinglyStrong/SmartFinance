@@ -3,6 +3,7 @@ import '../../../features/crypto/public_address.dart';
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../../../features/crypto/secret_guard.dart';
 
 class CryptoRepository {
   CryptoRepository(this._db);
@@ -20,6 +21,9 @@ class CryptoRepository {
   }) async {
     if ((evmChains.containsKey(network) ? 'evm' : network) != chain) {
       throw ArgumentError('Network and chain mismatch');
+    }
+    if (containsWalletSecret(label)) {
+      throw ArgumentError('Invalid wallet label');
     }
     final String normalized;
     try {

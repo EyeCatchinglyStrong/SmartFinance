@@ -57,9 +57,9 @@ description: "Task list for 016-cloud-sync"
 
 ## Phase 4: Device engine
 
-- [ ] T014 [front] Write migration + trigger tests (insert/update on six tables → `sync_changes`; no entry while `sync_apply_guard` is set), then add the drift schema step and `change_tracker.dart` (FR-010, research R6)
-- [ ] T015 [P] [front] Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement `sync_mapper.dart` both directions (FR-030, SC-003, research R8)
-- [ ] T016 [front] Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull page applied atomically with LWW vectors, backoff on 429 with `Retry-After`, 401 → refresh → retry, account deleted → stop + clear state), then implement `sync_engine.dart` (FR-011, FR-012, SC-004)
+- [x] T014 [front] Write migration + trigger tests (insert/update on six tables → `sync_changes`; no entry while `sync_apply_guard` is set), then add the drift schema step and `change_tracker.dart` (FR-010, research R6)
+- [x] T015 [P] [front] Write tests (each table fixture → exact field list; raw SMS / crypto address / token markers absent), then implement `sync_mapper.dart` both directions (FR-030, SC-003, research R8)
+- [x] T016 [front] Write tests with a fake API (push batches of 500, resume after failure at batch 7, stale → pull applies newer, pull page applied atomically with LWW vectors, backoff on 429 with `Retry-After`, 401 → refresh → retry, account deleted → stop + clear state), then implement `sync_engine.dart` (FR-011, FR-012, SC-004)
 - [ ] T017 [front] Write tests, then implement `sync_scheduler.dart` (foreground 30 s debounce, WorkManager 6 h unmetered/charging, start-up catch-up > 6 h) and `sync_status_impl.dart` overriding 015's `syncStatusProvider` (FR-013, research R7)
 
 ---
@@ -113,3 +113,7 @@ Each cross-team dependency below has a way to start now. Contracts are sealed, s
 
 - Issue export labels: per tag + `feature:016-cloud-sync`; milestone `016 cloud-sync`.
 - Fixtures use synthetic merchants/notes with unique markers so leak scans are exact.
+
+## Phase 8: Convergence
+
+- [ ] T029 [front] Test restore with two remote pages and a guest-only row. Verify each page merges atomically using the LWW resolver, the guest row survives and its push starts only after the final page per T016, T019, FR-012 and FR-020 (missing)

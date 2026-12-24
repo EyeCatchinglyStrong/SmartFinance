@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/sync/change_tracker.dart';
 import 'fts.dart';
 import 'tables/device_tables.dart';
 
@@ -31,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -42,6 +43,7 @@ class AppDatabase extends _$AppDatabase {
       final catalog = jsonDecode(json) as Map<String, dynamic>;
       await transaction(() async {
         await migrator.createAll();
+        await createSyncChanges(this);
         await into(taxonomyVersions).insert(
           TaxonomyVersionsCompanion.insert(
             version: Value(catalog['version'] as int),
@@ -79,7 +81,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2 && to >= 2) {
         await transaction(() => createLedgerSearchIndex(this));
       }
+      if (from < 3 && to >= 3) {
+        await createSyncChanges(this);
+      }
     },
-    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      await installChangeTracker(this);
+    },
   );
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/local/balances.dart';
 import '../../data/local/repositories/crypto_repository.dart';
 import 'qr_scan.dart';
+import 'wallet_field.dart';
 
 class AddAddressPage extends ConsumerStatefulWidget {
   const AddAddressPage({super.key});
@@ -89,22 +90,16 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
               ? null
               : (value) => setState(() => _network = value!),
         ),
-        TextField(
+        WalletField(
           controller: _address,
           enabled: !_saving,
-          autocorrect: false,
-          enableSuggestions: false,
-          textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-            labelText: 'آدرس عمومی',
-            errorText: _error,
-          ),
+          isLabel: false,
+          error: _error,
         ),
-        TextField(
+        WalletField(
           controller: _label,
           enabled: !_saving,
-          maxLength: 64,
-          decoration: const InputDecoration(labelText: 'نام کیف پول'),
+          isLabel: true,
         ),
         TextButton.icon(
           onPressed: _saving

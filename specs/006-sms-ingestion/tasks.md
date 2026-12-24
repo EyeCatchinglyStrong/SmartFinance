@@ -74,7 +74,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T021 [US1] [front] Write tests, then implement `lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart}` per research R2 (whole-message digit normalization, `(?P<` → `(?<`, priority order, ignore rules, Toman ×10, Jalali + Tehran → UTC via the 004 formatter, int64 overflow → `failed`) so T014 passes (FR-011, FR-013)
 - [ ] T022 [P] [US1] [front] Write tests, then implement `lib/ingestion/parse/fallback_parser.dart` (keywords برداشت/واریز/خرید/انتقال/…, the largest amount-like number near «ریال»/«تومان», direction mapping; ads and OTP fixtures from `ignore.yaml` must NOT produce transactions) (FR-012)
 - [ ] T023 [P] [US1] [front] Write tests against `testdata/scrubber-vectors.json` + `pii-redaction-vectors.json`, then implement `lib/ingestion/privacy/scrubber.dart` per research R5 (FR-014)
-- [ ] T024 [P] [US1] [front] Write tests against `testdata/merchant-key-vectors.json`, then implement `lib/ingestion/privacy/merchant_key.dart` (`mk1`) (FR-015)
+- [x] T024 [P] [US1] [front] Write tests against `testdata/merchant-key-vectors.json`, then implement `lib/ingestion/privacy/merchant_key.dart` (`mk1`) (FR-015)
 - [ ] T025 [P] [US1] [front] Write tests, then implement `lib/ingestion/ledger/account_discovery.dart` (upsert by bank/kind/last4, bank from template, newer-message-only balance update) (FR-018)
 - [ ] T026 [P] [US1] [front] Write tests, then implement `lib/ingestion/classify/template_hint_classifier.dart` (L1: `type` + `category_hint` → `deterministic` level, confidence 1.0 when a hint exists; otherwise `none` + `needs_review` + `enqueueCloud`) and the `TransactionClassifier` port per contracts (FR-019)
 - [ ] T027 [US1] [front] Write tests with a fake inbox bridge, then implement `lib/ingestion/pipeline.dart` (drain → insertIfNew → parse/fallback/ignore → scrub → classify → insertCaptured (+ dedupe/matcher hooks) → ack, one DB transaction per item, failure → `failed` with retry ≤ 5, no body in logs) and `lib/ingestion/ingest_main.dart` (`@pragma('vm:entry-point')` headless entry) (FR-010, FR-041)
@@ -122,7 +122,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [ ] T040 [front] Add the debug ingestion log page to the 004 gallery (`lib/dev/gallery/ingestion_log.dart`): hash, sender, template ID, status, timings only (FR-041)
 - [ ] T041 [devops] Write `scripts/dev/sms-soak.sh` (1,000 synthetic messages, random `am force-stop` and emulator reboot) and run it in the nightly emulator job; compare native-capture count with `raw_messages` count; capture traffic with mitmproxy and grep for fixture text (SC-002, SC-006)
 - [x] T042 [P] [back] Record fixture parse rates per bank in `specs/006-sms-ingestion/quickstart.md` "Measured" (SC-001)
-- [ ] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
+- [x] T043 [P] [front] Document OEM battery-optimization guidance in `docs/guidelines/android-background.md` and add an `inboxStats().lastCapturedAt` check exposed via a provider for 011 to show a tip later
 - [x] T044 [P] [back] Update `docs/architecture/architecture.md` §9.4 (template bundle format → link to `bundle.schema.json`) and the ADR-0006 "Consequences" with the dual-engine parity rule
 - [x] T045 [P] [back] Update `specs/RUBRIC-COVERAGE.md` (#12 mocking/offline tests, #47 note: ingestion is local; async path is 007)
 - [x] T046 [back] Open the constitution clarification PR from T004 for leads' review (do not merge without their approval)
@@ -165,3 +165,7 @@ Task: "T023 scrubber"          Task: "T024 merchant key" Task: "T025 account dis
 
 - Issue export labels: per tag + `feature:006-sms-ingestion`; milestone `006 sms-ingestion`.
 - Real SMS texts never go in git, issues, PRs, or chat; only synthetic fixtures.
+
+## Phase 9: Convergence
+
+- [ ] T047 [front] Exercise NativeCapture.drain with a fake inbox and an injected database failure. Verify that rollback leaves the item unacknowledged, retries stop at five, and a successful replay commits once before ack per T027 and FR-010 (partial)

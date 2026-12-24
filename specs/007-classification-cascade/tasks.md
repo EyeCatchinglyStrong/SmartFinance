@@ -175,3 +175,7 @@ Task: "T006 PII gate"   Task: "T007 embeddings"   Task: "T008 LLM gateway"   Tas
 - Golden sets and seed lists contain public merchant names and synthetic noise only.
 
 > **007 T004 / T010 as built.** The curated seed lives in the existing `knowledge/data/merchant_seed_v1.json` (the file `load_seed()` already reads), not a new `seed/merchants_v1.yaml`, and the loader is the `seed` subcommand of the service CLI (`python -m smartfinance_ai seed`), matching how `migrate`, `eval` and `report` are exposed, rather than a `smartfinance_ai.seed` package.
+
+## Phase 10: Convergence
+
+- [ ] T054 [front] Test the 50/51 distinct-key boundary and a small backfill in ClassificationSync. Select the jobs endpoint before limiting the queue to 50, poll to completion and reuse the batch idempotency key on retry per T028 and FR-002 (partial)

@@ -205,7 +205,7 @@ void main() {
     );
 
     test(
-      'opened v2 database retains existing account data and archived_at column',
+      'reopened database retains existing account data and archived_at column',
       () async {
         final tempDir = Directory.systemTemp.createTempSync('smartfinance_v2_');
         addTearDown(() {
@@ -215,7 +215,7 @@ void main() {
         });
         final dbFile = File('${tempDir.path}/accounts_v2.sqlite');
 
-        // Initial session on v2 database.
+        // Initial session on a fresh database.
         final db1 = AppDatabase(NativeDatabase(dbFile));
         var clock = 1000;
         final repo1 = AccountRepository(db1, now: () => clock);
@@ -236,14 +236,14 @@ void main() {
         await repo1.archive('v2-archived');
         await db1.close();
 
-        // Reopen existing v2 database and verify schema and retained rows.
+        // Reopen existing database and verify schema and retained rows.
         final db2 = AppDatabase(NativeDatabase(dbFile));
         addTearDown(db2.close);
 
         final versionRow = await db2
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(versionRow.read<int>('user_version'), 2);
+        expect(versionRow.read<int>('user_version'), db2.schemaVersion);
 
         final columns = await db2
             .customSelect("PRAGMA table_info('accounts')")
