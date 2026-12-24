@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/sync/sync_status_provider.dart';
+import '../../sync/sync_settings_page.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../../data/remote/core_api_client.dart';
 import '../data/altcha_solver.dart';
@@ -15,18 +17,19 @@ import '../data/token_store.dart';
 
 final captchaSolverProvider =
     Provider<Future<String> Function(AltchaChallengeDto)>((ref) {
-  return (challenge) => AltchaSolver.solve(
+      return (challenge) => AltchaSolver.solve(
         algorithm: challenge.algorithm,
         challenge: challenge.challenge,
         maxNumber: challenge.maxNumber,
         salt: challenge.salt,
         signature: challenge.signature,
       );
-});
+    });
 
 /// S16 Phone OTP Login / Sign-up screen (Receipt Design System, 005/T035).
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.enableSync = false});
+  final bool enableSync;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -136,15 +139,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         VerifyOtpRequest(phone: phone, code: code),
       );
       final existing = await ref.read(tokenStoreProvider).readSession();
-      await ref.read(tokenStoreProvider).saveSession(
+      await ref
+          .read(tokenStoreProvider)
+          .saveSession(
             DeviceSession(
               deviceId: existing?.deviceId ?? resp.user.id,
+              userId: resp.user.id,
               accessToken: resp.tokens.accessToken,
               refreshToken: resp.tokens.refreshToken,
             ),
           );
       if (!mounted) return;
-      context.go('/dashboard');
+      ref.invalidate(syncStatusProvider);
+      final sync = ref.read(syncStatusProvider);
+      try {
+        await sync.ready;
+        if (!mounted) return;
+        if (!sync.enabled) {
+          await offerSync(context, sync, fromSettings: widget.enableSync);
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'بررسی نسخه ابری انجام نشد. از تنظیمات دوباره تلاش کنید.',
+              ),
+            ),
+          );
+        }
+      }
+      if (!mounted) return;
+      if (widget.enableSync && context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/dashboard');
+      }
     } on DioException catch (e) {
       if (!mounted) return;
       final status = e.response?.statusCode;
@@ -166,7 +196,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = !_loading && _normalizedPhone != null && _resendSeconds == 0;
+    final canSend =
+        !_loading && _normalizedPhone != null && _resendSeconds == 0;
 
     return Scaffold(
       body: SafeArea(

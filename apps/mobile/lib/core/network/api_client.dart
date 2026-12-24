@@ -91,6 +91,7 @@ Dio buildCoreDio({
         }
         final updated = DeviceSession(
           deviceId: current.deviceId,
+          userId: current.userId,
           accessToken: access,
           refreshToken: refresh,
         );

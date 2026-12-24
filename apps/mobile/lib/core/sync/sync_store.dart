@@ -36,6 +36,44 @@ class SyncStore {
         );
   }
 
+  Future<void> enable(String owner, {required bool restore}) =>
+      db.transaction(() async {
+        final previous = await setting('sync_owner');
+        if (previous != null && previous != owner) {
+          throw StateError('Different vault owner');
+        }
+        await _save('sync_owner', owner);
+        if (restore) {
+          await (db.delete(
+            db.appSettings,
+          )..where((t) => t.key.equals('sync_cursor'))).go();
+          await _save('sync_restore_pending', 'true');
+        }
+        await _save('sync_enabled', 'true');
+      });
+
+  Future<void> pause() => _save('sync_enabled', 'false');
+  Future<void> fail() => _save('sync_last_error', 'retry');
+  Future<void> _success() async {
+    await (db.delete(
+      db.appSettings,
+    )..where((t) => t.key.equals('sync_last_error'))).go();
+    await _save(
+      'sync_last_success_at',
+      DateTime.now().millisecondsSinceEpoch.toString(),
+    );
+  }
+
+  Future<void> finishRestore() => db.transaction(() async {
+    if (await setting('sync_enabled') != 'true') {
+      throw StateError('Sync disabled');
+    }
+    await (db.delete(
+      db.appSettings,
+    )..where((t) => t.key.equals('sync_restore_pending'))).go();
+    await _success();
+  });
+
   Future<void> clear() => db.transaction(() async {
     await db.customStatement('DELETE FROM sync_changes');
     await (db.delete(db.appSettings)..where(
@@ -43,6 +81,8 @@ class SyncStore {
             'sync_enabled',
             'sync_cursor',
             'sync_last_error',
+            'sync_owner',
+            'sync_restore_pending',
             'sync_last_success_at',
           ]),
         ))
@@ -128,11 +168,8 @@ class SyncStore {
       await _merge(table, row, deviceId, record['device_id'] as String?);
     }
     await _save('sync_cursor', next);
-    if (!more) {
-      await _save(
-        'sync_last_success_at',
-        DateTime.now().millisecondsSinceEpoch.toString(),
-      );
+    if (!more && await setting('sync_restore_pending') != 'true') {
+      await _success();
     }
   });
 

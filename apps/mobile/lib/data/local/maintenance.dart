@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:workmanager/workmanager.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/sync/sync_scheduler.dart';
+import '../../core/sync/sync_status_impl.dart';
 import '../../features/auth/data/token_store.dart';
 import '../../features/privacy/domain/catalog_upload_job.dart';
 import '../../features/privacy/domain/parse_stats.dart';
@@ -33,7 +35,8 @@ Future<void> scheduleLocalMaintenance() async {
 @pragma('vm:entry-point')
 void localMaintenanceDispatcher() {
   Workmanager().executeTask((task, _) async {
-    if (task != localMaintenanceTask &&
+    if (!SyncScheduler.jobs.contains(task) &&
+        task != localMaintenanceTask &&
         task != CatalogUploadJob.workmanagerTaskName) {
       return false;
     }
@@ -41,7 +44,15 @@ void localMaintenanceDispatcher() {
       if (!await localVaultExists()) return true;
       final database = await openLocalVault();
       try {
-        if (task == localMaintenanceTask) {
+        if (SyncScheduler.jobs.contains(task)) {
+          final tokens = SecureTokenStore();
+          final api = buildCoreDio(tokenStore: tokens);
+          try {
+            await runScheduledSync(database, tokens, api, periodic: true);
+          } finally {
+            api.close();
+          }
+        } else if (task == localMaintenanceTask) {
           await runLocalMaintenance(
             database,
             DateTime.now().millisecondsSinceEpoch,
@@ -52,9 +63,7 @@ void localMaintenanceDispatcher() {
             settings: settings,
             candidates: SkeletonCandidateStore(settings),
             parseStats: ParseStatsTracker(settings),
-            api: CoreApiClient(
-              buildCoreDio(tokenStore: SecureTokenStore()),
-            ),
+            api: CoreApiClient(buildCoreDio(tokenStore: SecureTokenStore())),
           );
           await job.run(bundleVersion: 1);
         }
