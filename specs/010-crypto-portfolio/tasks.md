@@ -35,7 +35,7 @@ description: "Task list for 010-crypto-portfolio"
 ## Phase 2: Foundational — validation (both sides, TDD)
 
 - [x] T004 [P] [back] Write tests against the vectors, then implement `internal/infrastructure/crypto/address/validate.go` (EIP-55, bech32/bech32m, base58check 0x00/0x05, Tron 0x41) (FR-002)
-- [ ] T005 [P] [front] Write tests against the same vectors, then implement `lib/features/crypto/address_validator.dart` (+ BIP-21 parsing) and `secret_guard.dart` (BIP-39 word list asset, 64-hex, WIF, `xprv`/`yprv`/`zprv` refusal; never logs input) (FR-002, FR-003)
+- [x] T005 [P] [front] Write tests against the same vectors, then implement `lib/features/crypto/address_validator.dart` (+ BIP-21 parsing) and `secret_guard.dart` (BIP-39 word list asset, 64-hex, WIF, `xprv`/`yprv`/`zprv` refusal; never logs input) (FR-002, FR-003)
 
 ---
 
@@ -52,14 +52,14 @@ description: "Task list for 010-crypto-portfolio"
 ## Phase 4: User Story 1 - Add address S09 (Priority: P1)
 
 - [x] T011 [US1] [front] Write tests, then implement `qr_scan.dart` (`mobile_scanner` camera with torch + gallery `analyzeImage`, camera-permission rationale and denied fallback) (FR-001)
-- [ ] T012 [US1] [front] Write widget + golden tests against `s09_add_crypto_address.png` (empty, valid EVM, invalid checksum, secret refused, duplicate), then implement `add_address_page.dart` (network selector, paste, live validation message, label, privacy notice, save → `CryptoRepository.addWallet` + immediate sync) (FR-001–FR-003, US1 AS1–AS6)
+- [x] T012 [US1] [front] Write widget + golden tests against `s09_add_crypto_address.png` (empty, valid EVM, invalid checksum, secret refused, duplicate), then implement `add_address_page.dart` (network selector, paste, live validation message, label, privacy notice, save → `CryptoRepository.addWallet` + immediate sync) (FR-001–FR-003, US1 AS1–AS6)
 
 ---
 
 ## Phase 5: User Story 2 - Portfolio S08 (Priority: P1)
 
 - [x] T013 [P] [US2] [front] Write tests against `crypto-valuation-expected.json`, then implement `valuation.dart` (BigInt formulas from research R5, weighted 24h change, aggregation by symbol, overflow flag) (FR-004, SC-003)
-- [ ] T014 [US2] [front] Write tests (fake API), then implement `crypto_sync.dart` (batches ≤ 20, prices for held symbols, update `crypto_assets`, refresh policy, stale flags) and `cryptoTotalProvider` (FR-006, FR-007)
+- [x] T014 [US2] [front] Write tests (fake API), then implement `crypto_sync.dart` (batches ≤ 20, prices for held symbols, update `crypto_assets`, refresh policy, stale flags) and `cryptoTotalProvider` (FR-006, FR-007)
 - [ ] T015 [US2] [front] Write widget + golden tests against `s08_crypto_portfolio.png` (populated, stale banner, partial unavailable, empty c03), then implement `portfolio_page.dart` + `portfolio_controller.dart` (totals Rial/Toman + USD, change, USDT rate, last update + refresh, donut, asset list, wallets list, FAB → S09, read-only stamp) (FR-004, US2 AS1–AS5)
 
 ---

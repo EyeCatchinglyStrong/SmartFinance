@@ -1,0 +1,6 @@
+name: smartfinance_admin_api
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  http: ^1.6.0

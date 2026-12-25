@@ -73,7 +73,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     final tables = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -98,6 +98,7 @@ void main() {
         'notifications',
         'app_settings',
         'ledger_fts',
+        'sync_changes',
       ]),
     );
 
@@ -1386,7 +1387,7 @@ void main() {
   });
 
   test(
-    'file-backed v2 database reopen preserves app_settings and taxonomy',
+    'file-backed v3 database reopen preserves app_settings and taxonomy',
     () async {
       final tempDir = await Directory.systemTemp.createTemp(
         'sf_schema_reopen_',
@@ -1396,15 +1397,15 @@ void main() {
           await tempDir.delete(recursive: true);
         }
       });
-      final dbFile = File('${tempDir.path}/device_v2.sqlite');
+      final dbFile = File('${tempDir.path}/device_v3.sqlite');
 
       final db1 = AppDatabase(NativeDatabase(dbFile));
-      expect(db1.schemaVersion, 2);
-      await SettingsRepository(db1).writeSetting('schema_reopen_key', 'v2_ok');
+      expect(db1.schemaVersion, 3);
+      await SettingsRepository(db1).writeSetting('schema_reopen_key', 'v3_ok');
       final userVersion1 = await db1
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(userVersion1.read<int>('user_version'), 2);
+      expect(userVersion1.read<int>('user_version'), 3);
       await db1.close();
 
       final db2 = AppDatabase(NativeDatabase(dbFile));
@@ -1412,10 +1413,10 @@ void main() {
       final userVersion2 = await db2
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(userVersion2.read<int>('user_version'), 2);
+      expect(userVersion2.read<int>('user_version'), 3);
       expect(
         await SettingsRepository(db2).readSetting('schema_reopen_key'),
-        'v2_ok',
+        'v3_ok',
       );
       final counts = await db2
           .customSelect('SELECT count(*) AS total FROM taxonomy_categories')

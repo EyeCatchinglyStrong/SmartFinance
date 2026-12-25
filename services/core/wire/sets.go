@@ -48,6 +48,7 @@ import (
 	devicesUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/devices"
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/examples"
 	searchUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/search"
+	voiceUseCase "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/usecase/voice"
 )
 
 // ApplicationAPI holds the assembled API components.
@@ -346,6 +347,23 @@ func ProvideSearchController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.Sear
 	return v1.NewSearchController(uc)
 }
 
+// ProvideVoiceController builds POST /v1/voice/label (022). The AI client is the
+// only path to speech recognition and row selection; without it the endpoint
+// answers 503 and the app falls back to its own on-device matcher.
+func ProvideVoiceController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.VoiceController {
+	var voiceAI ports.AIVoiceLabel
+	if ai != nil {
+		voiceAI = ai
+	}
+	uc := voiceUseCase.NewLabelUseCase(
+		voiceAI,
+		infraClassify.NewPIIScrubber(),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	)
+	return v1.NewVoiceController(uc, ratelimit.NewDeviceLimiter(60, time.Hour))
+}
+
 type jwtIssuerAdapter struct {
 	issuer *infraJWT.Issuer
 }
@@ -513,6 +531,7 @@ func ProvideRouter(
 	catalogTelemetryCtrl *v1.CatalogTelemetryController,
 	dictCtrl *v1.CatalogDictionaryController,
 	searchCtrl *v1.SearchController,
+	voiceCtrl *v1.VoiceController,
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
@@ -530,6 +549,7 @@ func ProvideRouter(
 		CatalogTelemetryCtrl: catalogTelemetryCtrl,
 		DictionaryCtrl:       dictCtrl,
 		SearchCtrl:           searchCtrl,
+		VoiceCtrl:            voiceCtrl,
 		Metrics:              metrics,
 	})
 }
@@ -564,5 +584,6 @@ var PresentationSet = wire.NewSet(
 	ProvideCatalogTelemetryController,
 	ProvideDictionaryController,
 	ProvideSearchController,
+	ProvideVoiceController,
 	ProvideRouter,
 )

@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import time
+from datetime import UTC, datetime
 
 import grpc
 from google.protobuf.timestamp_pb2 import Timestamp
@@ -15,6 +16,8 @@ from smartfinance.ai.v1 import (
     diagnostics_pb2_grpc,
     knowledge_pb2,
     knowledge_pb2_grpc,
+    voice_pb2,
+    voice_pb2_grpc,
 )
 from smartfinance_ai import __version__
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
@@ -27,6 +30,7 @@ from smartfinance_ai.rag import HelpAssistant
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.convert import (
     answer_to_proto,
+    candidate_from_proto,
     conflicts_to_proto,
     delta_to_proto,
     item_from_proto,
@@ -34,7 +38,10 @@ from smartfinance_ai.server.convert import (
     resolution_to_proto,
     revert_to_proto,
     search_to_proto,
+    voice_result_to_proto,
 )
+from smartfinance_ai.voice.resolver import VoiceLabelError, VoiceLabelResolver
+from smartfinance_ai.voice.transcribe import DEFAULT_LOCALE, AudioTooLargeError, SttError
 
 logger = logging.getLogger(__name__)
 
@@ -286,3 +293,68 @@ class KnowledgeAdminService(knowledge_pb2_grpc.KnowledgeAdminServiceServicer):
             },
         )
         return revert_to_proto(change)
+
+
+class VoiceLabelService(voice_pb2_grpc.VoiceLabelServiceServicer):
+    """Spoken Persian phrase → a proposal to label an existing transaction (022).
+
+    Nothing is written here and nothing is kept: the candidate rows the device sends
+    live for the length of the call. A missing resolver means the feature is not
+    configured on this replica, which is UNAVAILABLE, not an error in the request.
+    """
+
+    def __init__(self, resolver: VoiceLabelResolver | None, dictionary: MerchantDictionary) -> None:
+        self._resolver = resolver
+        self._dictionary = dictionary
+
+    async def ResolveVoiceLabel(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: voice_pb2.ResolveVoiceLabelRequest,
+        context: grpc.aio.ServicerContext[
+            voice_pb2.ResolveVoiceLabelRequest, voice_pb2.ResolveVoiceLabelResponse
+        ],
+    ) -> voice_pb2.ResolveVoiceLabelResponse:
+        _annotate_request(request.request_id)
+        served = self._dictionary.taxonomy_version
+        if not _taxonomy_ok(request.taxonomy_version, served):
+            await context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                f"taxonomy v{request.taxonomy_version} not served (current v{served})",
+            )
+        if self._resolver is None:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "voice labelling is not configured")
+            raise AssertionError("abort raises")  # for the type checker
+
+        now = (
+            request.now.ToDatetime(tzinfo=UTC) if request.HasField("now") else datetime.now(tz=UTC)
+        )
+        audio = request.audio.content if request.WhichOneof("input") == "audio" else None
+        try:
+            result = await self._resolver.resolve(
+                candidates=[candidate_from_proto(c) for c in request.candidates],
+                now=now,
+                audio=audio,
+                mime_type=request.audio.mime_type if audio is not None else "",
+                locale=request.audio.locale if audio is not None else DEFAULT_LOCALE,
+                transcript=request.transcript if audio is None else "",
+            )
+        except (VoiceLabelError, AudioTooLargeError) as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+            raise AssertionError("abort raises") from exc  # for the type checker
+        except SttError as exc:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, str(exc))
+            raise AssertionError("abort raises") from exc  # for the type checker
+
+        # Counts and ids only: the transcript and the rows are user content.
+        logger.info(
+            "voice label",
+            extra={
+                "request_id": request.request_id,
+                "outcome": str(result.outcome),
+                "candidates": len(request.candidates),
+                "proposals": len(result.proposals),
+                "level": result.level,
+                "stt_model_id": result.stt_model_id,
+            },
+        )
+        return voice_result_to_proto(result)

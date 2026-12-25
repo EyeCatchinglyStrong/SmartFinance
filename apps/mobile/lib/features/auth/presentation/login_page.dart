@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_design_system.dart';
 import '../../../core/theme/calm_tokens.dart';
+import '../../../core/sync/sync_status_provider.dart';
+import '../../sync/sync_settings_page.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../../data/remote/core_api_client.dart';
 import '../data/altcha_solver.dart';
@@ -28,7 +30,8 @@ final captchaSolverProvider =
 
 /// S16 Phone OTP Login / Sign-up screen (Receipt Design System, 005/T035).
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.enableSync = false});
+  final bool enableSync;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -143,12 +146,37 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           .saveSession(
             DeviceSession(
               deviceId: existing?.deviceId ?? resp.user.id,
+              userId: resp.user.id,
               accessToken: resp.tokens.accessToken,
               refreshToken: resp.tokens.refreshToken,
             ),
           );
       if (!mounted) return;
-      context.go('/dashboard');
+      ref.invalidate(syncStatusProvider);
+      final sync = ref.read(syncStatusProvider);
+      try {
+        await sync.ready;
+        if (!mounted) return;
+        if (!sync.enabled) {
+          await offerSync(context, sync, fromSettings: widget.enableSync);
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'بررسی نسخه ابری انجام نشد. از تنظیمات دوباره تلاش کنید.',
+              ),
+            ),
+          );
+        }
+      }
+      if (!mounted) return;
+      if (widget.enableSync && context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/dashboard');
+      }
     } on DioException catch (e) {
       if (!mounted) return;
       final status = e.response?.statusCode;

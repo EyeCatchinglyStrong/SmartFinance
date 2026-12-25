@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'core/sync/sync_status_provider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,6 +52,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
         : Future.value();
     if (supportsDemoSms) {
       WidgetsBinding.instance.addObserver(this);
+      ref.read(syncStatusProvider);
       _captureEvents = ref
           .read(nativeCaptureProvider)
           .capturedEvents
@@ -66,6 +69,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref.read(syncStatusProvider).foreground(state == AppLifecycleState.resumed);
     final lock = ref.read(appLockControllerProvider.notifier);
     if (state == AppLifecycleState.paused) lock.onBackgrounded();
     if (state == AppLifecycleState.resumed) {
@@ -77,6 +81,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
   Future<void> _drainCapturedMessages() async {
     try {
       await ref.read(nativeCaptureProvider).drain();
+      if (mounted) ref.read(syncStatusProvider).changed();
     } catch (_) {
       // Failed items remain in the encrypted inbox for the next foreground drain.
     }

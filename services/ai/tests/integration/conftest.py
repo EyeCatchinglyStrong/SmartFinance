@@ -16,6 +16,13 @@ POSTGRES_DSN = os.environ.get("SF_AI_TEST_POSTGRES_DSN", "")
 REDIS_URL = os.environ.get("SF_AI_TEST_REDIS_URL", "")
 
 
+@pytest.fixture(autouse=True)
+def _one_login(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The throwaway test database has one superuser login. The DML-only check itself is
+    exercised in test_db_roles.py with a real second role."""
+    monkeypatch.setenv("SF_AI_REQUIRE_DML_ONLY_ROLE", "false")
+
+
 @pytest.fixture
 def postgres_dsn() -> str:
     if not POSTGRES_DSN:

@@ -735,7 +735,7 @@ void main() {
     );
   });
 
-  test('openLocalVault writes app_settings row, closes, and reopens on same file preserving v2 schema without overwriting key', () async {
+  test('openLocalVault writes app_settings row, closes, and reopens on same file preserving v3 schema without overwriting key', () async {
     final file = File('${tempDir.path}/reopen_vault.sqlite');
     final store = _MemoryVaultKeyStore();
     final bytes = List<int>.generate(32, (i) => (i * 7 + 3) & 0xff);
@@ -755,9 +755,9 @@ void main() {
         setup: (rawDb) => setup(_FileBackedCipherStubRawDb(rawDb, firstSql)),
       ),
     );
-    expect(db1.schemaVersion, 2);
+    expect(db1.schemaVersion, 3);
     final v1 = await db1.customSelect('PRAGMA user_version').getSingle();
-    expect(v1.read<int>('user_version'), 2);
+    expect(v1.read<int>('user_version'), 3);
     await SettingsRepository(db1).writeSetting('vault_smoke_test', 'persisted');
     await db1.close();
 
@@ -788,7 +788,7 @@ void main() {
     expect(secondSql, firstSql);
 
     final v2 = await db2.customSelect('PRAGMA user_version').getSingle();
-    expect(v2.read<int>('user_version'), 2);
+    expect(v2.read<int>('user_version'), 3);
     expect(
       await SettingsRepository(db2).readSetting('vault_smoke_test'),
       'persisted',

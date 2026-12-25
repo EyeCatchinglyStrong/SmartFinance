@@ -60,15 +60,34 @@ def _cmd_worker(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_healthcheck(args: argparse.Namespace) -> int:
+    """Container probe. Prints nothing when healthy, like core's healthcheck subcommands."""
+    from smartfinance_ai.healthcheck import check_liveness, liveness_path, probe_grpc
+
+    if args.worker:
+        return 0 if check_liveness(liveness_path()) else 1
+    # Loopback, not grpc_host: that one is the bind address, and is usually 0.0.0.0.
+    return 0 if probe_grpc("127.0.0.1", get_settings().grpc_port) else 1
+
+
 def _cmd_migrate(_: argparse.Namespace) -> int:
     from smartfinance_ai.storage import Database, migrate
 
     settings = get_settings()
     configure_logging(settings)
-    if settings.postgres_dsn is None:
-        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+    dsn = settings.migrate_postgres_dsn
+    if dsn is None and settings.postgres_dsn is not None:
+        # One login for everything still works, for a throwaway database. With the
+        # split in place the runtime role cannot migrate, so say which login was used.
+        print(
+            "SF_AI_MIGRATE_POSTGRES_DSN is not set: migrating with SF_AI_POSTGRES_DSN",
+            file=sys.stderr,
+        )
+        dsn = settings.postgres_dsn
+    if dsn is None:
+        print("set SF_AI_MIGRATE_POSTGRES_DSN (the schema owner login)", file=sys.stderr)
         return 1
-    database = Database(settings.postgres_dsn.get_secret_value())
+    database = Database(dsn.get_secret_value())
     database.open()
     try:
         applied = migrate(database)
@@ -189,6 +208,38 @@ def _cmd_eval_search(args: argparse.Namespace) -> int:
         print(f"\nmisses: {', '.join(report.misses)}")
     if report.semantic_hit_at_3 < args.min_hit_at_3:
         print(f"GATE FAILED: hit@3 {report.semantic_hit_at_3:.3f}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_eval_voice(args: argparse.Namespace) -> int:
+    """Voice labelling on loose Persian phrases. Transcripts, not audio: this measures
+    which row gets picked, not speech recognition."""
+    import asyncio
+
+    from smartfinance_ai.evals.voice import (
+        evaluate_voice,
+        load_voice_cases,
+        load_voice_ledger,
+    )
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.voice is None:
+        print(
+            "voice labelling is not configured: set SF_AI_STT_* or the LLM gateway", file=sys.stderr
+        )
+        return 1
+    cases = [c for c in load_voice_cases(args.dataset) if c.split == args.split]
+    candidates, now = load_voice_ledger(args.ledger)
+    report = asyncio.run(evaluate_voice(components.voice, cases, candidates, now))
+    print(report.to_markdown())
+    if report.misses:
+        print(f"\nmisses: {', '.join(report.misses)}")
+    if report.picked_right_row < args.min_accuracy:
+        print(f"GATE FAILED: right row first {report.picked_right_row:.3f}", file=sys.stderr)
         return 1
     return 0
 
@@ -409,6 +460,14 @@ def build_parser() -> argparse.ArgumentParser:
         func=_cmd_migrate
     )
 
+    hc = sub.add_parser("healthcheck", help="container probe; exit 0 when healthy, silent")
+    hc.add_argument(
+        "--worker",
+        action="store_true",
+        help="probe the worker's liveness file instead of the gRPC server",
+    )
+    hc.set_defaults(func=_cmd_healthcheck)
+
     sd = sub.add_parser(
         "seed", help="load the curated merchant dictionary and its embeddings into Postgres"
     )
@@ -439,6 +498,13 @@ def build_parser() -> argparse.ArgumentParser:
     er.add_argument("--split", choices=("tune", "holdout"), default="holdout")
     er.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
     er.set_defaults(func=_cmd_eval_rag)
+
+    ev = sub.add_parser("eval-voice", help="voice labelling on loose Persian phrases")
+    ev.add_argument("--dataset", type=Path, default=Path("evals/datasets/voice_v1.jsonl"))
+    ev.add_argument("--ledger", type=Path, default=Path("evals/datasets/voice_ledger_v1.json"))
+    ev.add_argument("--split", choices=("tune", "holdout"), default="holdout")
+    ev.add_argument("--min-accuracy", type=float, default=0.0, help="exit 1 if below")
+    ev.set_defaults(func=_cmd_eval_voice)
 
     ask = sub.add_parser("ask", help="ask the help assistant a question (demo, debugging)")
     ask.add_argument("question")

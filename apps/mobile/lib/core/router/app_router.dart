@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../dev/gallery/receipt_gallery_page.dart';
 import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/sync/sync_settings_page.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/budget/budget_placeholder_page.dart';
 import '../../features/crypto/add_address_page.dart';
@@ -66,7 +67,15 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         name: 'auth',
         builder: (context, state) => const LoginPage(),
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) =>
+            LoginPage(enableSync: state.uri.queryParameters['sync'] == 'true'),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SyncSettingsPage(),
+      ),
       GoRoute(
         path: '/lock',
         name: 'lock',

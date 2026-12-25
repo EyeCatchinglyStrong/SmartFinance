@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
@@ -404,6 +406,52 @@ void main() {
         );
       },
     );
+
+    test('reopen repairs a missing taxonomy label index trigger on v3', () async {
+      final directory = await Directory.systemTemp.createTemp('sf_fts_repair_');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/vault.sqlite');
+      final db = AppDatabase(NativeDatabase(file));
+      final accountId = await createAccount(db);
+      await insertTx(db, id: 'tx-repair-direct', accountId: accountId, categoryId: 'food.cafe');
+      await insertTx(db, id: 'tx-repair-split', accountId: accountId, amountMinor: 250000, categoryId: 'food.groceries');
+      await SplitRepository(db, now: () => 1700000005000).replaceSplits('tx-repair-split', [
+        TransactionSplitsCompanion.insert(
+          id: 'sp-repair-cafe',
+          transactionId: 'tx-repair-split',
+          categoryId: 'food.cafe',
+          amountMinor: 100000,
+          isBusiness: 0,
+          sortOrder: 0,
+          createdAt: 1700000005000,
+          updatedAt: 1700000005000,
+        ),
+        TransactionSplitsCompanion.insert(
+          id: 'sp-repair-groceries',
+          transactionId: 'tx-repair-split',
+          categoryId: 'food.groceries',
+          amountMinor: 150000,
+          isBusiness: 0,
+          sortOrder: 1,
+          createdAt: 1700000005000,
+          updatedAt: 1700000005000,
+        ),
+      ]);
+      await db.customStatement('DROP TRIGGER trg_taxonomy_categories_fts_update');
+      await (db.update(db.taxonomyCategories)..where((row) => row.id.equals('food.cafe')))
+          .write(const TaxonomyCategoriesCompanion(
+            labelFa: Value('قهوهخانه'),
+            labelEn: Value('Coffeehouse'),
+          ));
+      expect(await LedgerStorage(db).watchSearchMatches('coffeehouse').first, isEmpty);
+      await db.close();
+
+      final reopened = AppDatabase(NativeDatabase(file));
+      addTearDown(reopened.close);
+      final search = LedgerStorage(reopened);
+      expect(await search.watchSearchMatches('coffeehouse').first, {'tx-repair-direct', 'tx-repair-split'});
+      expect(await search.watchSearchMatches('قهوهخانه').first, {'tx-repair-direct', 'tx-repair-split'});
+    });
   });
 
   group('008/T005 Toman-aware amount search', () {

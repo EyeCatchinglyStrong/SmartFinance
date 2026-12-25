@@ -3,6 +3,7 @@ import '../../../features/crypto/public_address.dart';
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../../../features/crypto/secret_guard.dart';
 
 class CryptoRepository {
   CryptoRepository(this._db);
@@ -20,6 +21,9 @@ class CryptoRepository {
   }) async {
     if ((evmChains.containsKey(network) ? 'evm' : network) != chain) {
       throw ArgumentError('Network and chain mismatch');
+    }
+    if (containsWalletSecret(label)) {
+      throw ArgumentError('Invalid wallet label');
     }
     final String normalized;
     try {
@@ -46,8 +50,9 @@ class CryptoRepository {
 
   Future<void> replaceAssets(
     String walletId,
-    List<CryptoAssetsCompanion> assets,
-  ) {
+    List<CryptoAssetsCompanion> assets, {
+    int? fetchedAt,
+  }) {
     return _db.transaction(() async {
       final wallet =
           await (_db.select(_db.cryptoWallets)..where(
@@ -64,7 +69,7 @@ class CryptoRepository {
         _db.cryptoWallets,
       )..where((row) => row.id.equals(walletId))).write(
         CryptoWalletsCompanion(
-          lastSyncedAt: Value(now),
+          lastSyncedAt: Value(fetchedAt ?? now),
           updatedAt: Value(now),
           version: Value(wallet.version + 1),
         ),

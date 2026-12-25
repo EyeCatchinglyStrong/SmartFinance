@@ -24,5 +24,6 @@ We record every architecturally significant decision as an ADR (format based on 
 | [0014](0014-thin-native-capture-dart-owns-logic.md) | Thin Kotlin capture, Dart owns all logic | Proposed | Testability, reliability |
 | [0015](0015-flutter-riverpod-go-router.md) | Use Flutter Riverpod and go_router for mobile state management and routing | Proposed | Testability, modifiability |
 | [0016](0016-calm-money-v2-design-system.md) | Adopt Calm money (v2) alongside Receipt (v1) | Accepted | Modifiability, UX |
+| [0017](0017-server-side-persian-stt.md) | Server-side Persian speech-to-text, and an LLM that picks the transaction | Proposed | Usability, privacy |
 
 New ADR: copy [`template.md`](template.md), take the next number, open a PR, and get at least one reviewer from every affected team.

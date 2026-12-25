@@ -1,0 +1,1 @@
+{"name":"smartfinance-admin-smoke","private":true,"scripts":{"test":"playwright test"},"devDependencies":{"@playwright/test":"1.66.1"}}

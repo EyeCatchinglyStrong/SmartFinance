@@ -120,3 +120,7 @@ Each cross-team dependency below has a way to start now. Contracts are sealed, s
 
 - Issue export labels: per tag + `feature:013-shared-spaces`; milestone `013 shared-spaces`.
 - Nicknames in fixtures are generic synthetic names; never real members' phones or names.
+
+## Phase 9: Convergence
+
+- [ ] T029 [front] Complete the UI portion of T018 in add_expense_sheet.dart. Use the tested split allocator, show the live remainder, prevent unbalanced submissions and reuse one Idempotency-Key across retries of the same submission per FR-010 and FR-011 (missing)

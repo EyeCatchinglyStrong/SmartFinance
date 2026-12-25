@@ -54,3 +54,284 @@
 {"id": "g054", "merchant_text": "انتقال به <CARD>", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["unseen", "placeholder"]}
 {"id": "g055", "merchant_text": "برداشت از خودپرداز", "direction": "debit", "transaction_type": "atm_withdrawal", "expected": "cash.atm", "tags": ["unseen"]}
 {"id": "g056", "merchant_text": "کافه 6037991234567893", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["pii"]}
+{"id": "g057", "merchant_text": "افق کوروش", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g058", "merchant_text": "فروشگاه رفاه شعبه ۱۲", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "branch"]}
+{"id": "g059", "merchant_text": "خرید از جانبو", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g060", "merchant_text": "هفت", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g061", "merchant_text": "ياس", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "arabic-letters"]}
+{"id": "g062", "merchant_text": "پرداخت اینترنتی اتکا ترمینال ۳۰۱۰۹۶", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g063", "merchant_text": "هایپرمی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g064", "merchant_text": "هایپر فامیلی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g065", "merchant_text": "پروما شعبه ۲۱", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "branch"]}
+{"id": "g066", "merchant_text": "خرید از اکالا", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g067", "merchant_text": "DAILY MARKET", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "latin"]}
+{"id": "g068", "merchant_text": "سوپرماركت", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "arabic-letters"]}
+{"id": "g069", "merchant_text": "پرداخت اینترنتی میوه فروشی ترمینال ۳۰۲۰۵۵", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g070", "merchant_text": "تره بار", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g071", "merchant_text": "نانوایی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g072", "merchant_text": "قصابی شعبه ۲۸", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "branch"]}
+{"id": "g073", "merchant_text": "خرید از لبنیات", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g074", "merchant_text": "کوروش", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g075", "merchant_text": "سپه ماركت", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "arabic-letters"]}
+{"id": "g076", "merchant_text": "پرداخت اینترنتی ارزانسرا ترمینال ۳۰۳۰۱۴", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
+{"id": "g077", "merchant_text": "بازار بزرگ", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g078", "merchant_text": "مینی مارکت", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
+{"id": "g079", "merchant_text": "عمده فروشی شعبه ۳۵", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "branch"]}
+{"id": "g080", "merchant_text": "خرید از رستوران", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g081", "merchant_text": "چلوکبابی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g082", "merchant_text": "فست فود", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g083", "merchant_text": "پرداخت اینترنتی پیتزا ترمینال ۳۰۳۹۷۳", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g084", "merchant_text": "برگر", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g085", "merchant_text": "ساندویچی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g086", "merchant_text": "نایب شعبه ۴۲", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "branch"]}
+{"id": "g087", "merchant_text": "خرید از شاندیز", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g088", "merchant_text": "هفت خوان", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g089", "merchant_text": "باباغوري", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "arabic-letters"]}
+{"id": "g090", "merchant_text": "پرداخت اینترنتی مک مهان ترمینال ۳۰۴۹۳۲", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g091", "merchant_text": "اس اف سی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g092", "merchant_text": "پدر خوب", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g093", "merchant_text": "ماهی سرا شعبه ۴۹", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "branch"]}
+{"id": "g094", "merchant_text": "خرید از بریانی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g095", "merchant_text": "دیزی سرا", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g096", "merchant_text": "جوجه", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g097", "merchant_text": "پرداخت اینترنتی طباخی ترمینال ۳۰۵۸۹۱", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed", "noise"]}
+{"id": "g098", "merchant_text": "آش و حلیم", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g099", "merchant_text": "بوفه", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["seed"]}
+{"id": "g100", "merchant_text": "کافه ویونا شعبه ۵۶", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "branch"]}
+{"id": "g101", "merchant_text": "خرید از کافی شاپ", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "noise"]}
+{"id": "g102", "merchant_text": "TESTER CAFE", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "latin"]}
+{"id": "g103", "merchant_text": "بن مانو", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed"]}
+{"id": "g104", "merchant_text": "پرداخت اینترنتی کافه بن ترمینال ۳۰۶۸۵۰", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "noise"]}
+{"id": "g105", "merchant_text": "شکلات", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed"]}
+{"id": "g106", "merchant_text": "قهوه", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed"]}
+{"id": "g107", "merchant_text": "چای خانه شعبه ۶۳", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "branch"]}
+{"id": "g108", "merchant_text": "خرید از بستنی", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "noise"]}
+{"id": "g109", "merchant_text": "آبمیوه بستنی", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed"]}
+{"id": "g110", "merchant_text": "شيريني سرا", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["seed", "arabic-letters"]}
+{"id": "g111", "merchant_text": "پرداخت اینترنتی چیلیوری ترمینال ۳۰۷۹۴۶", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed", "noise"]}
+{"id": "g112", "merchant_text": "ریحون", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed"]}
+{"id": "g113", "merchant_text": "دلینو", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed"]}
+{"id": "g114", "merchant_text": "زودفود شعبه ۷۱", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed", "branch"]}
+{"id": "g115", "merchant_text": "خرید از فودتاکسی", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed", "noise"]}
+{"id": "g116", "merchant_text": "میهن فود", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed"]}
+{"id": "g117", "merchant_text": "باسكت", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["seed", "arabic-letters"]}
+{"id": "g118", "merchant_text": "پرداخت اینترنتی ماکسیم ترمینال ۳۰۹۱۷۹", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed", "noise"]}
+{"id": "g119", "merchant_text": "کارپینو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed"]}
+{"id": "g120", "merchant_text": "آژانس", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed"]}
+{"id": "g121", "merchant_text": "تاکسی شعبه ۸۰", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed", "branch"]}
+{"id": "g122", "merchant_text": "خرید از الوپیک", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed", "noise"]}
+{"id": "g123", "merchant_text": "MIARE", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["seed", "latin"]}
+{"id": "g124", "merchant_text": "پمپ بنزين", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed", "arabic-letters"]}
+{"id": "g125", "merchant_text": "پرداخت اینترنتی کارت سوخت ترمینال ۳۱۰۱۳۸", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed", "noise"]}
+{"id": "g126", "merchant_text": "سی ان جی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed"]}
+{"id": "g127", "merchant_text": "گازوئیل", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed"]}
+{"id": "g128", "merchant_text": "جایگاه گاز شعبه ۸۷", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed", "branch"]}
+{"id": "g129", "merchant_text": "خرید از پتروپالایش", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["seed", "noise"]}
+{"id": "g130", "merchant_text": "اتوبوسرانی تهران", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed"]}
+{"id": "g131", "merchant_text": "بي آر تي", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed", "arabic-letters"]}
+{"id": "g132", "merchant_text": "پرداخت اینترنتی قطار شهری ترمینال ۳۱۱۲۳۴", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed", "noise"]}
+{"id": "g133", "merchant_text": "کارت بلیت", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed"]}
+{"id": "g134", "merchant_text": "اتوبوسرانی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed"]}
+{"id": "g135", "merchant_text": "مترو مشهد شعبه ۹۵", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed", "branch"]}
+{"id": "g136", "merchant_text": "خرید از مترو اصفهان", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["seed", "noise"]}
+{"id": "g137", "merchant_text": "پارکینگ", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed"]}
+{"id": "g138", "merchant_text": "عوارض آزادراه", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed"]}
+{"id": "g139", "merchant_text": "پرداخت اینترنتی طرح ترافیک ترمینال ۳۱۲۱۹۳", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed", "noise"]}
+{"id": "g140", "merchant_text": "پارک حاشیه ای", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed"]}
+{"id": "g141", "merchant_text": "جریمه پارک", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed"]}
+{"id": "g142", "merchant_text": "عوارض شهرداری شعبه ۱۲", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["seed", "branch"]}
+{"id": "g143", "merchant_text": "خرید از ایران خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "noise"]}
+{"id": "g144", "merchant_text": "SAIPA", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "latin"]}
+{"id": "g145", "merchant_text": "مكانيكي", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "arabic-letters"]}
+{"id": "g146", "merchant_text": "پرداخت اینترنتی کارواش ترمینال ۳۱۳۱۵۲", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "noise"]}
+{"id": "g147", "merchant_text": "اتوسرویس", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed"]}
+{"id": "g148", "merchant_text": "لاستیک فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed"]}
+{"id": "g149", "merchant_text": "باتری سازی شعبه ۱۹", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "branch"]}
+{"id": "g150", "merchant_text": "خرید از امداد خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "noise"]}
+{"id": "g151", "merchant_text": "صافکاری", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed"]}
+{"id": "g152", "merchant_text": "معاينه فني", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "arabic-letters"]}
+{"id": "g153", "merchant_text": "پرداخت اینترنتی اگزوز ترمینال ۳۱۴۱۱۱", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed", "noise"]}
+{"id": "g154", "merchant_text": "یدکی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["seed"]}
+{"id": "g155", "merchant_text": "شیپور", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed"]}
+{"id": "g156", "merchant_text": "دیوار شعبه ۲۹", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "branch"]}
+{"id": "g157", "merchant_text": "خرید از آچاره", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "noise"]}
+{"id": "g158", "merchant_text": "EMALLS", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "latin"]}
+{"id": "g159", "merchant_text": "باني مد", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "arabic-letters"]}
+{"id": "g160", "merchant_text": "پرداخت اینترنتی مدیسه ترمینال ۳۱۵۴۸۱", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "noise"]}
+{"id": "g161", "merchant_text": "خانومی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed"]}
+{"id": "g162", "merchant_text": "اوکالا", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed"]}
+{"id": "g163", "merchant_text": "زنبیل شعبه ۳۶", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["seed", "branch"]}
+{"id": "g164", "merchant_text": "خرید از ال سی وایکیکی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "noise"]}
+{"id": "g165", "merchant_text": "چرم مشهد", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g166", "merchant_text": "درسا", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g167", "merchant_text": "پرداخت اینترنتی کفش ملی ترمینال ۳۱۶۴۴۰", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "noise"]}
+{"id": "g168", "merchant_text": "هاکوپیان", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g169", "merchant_text": "پاتن جامه", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g170", "merchant_text": "ریسپکت شعبه ۴۳", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "branch"]}
+{"id": "g171", "merchant_text": "خرید از تن درست", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "noise"]}
+{"id": "g172", "merchant_text": "بوتیک", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g173", "merchant_text": "كيف و كفش", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "arabic-letters"]}
+{"id": "g174", "merchant_text": "پرداخت اینترنتی زیورآلات ترمینال ۳۱۷۳۹۹", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed", "noise"]}
+{"id": "g175", "merchant_text": "ساعت فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g176", "merchant_text": "جامه دران", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["seed"]}
+{"id": "g177", "merchant_text": "سوپرمارکت محله", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["keyword"]}
+{"id": "g178", "merchant_text": "نانوایی سنگک", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["keyword"]}
+{"id": "g179", "merchant_text": "میوه و تره بار", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["keyword"]}
+{"id": "g180", "merchant_text": "قصابی ممتاز", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["keyword"]}
+{"id": "g181", "merchant_text": "فروشگاه مواد غذایی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["unseen"]}
+{"id": "g182", "merchant_text": "لبنیات فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["keyword"]}
+{"id": "g183", "merchant_text": "خشکبار و آجیل", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["unseen"]}
+{"id": "g184", "merchant_text": "کبابی برگ طلایی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["keyword"]}
+{"id": "g185", "merchant_text": "چلوکبابی سنتی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["keyword"]}
+{"id": "g186", "merchant_text": "رستوران دریایی ساحل", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["keyword"]}
+{"id": "g187", "merchant_text": "سفره خانه سنتی", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["keyword"]}
+{"id": "g188", "merchant_text": "حلیم و آش", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["unseen"]}
+{"id": "g189", "merchant_text": "کافی شاپ نقطه", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["keyword"]}
+{"id": "g190", "merchant_text": "کافه کتاب", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["keyword"]}
+{"id": "g191", "merchant_text": "قهوه خانه سنتی", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["keyword", "hard"]}
+{"id": "g192", "merchant_text": "COFFEE BAR", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["unseen"]}
+{"id": "g193", "merchant_text": "بستنی و آبمیوه", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["keyword"]}
+{"id": "g194", "merchant_text": "سفارش آنلاین غذا", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["unseen"]}
+{"id": "g195", "merchant_text": "پیک غذا", "direction": "debit", "transaction_type": "purchase", "expected": "food.delivery", "tags": ["unseen"]}
+{"id": "g196", "merchant_text": "آژانس تاکسی تلفنی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["keyword"]}
+{"id": "g197", "merchant_text": "تاکسی اینترنتی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.ride_hailing", "tags": ["keyword"]}
+{"id": "g198", "merchant_text": "جایگاه سی ان جی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["keyword"]}
+{"id": "g199", "merchant_text": "جایگاه عرضه سوخت شماره ۱۲", "direction": "debit", "transaction_type": "purchase", "expected": "transport.fuel", "tags": ["unseen"]}
+{"id": "g200", "merchant_text": "بلیت اتوبوس شهری", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["keyword", "hard"]}
+{"id": "g201", "merchant_text": "شارژ کارت بلیت الکترونیک", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["keyword"]}
+{"id": "g202", "merchant_text": "اتوبوس تندرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.public", "tags": ["keyword", "hard"]}
+{"id": "g203", "merchant_text": "پارکینگ طبقاتی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["keyword"]}
+{"id": "g204", "merchant_text": "طرح ترافیک", "direction": "debit", "transaction_type": "purchase", "expected": "transport.parking_tolls", "tags": ["keyword"]}
+{"id": "g205", "merchant_text": "تعویض روغنی", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["unseen"]}
+{"id": "g206", "merchant_text": "صافکاری و نقاشی خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["keyword"]}
+{"id": "g207", "merchant_text": "کارواش", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["keyword"]}
+{"id": "g208", "merchant_text": "لوازم یدکی خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["keyword"]}
+{"id": "g209", "merchant_text": "معاینه فنی خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "transport.vehicle", "tags": ["keyword"]}
+{"id": "g210", "merchant_text": "فروشگاه اینترنتی کالا", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["unseen"]}
+{"id": "g211", "merchant_text": "خرید اینترنتی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.online", "tags": ["unseen"]}
+{"id": "g212", "merchant_text": "بوتیک مردانه", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["keyword"]}
+{"id": "g213", "merchant_text": "کفش فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["unseen"]}
+{"id": "g214", "merchant_text": "تولیدی پوشاک", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["keyword"]}
+{"id": "g215", "merchant_text": "خیاطی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["unseen"]}
+{"id": "g216", "merchant_text": "پوشاک بچگانه", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.clothing", "tags": ["keyword"]}
+{"id": "g217", "merchant_text": "موبایل فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.electronics", "tags": ["keyword"]}
+{"id": "g218", "merchant_text": "فروشگاه لپ تاپ", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.electronics", "tags": ["unseen"]}
+{"id": "g219", "merchant_text": "لوازم جانبی کامپیوتر", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.electronics", "tags": ["keyword"]}
+{"id": "g220", "merchant_text": "تعمیرات موبایل", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.electronics", "tags": ["unseen"]}
+{"id": "g221", "merchant_text": "مبلمان", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["keyword"]}
+{"id": "g222", "merchant_text": "لوازم خانگی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["keyword"]}
+{"id": "g223", "merchant_text": "فروشگاه ظروف", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["keyword"]}
+{"id": "g224", "merchant_text": "فرش فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["unseen"]}
+{"id": "g225", "merchant_text": "پرده و روتختی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["unseen"]}
+{"id": "g226", "merchant_text": "خرید شارژ سیم کارت", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["unseen"]}
+{"id": "g227", "merchant_text": "پرداخت قبض موبایل", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["unseen"]}
+{"id": "g228", "merchant_text": "اینترنت فیبر نوری", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.internet", "tags": ["unseen"]}
+{"id": "g229", "merchant_text": "اینترنت پرسرعت ADSL", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.internet", "tags": ["unseen"]}
+{"id": "g230", "merchant_text": "قبض تلفن ثابت", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.internet", "tags": ["unseen"]}
+{"id": "g231", "merchant_text": "قبض برق", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.utilities", "tags": ["unseen"]}
+{"id": "g232", "merchant_text": "قبض آب", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.utilities", "tags": ["keyword"]}
+{"id": "g233", "merchant_text": "قبض گاز", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.utilities", "tags": ["unseen"]}
+{"id": "g234", "merchant_text": "شرکت توزیع برق", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.utilities", "tags": ["unseen"]}
+{"id": "g235", "merchant_text": "تمدید اشتراک سالانه", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.subscriptions", "tags": ["keyword"]}
+{"id": "g236", "merchant_text": "اشتراک ماهانه اپلیکیشن", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.subscriptions", "tags": ["keyword", "hard"]}
+{"id": "g237", "merchant_text": "اشتراک مجله", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.subscriptions", "tags": ["keyword"]}
+{"id": "g238", "merchant_text": "اجاره بها", "direction": "debit", "transaction_type": "bill_payment", "expected": "housing.rent", "tags": ["keyword"]}
+{"id": "g239", "merchant_text": "شارژ ساختمان", "direction": "debit", "transaction_type": "bill_payment", "expected": "housing.rent", "tags": ["keyword"]}
+{"id": "g240", "merchant_text": "اجاره ماهانه واحد", "direction": "debit", "transaction_type": "bill_payment", "expected": "housing.rent", "tags": ["keyword", "hard"]}
+{"id": "g241", "merchant_text": "لوله کشی", "direction": "debit", "transaction_type": "purchase", "expected": "housing.maintenance", "tags": ["keyword"]}
+{"id": "g242", "merchant_text": "نقاشی ساختمان", "direction": "debit", "transaction_type": "purchase", "expected": "housing.maintenance", "tags": ["keyword"]}
+{"id": "g243", "merchant_text": "کلید سازی", "direction": "debit", "transaction_type": "purchase", "expected": "housing.maintenance", "tags": ["unseen"]}
+{"id": "g244", "merchant_text": "تعمیر آبگرمکن", "direction": "debit", "transaction_type": "purchase", "expected": "housing.maintenance", "tags": ["unseen"]}
+{"id": "g245", "merchant_text": "خدمات نظافت منزل", "direction": "debit", "transaction_type": "purchase", "expected": "housing.maintenance", "tags": ["unseen"]}
+{"id": "g246", "merchant_text": "داروخانه شبانه روزی", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["keyword"]}
+{"id": "g247", "merchant_text": "داروخانه ۱۳ آبان", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["keyword"]}
+{"id": "g248", "merchant_text": "آزمایشگاه پاتوبیولوژی", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["keyword"]}
+{"id": "g249", "merchant_text": "کلینیک دندانپزشکی", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["keyword"]}
+{"id": "g250", "merchant_text": "مطب پزشک", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["unseen"]}
+{"id": "g251", "merchant_text": "رادیولوژی", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["keyword"]}
+{"id": "g252", "merchant_text": "فیزیوتراپی", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["keyword"]}
+{"id": "g253", "merchant_text": "بینایی سنجی", "direction": "debit", "transaction_type": "purchase", "expected": "health.medical", "tags": ["keyword"]}
+{"id": "g254", "merchant_text": "حق بیمه تکمیلی", "direction": "debit", "transaction_type": "purchase", "expected": "health.insurance", "tags": ["unseen"]}
+{"id": "g255", "merchant_text": "بیمه شخص ثالث", "direction": "debit", "transaction_type": "purchase", "expected": "health.insurance", "tags": ["keyword"]}
+{"id": "g256", "merchant_text": "بیمه بدنه خودرو", "direction": "debit", "transaction_type": "purchase", "expected": "health.insurance", "tags": ["unseen"]}
+{"id": "g257", "merchant_text": "شهریه مدرسه غیرانتفاعی", "direction": "debit", "transaction_type": "purchase", "expected": "education.tuition", "tags": ["keyword"]}
+{"id": "g258", "merchant_text": "آموزشگاه زبان", "direction": "debit", "transaction_type": "purchase", "expected": "education.tuition", "tags": ["keyword"]}
+{"id": "g259", "merchant_text": "مهد کودک", "direction": "debit", "transaction_type": "purchase", "expected": "education.tuition", "tags": ["keyword"]}
+{"id": "g260", "merchant_text": "شهریه دانشگاه", "direction": "debit", "transaction_type": "purchase", "expected": "education.tuition", "tags": ["keyword"]}
+{"id": "g261", "merchant_text": "کتابفروشی", "direction": "debit", "transaction_type": "purchase", "expected": "education.books_courses", "tags": ["keyword"]}
+{"id": "g262", "merchant_text": "دوره آموزش آنلاین", "direction": "debit", "transaction_type": "purchase", "expected": "education.books_courses", "tags": ["keyword"]}
+{"id": "g263", "merchant_text": "کلاس آموزش برنامه نویسی", "direction": "debit", "transaction_type": "purchase", "expected": "education.books_courses", "tags": ["unseen"]}
+{"id": "g264", "merchant_text": "اشتراک فیلم و سریال", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.streaming", "tags": ["keyword", "hard"]}
+{"id": "g265", "merchant_text": "اشتراک موسیقی", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.streaming", "tags": ["keyword", "hard"]}
+{"id": "g266", "merchant_text": "گیم نت", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.games", "tags": ["keyword"]}
+{"id": "g267", "merchant_text": "خرید جم بازی", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.games", "tags": ["unseen"]}
+{"id": "g268", "merchant_text": "کنسول بازی", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.games", "tags": ["unseen"]}
+{"id": "g269", "merchant_text": "تئاتر شهر", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["keyword"]}
+{"id": "g270", "merchant_text": "بلیت کنسرت", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["unseen"]}
+{"id": "g271", "merchant_text": "شهربازی", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["keyword"]}
+{"id": "g272", "merchant_text": "بولینگ", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["unseen"]}
+{"id": "g273", "merchant_text": "بلیت قطار", "direction": "debit", "transaction_type": "purchase", "expected": "travel.tickets", "tags": ["unseen"]}
+{"id": "g274", "merchant_text": "بلیت هواپیما", "direction": "debit", "transaction_type": "purchase", "expected": "travel.tickets", "tags": ["unseen"]}
+{"id": "g275", "merchant_text": "ترمینال مسافربری", "direction": "debit", "transaction_type": "purchase", "expected": "travel.tickets", "tags": ["unseen"]}
+{"id": "g276", "merchant_text": "هتل", "direction": "debit", "transaction_type": "purchase", "expected": "travel.lodging", "tags": ["unseen"]}
+{"id": "g277", "merchant_text": "اقامتگاه بوم گردی", "direction": "debit", "transaction_type": "purchase", "expected": "travel.lodging", "tags": ["keyword"]}
+{"id": "g278", "merchant_text": "مهمانپذیر", "direction": "debit", "transaction_type": "purchase", "expected": "travel.lodging", "tags": ["unseen"]}
+{"id": "g279", "merchant_text": "آرایشگاه مردانه", "direction": "debit", "transaction_type": "purchase", "expected": "personal.care", "tags": ["keyword"]}
+{"id": "g280", "merchant_text": "سالن زیبایی", "direction": "debit", "transaction_type": "purchase", "expected": "personal.care", "tags": ["keyword"]}
+{"id": "g281", "merchant_text": "عطر و ادکلن", "direction": "debit", "transaction_type": "purchase", "expected": "personal.care", "tags": ["unseen"]}
+{"id": "g282", "merchant_text": "لوازم آرایشی", "direction": "debit", "transaction_type": "purchase", "expected": "personal.care", "tags": ["keyword"]}
+{"id": "g283", "merchant_text": "گل فروشی", "direction": "debit", "transaction_type": "purchase", "expected": "personal.gifts_donations", "tags": ["keyword"]}
+{"id": "g284", "merchant_text": "کمک به موسسه خیریه", "direction": "debit", "transaction_type": "purchase", "expected": "personal.gifts_donations", "tags": ["keyword"]}
+{"id": "g285", "merchant_text": "فروشگاه کادو", "direction": "debit", "transaction_type": "purchase", "expected": "personal.gifts_donations", "tags": ["unseen"]}
+{"id": "g286", "merchant_text": "کارمزد صدور کارت", "direction": "debit", "transaction_type": "fee", "expected": "financial.bank_fees", "tags": ["keyword"]}
+{"id": "g287", "merchant_text": "هزینه پیامک بانک", "direction": "debit", "transaction_type": "fee", "expected": "financial.bank_fees", "tags": ["unseen"]}
+{"id": "g288", "merchant_text": "کارمزد ساتنا", "direction": "debit", "transaction_type": "fee", "expected": "financial.bank_fees", "tags": ["keyword"]}
+{"id": "g289", "merchant_text": "پرداخت قسط وام مسکن", "direction": "debit", "transaction_type": "other", "expected": "financial.loan_payment", "tags": ["unseen"]}
+{"id": "g290", "merchant_text": "اقساط وام خودرو", "direction": "debit", "transaction_type": "other", "expected": "financial.loan_payment", "tags": ["keyword"]}
+{"id": "g291", "merchant_text": "عوارض نوسازی", "direction": "debit", "transaction_type": "bill_payment", "expected": "financial.taxes", "tags": ["keyword"]}
+{"id": "g292", "merchant_text": "جریمه رانندگی", "direction": "debit", "transaction_type": "bill_payment", "expected": "financial.taxes", "tags": ["unseen"]}
+{"id": "g293", "merchant_text": "عوارض خروج از کشور", "direction": "debit", "transaction_type": "bill_payment", "expected": "financial.taxes", "tags": ["keyword"]}
+{"id": "g294", "merchant_text": "خرید واحد صندوق سرمایه گذاری", "direction": "debit", "transaction_type": "purchase", "expected": "financial.investment", "tags": ["keyword"]}
+{"id": "g295", "merchant_text": "کارگزاری بورس", "direction": "debit", "transaction_type": "purchase", "expected": "financial.investment", "tags": ["keyword"]}
+{"id": "g296", "merchant_text": "خرید سکه", "direction": "debit", "transaction_type": "purchase", "expected": "financial.investment", "tags": ["keyword"]}
+{"id": "g297", "merchant_text": "پرداخت قرض", "direction": "debit", "transaction_type": "transfer", "expected": "financial.lending", "tags": ["unseen"]}
+{"id": "g298", "merchant_text": "بازپرداخت بدهی", "direction": "debit", "transaction_type": "transfer", "expected": "financial.lending", "tags": ["unseen"]}
+{"id": "g299", "merchant_text": "خودپرداز", "direction": "debit", "transaction_type": "atm_withdrawal", "expected": "cash.atm", "tags": ["keyword"]}
+{"id": "g300", "merchant_text": "ATM WITHDRAWAL", "direction": "debit", "transaction_type": "atm_withdrawal", "expected": "cash.atm", "tags": ["unseen"]}
+{"id": "g301", "merchant_text": "برداشت نقدی", "direction": "debit", "transaction_type": "atm_withdrawal", "expected": "cash.atm", "tags": ["unseen"]}
+{"id": "g302", "merchant_text": "انتقال کارت به کارت", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["unseen"]}
+{"id": "g303", "merchant_text": "انتقال وجه پایا", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["unseen"]}
+{"id": "g304", "merchant_text": "انتقال به حساب خودم", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.internal", "tags": ["unseen", "direction"]}
+{"id": "g305", "merchant_text": "انتقال بین حساب ها", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.internal", "tags": ["unseen", "direction"]}
+{"id": "g306", "merchant_text": "واریز کارت به کارت", "direction": "credit", "transaction_type": "transfer", "expected": "transfer.from_person", "tags": ["unseen", "direction"]}
+{"id": "g307", "merchant_text": "انتقال از <CARD>", "direction": "credit", "transaction_type": "transfer", "expected": "transfer.from_person", "tags": ["unseen", "direction"]}
+{"id": "g308", "merchant_text": "حقوق ماهانه", "direction": "credit", "transaction_type": "salary", "expected": "income.salary", "tags": ["keyword", "direction", "hard"]}
+{"id": "g309", "merchant_text": "واریز حقوق و مزایا", "direction": "credit", "transaction_type": "salary", "expected": "income.salary", "tags": ["keyword", "direction"]}
+{"id": "g310", "merchant_text": "واریز بابت پروژه", "direction": "credit", "transaction_type": "transfer", "expected": "income.freelance", "tags": ["unseen", "direction"]}
+{"id": "g311", "merchant_text": "حق الزحمه مشاوره", "direction": "credit", "transaction_type": "transfer", "expected": "income.freelance", "tags": ["unseen", "direction"]}
+{"id": "g312", "merchant_text": "دستمزد ترجمه", "direction": "credit", "transaction_type": "transfer", "expected": "income.freelance", "tags": ["unseen", "direction"]}
+{"id": "g313", "merchant_text": "برگشت وجه خرید", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["unseen", "direction"]}
+{"id": "g314", "merchant_text": "استرداد بلیت", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["keyword", "direction"]}
+{"id": "g315", "merchant_text": "سود سپرده بلند مدت", "direction": "credit", "transaction_type": "other", "expected": "income.interest", "tags": ["keyword", "direction"]}
+{"id": "g316", "merchant_text": "سود ماهانه حساب", "direction": "credit", "transaction_type": "other", "expected": "income.interest", "tags": ["keyword", "direction", "hard"]}
+{"id": "g317", "merchant_text": "هدیه تولد", "direction": "credit", "transaction_type": "transfer", "expected": "income.gift", "tags": ["keyword", "direction", "hard"]}
+{"id": "g318", "merchant_text": "هدیه عروسی", "direction": "credit", "transaction_type": "transfer", "expected": "income.gift", "tags": ["keyword", "direction", "hard"]}
+{"id": "g319", "merchant_text": "جایزه قرعه کشی", "direction": "credit", "transaction_type": "other", "expected": "income.other", "tags": ["unseen", "direction"]}
+{"id": "g320", "merchant_text": "واریز متفرقه", "direction": "credit", "transaction_type": "other", "expected": "income.other", "tags": ["unseen", "direction"]}
+{"id": "g321", "merchant_text": "تپسی", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
+{"id": "g322", "merchant_text": "علی بابا", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
+{"id": "g323", "merchant_text": "فیلیمو", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
+{"id": "g324", "merchant_text": "باسلام", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
+{"id": "g325", "merchant_text": "خرید از هایپراستار کارت 6219861034529007", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["pii"]}
+{"id": "g326", "merchant_text": "داروخانه شبانه روزی 5022291012345675", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["pii"]}
+{"id": "g327", "merchant_text": "انتقال به IR120570028780010123456101", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["pii"]}
+{"id": "g328", "merchant_text": "پرداخت قبض موبایل 09120000000", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["pii"]}
+{"id": "g329", "merchant_text": "کافی شاپ نقطه کارت ۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۳", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["pii"]}
+{"id": "g330", "merchant_text": "شهربازی <CARD>", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["pii"]}
+{"id": "g331", "merchant_text": "هایپر لوازم خانگی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["hard", "unseen"]}
+{"id": "g332", "merchant_text": "کافه رستوران", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["hard", "unseen"]}
+{"id": "g333", "merchant_text": "بیمه درمان تکمیلی", "direction": "debit", "transaction_type": "purchase", "expected": "health.insurance", "tags": ["hard", "unseen"]}
+{"id": "g334", "merchant_text": "خرید شارژ اینترنت همراه", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["hard", "unseen"]}
+{"id": "g335", "merchant_text": "لوازم التحریر", "direction": "debit", "transaction_type": "purchase", "expected": "education.books_courses", "tags": ["hard", "unseen"]}
+{"id": "g336", "merchant_text": "نانوایی و شیرینی", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["hard", "unseen"]}
+{"id": "g337", "merchant_text": "داروخانه و لوازم آرایشی", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["hard", "unseen"]}

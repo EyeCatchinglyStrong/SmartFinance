@@ -49,7 +49,6 @@ RUN groupadd --system --gid 10001 app \
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /models /models
-COPY deploy/docker/ai-healthcheck.py /app/healthcheck.py
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
@@ -61,8 +60,9 @@ USER 10001:10001
 WORKDIR /app
 
 EXPOSE 50051 9100
-# Only meaningful for the `serve` role; the worker container overrides it.
+# The `serve` role: a gRPC health Check on loopback. The worker serves nothing to
+# call, so its container overrides this with `healthcheck --worker`.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-    CMD ["python", "/app/healthcheck.py"]
+    CMD ["python", "-m", "smartfinance_ai", "healthcheck"]
 ENTRYPOINT ["python", "-m", "smartfinance_ai"]
 CMD ["serve"]

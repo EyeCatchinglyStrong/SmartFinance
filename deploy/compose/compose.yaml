@@ -163,8 +163,9 @@ services:
     restart: "no"
     command: ["migrate"]
     environment:
-      # Owner role (sf_ai) so the migration can create objects in the ai schema.
-      SF_AI_POSTGRES_DSN: postgresql://sf_ai:${SF_AI_PASSWORD}@postgres:5432/smartfinance
+      # Owner role (sf_ai) so the migration can create objects in the ai schema. The
+      # service itself runs as sf_ai_app (x-ai-env) and refuses a login that can run DDL.
+      SF_AI_MIGRATE_POSTGRES_DSN: postgresql://sf_ai:${SF_AI_PASSWORD}@postgres:5432/smartfinance
     networks: [backend]
     depends_on:
       postgres: {condition: service_healthy}
@@ -193,12 +194,15 @@ services:
       ai-migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
+    # The heartbeat file the consume loop refreshes lives in /tmp.
+    tmpfs:
+      - /tmp:mode=1777
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9100/metrics', timeout=2)"]
+      test: ["CMD", "python", "-m", "smartfinance_ai", "healthcheck", "--worker"]
       interval: 15s
       timeout: 4s
       retries: 3
-      start_period: 20s
+      start_period: 40s
 
   core-api:
     build: *core-build

@@ -11,7 +11,7 @@ TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:5543
 	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
 	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
-.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-rag e2e e2e-down docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-voice eval-rag test-stt e2e e2e-down docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -35,6 +35,9 @@ test-integration:   ## tests against real Postgres, Redis, RabbitMQ (needs Docke
 	$(COMPOSE_TEST) up -d --wait
 	$(TEST_ENV) uv run pytest tests/integration
 
+test-stt:      ## speech recognition against the real provider (needs SF_AI_TEST_STT=1 and a recording)
+	SF_AI_TEST_STT=1 uv run pytest tests/integration/test_stt.py -v -s --no-cov
+
 check: lint typecheck test   ## everything CI runs
 
 model:         ## fetch the pinned embedding model for the retrieval level (resumable)
@@ -45,6 +48,9 @@ eval: model    ## offline eval on the golden set, gated (QA-10)
 
 eval-search: model   ## semantic vs keyword search on labeled queries, held-out split, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
+
+eval-voice:          ## voice labelling: which row a loose Persian phrase picks, gated
+	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-voice --min-accuracy 0.85
 
 eval-rag: model      ## help assistant retrieval on labeled questions, held-out split, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-rag --min-hit-at-3 0.8

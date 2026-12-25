@@ -42,6 +42,9 @@ services:
     environment: &ai-env
       SF_AI_ENVIRONMENT: ci
       SF_AI_POSTGRES_DSN: postgresql://sf_ai:sf_ai_test@postgres:5432/sf_ai_test
+      # This throwaway database has one superuser login, so the service's DML-only check
+      # is off here; tests/integration/test_db_roles.py covers it with a real second role.
+      SF_AI_REQUIRE_DML_ONLY_ROLE: "false"
       SF_AI_REDIS_URL: redis://redis:6379/0
       SF_AI_RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       SF_AI_DICTIONARY_REFRESH_S: "1"

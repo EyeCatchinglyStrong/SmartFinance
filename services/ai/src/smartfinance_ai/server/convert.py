@@ -4,15 +4,20 @@ The only module that knows both. Unknown enum values from newer clients map to
 UNSPECIFIED instead of failing, which keeps additive proto changes compatible.
 """
 
+from datetime import UTC
+
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2
+from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2, voice_pb2
 from smartfinance_ai.knowledge.dictionary import DictionaryDelta
 from smartfinance_ai.learning import ConflictQueue, DictionaryChange, Resolution
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
 from smartfinance_ai.rag import Answer
 from smartfinance_ai.search import SearchResult
+from smartfinance_ai.voice.types import Candidate as VoiceCandidate
+from smartfinance_ai.voice.types import Direction as VoiceDirection
+from smartfinance_ai.voice.types import LabelSource, VoiceLabelResult, VoiceOutcome
 
 _DIRECTION = {
     types_pb2.DIRECTION_DEBIT: Direction.DEBIT,
@@ -162,3 +167,74 @@ def answer_to_proto(answer: Answer) -> knowledge_pb2.AnswerResponse:
         prompt_version=answer.prompt_version,
         extractive=answer.extractive,
     )
+
+
+_LABEL_SOURCE_FROM_PROTO = {
+    voice_pb2.LABEL_SOURCE_UNSPECIFIED: LabelSource.NONE,
+    voice_pb2.LABEL_SOURCE_NONE: LabelSource.NONE,
+    voice_pb2.LABEL_SOURCE_AI: LabelSource.AI,
+    voice_pb2.LABEL_SOURCE_USER: LabelSource.USER,
+}
+
+_DIRECTION_FROM_PROTO = {
+    types_pb2.DIRECTION_UNSPECIFIED: VoiceDirection.UNSPECIFIED,
+    types_pb2.DIRECTION_DEBIT: VoiceDirection.DEBIT,
+    types_pb2.DIRECTION_CREDIT: VoiceDirection.CREDIT,
+}
+
+_OUTCOME_TO_PROTO = {
+    VoiceOutcome.MATCHED: voice_pb2.VOICE_OUTCOME_MATCHED,
+    VoiceOutcome.AMBIGUOUS: voice_pb2.VOICE_OUTCOME_AMBIGUOUS,
+    VoiceOutcome.NOT_FOUND: voice_pb2.VOICE_OUTCOME_NOT_FOUND,
+    VoiceOutcome.NOT_UNDERSTOOD: voice_pb2.VOICE_OUTCOME_NOT_UNDERSTOOD,
+}
+
+_VOICE_LEVEL_TO_PROTO = {
+    "cache": types_pb2.LEVEL_CACHE,
+    "llm": types_pb2.LEVEL_LLM,
+    "dictionary": types_pb2.LEVEL_DICTIONARY,
+    "retrieval": types_pb2.LEVEL_RETRIEVAL,
+    "none": types_pb2.LEVEL_NONE,
+}
+
+
+def candidate_from_proto(p: voice_pb2.CandidateTransaction) -> VoiceCandidate:
+    """Scrubbed on the device; held only for the length of the request (INV-1, INV-3)."""
+    return VoiceCandidate(
+        row_id=p.row_id,
+        amount_minor=p.amount_minor,
+        occurred_at=p.occurred_at.ToDatetime(tzinfo=UTC),
+        currency=p.currency or "IRR",
+        direction=_DIRECTION_FROM_PROTO.get(p.direction, VoiceDirection.UNSPECIFIED),
+        merchant_display=p.merchant_display,
+        category_id=p.category_id,
+        label_source=_LABEL_SOURCE_FROM_PROTO.get(p.label_source, LabelSource.NONE),
+        note=p.note,
+    )
+
+
+def voice_result_to_proto(result: VoiceLabelResult) -> voice_pb2.ResolveVoiceLabelResponse:
+    response = voice_pb2.ResolveVoiceLabelResponse(
+        transcript=result.transcript,
+        outcome=_OUTCOME_TO_PROTO.get(result.outcome, voice_pb2.VOICE_OUTCOME_UNSPECIFIED),
+        proposals=[
+            voice_pb2.VoiceLabelProposal(
+                row_id=p.row_id,
+                merchant_key=p.merchant_key,
+                merchant_display_fa=p.merchant_display_fa,
+                category_id=p.category_id,
+                confidence=p.confidence,
+                replaces_user_label=p.replaces_user_label,
+                reason_fa=p.reason_fa,
+            )
+            for p in result.proposals
+        ],
+        spoken_merchant_text=result.spoken_merchant_text,
+        level=_VOICE_LEVEL_TO_PROTO.get(result.level, types_pb2.LEVEL_UNSPECIFIED),
+        stt_model_id=result.stt_model_id,
+        model_id=result.model_id,
+        prompt_version=result.prompt_version,
+    )
+    if result.spoken_amount_minor is not None:
+        response.spoken_amount_minor = result.spoken_amount_minor
+    return response

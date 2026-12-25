@@ -41,16 +41,25 @@ Future<void> createLedgerSearchIndex(AppDatabase database) async {
 
 /// Updates the derived index once for vaults created before taxonomy indexing.
 Future<void> repairLedgerSearchIndex(AppDatabase database) async {
-  final trigger = await database.customSelect('''
-    SELECT 1 FROM sqlite_master
-    WHERE type = 'trigger' AND name = 'trg_taxonomy_categories_fts_update'
-  ''').getSingleOrNull();
-  if (trigger != null) return;
+  Future<bool> hasTaxonomyTrigger() async =>
+      await database.customSelect('''
+      SELECT 1 FROM sqlite_master
+      WHERE type = 'trigger' AND name = 'trg_taxonomy_categories_fts_update'
+    ''').getSingleOrNull() !=
+      null;
+  if (await hasTaxonomyTrigger()) return;
 
   await database.transaction(() async {
+    // Recheck after acquiring SQLite's write lock. Two connections can
+    // both observe the missing repair before either enters this transaction.
+    await database.customStatement(
+      'UPDATE taxonomy_categories SET id = id WHERE 0',
+    );
+    if (await hasTaxonomyTrigger()) return;
+
     final fts = await database.customSelect('''
-      SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ledger_fts'
-    ''').getSingleOrNull();
+          SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ledger_fts'
+        ''').getSingleOrNull();
     if (fts == null) {
       await createLedgerSearchIndex(database);
     } else {

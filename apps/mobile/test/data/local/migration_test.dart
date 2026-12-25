@@ -58,6 +58,12 @@ void main() {
             .customSelect("SELECT id FROM taxonomy_categories WHERE id = 'parent'")
             .getSingle();
         expect(parent.read<String>('id'), 'parent');
+        final version = await db.customSelect('PRAGMA user_version').getSingle();
+        expect(version.read<int>('user_version'), 3);
+        final queue = await db.customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sync_changes'",
+        ).getSingle();
+        expect(queue.read<String>('name'), 'sync_changes');
       } finally {
         release.cancel();
         if (!released) writer.execute('ROLLBACK');
@@ -155,6 +161,27 @@ void main() {
       expect(userVersionRow.read<int>('user_version'), 2);
     },
   );
+
+  test('opening a populated v1 vault advances directly to v3 and creates its queue', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(1);
+    addTearDown(schema.close);
+    schema.rawDatabase.execute(
+      "INSERT INTO app_settings (key, value, updated_at) VALUES ('fixture', 'kept', 1)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 3);
+    final queue = await db.customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sync_changes'",
+    ).getSingle();
+    expect(queue.read<String>('name'), 'sync_changes');
+    final value = await db.customSelect(
+      "SELECT value FROM app_settings WHERE key = 'fixture'",
+    ).getSingle();
+    expect(value.read<String>('value'), 'kept');
+  });
 
   test(
     'v1 to v2 migration preserves synthetic rows, relationships, and indexes ledger_fts',

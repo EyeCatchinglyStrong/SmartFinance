@@ -28,6 +28,8 @@ type AIClientOptions struct {
 	ClassifyTimeout time.Duration
 	// KnowledgeTimeout overrides KnowledgeTimeout.
 	KnowledgeTimeout time.Duration
+	// VoiceTimeout overrides VoiceTimeout.
+	VoiceTimeout time.Duration
 	// MaxConsecutiveFailures and OpenTimeout tune the breaker (5 and 30 s).
 	MaxConsecutiveFailures uint32
 	OpenTimeout            time.Duration
@@ -37,36 +39,47 @@ type AIClientOptions struct {
 }
 
 // AIClient adapts the AI service's Classifier and Knowledge services to the
-// ports.AIClassifier and ports.AIKnowledge interfaces. One breaker guards every
-// call: the services share a process, so they fail together.
+// ports.AIClassifier, ports.AIKnowledge and ports.AIVoiceLabel interfaces. One
+// breaker guards every call but voice: those services share a process, so they
+// fail together. Voice also depends on an outside speech provider and answers
+// Unavailable when that one is down or not configured, which must not stop
+// classification, so it has its own.
 type AIClient struct {
-	classifier aiv1.ClassifierServiceClient
-	knowledge  aiv1.KnowledgeServiceClient
-	induction  aiv1.TemplateInductionServiceClient
-	breaker    *Breaker
-	clsTimeout time.Duration
-	knTimeout  time.Duration
+	classifier   aiv1.ClassifierServiceClient
+	knowledge    aiv1.KnowledgeServiceClient
+	induction    aiv1.TemplateInductionServiceClient
+	voice        aiv1.VoiceLabelServiceClient
+	breaker      *Breaker
+	voiceBreaker *Breaker
+	clsTimeout   time.Duration
+	knTimeout    time.Duration
+	voiceTimeout time.Duration
 }
 
 var (
 	_ ports.AIClassifier = (*AIClient)(nil)
 	_ ports.AIKnowledge  = (*AIClient)(nil)
+	_ ports.AIVoiceLabel = (*AIClient)(nil)
 )
 
 // NewAIClient builds an AIClient on the connection of c, so it shares the
 // request-id and traceparent propagation and the transport settings.
 func NewAIClient(c *Client, opts AIClientOptions) *AIClient {
-	cls, kn := opts.ClassifyTimeout, opts.KnowledgeTimeout
+	cls, kn, vc := opts.ClassifyTimeout, opts.KnowledgeTimeout, opts.VoiceTimeout
 	if cls <= 0 {
 		cls = ClassifyTimeout
 	}
 	if kn <= 0 {
 		kn = KnowledgeTimeout
 	}
+	if vc <= 0 {
+		vc = VoiceTimeout
+	}
 	return &AIClient{
 		classifier: aiv1.NewClassifierServiceClient(c.Conn()),
 		knowledge:  aiv1.NewKnowledgeServiceClient(c.Conn()),
 		induction:  aiv1.NewTemplateInductionServiceClient(c.Conn()),
+		voice:      aiv1.NewVoiceLabelServiceClient(c.Conn()),
 		breaker: NewBreaker(BreakerConfig{
 			Name:                   "ai",
 			MaxConsecutiveFailures: opts.MaxConsecutiveFailures,
@@ -74,13 +87,24 @@ func NewAIClient(c *Client, opts AIClientOptions) *AIClient {
 			IsFailure:              isServiceFailure,
 			OnStateChange:          opts.OnStateChange,
 		}),
-		clsTimeout: cls,
-		knTimeout:  kn,
+		// No OnStateChange: the ai_circuit_state gauge is about classification.
+		voiceBreaker: NewBreaker(BreakerConfig{
+			Name:                   "ai-voice",
+			MaxConsecutiveFailures: opts.MaxConsecutiveFailures,
+			OpenTimeout:            opts.OpenTimeout,
+			IsFailure:              isServiceFailure,
+		}),
+		clsTimeout:   cls,
+		knTimeout:    kn,
+		voiceTimeout: vc,
 	}
 }
 
 // BreakerState reports the breaker state for the ai_circuit_state gauge.
 func (a *AIClient) BreakerState() State { return a.breaker.State() }
+
+// VoiceBreakerState reports the state of the breaker around voice labelling.
+func (a *AIClient) VoiceBreakerState() State { return a.voiceBreaker.State() }
 
 // isServiceFailure counts only outages. InvalidArgument and FailedPrecondition
 // describe the request, and a caller that gave up says nothing about the service.

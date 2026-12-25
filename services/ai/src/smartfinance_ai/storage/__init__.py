@@ -5,7 +5,13 @@ Everything here is synchronous and blocking; callers on the event loop go throug
 tests, and the offline eval need no infrastructure.
 """
 
-from smartfinance_ai.storage.database import Database, migrate
+from smartfinance_ai.storage.database import (
+    Database,
+    RolePrivileges,
+    RuntimeRoleError,
+    assert_dml_only,
+    migrate,
+)
 from smartfinance_ai.storage.postgres import (
     PgVectorIndex,
     PostgresCallLog,
@@ -27,7 +33,10 @@ __all__ = [
     "PostgresProcessedEvents",
     "PostgresSkeletonStore",
     "RedisPredictionCache",
+    "RolePrivileges",
+    "RuntimeRoleError",
     "Storage",
+    "assert_dml_only",
     "migrate",
     "open_storage",
 ]

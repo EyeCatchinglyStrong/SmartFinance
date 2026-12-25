@@ -34,26 +34,27 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
     super.initState();
     if (_supported) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_refresh());
+        if (mounted) unawaited(_refresh(ifNeeded: true));
       });
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool ifNeeded = false}) async {
     if (_refreshing) return;
     setState(() => _refreshing = true);
     var complete = false;
     try {
       final sync = await ref.read(cryptoSyncProvider.future);
-      complete = await sync.refresh();
+      complete = await sync.refresh(ifNeeded: ifNeeded);
     } catch (_) {
       // Retain the last persisted view when the network is unavailable.
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _refreshing = false;
           _partial = !complete;
         });
+      }
     }
   }
 
@@ -67,10 +68,9 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
           triggerReason: ProUpgradeSheet.defaultCryptoLimitReason,
         );
       } else {
-        final saved = await Navigator.of(
+        await Navigator.of(
           context,
         ).push<bool>(MaterialPageRoute(builder: (_) => const AddAddressPage()));
-        if (saved == true && mounted) await _refresh();
       }
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -79,10 +79,15 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_supported)
+    if (!_supported) {
       return const Center(
         child: Text('کیف پول در نسخهٔ اندروید در دسترس است.'),
       );
+    }
+    if (ModalRoute.isCurrentOf(context) == true) {
+      ref.watch(visibleCryptoRefreshProvider);
+    }
+    final stale = ref.watch(cryptoTotalProvider).asData?.value.isStale ?? false;
     final state = ref.watch(cryptoPortfolioProvider);
     final isCalm = context.isCalmV2;
     return Scaffold(
@@ -112,8 +117,9 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
         error: (_, _) =>
             const Center(child: Text('بارگذاری کیف پول انجام نشد.')),
         data: (portfolio) {
-          if (portfolio.isEmpty)
+          if (portfolio.isEmpty) {
             return const Center(child: Text('هنوز کیف پولی اضافه نشده.'));
+          }
           final assets = portfolio.values.expand((holdings) => holdings);
           final valuation = aggregateValuation(
             assets.map(
@@ -126,10 +132,7 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
               ),
             ),
           );
-          final incomplete =
-              _partial ||
-              valuation.incomplete ||
-              assets.any((asset) => asset.isStale == 1);
+          final incomplete = _partial || valuation.incomplete || stale;
           final change = valuation.changeBp;
           return RefreshIndicator(
             onRefresh: _refresh,

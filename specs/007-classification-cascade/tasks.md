@@ -30,7 +30,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T002 [devops] After the AI service proto stack (PRs #3+) is on `main`: move `specs/007-classification-cascade/contracts/events.proto.draft` to `proto/smartfinance/events/v1/events.proto` (import `classifier.proto`/`types.proto`), run `make generate` for all protos (Go stubs via buf managed mode `go_package_prefix`, Python stubs where the AI service already keeps them: `services/ai/src/smartfinance/ai/v1/`), regenerate the Dart API client for the new REST paths, and commit; extend `check-generated` paths with `events/v1`
 - [ ] T003 [P] [ai] Write `catalog/taxonomy/synonyms.fa.yaml` (≥ 3 Persian/English synonyms per leaf, e.g. `food.cafe: [قهوه, کافی‌شاپ, cafe]`) and extend `scripts/catalog/gen_taxonomy.py` to emit `apps/mobile/assets/catalog/category_synonyms.fa.json` and `services/ai/.../catalog/synonyms_v1.json` (research R7)
 - [x] T004 [P] [ai] Write `services/ai/src/smartfinance_ai/seed/merchants_v1.yaml`: ≥ 500 Iranian national merchants/chains/services (public business names only: e.g. دیجی‌کالا، اسنپ، تپسی، افق کوروش، هایپراستار، فیلیمو، ایرانسل) with `merchant_key` (mk1), aliases (Latin + Persian spellings), taxonomy category; reviewed by two teammates (FR-037)
-- [ ] T005 [P] [ai] Write golden sets `services/ai/evals/data/golden_v1.jsonl` (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in `evals/data/LABELING.md`) and `search_golden_v1.jsonl` (≥ 30 NL queries with expected filters, `today_jalali` fixed) (FR-040)
+- [ ] T005 [P] [ai] Write golden sets `services/ai/evals/data/golden_v1.jsonl` (≥ 300 items per research R4, synthetic, two-labeler agreement recorded in `evals/data/LABELING.md`) and `search_golden_v1.jsonl` (≥ 30 NL queries with expected filters, `today_jalali` fixed) (FR-040) — **2026-12-09:** `evals/datasets/golden_v1.jsonl` has 337 synthetic rows and `search_v1.jsonl` 72 queries (paths moved from `evals/data/`); labeling rules in `evals/datasets/LABELING.md`. Open: the second labeler's pass and the agreement figure
 
 ---
 
@@ -80,7 +80,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T027 [P] [US1] [front] Write tests, then implement `lib/classification/prediction_applier.dart` (FR-003 rules incl. `alternatives_json`, threshold from remote config default 0.80, applies to all pending txns sharing a key) 
 - [ ] T028 [US1] [front] Write tests (fake API: 200, `level=none`, 429, offline), then implement `lib/classification/classification_sync.dart`: batches ≤ 50 distinct keys via `/v1/classify`, > 50 or backfill → `/v1/classify/jobs` + polling per research R6, backoff 1 min → 6 h, Idempotency-Key, WorkManager periodic job (30 min, network required) + foreground trigger (FR-002)
 - [ ] T029 [P] [US1] [front] Write tests, then implement `lib/classification/dictionary_sync.dart` (seed from `merchant_dictionary.v1.json` asset on first run; daily delta fetch with ETag; tombstones) (FR-004)
-- [ ] T030 [US1] [front] Replace 006's `TemplateHintClassifier` binding with `CascadeClassifier` in the ingestion provider graph and add an integration test running 006 fixtures through to `auto`/`needs_review` outcomes offline (US1 AS1–AS4)
+- [x] T030 [US1] [front] Replace 006's `TemplateHintClassifier` binding with `CascadeClassifier` in the ingestion provider graph and add an integration test running 006 fixtures through to `auto`/`needs_review` outcomes offline (US1 AS1–AS4)
 
 **Checkpoint**: Transactions classify on-device and via the cloud; async jobs work end to end.
 
@@ -88,7 +88,7 @@ description: "Task list for 007-classification-cascade"
 
 ## Phase 4: User Story 3 - Category picker M01 (Priority: P1)
 
-- [ ] T031 [P] [US3] [front] Write tests, then implement `lib/features/category_picker/category_search.dart` (normalization ی/ي ک/ك ZWNJ, label + description + synonyms match, ranking) (FR-011)
+- [x] T031 [P] [US3] [front] Write tests, then implement `lib/features/category_picker/category_search.dart` (normalization ی/ي ک/ك ZWNJ, label + description + synonyms match, ranking) (FR-011)
 - [ ] T032 [US3] [front] Write widget + golden tests against `m01_category_picker_modal.png`, then implement `category_picker_sheet.dart` on `ReceiptSheet`: root groups `[ … ]`, leaf rows with description, selected check, user categories under parents, search, confirm/cancel, returns `CategoryPickerResult` via route `categoryPicker` (US3 AS1–AS4)
 
 ---
@@ -107,7 +107,7 @@ description: "Task list for 007-classification-cascade"
 - [ ] T037 [P] [US4] [back] Write tests, then implement `usecase/classify/feedback.go` + `POST /v1/feedback` (validation, idempotency, 50/device/day, `contributor_hmac` from `FEEDBACK_HMAC_KEY_FILE`, outbox `feedback.submitted`) and add `FEEDBACK_HMAC_KEY_FILE` to `make dev-secrets` (FR-023)
 - [x] T038 [US4] [ai] Write tests, then implement `worker/{feedback_consumer.py,promotion.py,user_deleted_consumer.py}`: upsert vote (one per contributor+merchant), promotion at ≥ 5 distinct and ≥ 80% (conflict → structured log for admin), upsert merchant `source=promoted` with embedding, bump `dictionary_versions`, outbox `dictionary.updated`; `user.deleted` removes that contributor's votes (FR-036, US4 AS3–AS5)
 - [x] T039 [P] [US4] [back] Emit `user.deleted` from the existing account deletion path when it exists (placeholder use case `usecase/account/delete.go` writing only the outbox event + audit in Sprint 1, invoked by the admin CLI `api user delete --phone`) so the AI path is testable (US4 AS5)
-- [ ] T040 [US4] [front] Implement consent-gated feedback sending in `corrections.dart` (`app_settings.cloud_feedback_consent`, default off; debug-menu toggle until T001 is approved) with tests that no request is sent when off (US4 AS1–AS2)
+- [x] T040 [US4] [front] Implement consent-gated feedback sending in `corrections.dart` (`app_settings.cloud_feedback_consent`, default off; debug-menu toggle until T001 is approved) with tests that no request is sent when off (US4 AS1–AS2)
 - [ ] T041 [US4] [back] Integration test `tests/integration/classify/learning_loop_test.go`: 5 contributors vote → dictionary v2 → core cache invalidated → `GET /v1/catalog/merchant-dictionary?since=1` returns the merchant (US4 AS3–AS4)
 
 ---
@@ -175,3 +175,7 @@ Task: "T006 PII gate"   Task: "T007 embeddings"   Task: "T008 LLM gateway"   Tas
 - Golden sets and seed lists contain public merchant names and synthetic noise only.
 
 > **007 T004 / T010 as built.** The curated seed lives in the existing `knowledge/data/merchant_seed_v1.json` (the file `load_seed()` already reads), not a new `seed/merchants_v1.yaml`, and the loader is the `seed` subcommand of the service CLI (`python -m smartfinance_ai seed`), matching how `migrate`, `eval` and `report` are exposed, rather than a `smartfinance_ai.seed` package.
+
+## Phase 10: Convergence
+
+- [ ] T054 [front] Test the 50/51 distinct-key boundary and a small backfill in ClassificationSync. Select the jobs endpoint before limiting the queue to 50, poll to completion and reuse the batch idempotency key on retry per T028 and FR-002 (partial)
