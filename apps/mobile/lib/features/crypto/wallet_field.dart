@@ -10,11 +10,13 @@ class WalletField extends StatefulWidget {
     required this.isLabel,
     required this.enabled,
     this.error,
+    this.onChanged,
   });
   final TextEditingController controller;
   final bool isLabel;
   final bool enabled;
   final String? error;
+  final ValueChanged<String>? onChanged;
   static const warning = 'کلید خصوصی یا عبارت بازیابی وارد نکنید.';
 
   @override
@@ -34,7 +36,13 @@ class _WalletFieldState extends State<WalletField> {
   @override
   Widget build(BuildContext context) => TextField(
     controller: widget.controller,
+    onChanged: widget.onChanged,
     enabled: widget.enabled,
+    style: widget.isLabel
+        ? null
+        : const TextStyle(fontFamily: 'IBM Plex Mono', fontSize: 13),
+    maxLines: widget.isLabel ? 1 : 3,
+    minLines: 1,
     autocorrect: false,
     enableSuggestions: false,
     enableIMEPersonalizedLearning: false,
@@ -43,7 +51,10 @@ class _WalletFieldState extends State<WalletField> {
     textDirection: widget.isLabel ? null : TextDirection.ltr,
     decoration: InputDecoration(
       labelText: widget.isLabel ? 'نام کیف پول' : 'آدرس عمومی',
-      errorText: _refused ? WalletField.warning : widget.error,
+      errorMaxLines: 2,
+      errorText: _refused && widget.controller.text.isEmpty
+          ? WalletField.warning
+          : widget.error,
     ),
   );
 }
