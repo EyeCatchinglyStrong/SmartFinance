@@ -77,7 +77,7 @@ description: "Task list for 013-shared-spaces"
 - [ ] T019 [US2] [front] (Blocked by c13 approval) Write tests, then implement `share_to_space_action.dart` on S05: description pre-filled from the scrubbed merchant name (never raw SMS), editable; stores `space_expense_id` (FR-041)
 - [ ] T020 [US4] [front] (Blocked by c14 approval) Write tests, then implement `space_settings_sheet.dart` (owner vs member actions, zero-balance guards with server 409 mapping)
 - [ ] T021 [US3] [front] Write widget + golden tests against `s12_space_detail_splitter.png`, then implement `space_detail_page.dart` (my balance, totals, plan rows, «پرداخت کردم»/«تأیید وصول», expense list with paging)
-- [ ] T022 [P] [US3] [front] Write tests, then implement `share_summary.dart` (ARB text + PNG from `RepaintBoundary`, `share_plus`, temp file deleted) (FR-042, research R9)
+- [x] T022 [P] [US3] [front] Write tests, then implement `share_summary.dart` (ARB text + PNG from `RepaintBoundary`, `share_plus`, temp file deleted) (FR-042, research R9)
 
 ---
 

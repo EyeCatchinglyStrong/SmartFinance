@@ -98,5 +98,39 @@
   "navVoiceEntry": "Voice entry",
   "hiddenBalance": "Hidden balance",
   "dashboardHideBalances": "Hide balances",
-  "dashboardShowBalances": "Show balances"
+  "dashboardShowBalances": "Show balances",
+  "settlementTitle": "Settlement summary · {space}",
+  "@settlementTitle": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementTotal": "Total expenses: {amount}",
+  "@settlementTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementPlan": "Suggested payments",
+  "settlementTransfer": "{payer} to {receiver} · {amount}",
+  "@settlementTransfer": {
+    "placeholders": {
+      "payer": {
+        "type": "String"
+      },
+      "receiver": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementEmpty": "No payments due",
+  "settlementShare": "Share receipt and settlement summary…",
+  "settlementError": "Could not share the receipt. Try again."
 }

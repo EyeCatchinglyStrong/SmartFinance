@@ -98,5 +98,39 @@
   "navVoiceEntry": "ثبت صوتی",
   "hiddenBalance": "مبلغ پنهان",
   "dashboardHideBalances": "پنهان کردن موجودی",
-  "dashboardShowBalances": "نمایش موجودی"
+  "dashboardShowBalances": "نمایش موجودی",
+  "settlementTitle": "خلاصه تسویه · {space}",
+  "@settlementTitle": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementTotal": "مجموع هزینه‌ها: {amount}",
+  "@settlementTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementPlan": "طرح تسویه پیشنهادی",
+  "settlementTransfer": "{payer} به {receiver} · {amount}",
+  "@settlementTransfer": {
+    "placeholders": {
+      "payer": {
+        "type": "String"
+      },
+      "receiver": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "settlementEmpty": "پرداختی باقی نمانده است.",
+  "settlementShare": "ارسال رسید و خلاصه تسویه…",
+  "settlementError": "ارسال رسید انجام نشد. دوباره تلاش کنید."
 }
