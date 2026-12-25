@@ -113,7 +113,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [x] T036 [US4] [front] Implement `readSmsInbox` in `CapturePlugin.kt` (ContentResolver query on allow-listed senders, `date >= since`, paged by `_id`) with an instrumented test
 - [x] T037 [US4] [front] Write tests, then implement `lib/ingestion/backfill.dart` (90 days, batches of 50 in a background isolate, resumable `backfill_cursor`, same pipeline, triggered when `permissions.sms` becomes granted) (FR-020)
 - [ ] T038 [US4] [front] Implement coalesced M05 notifications (backfill summary; `review_needed` at most once per 10 min; salary-type credit → `income_received`) through `NotificationRepository` (FR-021)
-- [ ] T039 [US4] [front] Add `scripts/dev/seed-sms-inbox.sh` (writes N synthetic fixture messages into the emulator inbox via `adb shell content insert`) and a patrol perf test: 300 messages < 60 s, frame build times recorded (SC-005)
+- [x] T039 [US4] [front] Add `scripts/dev/seed-sms-inbox.sh` (writes N synthetic fixture messages into the emulator inbox via `adb shell content insert`) and a patrol perf test: 300 messages < 60 s, frame build times recorded (SC-005)
 
 ---
 
