@@ -134,6 +134,30 @@ class Settings(BaseSettings):
     # Labeled merchants shown per item as evidence (RAG). 0 turns it off.
     llm_few_shot_k: int = Field(default=3, ge=0, le=10)
 
+    # Speech to text for voice labelling (feature 022, ADR-0017). Any OpenAI-compatible
+    # /audio/transcriptions endpoint. Left unset, it reuses the LLM gateway's primary
+    # endpoint and key, which is the usual deployment; no endpoint at all = voice off.
+    stt_base_url: str | None = None
+    stt_api_key: SecretStr | None = None
+    stt_model: str = "groq.whisper-large-v3"
+    # Tried once on the same endpoint if the first model fails.
+    stt_fallback_model: str = "whisper-1"
+    stt_timeout_s: float = Field(default=20.0, gt=0.0)
+    # Merchant names sent as recognition vocabulary. Brand names are where Persian
+    # recognition fails; 0 turns the vocabulary off.
+    stt_vocabulary_chars: int = Field(default=700, ge=0, le=4000)
+    # Voice labelling gets its own LLM timeout and its own budget. Classification is a
+    # background batch where 2 s is the right answer; this is a person holding a phone
+    # waiting for one answer, and its prompt carries the taxonomy and the candidate rows,
+    # so it does not fit in the batch timeout. Measured: the batch timeout made every
+    # voice call fall back to the deterministic matcher without an error.
+    voice_llm_timeout_s: float = Field(default=12.0, gt=0.0)
+    # A phrase asked twice inside this window is the same question: the user tapped
+    # again, or the app retried. Short, because the cached value holds the transcript
+    # and the ledger moves on. Zero entries turns the cache off.
+    voice_cache_entries: int = Field(default=512, ge=0)
+    voice_cache_ttl_s: float = Field(default=300.0, gt=0.0)
+
     # TOML overriding thresholds and LLM routing; a change applies without a restart.
     # See runtime_config.py for which settings it may hold. Unset: environment only.
     runtime_config_file: Path | None = None
