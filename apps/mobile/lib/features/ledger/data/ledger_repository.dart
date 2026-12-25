@@ -454,6 +454,29 @@ LedgerState _seedArashState() {
       isInternalTransfer: true,
       pairedAccountTitle: accounts[1].title,
     ),
+    // Captured from a bank SMS the cascade could not place: no merchant, the
+    // fallback category, low confidence. This is the row the review queue and
+    // voice-to-label (022) are for. Synthetic, like the rest of the persona.
+    LedgerTransaction(
+      id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4d09',
+      accountId: accounts[1].id,
+      accountTitle: accounts[1].title,
+      merchant: '',
+      categoryId: 'other.uncategorized',
+      categoryLabelFa: 'دسته‌بندی‌نشده',
+      direction: TransactionDirection.debit,
+      amountMinor: 1235000,
+      occurredAt: now.subtract(const Duration(days: 3, hours: 9)),
+      jalaliDayLabel: '۳ روز پیش',
+      jalaliDateText: '۳ روز پیش',
+      timeText: '۰۷:۵۵',
+      trackingCode: '#۹۳۰۴',
+      source: TransactionSource.sms,
+      level: ClassificationLevel.embedding,
+      modelId: 'multilingual-e5-small',
+      promptVersion: 'cascade.v1',
+      confidencePercent: 41,
+    ),
   ];
 
   return LedgerState(
