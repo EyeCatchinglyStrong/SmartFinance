@@ -1,0 +1,115 @@
+{
+  "comment": "Synthetic ledger for the voice-labelling eval. No real transactions, names, cards or balances. Amounts are minor units (Rials); days_ago is relative to the run. note is the short scrubbed description a device would already show for the row.",
+  "now": "2026-12-08T12:00:00Z",
+  "rows": [
+    {
+      "row_id": "r-snapp-new",
+      "amount_minor": 1235000,
+      "days_ago": 3,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "خرید اینترنتی"
+    },
+    {
+      "row_id": "r-snapp-old",
+      "amount_minor": 1150000,
+      "days_ago": 20,
+      "merchant": "اسنپ",
+      "category_id": "transport.ride_hailing",
+      "labelled_by": "user",
+      "note": "خرید اینترنتی"
+    },
+    {
+      "row_id": "r-tapsi",
+      "amount_minor": 980000,
+      "days_ago": 1,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "خرید اینترنتی"
+    },
+    {
+      "row_id": "r-grocery",
+      "amount_minor": 4870000,
+      "days_ago": 2,
+      "merchant": "هایپراستار",
+      "category_id": "food.groceries",
+      "labelled_by": "ai",
+      "note": "خرید با کارت"
+    },
+    {
+      "row_id": "r-shatel",
+      "amount_minor": 7900000,
+      "days_ago": 5,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "قبض اینترنت"
+    },
+    {
+      "row_id": "r-cafe",
+      "amount_minor": 850000,
+      "days_ago": 1,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "خرید با کارت"
+    },
+    {
+      "row_id": "r-digikala",
+      "amount_minor": 23500000,
+      "days_ago": 9,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "خرید اینترنتی"
+    },
+    {
+      "row_id": "r-pharmacy",
+      "amount_minor": 3120000,
+      "days_ago": 4,
+      "merchant": "داروخانه",
+      "category_id": "health.pharmacy",
+      "labelled_by": "ai",
+      "note": "خرید با کارت"
+    },
+    {
+      "row_id": "r-fuel",
+      "amount_minor": 1500000,
+      "days_ago": 6,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "خرید با کارت"
+    },
+    {
+      "row_id": "r-salary",
+      "amount_minor": 920000000,
+      "days_ago": 7,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "direction": "credit",
+      "note": "واریز حقوق"
+    },
+    {
+      "row_id": "r-rent",
+      "amount_minor": 450000000,
+      "days_ago": 30,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "انتقال وجه"
+    },
+    {
+      "row_id": "r-mobile",
+      "amount_minor": 500000,
+      "days_ago": 12,
+      "merchant": "",
+      "category_id": "",
+      "labelled_by": "none",
+      "note": "شارژ تلفن همراه"
+    }
+  ]
+}
