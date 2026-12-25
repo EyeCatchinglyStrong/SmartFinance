@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'session.dart';
 import 'studio.dart' show percent;
@@ -36,8 +35,13 @@ class _MetricsState extends ConsumerState<Metrics> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label),
-          Text(value, style: title, textDirection: TextDirection.ltr),
+          Text(label, style: const TextStyle(color: muted)),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+            textDirection: TextDirection.ltr,
+          ),
         ],
       ),
     ),
@@ -111,77 +115,59 @@ class _MetricsState extends ConsumerState<Metrics> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: ink,
-    body: Center(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: MediaQuery.sizeOf(context).width.clamp(1060, 1440),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Material(
-              color: paper,
-              child: ListView(
-                padding: const EdgeInsets.all(26),
-                children: [
-                  Row(
-                    spacing: 10,
+    body: AdminFrame(
+      active: '/metrics',
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(28),
+          children: [
+            Row(
+              spacing: 10,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'داشبورد کیفیت مدل و توزیع اطمینان طبقه‌بندی',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final e in const {
+                  '24h': '۲۴ ساعت',
+                  '7d': '۷ روز',
+                  '30d': '۳۰ روز',
+                }.entries)
+                  FilterChip(
+                    label: Text(e.value),
+                    selected: window == e.key,
+                    onSelected: (_) => setState(() {
+                      window = e.key;
+                      stats = fetch();
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            FutureBuilder<Json?>(
+              future: stats,
+              builder: (_, s) {
+                if (s.connectionState != ConnectionState.done)
+                  return const LinearProgressIndicator();
+                if (!s.hasData)
+                  return Column(
                     children: [
-                      slip(
-                        const Text('AI', style: TextStyle(color: paper)),
-                        color: const Color(0xff3041a3),
+                      const Text(
+                        'سرویس هوش مصنوعی در دسترس نیست',
+                        style: TextStyle(color: red),
                       ),
-                      const Expanded(
-                        child: Text(
-                          'داشبورد کیفیت مدل و توزیع اطمینان طبقه‌بندی',
-                          style: title,
-                        ),
-                      ),
-                      for (final e in const {
-                        '24h': '۲۴ ساعت',
-                        '7d': '۷ روز',
-                        '30d': '۳۰ روز',
-                      }.entries)
-                        ChoiceChip(
-                          label: Text(e.value),
-                          selected: window == e.key,
-                          onSelected: (_) => setState(() {
-                            window = e.key;
-                            stats = fetch();
-                          }),
-                        ),
                       OutlinedButton(
-                        onPressed: () => context.go('/'),
-                        child: const Text('استودیو الگوهای بانکی'),
+                        onPressed: () => setState(() => stats = fetch()),
+                        child: const Text('تلاش دوباره'),
                       ),
                     ],
-                  ),
-                  const Divider(height: 40, color: ink),
-                  FutureBuilder<Json?>(
-                    future: stats,
-                    builder: (_, s) {
-                      if (s.connectionState != ConnectionState.done)
-                        return const LinearProgressIndicator();
-                      if (!s.hasData)
-                        return Column(
-                          children: [
-                            const Text(
-                              'سرویس هوش مصنوعی در دسترس نیست',
-                              style: TextStyle(color: red),
-                            ),
-                            OutlinedButton(
-                              onPressed: () => setState(() => stats = fetch()),
-                              child: const Text('تلاش دوباره'),
-                            ),
-                          ],
-                        );
-                      return report(s.requireData!);
-                    },
-                  ),
-                ],
-              ),
+                  );
+                return report(s.requireData!);
+              },
             ),
-          ),
+          ],
         ),
       ),
     ),
