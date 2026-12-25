@@ -68,10 +68,9 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
           triggerReason: ProUpgradeSheet.defaultCryptoLimitReason,
         );
       } else {
-        final saved = await Navigator.of(
+        await Navigator.of(
           context,
         ).push<bool>(MaterialPageRoute(builder: (_) => const AddAddressPage()));
-        if (saved == true && mounted) await _refresh();
       }
     } finally {
       if (mounted) setState(() => _adding = false);

@@ -52,7 +52,7 @@ description: "Task list for 010-crypto-portfolio"
 ## Phase 4: User Story 1 - Add address S09 (Priority: P1)
 
 - [x] T011 [US1] [front] Write tests, then implement `qr_scan.dart` (`mobile_scanner` camera with torch + gallery `analyzeImage`, camera-permission rationale and denied fallback) (FR-001)
-- [ ] T012 [US1] [front] Write widget + golden tests against `s09_add_crypto_address.png` (empty, valid EVM, invalid checksum, secret refused, duplicate), then implement `add_address_page.dart` (network selector, paste, live validation message, label, privacy notice, save → `CryptoRepository.addWallet` + immediate sync) (FR-001–FR-003, US1 AS1–AS6)
+- [x] T012 [US1] [front] Write widget + golden tests against `s09_add_crypto_address.png` (empty, valid EVM, invalid checksum, secret refused, duplicate), then implement `add_address_page.dart` (network selector, paste, live validation message, label, privacy notice, save → `CryptoRepository.addWallet` + immediate sync) (FR-001–FR-003, US1 AS1–AS6)
 
 ---
 
