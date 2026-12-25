@@ -50,8 +50,9 @@ class CryptoRepository {
 
   Future<void> replaceAssets(
     String walletId,
-    List<CryptoAssetsCompanion> assets,
-  ) {
+    List<CryptoAssetsCompanion> assets, {
+    int? fetchedAt,
+  }) {
     return _db.transaction(() async {
       final wallet =
           await (_db.select(_db.cryptoWallets)..where(
@@ -68,7 +69,7 @@ class CryptoRepository {
         _db.cryptoWallets,
       )..where((row) => row.id.equals(walletId))).write(
         CryptoWalletsCompanion(
-          lastSyncedAt: Value(now),
+          lastSyncedAt: Value(fetchedAt ?? now),
           updatedAt: Value(now),
           version: Value(wallet.version + 1),
         ),

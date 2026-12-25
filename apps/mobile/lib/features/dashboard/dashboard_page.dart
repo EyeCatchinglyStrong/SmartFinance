@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../core/theme/calm_tokens.dart';
 import '../../core/settings/hide_balances_provider.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/local/repositories/classification_sync.dart';
+import '../../data/local/repositories/crypto_sync.dart';
 import '../../data/local/repositories/notification_repository.dart';
 import '../../data/local/demo_seeder.dart';
 import '../../data/local/balances.dart' show localDatabaseProvider;
@@ -136,6 +139,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb &&
+        Platform.isAndroid &&
+        ModalRoute.isCurrentOf(context) == true) {
+      ref.watch(visibleCryptoRefreshProvider);
+    }
     final dashboard = ref.watch(dashboardProvider);
     final currency = ref.watch(currencyModeProvider);
     final hiddenBalances = ref.watch(hideBalancesProvider);

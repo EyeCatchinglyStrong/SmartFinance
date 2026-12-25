@@ -130,34 +130,18 @@ bool get _supportsLocalDatabase => !kIsWeb && Platform.isAndroid;
 final dashboardCryptoProvider = Provider<CryptoSnapshot>((ref) {
   if (!_supportsLocalDatabase) return const CryptoSnapshot.unavailable();
   return ref
-      .watch(cryptoPortfolioProvider)
+      .watch(cryptoTotalProvider)
       .when(
         loading: () => const CryptoSnapshot.loading(),
         error: (_, _) => const CryptoSnapshot.unavailable(),
-        data: (portfolio) {
-          final assets = portfolio.values.expand((holdings) => holdings);
-          if (portfolio.keys.any((wallet) => wallet.lastSyncedAt == null) ||
-              assets.any(
-                (asset) =>
-                    asset.valueIrrMinor == null || asset.valueOverflow == 1,
-              )) {
-            return const CryptoSnapshot.unavailable();
-          }
-          final total = assets.fold(
-            BigInt.zero,
-            (sum, asset) => sum + BigInt.from(asset.valueIrrMinor!),
-          );
-          try {
-            return CryptoSnapshot.available(
-              valuationRials: _checkedRials(total),
-              freshness: assets.any((asset) => asset.isStale == 1)
-                  ? DataFreshness.stale
-                  : DataFreshness.fresh,
-            );
-          } on RangeError {
-            return const CryptoSnapshot.unavailable();
-          }
-        },
+        data: (total) => total.irrMinor == null
+            ? const CryptoSnapshot.unavailable()
+            : CryptoSnapshot.available(
+                valuationRials: total.irrMinor!,
+                freshness: total.isStale
+                    ? DataFreshness.stale
+                    : DataFreshness.fresh,
+              ),
       );
 });
 
