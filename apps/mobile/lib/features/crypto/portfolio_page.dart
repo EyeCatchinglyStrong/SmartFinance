@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_design_system.dart';
 import '../../core/format/money.dart';
 import '../../core/settings/currency_mode_provider.dart';
 import '../../core/theme/receipt_tokens.dart';
@@ -104,13 +102,13 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
     final mode = ref.watch(currencyModeProvider);
     final rate = ref.watch(usdtRateProvider);
     final stale = ref.watch(cryptoTotalProvider).asData?.value.isStale ?? false;
-    final calm = context.isCalmV2;
+    final calm = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
       backgroundColor: calm ? CalmTokens.bg : ReceiptTokens.paper,
       appBar: AppBar(
         backgroundColor: calm ? CalmTokens.card : ReceiptTokens.paper,
         title: const Text(
-          'دیدبان دارایی‌های رمزارز',
+          'رمزارز',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
         actions: [
@@ -118,30 +116,19 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              border: Border.all(color: ReceiptTokens.teal),
-              color: ReceiptTokens.tealTint,
+              color: const Color(0xffeef0ff),
+              borderRadius: BorderRadius.circular(24),
             ),
             child: const Text(
               'فقط خواندنی',
               style: TextStyle(
-                color: ReceiptTokens.tealText,
+                color: Color(0xff4f46e5),
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
         ],
-      ),
-      floatingActionButton: state.whenOrNull(
-        data: (data) => data.isEmpty
-            ? null
-            : FloatingActionButton(
-                tooltip: 'افزودن آدرس عمومی جدید',
-                onPressed: _adding ? null : () => _add(data.length),
-                backgroundColor: calm ? CalmTokens.primary : ReceiptTokens.ink,
-                foregroundColor: Colors.white,
-                child: const Icon(Icons.add),
-              ),
       ),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -196,10 +183,11 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
               (age != null && age > 5);
           final colors = calm
               ? [
-                  CalmTokens.primary,
-                  CalmTokens.green,
                   CalmTokens.orange,
-                  CalmTokens.ink,
+                  CalmTokens.primary,
+                  CalmTokens.teal,
+                  CalmTokens.orange,
+                  CalmTokens.green,
                 ]
               : [
                   ReceiptTokens.ink,
@@ -218,66 +206,116 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: calm ? CalmTokens.dark : const Color(0xfff4efda),
-                    borderRadius: BorderRadius.circular(calm ? 22 : 0),
+                    color: const Color(0xff171b2b),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: CalmTokens.primary.withValues(alpha: .16),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
                   ),
-                  padding: const EdgeInsets.all(16),
-                  child: DefaultTextStyle(
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: calm ? Colors.white : ReceiptTokens.ink,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text('ارزش کل سبد کریپتو'),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            total.hasQuote
-                                ? _money(total.rials, mode)
-                                : view.partial
-                                ? 'نامشخص'
-                                : formatMoney(0, mode: mode),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 27,
+                  padding: const EdgeInsets.all(20),
+                  child: Stack(
+                    children: [
+                      PositionedDirectional(
+                        start: -75,
+                        bottom: -96,
+                        child: Container(
+                          width: 210,
+                          height: 210,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: .06),
+                              width: 26,
                             ),
                           ),
                         ),
-                        if (total.hasQuote)
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                _usd(total.usdCents),
-                                textDirection: TextDirection.ltr,
+                              const Expanded(
+                                child: Text(
+                                  'ارزش کل سبد (تومان)',
+                                  style: TextStyle(color: Colors.white70),
+                                ),
                               ),
                               if (total.changeBp != null)
-                                Text(
-                                  'تغییر ۲۴ ساعت  ${_change(total.changeBp!)}',
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xff164b3a),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${_change(total.changeBp!)} · ۲۴ ساعت',
+                                    style: const TextStyle(
+                                      color: Color(0xff8ef0b4),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'تتر: ${rateValue == null ? 'نامشخص' : formatMoney(rateValue, mode: CurrencyMode.toman)}',
-                        ),
-                      ],
-                    ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              total.hasQuote
+                                  ? _money(total.rials, mode)
+                                  : view.partial
+                                  ? 'نامشخص'
+                                  : formatMoney(0, mode: mode),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 34,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (total.hasQuote)
+                                _HeroMetric(label: _usd(total.usdCents)),
+                              _HeroMetric(
+                                label:
+                                    'تتر · ${rateValue == null ? 'نامشخص' : formatMoney(rateValue, mode: CurrencyMode.toman)}',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
                 if (_refreshing) const LinearProgressIndicator(),
                 Row(
                   children: [
+                    const Icon(Icons.circle, size: 9, color: Color(0xfff59e0b)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'بروزرسانی قیمت‌ها: $when',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: CalmTokens.muted,
+                        ),
                       ),
                     ),
                     TextButton.icon(
@@ -289,8 +327,11 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
                 ),
                 if (hasOld || view.partial)
                   Container(
-                    padding: const EdgeInsets.all(10),
-                    color: ReceiptTokens.amberTint,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xfffef4dc),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -308,151 +349,266 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
                     ),
                   ),
                 if (total.rials > BigInt.zero) ...[
-                  const _Heading('ترکیب دارایی‌ها'),
-                  Row(
-                    children: [
-                      CustomPaint(
-                        size: const Size.square(98),
-                        painter: _Allocation(view, colors),
-                      ),
-                      const SizedBox(width: 32),
-                      Expanded(
-                        child: Column(
+                  _SectionCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'ترکیب دارایی',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${view.groups.length} دارایی',
+                              style: const TextStyle(color: CalmTokens.muted),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                            height: 9,
+                            child: Row(
+                              children: [
+                                for (final (i, group) in view.groups.indexed)
+                                  if (group.value.rials > BigInt.zero)
+                                    Expanded(
+                                      flex: mathMax(1, view.shareBp(group)),
+                                      child: ColoredBox(
+                                        color: colors[i % colors.length],
+                                      ),
+                                    ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
                           children: [
                             for (final (i, group) in view.groups.indexed)
-                              if (group.value.rials > BigInt.zero)
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.square,
-                                      size: 12,
-                                      color: colors[i % colors.length],
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.circle,
+                                    size: 9,
+                                    color: colors[i % colors.length],
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${group.symbol}  ${_fixed(BigInt.from(view.shareBp(group)))}٪',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        '${group.symbol}  ${_fixed(BigInt.from(view.shareBp(group)))}٪',
-                                        textAlign: TextAlign.right,
-                                        textDirection: TextDirection.ltr,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
-                const _Heading('جزئیات رمزارزها'),
+                const SizedBox(height: 8),
                 if (view.groups.isEmpty)
                   Text(view.partial ? 'نامشخص' : 'موجودی صفر است.'),
-                for (final (i, group) in view.groups.indexed)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: calm ? CalmTokens.card : null,
-                      borderRadius: BorderRadius.circular(calm ? 16 : 0),
-                      border: Border.all(
-                        color: calm ? CalmTokens.line : ReceiptTokens.ink,
-                      ),
-                    ),
-                    child: InkWell(
-                      onTap: () => _details(group),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              alignment: Alignment.center,
-                              color: colors[i % colors.length],
-                              child: Text(
-                                group.symbol.characters.take(1).toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                if (view.groups.isNotEmpty)
+                  _SectionCard(
+                    child: Column(
+                      children: [
+                        for (final (i, group) in view.groups.indexed)
+                          InkWell(
+                            onTap: () => _details(group),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    group.symbol,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: colors[i % colors.length]
+                                          .withValues(alpha: .12),
+                                      borderRadius: BorderRadius.circular(15),
                                     ),
-                                  ),
-                                  Text(
-                                    group.quantity,
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  if (group.value.hasQuote) ...[
-                                    Text(
-                                      _money(group.value.rials, mode),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                    child: Text(
+                                      group.symbol.characters
+                                          .take(1)
+                                          .toString(),
+                                      style: TextStyle(
+                                        color: colors[i % colors.length],
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 18,
                                       ),
                                     ),
-                                    Wrap(
-                                      spacing: 8,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          _usd(group.value.usdCents),
-                                          textDirection: TextDirection.ltr,
-                                        ),
-                                        if (group.value.changeBp != null)
-                                          Text(
-                                            _change(group.value.changeBp!),
-                                            textDirection: TextDirection.ltr,
-                                            style: TextStyle(
-                                              color: group.value.changeBp! < 0
-                                                  ? ReceiptTokens.amberText
-                                                  : ReceiptTokens.greenText,
-                                            ),
+                                          group.symbol,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
                                           ),
+                                        ),
+                                        Text(
+                                          group.quantity,
+                                          textDirection: TextDirection.ltr,
+                                          style: const TextStyle(
+                                            color: CalmTokens.muted,
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ],
-                                  if (group.value.incomplete)
-                                    const Text('نامشخص'),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        if (group.value.hasQuote) ...[
+                                          Text(
+                                            _money(group.value.rials, mode),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Wrap(
+                                            spacing: 8,
+                                            children: [
+                                              Text(
+                                                _usd(group.value.usdCents),
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                              ),
+                                              if (group.value.changeBp != null)
+                                                Text(
+                                                  _change(
+                                                    group.value.changeBp!,
+                                                  ),
+                                                  textDirection:
+                                                      TextDirection.ltr,
+                                                  style: TextStyle(
+                                                    color:
+                                                        group.value.changeBp! <
+                                                            0
+                                                        ? ReceiptTokens.red
+                                                        : ReceiptTokens.green,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                        if (group.value.incomplete)
+                                          const Text('نامشخص'),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'آدرس‌های من',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
                         ),
                       ),
                     ),
-                  ),
-                const _Heading('آدرس‌های عمومی تحت نظر'),
-                for (final wallet in data.keys)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      wallet.label.isEmpty ? wallet.network : wallet.label,
+                    TextButton.icon(
+                      onPressed: _adding ? null : () => _add(data.length),
+                      icon: const Icon(Icons.add),
+                      label: const Text('افزودن'),
                     ),
-                    subtitle: Text(
-                      _short(wallet.address),
-                      textDirection: TextDirection.ltr,
-                    ),
-                    trailing: Chip(label: Text(wallet.network)),
+                  ],
+                ),
+                _SectionCard(
+                  child: Column(
+                    children: [
+                      for (final (i, wallet) in data.keys.indexed)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: colors[i % colors.length].withValues(
+                                alpha: .12,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: colors[i % colors.length],
+                            ),
+                          ),
+                          title: Text(
+                            wallet.label.isEmpty
+                                ? 'کیف پول ${wallet.network}'
+                                : wallet.label,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            _short(wallet.address),
+                            textDirection: TextDirection.ltr,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Chip(
+                                label: Text(wallet.network.toUpperCase()),
+                                backgroundColor: colors[i % colors.length]
+                                    .withValues(alpha: .12),
+                              ),
+                              const Icon(
+                                Icons.chevron_left,
+                                color: CalmTokens.muted,
+                              ),
+                            ],
+                          ),
+                          onTap: () {
+                            final group = view.groups
+                                .where(
+                                  (g) => g.holdings.any(
+                                    (h) => h.wallet.id == wallet.id,
+                                  ),
+                                )
+                                .firstOrNull;
+                            if (group != null) _details(group);
+                          },
+                        ),
+                    ],
                   ),
-                const Divider(),
-                const Text(
-                  'فقط آدرس عمومی لازم است. هرگز کلید خصوصی یا عبارت بازیابی را وارد نکنید.',
-                  style: TextStyle(color: ReceiptTokens.tealText),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 14),
+                  child: Text(
+                    'این بخش فقط خواندنی است. حساب شامل کلید خصوصی، عبارت بازیابی یا امکان امضای تراکنش نیست؛ آدرس‌های عمومی بلاکچین خوانده می‌شوند.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: CalmTokens.muted, fontSize: 12),
+                  ),
                 ),
               ],
             ),
@@ -505,55 +661,46 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.title);
-  final String title;
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.child});
+  final Widget child;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Row(
-      children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(width: 12),
-        const Expanded(child: Divider()),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .05),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
+        ),
       ],
+    ),
+    child: Material(color: Colors.transparent, child: child),
+  );
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .14),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
     ),
   );
 }
 
-class _Allocation extends CustomPainter {
-  _Allocation(this.view, this.colors);
-  final PortfolioController view;
-  final List<Color> colors;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(9);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16;
-    var angle = -math.pi / 2;
-    final end = angle + 2 * math.pi;
-    final last = view.groups.lastIndexWhere((g) => g.value.rials > BigInt.zero);
-    for (final (i, group) in view.groups.indexed) {
-      if (i > last) break;
-      final sweep = i == last
-          ? end - angle
-          : 2 * math.pi * view.shareBp(group) / 10000;
-      canvas.drawArc(
-        rect,
-        angle,
-        sweep,
-        false,
-        paint..color = colors[i % colors.length],
-      );
-      angle += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Allocation old) =>
-      old.view != view || old.colors != colors;
-}
+int mathMax(int a, int b) => a > b ? a : b;
 
 String _short(String address) => address.length < 14
     ? address
