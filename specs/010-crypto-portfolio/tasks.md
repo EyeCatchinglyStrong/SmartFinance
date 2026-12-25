@@ -60,7 +60,7 @@ description: "Task list for 010-crypto-portfolio"
 
 - [x] T013 [P] [US2] [front] Write tests against `crypto-valuation-expected.json`, then implement `valuation.dart` (BigInt formulas from research R5, weighted 24h change, aggregation by symbol, overflow flag) (FR-004, SC-003)
 - [x] T014 [US2] [front] Write tests (fake API), then implement `crypto_sync.dart` (batches ≤ 20, prices for held symbols, update `crypto_assets`, refresh policy, stale flags) and `cryptoTotalProvider` (FR-006, FR-007)
-- [ ] T015 [US2] [front] Write widget + golden tests against `s08_crypto_portfolio.png` (populated, stale banner, partial unavailable, empty c03), then implement `portfolio_page.dart` + `portfolio_controller.dart` (totals Rial/Toman + USD, change, USDT rate, last update + refresh, donut, asset list, wallets list, FAB → S09, read-only stamp) (FR-004, US2 AS1–AS5)
+- [x] T015 [US2] [front] Write widget + golden tests against `s08_crypto_portfolio.png` (populated, stale banner, partial unavailable, empty c03), then implement `portfolio_page.dart` + `portfolio_controller.dart` (totals Rial/Toman + USD, change, USDT rate, last update + refresh, donut, asset list, wallets list, FAB → S09, read-only stamp) (FR-004, US2 AS1–AS5)
 
 ---
 
