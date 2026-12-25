@@ -37,7 +37,7 @@ uv run smartfinance-ai version
 uv run smartfinance-ai check-config
 uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
 uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker role)
-uv run smartfinance-ai migrate      # apply schema migrations to SF_AI_POSTGRES_DSN
+uv run smartfinance-ai migrate      # apply schema migrations with SF_AI_MIGRATE_POSTGRES_DSN (owner)
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
 uv run smartfinance-ai drift --days 7    # that week against the one before it
@@ -343,7 +343,9 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
 | `SF_AI_VOTE_RETENTION_DAYS` | `180` | votes older than this are deleted |
-| `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index, call log; unset keeps them in memory, with no call log |
+| `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index, call log; unset keeps them in memory, with no call log. The runtime login: role `sf_ai_app`, DML only |
+| `SF_AI_MIGRATE_POSTGRES_DSN` | unset | schema owner login (role `sf_ai`) used only by `migrate`; unset falls back to `SF_AI_POSTGRES_DSN` with a warning |
+| `SF_AI_REQUIRE_DML_ONLY_ROLE` | `true` | the service refuses to start when `SF_AI_POSTGRES_DSN` could run DDL (superuser, CREATEDB, CREATEROLE, CREATE on the database or any schema); `false` only for a throwaway single-login database |
 | `SF_AI_REDIS_URL` | unset | prediction cache shared across replicas |
 | `SF_AI_DICTIONARY_REFRESH_S` | `5` | how often `ai-api` picks up dictionary changes |
 | `SF_AI_RABBITMQ_URL` | unset | required by `worker` |

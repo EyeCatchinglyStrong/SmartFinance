@@ -75,10 +75,19 @@ def _cmd_migrate(_: argparse.Namespace) -> int:
 
     settings = get_settings()
     configure_logging(settings)
-    if settings.postgres_dsn is None:
-        print("SF_AI_POSTGRES_DSN is not set", file=sys.stderr)
+    dsn = settings.migrate_postgres_dsn
+    if dsn is None and settings.postgres_dsn is not None:
+        # One login for everything still works, for a throwaway database. With the
+        # split in place the runtime role cannot migrate, so say which login was used.
+        print(
+            "SF_AI_MIGRATE_POSTGRES_DSN is not set: migrating with SF_AI_POSTGRES_DSN",
+            file=sys.stderr,
+        )
+        dsn = settings.postgres_dsn
+    if dsn is None:
+        print("set SF_AI_MIGRATE_POSTGRES_DSN (the schema owner login)", file=sys.stderr)
         return 1
-    database = Database(settings.postgres_dsn.get_secret_value())
+    database = Database(dsn.get_secret_value())
     database.open()
     try:
         applied = migrate(database)

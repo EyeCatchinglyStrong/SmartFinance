@@ -178,7 +178,11 @@ def build_components(
     storage = None
     dictionary = MerchantDictionary(taxonomy)
     if settings.postgres_dsn is not None:
-        storage = open_storage(settings.postgres_dsn.get_secret_value(), taxonomy)
+        storage = open_storage(
+            settings.postgres_dsn.get_secret_value(),
+            taxonomy,
+            require_dml_only=settings.require_dml_only_role,
+        )
         storage.dictionary.seed()
         dictionary.apply(storage.dictionary.changes_since(0))
     else:
