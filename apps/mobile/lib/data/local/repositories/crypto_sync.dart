@@ -10,9 +10,17 @@ import '../app_database.dart';
 import '../balances.dart';
 import 'crypto_repository.dart';
 
+// The proxy returns the reference rate even when USDT is not held.
+final usdtRateProvider = StateProvider<int?>((ref) => null);
+
 final cryptoSyncProvider = FutureProvider<CryptoSync>((ref) async {
   final api = ref.watch(coreApiClientProvider);
-  return CryptoSync(await ref.watch(localDatabaseProvider.future), api);
+  final rate = ref.read(usdtRateProvider.notifier);
+  return CryptoSync(
+    await ref.watch(localDatabaseProvider.future),
+    api,
+    onRate: (value) => rate.state = value,
+  );
 });
 
 final cryptoPortfolioProvider =
@@ -92,7 +100,9 @@ final visibleCryptoRefreshProvider = Provider.autoDispose<void>((ref) {
 });
 
 class CryptoSync {
-  CryptoSync(this._db, this._api);
+  CryptoSync(this._db, this._api, {this.onRate});
+
+  final void Function(int)? onRate;
 
   final AppDatabase _db;
   final CoreApiClient _api;
@@ -167,6 +177,7 @@ class CryptoSync {
             final quote = await _api.getCryptoPrices(
               symbols.skip(offset).take(20).toList(),
             );
+            onRate?.call(quote.usdtIrrMinor);
             for (final price in quote.prices) {
               prices[price.symbol] = price;
               quotes[price.symbol] = quote;
