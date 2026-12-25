@@ -13,3 +13,20 @@ make mobile-e2e TEST=ingestion         # emulator: adb SMS injection, kill/reboo
 5. **Backfill (US4)**: `scripts/dev/seed-sms-inbox.sh 300` then grant permission → ≤ 60 s, summary notification.
 6. **Bundles (US5)**: `go run ./cmd/api catalog publish --dir catalog/templates` → app start online → `template_bundles.version = 2` active. Serve a tampered bundle via the `make mock-catalog` proxy → rejected, v1 kept.
 7. **Soak (SC-002, SC-006)**: `scripts/dev/sms-soak.sh 1000` with random kills → inbox+raw counts equal; mitmproxy capture contains no fixture text.
+
+## SC-005 backfill benchmark
+
+Use a disposable Android emulator with an empty inbox and a fresh app install.
+Set ANDROID_SERIAL when multiple devices are connected. From the repository root run
+
+```bash
+scripts/dev/seed-sms-inbox.sh 300
+cd apps/mobile
+patrol test --target integration_test/backfill_test.dart --dart-define=SYNTHETIC_INBOX=true
+```
+
+Seed once per clean emulator. The test grants SMS history permission and imports
+through the native inbox into the local vault. It excludes permission prompt
+time and network sync. Check the SC-005 logs for elapsed microseconds and frame
+build durations during the animated progress indicator. Compare with the
+device frame budget in profile mode before drawing conclusions about jank.
