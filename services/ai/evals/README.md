@@ -19,8 +19,13 @@ SF_AI_LLM_BASE_URL=... SF_AI_LLM_MODEL=... SF_AI_LLM_API_KEY=... \
 
 Synthetic data only. Never put real SMS, card numbers, or anything copied from
 someone's phone here (FS §12). Tags group cases for per-tag accuracy: `seed`
-(merchants in the curated dictionary), `unseen` (need retrieval or the LLM),
-`direction` (refunds and income), `pii`, `noise`, `hard`.
+(merchants in the curated dictionary), `keyword` (contains a dictionary keyword but is
+not a dictionary merchant), `unseen` (need retrieval or the LLM), `direction` (refunds and
+income), `pii`, `noise`, `hard`.
+
+337 rows across 46 of the 47 leaf categories since 2026-12-09 (it was 56; the one left out
+is `other.uncategorized`, the fallback). How they were written and labeled, and the pending
+second-labeler pass, is in [`datasets/LABELING.md`](datasets/LABELING.md).
 
 ## Gates
 
@@ -35,13 +40,20 @@ are checked with the LLM level enabled too.
 
 ## Results (offline, no LLM)
 
-| metric | baseline 2026-10-18 (cache, dictionary) | + retrieval L4, 2026-10-21 | + hardening, 2026-11-04 |
-|---|---|---|---|
-| accuracy (no correction) | 60.7% | 85.7% | 91.1% |
-| auto-accept rate | 60.7% | 66.1% | 67.9% |
-| auto-accept precision | 100.0% | 100.0% | 100.0% |
-| uncategorized | 39.3% | 14.3% | 8.9% |
-| `unseen` accuracy | 0% | 68.8% | 68.8% |
+| metric | baseline 2026-10-18 (cache, dictionary) | + retrieval L4, 2026-10-21 | + hardening, 2026-11-04 | 337 rows, 2026-12-09 |
+|---|---|---|---|---|
+| accuracy (no correction) | 60.7% | 85.7% | 91.1% | 86.9% |
+| auto-accept rate | 60.7% | 66.1% | 67.9% | 60.2% |
+| auto-accept precision | 100.0% | 100.0% | 100.0% | 100.0% |
+| uncategorized | 39.3% | 14.3% | 8.9% | 8.9% |
+| `unseen` accuracy | 0% | 68.8% | 68.8% | 58.3% |
+
+The last column is the same code on the grown set, not a regression: the new rows are
+harder on purpose (84 `unseen`, 83 `keyword`, 26 `hard`). Measured level distribution on
+337 rows: dictionary 195 (57.9%), retrieval 112 (33.2%), none 30 (8.9%). Per tag: `seed`
+100%, `keyword` 89.2%, `hard` 76.9%, `direction` 72.0%. The accuracy gate moved from 0.86
+to 0.84 with the set: 86.9% locally left a margin of three rows, and the CI runner's int8
+model is known to score borderline rows differently (see Gates).
 
 With retrieval the offline run needs the embedding model (`make eval` runs
 `make model` first). Indexing only the merchant seed, without the taxonomy-label
@@ -81,8 +93,41 @@ prompt `classify@1.1.0` with few-shot examples, 2026-11-04:
 Still 56 synthetic cases, and the set was used while building the cascade, so this is
 an upper bound rather than a forecast. The LLM share is high because this set is the tail
 by construction; real traffic is mostly answered on the device first. The misses are
-g041 and g042: restaurants the model called a cafe and an online shop. A hosted model has
-not been measured (open question Q3); latency here says nothing about one.
+g041 and g042: restaurants the model called a cafe and an online shop.
+
+### 337 rows with the hosted LLM, 2026-12-09
+
+`gpt-4o-mini` through the AvalAI gateway (main and fallback), prompt `classify@1.1.0`:
+
+| metric | offline | LLM, default 2.5 s level timeout | LLM, 15 s timeout |
+|---|---|---|---|
+| accuracy (no correction) | 86.9% | 86.9% | 94.1% |
+| auto-accept precision | 100.0% | 100.0% | 100.0% |
+| uncategorized | 8.9% | 8.9% | 0.6% |
+| LLM share | 0% | 1.8% | 24.9% |
+| p95 batch latency | 112 ms | 2,460 ms | 3,301 ms |
+
+**With the default `SF_AI_LEVEL_TIMEOUT_S=2.5` the hosted LLM answers 6 rows in 337**:
+nearly every call is cut off by the level timeout, so production behaves as if there were
+no LLM. This is the AI-side half of the timeout defect in the roadmap (P0-6); raising it
+has to go together with core's `ClassifyTimeout`, which must stay above it. The LLM share
+at 15 s (24.9%) is far over the < 10% target, but this set is the tail by construction.
+
+The 20 misses at 15 s, worth reading in the second labeler pass:
+
+- **Income and transfers** (12): freelance income read as salary or other income
+  (g310–g312), incoming card-to-card read as salary or as an outgoing transfer (g306,
+  g307), refunds read as transfers (g038, g039, g323, g324), other income as gift or
+  salary (g319, g320), lending as a loan instalment (g298). Retrieval ignores direction:
+  «انتقال از <CARD>» (credit) lands on `transfer.to_person`.
+- **Neighbouring categories** (5): streaming plans as subscriptions (g264, g265), a landline
+  bill as utilities (g230), a gift shop as groceries (g285), a mixed café-restaurant as a
+  games venue (g332).
+- **Parent ids** (2): the LLM answered `entertainment` and `transfer` instead of a leaf
+  (g272, g323), which the schema allows today.
+- **No answer** (2): g225, g243.
+
+g323 is in two groups, so the four add up to 21.
 
 ## Semantic search
 
