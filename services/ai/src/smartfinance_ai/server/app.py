@@ -94,6 +94,8 @@ logger = logging.getLogger(__name__)
 # A voice request carries a recording and up to 25 rows in one message; every other request
 # is a few KB. Anything larger than this is not a client.
 MAX_REQUEST_BYTES = MAX_AUDIO_BYTES + (256 << 10)
+# Part of a level's timeout the LLM level may use, so finished batches are still collected.
+LLM_LEVEL_SHARE = 0.9
 
 SERVICE_NAMES = (
     "smartfinance.ai.v1.ClassifierService",
@@ -242,8 +244,7 @@ def build_components(
             taxonomy,
             batch_size=settings.llm_batch_size,
             prompt=prompt,
-            # Inside the cascade's level timeout, so finished batches are still collected.
-            deadline_s=settings.level_timeout_s * 0.9,
+            deadline_s=settings.level_timeout_s * LLM_LEVEL_SHARE,
             examples=retrieval,
             calibrator=fitted.get(Level.LLM, LLM_PRIOR),
             few_shot_k=settings.llm_few_shot_k,
@@ -272,6 +273,7 @@ def build_components(
             gateway,
             load_articles(),
             min_score=settings.assistant_min_score,
+            timeout_s=settings.assistant_timeout_s,
         )
     voice = build_voice_resolver(effective, taxonomy, dictionary, search, gateway)
     runtime = None
@@ -349,6 +351,7 @@ def build_voice_resolver(
         if settings.voice_cache_entries > 0
         else None,
         taxonomy_version=taxonomy.version,
+        timeout_s=settings.voice_timeout_s,
     )
 
 

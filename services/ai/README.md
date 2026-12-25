@@ -338,7 +338,8 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_T_AUTO` | `0.90` | calibrated confidence to auto-accept |
 | `SF_AI_T_SUGGEST` | `0.55` | calibrated confidence to suggest; below is uncategorized |
 | `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
-| `SF_AI_LEVEL_TIMEOUT_S` | `2.5` | per cascade level; a slow level is skipped |
+| `SF_AI_LEVEL_TIMEOUT_S` | `6.0` | per cascade level; a slow level is skipped. Keep it at least 2 s below core-api's `CLASSIFY_TIMEOUT` (8 s) |
+| `SF_AI_VOICE_TIMEOUT_S` | `22.0` | one voice call in total: recognition, its fallback model, the LLM and its retries. Keep it at least 2 s below core-api's `VoiceTimeout` (25 s) |
 | `SF_AI_DICTIONARY_CONFIDENCE` | `0.97` | confidence of a dictionary hit |
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
@@ -354,6 +355,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
 | `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
 | `SF_AI_ASSISTANT_MIN_SCORE` | `0` | how close a question must be to an article to be in scope |
+| `SF_AI_ASSISTANT_TIMEOUT_S` | `4.0` | LLM time for one help answer, retries included; past it the closest article is the answer. Below core-api's 5 s |
 | `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
 | `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
@@ -370,7 +372,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_MODEL` | | model name at that endpoint |
 | `SF_AI_LLM_FALLBACK_BASE_URL` / `_API_KEY` / `_MODEL` | unset | e.g. self-hosted Ollama/vLLM |
 | `SF_AI_LLM_ORDER` | `["primary","fallback"]` | the order providers are tried in; a provider left out gets no traffic |
-| `SF_AI_LLM_TIMEOUT_S` | `2.0` | per provider call |
+| `SF_AI_LLM_TIMEOUT_S` | `4.0` | per provider call; below the level timeout |
 | `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
 | `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
@@ -393,7 +395,7 @@ t_auto = 0.92
 t_suggest = 0.6
 
 llm_order = ["fallback", "primary"]   # [] turns the LLM off
-llm_timeout_s = 1.5
+llm_timeout_s = 3.0
 llm_max_retries = 1
 llm_base_url = "https://llm.example/v1"
 llm_model = "model-b"

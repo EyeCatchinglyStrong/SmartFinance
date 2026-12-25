@@ -4,7 +4,7 @@ Retrieval decides whether a question is in scope: nothing close enough means no 
 call and an honest "I don't know", which keeps the assistant from becoming a general
 chatbot that spends the token budget. The LLM then answers from the retrieved articles
 only and must cite them; a citation to anything else is dropped, and an answer left
-with no citation is not shown. If the LLM is down, the top article itself is the
+with no citation is not shown. If the LLM is down or slow, the top article itself is the
 answer if it is a close match, since no model is left to catch a question the retrieval
 threshold let through by mistake: less polished, still grounded (QA-6).
 
@@ -95,6 +95,7 @@ class HelpAssistant:
         extractive_min_score: float = DEFAULT_EXTRACTIVE_MIN_SCORE,
         top_k: int = DEFAULT_TOP_K,
         prompt: Prompt | None = None,
+        timeout_s: float | None = None,
     ) -> None:
         if not articles:
             raise ValueError("need at least one article")
@@ -105,6 +106,7 @@ class HelpAssistant:
         self._extractive_min_score = extractive_min_score
         self._top_k = top_k
         self._prompt = prompt or load_prompt("answer")
+        self._timeout_s = timeout_s
         self._scorer = CslsScorer(
             embedder.embed([embedding_text(f"{a.title}. {a.text}") for a in self._articles])
         )
@@ -129,9 +131,11 @@ class HelpAssistant:
             return NOT_ANSWERED
 
         try:
-            result = await self._gateway.complete(self._build_request(redacted.text, found))
-        except LlmUnavailableError as exc:
-            logger.info("assistant answering without the llm", extra={"reason": str(exc)})
+            async with asyncio.timeout(self._timeout_s):
+                result = await self._gateway.complete(self._build_request(redacted.text, found))
+        except (LlmUnavailableError, TimeoutError) as exc:
+            reason = str(exc) or "deadline"
+            logger.info("assistant answering without the llm", extra={"reason": reason})
             if found[0][1] < self._extractive_min_score:
                 return NOT_ANSWERED
             return _extractive(found)

@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,14 @@ import pytest
 from smartfinance.ai.v1 import knowledge_pb2, knowledge_pb2_grpc
 from smartfinance_ai.config import Settings
 from smartfinance_ai.evals.rag import HelpCase, evaluate_retrieval, load_help_cases
-from smartfinance_ai.llm import LlmGateway, ProviderError, ScriptedProvider, TokenBudget
+from smartfinance_ai.llm import (
+    CompletionRequest,
+    CompletionResult,
+    LlmGateway,
+    ProviderError,
+    ScriptedProvider,
+    TokenBudget,
+)
 from smartfinance_ai.rag import HelpArticle, HelpAssistant, load_articles
 from smartfinance_ai.server.app import build_components, build_server
 from tests.retrieval.fakes import TrigramEmbedder
@@ -110,6 +118,27 @@ class TestAnswer:
         assert answer.text == ARTICLES[0].text
         assert answer.model_id == ""
         assert [c.doc_id for c in answer.citations] == ["budgets"]
+
+    async def test_a_hanging_llm_still_leaves_time_for_the_top_article(self) -> None:
+        class Hanging(ScriptedProvider):
+            async def complete(self, request: CompletionRequest) -> CompletionResult:
+                await asyncio.sleep(30)
+                return await super().complete(request)
+
+        gateway = LlmGateway([Hanging([])], TokenBudget(10_000_000), max_retries=0)
+        assistant = HelpAssistant(
+            TrigramEmbedder(),
+            gateway,
+            ARTICLES,
+            min_score=-2.0,
+            extractive_min_score=-2.0,
+            timeout_s=0.05,
+        )
+
+        answer = await asyncio.wait_for(assistant.answer("بودجه ماهانه"), 2)
+
+        assert answer.extractive
+        assert answer.text == ARTICLES[0].text
 
     async def test_llm_outage_refuses_when_the_match_is_only_marginal(self) -> None:
         assistant, _, _ = _assistant(budget=0, extractive_min_score=1.5)
