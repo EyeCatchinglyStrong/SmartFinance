@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup print-generated-paths generate-taxonomy generate-wire generate-mobile openapi-lint format-check lint test test-integration verify ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -45,17 +45,62 @@ check-diagrams: ## Verify all Mermaid blocks in docs/architecture/*.md render an
 proto-lint: ## Lint protobuf contracts with buf
 	cd proto && buf lint
 
-generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
+generate-proto: ## Generate Go and Python gRPC stubs from proto/ (needs buf, go and uv)
 	cd proto && buf generate
+	cd proto && buf generate --template buf.gen.python.yaml
 
-generate: ## Generate taxonomy seed files for core, mobile, and ai
+# Everything `make generate` writes. check-generated and
+# scripts/tests/check-generated_test.sh fail when any of these differ from git.
+GENERATED_PATHS = catalog \
+	services/core/migrations/000006_seed_taxonomy_v1.up.sql \
+	services/core/migrations/000006_seed_taxonomy_v1.down.sql \
+	services/core/internal/infrastructure/grpc/gen \
+	services/core/wire/wire_gen.go \
+	services/ai/src/smartfinance \
+	services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json \
+	services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json \
+	apps/mobile/assets/catalog/taxonomy.v1.json \
+	':(glob)apps/mobile/lib/**/*.g.dart'
+DART ?= dart
+
+generate: generate-taxonomy generate-proto generate-wire generate-mobile ## Regenerate all committed generated files
+
+generate-taxonomy: ## Generate taxonomy seed files for core, mobile, and ai
 	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
+
+generate-wire: ## Regenerate the core dependency-injection graph
+	cd services/core && go tool wire ./wire
+
+# The Dart API client (001/T058) is not in the repo yet; add its step here with it.
+generate-mobile: ## Run build_runner for apps/mobile (skipped without Dart)
+	@if command -v $(DART) >/dev/null 2>&1; then \
+		cd apps/mobile && $(FLUTTER) pub get && $(DART) run build_runner build --delete-conflicting-outputs; \
+	else \
+		echo "generate-mobile: $(DART) not found; apps/mobile *.g.dart left as committed"; \
+	fi
+
+print-generated-paths:
+	@printf '%s\n' $(GENERATED_PATHS)
 
 catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
-check-generated: generate ## Verify no git diff in generated taxonomy seed files
-	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+check-generated: generate ## Fail if `make generate` changes or adds a committed file
+	@out=$$(git status --porcelain -- $(GENERATED_PATHS)) && \
+	if [ -n "$$out" ]; then echo "Generated files are out of date:"; echo "$$out"; git diff --stat -- $(GENERATED_PATHS); exit 1; fi
+
+openapi-lint: ## Validate services/core/api/openapi.yaml
+	@uv run --with openapi-spec-validator openapi-spec-validator services/core/api/openapi.yaml
+
+format-check: core-format-check ai-format-check mobile-format-check ## Check formatting of all code
+
+lint: proto-lint openapi-lint contracts-breaking core-lint ai-lint mobile-lint ## Lint code and contracts
+
+test: core-test ai-test catalog-test mobile-test ## Run tests that need no Docker (integration tests excluded)
+
+test-integration: core-test-integration ## Run integration tests (need Postgres; containers need Docker)
+
+verify: format-check lint check-generated test ## Everything CI checks that runs locally
 
 contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
 	@bash scripts/ci/contracts-breaking.sh

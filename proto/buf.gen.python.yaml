@@ -1,0 +1,8 @@
+# Python stubs for the AI service. Run from proto/:  buf generate --template buf.gen.python.yaml
+# (or `make generate-proto` from the repo root). Kept apart from buf.gen.yaml
+# because managed mode there rewrites go_package inside the descriptors, which
+# the Python stubs embed. Plugin versions are pinned by services/ai/uv.lock.
+version: v2
+plugins:
+  - local: ["sh", "../scripts/gen-python-proto.sh"]
+    out: ../services/ai/src

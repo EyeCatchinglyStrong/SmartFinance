@@ -37,17 +37,19 @@ type KnowledgeServiceClient interface {
 	// by the PII gate and is not stored or logged.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT     empty query
-	//   FAILED_PRECONDITION  taxonomy_version unknown to the service
-	//   UNAVAILABLE          the embedding model is not loaded on this replica
+	//
+	//	INVALID_ARGUMENT     empty query
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(ctx context.Context, in *SemanticSearchRequest, opts ...grpc.CallOption) (*SemanticSearchResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
 	// No user data is involved, and the question goes through the PII gate.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  empty question
-	//   UNAVAILABLE       the embedding model is not loaded on this replica
+	//
+	//	INVALID_ARGUMENT  empty question
+	//	UNAVAILABLE       the embedding model is not loaded on this replica
 	Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*AnswerResponse, error)
 }
 
@@ -102,17 +104,19 @@ type KnowledgeServiceServer interface {
 	// by the PII gate and is not stored or logged.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT     empty query
-	//   FAILED_PRECONDITION  taxonomy_version unknown to the service
-	//   UNAVAILABLE          the embedding model is not loaded on this replica
+	//
+	//	INVALID_ARGUMENT     empty query
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(context.Context, *SemanticSearchRequest) (*SemanticSearchResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
 	// No user data is involved, and the question goes through the PII gate.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  empty question
-	//   UNAVAILABLE       the embedding model is not loaded on this replica
+	//
+	//	INVALID_ARGUMENT  empty question
+	//	UNAVAILABLE       the embedding model is not loaded on this replica
 	Answer(context.Context, *AnswerRequest) (*AnswerResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()
 }
@@ -256,14 +260,16 @@ type KnowledgeAdminServiceClient interface {
 	// back through k new contributors. Repeating the call changes nothing.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
-	//                     category_id the taxonomy does not have or that is the fallback
+	//
+	//	INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+	//	                  category_id the taxonomy does not have or that is the fallback
 	ResolveConflict(ctx context.Context, in *ResolveConflictRequest, opts ...grpc.CallOption) (*ResolveConflictResponse, error)
 	// Undoes a merchant's last promotion and discards its votes. Repeating the call changes
 	// nothing. Curated entries are not reverted.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no merchant_key
+	//
+	//	INVALID_ARGUMENT  no merchant_key
 	RevertPromotion(ctx context.Context, in *RevertPromotionRequest, opts ...grpc.CallOption) (*RevertPromotionResponse, error)
 }
 
@@ -323,14 +329,16 @@ type KnowledgeAdminServiceServer interface {
 	// back through k new contributors. Repeating the call changes nothing.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
-	//                     category_id the taxonomy does not have or that is the fallback
+	//
+	//	INVALID_ARGUMENT  no merchant_key, not exactly one of category_id and dismiss, or a
+	//	                  category_id the taxonomy does not have or that is the fallback
 	ResolveConflict(context.Context, *ResolveConflictRequest) (*ResolveConflictResponse, error)
 	// Undoes a merchant's last promotion and discards its votes. Repeating the call changes
 	// nothing. Curated entries are not reverted.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no merchant_key
+	//
+	//	INVALID_ARGUMENT  no merchant_key
 	RevertPromotion(context.Context, *RevertPromotionRequest) (*RevertPromotionResponse, error)
 	mustEmbedUnimplementedKnowledgeAdminServiceServer()
 }

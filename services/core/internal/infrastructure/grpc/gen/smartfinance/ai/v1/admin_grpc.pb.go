@@ -39,23 +39,26 @@ type TemplateInductionServiceClient interface {
 	// with the same skeletons changes nothing and reports them as duplicates.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no skeletons, more than 20, or a skeleton with no bank_id,
-	//                     sender_id, skeleton_text, contributor_hmac or skeleton_hash
+	//
+	//	INVALID_ARGUMENT  no skeletons, more than 20, or a skeleton with no bank_id,
+	//	                  sender_id, skeleton_text, contributor_hmac or skeleton_hash
 	SubmitSkeletons(ctx context.Context, in *SubmitSkeletonsRequest, opts ...grpc.CallOption) (*SubmitSkeletonsResponse, error)
 	// Representative skeletons for one cluster, for the admin A02 parser studio. A cluster
 	// is only visible once at least k distinct contributors reached it, so a sample never
 	// identifies one device.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no cluster_id, or limit above 10
-	//   NOT_FOUND         no cluster with this id, or it is below the k threshold
+	//
+	//	INVALID_ARGUMENT  no cluster_id, or limit above 10
+	//	NOT_FOUND         no cluster with this id, or it is below the k threshold
 	ListClusterSamples(ctx context.Context, in *ListClusterSamplesRequest, opts ...grpc.CallOption) (*ListClusterSamplesResponse, error)
 	// Closes a proposal and mutes its cluster for mute_days, so the same shape does not
 	// come back immediately. Repeating the call changes nothing.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no proposal_id, or mute_days outside 1..365
-	//   NOT_FOUND         no open proposal with this id
+	//
+	//	INVALID_ARGUMENT  no proposal_id, or mute_days outside 1..365
+	//	NOT_FOUND         no open proposal with this id
 	RejectProposal(ctx context.Context, in *RejectProposalRequest, opts ...grpc.CallOption) (*RejectProposalResponse, error)
 }
 
@@ -112,23 +115,26 @@ type TemplateInductionServiceServer interface {
 	// with the same skeletons changes nothing and reports them as duplicates.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no skeletons, more than 20, or a skeleton with no bank_id,
-	//                     sender_id, skeleton_text, contributor_hmac or skeleton_hash
+	//
+	//	INVALID_ARGUMENT  no skeletons, more than 20, or a skeleton with no bank_id,
+	//	                  sender_id, skeleton_text, contributor_hmac or skeleton_hash
 	SubmitSkeletons(context.Context, *SubmitSkeletonsRequest) (*SubmitSkeletonsResponse, error)
 	// Representative skeletons for one cluster, for the admin A02 parser studio. A cluster
 	// is only visible once at least k distinct contributors reached it, so a sample never
 	// identifies one device.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no cluster_id, or limit above 10
-	//   NOT_FOUND         no cluster with this id, or it is below the k threshold
+	//
+	//	INVALID_ARGUMENT  no cluster_id, or limit above 10
+	//	NOT_FOUND         no cluster with this id, or it is below the k threshold
 	ListClusterSamples(context.Context, *ListClusterSamplesRequest) (*ListClusterSamplesResponse, error)
 	// Closes a proposal and mutes its cluster for mute_days, so the same shape does not
 	// come back immediately. Repeating the call changes nothing.
 	//
 	// Errors:
-	//   INVALID_ARGUMENT  no proposal_id, or mute_days outside 1..365
-	//   NOT_FOUND         no open proposal with this id
+	//
+	//	INVALID_ARGUMENT  no proposal_id, or mute_days outside 1..365
+	//	NOT_FOUND         no open proposal with this id
 	RejectProposal(context.Context, *RejectProposalRequest) (*RejectProposalResponse, error)
 	mustEmbedUnimplementedTemplateInductionServiceServer()
 }
@@ -261,7 +267,8 @@ const (
 // all users and hold no per-user financial content (INV-9).
 type QualityServiceClient interface {
 	// Errors:
-	//   INVALID_ARGUMENT  window is QUALITY_WINDOW_UNSPECIFIED
+	//
+	//	INVALID_ARGUMENT  window is QUALITY_WINDOW_UNSPECIFIED
 	GetQualityStats(ctx context.Context, in *GetQualityStatsRequest, opts ...grpc.CallOption) (*GetQualityStatsResponse, error)
 }
 
@@ -291,7 +298,8 @@ func (c *qualityServiceClient) GetQualityStats(ctx context.Context, in *GetQuali
 // all users and hold no per-user financial content (INV-9).
 type QualityServiceServer interface {
 	// Errors:
-	//   INVALID_ARGUMENT  window is QUALITY_WINDOW_UNSPECIFIED
+	//
+	//	INVALID_ARGUMENT  window is QUALITY_WINDOW_UNSPECIFIED
 	GetQualityStats(context.Context, *GetQualityStatsRequest) (*GetQualityStatsResponse, error)
 	mustEmbedUnimplementedQualityServiceServer()
 }
