@@ -56,17 +56,30 @@ class _PublishState extends State<Publish> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Dialog(
-      shape: const RoundedRectangleBorder(),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: SizedBox(
-        width: 680,
+        width: 480,
         child: SingleChildScrollView(
           child: slip(
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 18,
               children: [
-                const Text('تأیید انتشار نسخه جدید بسته الگوها', style: title),
-                const Divider(color: ink),
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 44,
+                  color: primary,
+                ),
+                const Text(
+                  'تأیید انتشار نسخه جدید بسته الگوها',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  textAlign: TextAlign.center,
+                ),
+                const Text(
+                  'نیازمند مجوز catalog_publisher و کد TOTP',
+                  style: TextStyle(color: muted),
+                  textAlign: TextAlign.center,
+                ),
                 if (result != null)
                   SelectableText(
                     "نسخه ${result!['version']} منتشر شد\n${result!['key_id']} • ${result!['sha256']}",
@@ -104,12 +117,13 @@ class _PublishState extends State<Publish> {
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
-                  FilledButton(
+                  FilledButton.icon(
                     onPressed:
                         !busy && RegExp(r'^[0-9]{6}$').hasMatch(code.text)
                         ? submit
                         : null,
-                    child: Text("امضا و انتشار نسخه v${widget.version + 1}"),
+                    icon: const Icon(Icons.upload_outlined),
+                    label: Text("امضا و انتشار نسخه v${widget.version + 1}"),
                   ),
                 ],
                 TextButton(

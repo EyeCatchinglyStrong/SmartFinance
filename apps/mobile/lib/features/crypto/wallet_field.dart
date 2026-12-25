@@ -11,12 +11,14 @@ class WalletField extends StatefulWidget {
     required this.enabled,
     this.error,
     this.onChanged,
+    this.suffix,
   });
   final TextEditingController controller;
   final bool isLabel;
   final bool enabled;
   final String? error;
   final ValueChanged<String>? onChanged;
+  final Widget? suffix;
   static const warning = 'کلید خصوصی یا عبارت بازیابی وارد نکنید.';
 
   @override
@@ -41,7 +43,7 @@ class _WalletFieldState extends State<WalletField> {
     style: widget.isLabel
         ? null
         : const TextStyle(fontFamily: 'IBM Plex Mono', fontSize: 13),
-    maxLines: widget.isLabel ? 1 : 3,
+    maxLines: 1,
     minLines: 1,
     autocorrect: false,
     enableSuggestions: false,
@@ -51,7 +53,26 @@ class _WalletFieldState extends State<WalletField> {
     textDirection: widget.isLabel ? null : TextDirection.ltr,
     decoration: InputDecoration(
       labelText: widget.isLabel ? 'نام کیف پول' : 'آدرس عمومی',
+      suffixIcon: widget.suffix,
       errorMaxLines: 2,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xffedeef4)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xffedeef4)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xff4f46e5), width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xffe5484d), width: 2),
+      ),
       errorText: _refused && widget.controller.text.isEmpty
           ? WalletField.warning
           : widget.error,

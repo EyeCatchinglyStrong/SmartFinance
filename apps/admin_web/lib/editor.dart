@@ -88,7 +88,8 @@ class _EditorState extends State<Editor> {
     return PopScope(
       canPop: !busy && !dirty,
       child: Dialog(
-        shape: const RoundedRectangleBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        insetPadding: const EdgeInsets.all(28),
         child: SizedBox(
           width: 1080,
           height: 580,
@@ -101,10 +102,16 @@ class _EditorState extends State<Editor> {
                     const Expanded(
                       child: Text(
                         'ویرایشگر پیش‌نویس الگوی پیامک',
-                        style: title,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    Text("DRAFT v${draft['version']}", style: mono),
+                    Chip(
+                      label: Text("DRAFT v${draft['version']}", style: mono),
+                      backgroundColor: const Color(0xfffef4dc),
+                    ),
                     IconButton(
                       tooltip: 'ذخیره و بستن',
                       onPressed: busy || conflict
@@ -146,7 +153,9 @@ class _EditorState extends State<Editor> {
                           expands: true,
                           maxLines: null,
                           textAlignVertical: TextAlignVertical.top,
-                          decoration: const InputDecoration(labelText: 'YAML'),
+                          decoration: const InputDecoration(
+                            labelText: 'متن YAML الگو',
+                          ),
                           onChanged: (_) => setState(() => result = null),
                         ),
                       ),

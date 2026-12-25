@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'session.dart';
 import 'editor.dart';
+import 'session.dart';
 import 'style.dart';
 
 String percent(int? bp) =>
@@ -21,6 +21,7 @@ class _StudioState extends ConsumerState<Studio> {
   List<Json> drafts = [], proposals = [], samples = [];
   String? error;
   bool busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -107,223 +108,351 @@ class _StudioState extends ConsumerState<Studio> {
     }
   }
 
+  Widget bankCard(Json t) => SizedBox(
+    width: 245,
+    child: InkWell(
+      onTap: () => select(t),
+      borderRadius: BorderRadius.circular(16),
+      child: slip(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.account_balance_outlined, color: primary),
+                const Spacer(),
+                Chip(
+                  label: Text(
+                    t['needs_review'] == true ? 'نیازمند بازبینی' : 'فعال',
+                  ),
+                  backgroundColor: t['needs_review'] == true
+                      ? const Color(0xfffff3dc)
+                      : const Color(0xffe7f6ec),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t['bank_id'],
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            Text('نسخه ${t['version']}', style: const TextStyle(color: muted)),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: ((t['match_rate_bp'] ?? 0) as num) / 10000,
+                minHeight: 8,
+                color: primary,
+                backgroundColor: const Color(0xffeef0f7),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'تطبیق موفق: ${percent(t['match_rate_bp'])}',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+                Text(
+                  '${t['fixtures_passing']} تست سبز',
+                  style: const TextStyle(color: green, fontSize: 11),
+                ),
+              ],
+            ),
+          ],
+        ),
+        padding: 16,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final b = bundle, p = selected;
     return Scaffold(
-      backgroundColor: ink,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: MediaQuery.sizeOf(context).width.clamp(1060, 1440),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Material(
-                  color: paper,
-                  child: Column(
+      body: AdminFrame(
+        active: '/',
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 22),
+                  child: Row(
+                    spacing: 12,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
-                          spacing: 12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            slip(
-                              const Text(
-                                'SM',
-                                style: TextStyle(
-                                  color: paper,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              color: ink,
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'استودیو توسعه و اعتبارسنجی الگوهای بانکی',
-                                    style: title,
-                                  ),
-                                  if (b != null)
-                                    SelectableText(
-                                      'v${b['bundle_version']}  •  Ed25519  ${b['key_id']}  •  ${b['bundle_sha256']}',
-                                      style: mono,
-                                      textDirection: TextDirection.ltr,
-                                    ),
-                                ],
+                            const Text(
+                              'استودیو توسعه و اعتبارسنجی الگوهای بانکی',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            OutlinedButton(
-                              onPressed: () => context.go('/metrics'),
-                              child: const Text('داشبورد کیفیت و متریک‌ها'),
-                            ),
-                            IconButton(
-                              tooltip: 'بارگیری مجدد',
-                              onPressed: busy ? null : load,
-                              icon: const Icon(Icons.refresh),
-                            ),
-                            TextButton(
-                              onPressed: api.logout,
-                              child: const Text('خروج'),
-                            ),
+                            if (b != null)
+                              Text(
+                                'نسخه مخزن الگوها: ${b['bundle_version']} · امضای دیجیتال Ed25519',
+                                style: const TextStyle(color: muted),
+                              ),
                           ],
                         ),
                       ),
-                      const Divider(height: 1, color: ink),
-                      if (busy) const LinearProgressIndicator(),
-                      if (error != null)
-                        Text(error!, style: const TextStyle(color: red)),
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/metrics'),
+                        icon: const Icon(Icons.bar_chart),
+                        label: const Text('داشبورد کیفیت و متریک‌ها'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: p == null || busy
+                            ? null
+                            : () => openEditor(p),
+                        icon: const Icon(Icons.upload_outlined),
+                        label: const Text('انتشار بسته جدید'),
+                      ),
+                      IconButton(
+                        tooltip: 'بارگیری مجدد',
+                        onPressed: busy ? null : load,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  ),
+                ),
+                if (busy) const LinearProgressIndicator(),
+                if (error != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xfffdecec),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(error!, style: const TextStyle(color: red)),
+                  ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'الگوهای فعال بانک‌ها',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Chip(
+                            label: Text(
+                              '${(b?['templates'] as List?)?.length ?? 0} الگوی فعال',
+                            ),
+                            backgroundColor: const Color(0xffeef0ff),
+                            labelStyle: const TextStyle(color: primary),
+                          ),
+                        ],
+                      ),
                       if (b != null)
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                width: 340,
-                                child: ListView(
-                                  padding: const EdgeInsets.all(18),
-                                  children: [
-                                    const Text(
-                                      'الگوهای فعال بانک‌ها',
-                                      style: title,
-                                    ),
-                                    for (final Json t in b['templates'])
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 10),
-                                        child: InkWell(
-                                          onTap: () => select(t),
-                                          child: slip(
-                                            Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Expanded(
-                                                      child: Text(
-                                                        t['template_id'],
-                                                        style: mono,
-                                                      ),
-                                                    ),
-                                                    Text('v${t['version']}'),
-                                                  ],
-                                                ),
-                                                Text(
-                                                  "${t['bank_id']}   •   تطبیق ${percent(t['match_rate_bp'])}   •   ${t['fixtures_passing']} تست موفق",
-                                                ),
-                                                if (t['needs_review'] == true)
-                                                  const Text(
-                                                    'نیازمند بازبینی',
-                                                    style: TextStyle(
-                                                      color: red,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            color: p == t
-                                                ? const Color(0xffdedbd0)
-                                                : paper,
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 14,
+                          children: [
+                            for (final Json t
+                                in (b['templates'] as List).cast<Json>())
+                              bankCard(t),
+                          ],
+                        ),
+                      const SizedBox(height: 22),
+                      if (p != null)
+                        LayoutBuilder(
+                          builder: (context, box) {
+                            final diff = slip(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Expanded(
+                                        child: Text(
+                                          'تفاوت عبارت باقاعده (Regex Diff)',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                       ),
-                                    const Divider(),
-                                    Text(
-                                      'پیشنهادهای باز (${proposals.length})',
-                                      style: title,
-                                    ),
-                                    for (final item in proposals)
-                                      ListTile(
-                                        selected: item == p,
-                                        title: Text(item['bank_id']),
-                                        subtitle: Text(
-                                          "${item['cluster_devices']} دستگاه",
-                                        ),
-                                        onTap: () => select(item),
+                                      Text(
+                                        p['template_id'] ??
+                                            p['base_template_id'] ??
+                                            '',
+                                        style: mono.copyWith(color: muted),
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  if (p['proposed_pattern'] != null) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xfffdecec),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: SelectableText(
+                                        '- ${p['current_pattern'] ?? ''}',
+                                        style: mono.copyWith(color: red),
+                                        textDirection: TextDirection.ltr,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xffe7f6ec),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: SelectableText(
+                                        p['proposed_pattern'],
+                                        style: mono.copyWith(color: green),
+                                        textDirection: TextDirection.ltr,
+                                      ),
+                                    ),
+                                  ] else
+                                    const Text(
+                                      'الگوی فعال انتخاب شد؛ می‌توانید برای آن پیش‌نویس بسازید.',
+                                    ),
+                                  const SizedBox(height: 16),
+                                  FilledButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => openEditor(p),
+                                    icon: const Icon(Icons.play_arrow),
+                                    label: const Text('اجرای تست‌های محلی'),
+                                  ),
+                                ],
+                              ),
+                              padding: 20,
+                            );
+                            final examples = slip(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const Text(
+                                    'نمونه اسکلت‌های پالایش‌شده ارسالی کاربران',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  if (samples.isEmpty)
+                                    const Text(
+                                      'نمونه‌ای برای الگوی انتخاب‌شده موجود نیست.',
+                                      style: TextStyle(color: muted),
+                                    )
+                                  else
+                                    for (final sample in samples)
+                                      ListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: const CircleAvatar(
+                                          backgroundColor: Color(0xffe7f6ec),
+                                          child: Icon(
+                                            Icons.check,
+                                            color: green,
+                                          ),
+                                        ),
+                                        title: Text(sample['skeleton_text']),
+                                        trailing: Chip(
+                                          label: Text(
+                                            '${sample['device_count']} دستگاه',
+                                          ),
+                                          backgroundColor: const Color(
+                                            0xffe7f6ec,
+                                          ),
+                                        ),
+                                      ),
+                                  if (drafts.isNotEmpty) ...[
                                     const Divider(),
-                                    const Text('پیش‌نویس‌ها', style: title),
+                                    const Text(
+                                      'پیش‌نویس‌ها',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                     for (final d in drafts)
                                       ListTile(
+                                        dense: true,
                                         title: Text(d['bank_id']),
-                                        subtitle: Text("v${d['version']}"),
+                                        subtitle: Text(
+                                          'پیش‌نویس v${d['version']}',
+                                        ),
+                                        trailing: const Icon(
+                                          Icons.edit_outlined,
+                                        ),
                                         onTap: busy
                                             ? null
                                             : () =>
                                                   openEditor(d, existing: true),
                                       ),
                                   ],
-                                ),
+                                ],
                               ),
-                              const VerticalDivider(color: ink, width: 1),
-                              Expanded(
-                                child: ListView(
-                                  padding: const EdgeInsets.all(24),
-                                  children: [
-                                    if (p == null)
-                                      const Text('الگویی یافت نشد.')
-                                    else ...[
-                                      Text(
-                                        "بانک ${p['bank_id']}  •  ${p['base_template_id'] ?? p['template_id'] ?? ''}",
-                                        style: title,
-                                      ),
-                                      const Divider(),
-                                      if (p['proposed_pattern'] != null) ...[
-                                        const Text(
-                                          'تفاوت الگوی فعلی و پیشنهاد جدید',
-                                        ),
-                                        for (final k in [
-                                          'current_pattern',
-                                          'proposed_pattern',
-                                        ])
-                                          slip(
-                                            SelectableText(
-                                              p[k] ?? '—',
-                                              textDirection: TextDirection.ltr,
-                                              style: mono,
-                                            ),
-                                            color: k == 'current_pattern'
-                                                ? const Color(0xffffe6e3)
-                                                : const Color(0xffdeefdc),
-                                          ),
-                                        const SizedBox(height: 24),
-                                        const Text(
-                                          'نمونه‌های ساختاری ناشناس',
-                                          style: title,
-                                        ),
-                                        for (final sample in samples)
-                                          ListTile(
-                                            title: Text(
-                                              sample['skeleton_text'],
-                                            ),
-                                            trailing: Text(
-                                              "${sample['device_count']} دستگاه",
-                                            ),
-                                          ),
-                                      ] else
-                                        Text(
-                                          "پیشنهادهای باز: ${p['open_proposals']}",
-                                        ),
-                                      const SizedBox(height: 20),
-                                      FilledButton(
-                                        onPressed: busy
-                                            ? null
-                                            : () => openEditor(p),
-                                        child: const Text('ایجاد پیش‌نویس'),
-                                      ),
+                              padding: 20,
+                            );
+                            return box.maxWidth > 900
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: diff),
+                                      const SizedBox(width: 16),
+                                      Expanded(child: examples),
                                     ],
-                                  ],
+                                  )
+                                : Column(
+                                    children: [
+                                      diff,
+                                      const SizedBox(height: 16),
+                                      examples,
+                                    ],
+                                  );
+                          },
+                        ),
+                      if (proposals.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        slip(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'پیشنهادهای باز (${proposals.length})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
+                              for (final item in proposals)
+                                ListTile(
+                                  title: Text(item['bank_id']),
+                                  subtitle: Text(
+                                    '${item['cluster_devices']} دستگاه',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_left),
+                                  onTap: () => select(item),
+                                ),
                             ],
                           ),
+                          padding: 16,
                         ),
+                      ],
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
