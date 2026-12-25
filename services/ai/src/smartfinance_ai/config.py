@@ -47,7 +47,8 @@ class Settings(BaseSettings):
     t_auto: float = Field(default=0.90, gt=0.0, le=1.0)
     t_suggest: float = Field(default=0.55, ge=0.0, lt=1.0)
     max_batch_items: int = Field(default=50, ge=1, le=500)
-    level_timeout_s: float = Field(default=2.5, gt=0.0)
+    # Below core-api's CLASSIFY_TIMEOUT (8 s), or core gives up on an answer still coming.
+    level_timeout_s: float = Field(default=6.0, gt=0.0)
 
     # Durable stores. Unset means in-memory: fine locally, but nothing survives a
     # restart and replicas do not share what they learn.
@@ -81,6 +82,9 @@ class Settings(BaseSettings):
 
     # Help assistant: how close a question must be to an article to be in scope (CSLS).
     assistant_min_score: float = Field(default=0.0, ge=-2.0, le=2.0)
+    # For the LLM, retries and failover included. Past it the closest article is the answer.
+    # Below core-api's 5 s KnowledgeTimeout.
+    assistant_timeout_s: float = Field(default=4.0, gt=0.0)
 
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None
@@ -120,7 +124,8 @@ class Settings(BaseSettings):
     llm_fallback_model: str = ""
     # The order providers are tried in. A provider left out gets no traffic.
     llm_order: tuple[ProviderName, ...] = ("primary", "fallback")
-    llm_timeout_s: float = Field(default=2.0, gt=0.0)
+    # One provider attempt. Hosted answers take up to 3.3 s at p95 (evals/README.md).
+    llm_timeout_s: float = Field(default=4.0, gt=0.0)
     llm_max_retries: int = Field(default=1, ge=0, le=3)
     # Per replica. With N replicas the cluster-wide cap is N times this.
     llm_daily_token_budget: int = Field(default=2_000_000, ge=0)

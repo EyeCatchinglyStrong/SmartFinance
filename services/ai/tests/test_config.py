@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from smartfinance_ai.config import Settings
+from smartfinance_ai.server.app import LLM_LEVEL_SHARE
 
 
 def test_defaults_are_safe_for_local_dev(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,3 +54,28 @@ def test_thresholds_must_be_ordered(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValidationError, match="t_suggest"):
         Settings(_env_file=None)
+
+
+class TestClassifyTimeBudget:
+    """One classify call: LLM attempt < AI level < core-api's CLASSIFY_TIMEOUT (8 s)."""
+
+    CORE_CLASSIFY_TIMEOUT_S = 8.0  # services/core/bootstrap/constants.go
+    CORE_KNOWLEDGE_TIMEOUT_S = 5.0  # services/core/internal/infrastructure/grpc/ai_client.go
+
+    def test_a_level_gives_up_before_core_does(self) -> None:
+        settings = Settings(_env_file=None)
+
+        assert settings.level_timeout_s == 6.0
+        assert settings.level_timeout_s <= self.CORE_CLASSIFY_TIMEOUT_S - 2.0
+
+    def test_one_llm_attempt_fits_inside_the_level(self) -> None:
+        settings = Settings(_env_file=None)
+
+        assert settings.llm_timeout_s == 4.0
+        assert settings.llm_timeout_s < settings.level_timeout_s * LLM_LEVEL_SHARE
+
+    def test_the_assistant_answers_before_core_gives_up(self) -> None:
+        settings = Settings(_env_file=None)
+
+        assert settings.assistant_timeout_s == 4.0
+        assert settings.assistant_timeout_s <= self.CORE_KNOWLEDGE_TIMEOUT_S - 1.0

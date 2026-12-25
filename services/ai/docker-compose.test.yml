@@ -51,8 +51,8 @@ services:
       # Optional real LLM, e.g. a local Ollama: http://host.docker.internal:11434/v1
       SF_AI_LLM_BASE_URL: ${E2E_LLM_BASE_URL:-}
       SF_AI_LLM_MODEL: ${E2E_LLM_MODEL:-}
-      SF_AI_LLM_TIMEOUT_S: ${E2E_LLM_TIMEOUT_S:-2}
-      SF_AI_LEVEL_TIMEOUT_S: ${E2E_LEVEL_TIMEOUT_S:-2.5}
+      SF_AI_LLM_TIMEOUT_S: ${E2E_LLM_TIMEOUT_S:-4}
+      SF_AI_LEVEL_TIMEOUT_S: ${E2E_LEVEL_TIMEOUT_S:-6}
       SF_AI_INDUCTION_MIN_CLUSTER: "5"
     depends_on:
       postgres: { condition: service_healthy }
