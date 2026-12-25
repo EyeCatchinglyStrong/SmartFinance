@@ -1,5 +1,17 @@
 # Roham's AI Work vs Sprint 1 AI Tasks
 
+> **Update 2026-12-09.** The stack below has long since merged. Current open AI work and
+> results, each on its own branch with a PR pending:
+>
+> | Task | Branch | Result |
+> |---|---|---|
+> | 003/T032 split `ai` DB logins | `sprint4/Ai/feat/ai-db-roles` | `SF_AI_MIGRATE_POSTGRES_DSN` for migrations; the service refuses a runtime login that can run DDL; integration-tested with a real DML-only role |
+> | 007/T005 golden set | `sprint4/Ai/feat/golden-set-300` | 56 → 337 synthetic rows, 46 of 47 leaf categories; offline 86.9%, 100% auto-accept precision; labeling rules in `evals/datasets/LABELING.md`. Open: second labeler |
+> | 022 voice-to-label | `sprint3/Ai/feat/voice-to-label` | no-op guard (T035): `eval-voice` holdout 76.9% → 92.3%, gate 0.85. Open: UI (T031, waits for the redesign), CI audio test (T034) |
+> | Finding | — | the 2.5 s AI level timeout cuts off almost every hosted-LLM call (TD-008, roadmap P0-6) |
+>
+> Sprint 4–6 plan: [`roadmap.md`](roadmap.md).
+
 Snapshot: 2026-11-06. Source: Roham's 28 open PRs **#2–#29**, a stack where each PR targets the previous one's branch. The top of the stack, `sprint1/Ai/feat/classification-call-log`, contains all of it: ~20k lines, ~70 test files. None of it is merged yet. The stack was branched from `main` **before** PR #30 (docs) merged, so it needs a rebase.
 
 ## 1. Summary
@@ -87,7 +99,7 @@ Rule: where Roham's work breaks a project invariant or architecture rule, it **m
 | Cache in Redis, own SQL migration runner, prompts in TOML, `SF_AI_` env prefix, stubs under `src/smartfinance/ai/v1/` | ✅ Base | Equivalent alternatives; specs updated |
 | Template induction, RAG help assistant, admin RPCs, OTel, Prometheus, hot reload | ✅ Keep | Extra scope; helps rubric #51, #59 |
 | **Worker publishes to RabbitMQ directly after DB writes** | ⚠ **Change** | Architecture §10.3 requires a transactional outbox on both producers (no dual write). Add `ai.outbox_events` + relay (003 T031, 007 T025) |
-| **Single DB login (`SF_AI_POSTGRES_DSN`) for migrations and runtime** | ⚠ **Change** | Least-privilege rule (data-model §1, rubric #58): owner role for migrations, DML-only runtime role (003 T032) |
+| **Single DB login (`SF_AI_POSTGRES_DSN`) for migrations and runtime** | ✅ **Changed 2026-12-09** (branch `sprint4/Ai/feat/ai-db-roles`) | Least-privilege rule (data-model §1, rubric #58): owner role for migrations, DML-only runtime role (003 T032) |
 | Taxonomy JSON | ⚠ **Change (small)** | Regenerate from the merged `catalog/taxonomy/v1.yaml` (+3 categories, mockup labels, display groups) (003 T004) |
 | Proto additions for ledger search (`InterpretLedgerQuery`, `allow_llm`, `merchant_key`) | ⚠ **Add** | Non-breaking additions (007 T013) |
 | No HTTP health endpoints, no Sentry, PII tests not on shared vectors | ⚠ **Add** | Remaining tasks 001 T061/T065, 002 T006, 001 T082/T089 |

@@ -17,6 +17,7 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 | **TD-005** | H-9 | `core.outbox_events` `next_retry_at` column + exponential backoff scheduler (eliminate poison-row head-of-line blocking) | P2 | Sprint 2 / Feature `020-performance-hardening` | Mohammad Yavari | Open |
 | **TD-006** | M-7 | Implement `jalali_date`, `time_hm`, and `merchant_clean` normalizers in `catalog/fixtures.go` | P2 | Feature `006` (`006/T005` Part 2, when Persian bank YAML templates land) | Mohammad Yavari | Closed |
 | **TD-007** | M-5 | Implement `scripts/ci/check-branch-name.sh` so `scripts/ci/tests/check-branch-name_test.sh` passes | P2 | Already tracked as `002/T009` | Mohammad Yavari | Tracked (`002/T009`) |
+| **TD-008** | Golden-set run 2026-12-09 | AI `SF_AI_LEVEL_TIMEOUT_S` (2.5 s) cuts off almost every hosted-LLM call | P0 | Raise together with core `ClassifyTimeout` (roadmap P0-6) | Roham + Sadra | Open |
 
 ---
 
@@ -63,3 +64,11 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 - **Source**: [M-5](../reviews/sprint1-comprehensive-review.md#m-5-integration-test-hygiene--portability)
 - **Locations**: `scripts/ci/tests/check-branch-name_test.sh`
 - **Why Postponed**: Already tracked as an open Spec-Kit task **`002/T009`** (TDD red test was merged first in `#498`). No duplicate task created; complete `002/T009` to turn the CI shell test suite 100% green.
+
+### TD-008 — AI Level Timeout Too Short for the Hosted LLM
+- **Source**: offline vs hosted-LLM eval on the 337-row golden set, 2026-12-09 (`services/ai/evals/README.md`, branch `sprint4/Ai/feat/golden-set-300`)
+- **Locations**: `services/ai/src/smartfinance_ai/config.py` (`level_timeout_s = 2.5`), `deploy/compose/compose.yaml` (no override), core `ClassifyTimeout`
+- **Evidence**: with `gpt-4o-mini` through AvalAI, the default 2.5 s level timeout let the LLM answer 6 of 337 rows (accuracy 86.9%, the same as with no LLM). At 15 s it answered 84 rows: accuracy 94.1%, uncategorized 0.6%, auto-accept precision unchanged at 100%, p95 batch latency 3.3 s.
+- **Why Postponed**: the AI timeout must stay below core's `ClassifyTimeout`, which is the other half of the same defect (roadmap P0-6, owner Sadra). Changing one without the other moves the failure from "LLM never answers" to "core gives up first".
+- **Target Resolution**: pick one budget for the classify path (for example AI level 6 s, core 8 s), set both, and re-run `smartfinance-ai eval` with the LLM to record the LLM share against the < 10% target.
+
