@@ -78,24 +78,38 @@ class _WalletQrScannerState extends State<WalletQrScanner> {
         setState(() => _notice = 'کد QR در عکس پیدا نشد.');
       }
     } catch (_) {
-      if (mounted) {
-        setState(() => _notice = 'خواندن عکس انجام نشد.');
-      }
+      if (mounted) setState(() => _notice = 'خواندن عکس انجام نشد.');
     } finally {
       if (mounted) setState(() => _choosingImage = false);
+    }
+  }
+
+  Future<void> _torch() async {
+    if (!_active) {
+      setState(() => _active = true);
+      return;
+    }
+    try {
+      await _scanner.toggleTorch();
+    } catch (_) {
+      if (mounted) setState(() => _notice = 'چراغ‌قوه در دسترس نیست.');
     }
   }
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      SizedBox(
-        height: 150,
-        width: double.infinity,
-        child: ColoredBox(
-          color: const Color(0xff1e1e1a),
-          child: _active
-              ? MobileScanner(
+      ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: SizedBox(
+          height: 230,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Color(0xff141826)),
+              if (_active)
+                MobileScanner(
                   controller: _scanner,
                   onDetect: (capture) {
                     if (!_choosingImage && _active) _finish(capture);
@@ -107,43 +121,168 @@ class _WalletQrScannerState extends State<WalletQrScanner> {
                       style: TextStyle(color: Colors.white),
                     ),
                   ),
-                )
-              : TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: () => setState(() => _active = true),
-                  icon: const Icon(Icons.qr_code_scanner, size: 36),
-                  label: const Text('اسکن بارکد QR آدرس عمومی'),
                 ),
+              PositionedDirectional(
+                top: 14,
+                start: 14,
+                child: _ScannerAction(
+                  icon: Icons.photo_library_outlined,
+                  label: 'گالری',
+                  onTap: _choosingImage ? null : _gallery,
+                ),
+              ),
+              PositionedDirectional(
+                top: 14,
+                end: 14,
+                child: _ScannerAction(
+                  icon: Icons.flashlight_on_outlined,
+                  label: 'چراغ',
+                  onTap: _torch,
+                ),
+              ),
+              if (!_active)
+                Center(
+                  child: Semantics(
+                    button: true,
+                    label: 'اسکن کد QR آدرس عمومی کیف پول',
+                    child: InkWell(
+                      onTap: () => setState(() => _active = true),
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox(
+                        width: 248,
+                        height: 132,
+                        child: Stack(
+                          children: [
+                            for (final alignment in const [
+                              Alignment.topLeft,
+                              Alignment.topRight,
+                              Alignment.bottomLeft,
+                              Alignment.bottomRight,
+                            ])
+                              Align(
+                                alignment: alignment,
+                                child: SizedBox(
+                                  width: 42,
+                                  height: 42,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      border: BorderDirectional(
+                                        top: alignment.y < 0
+                                            ? const BorderSide(
+                                                color: Colors.white,
+                                                width: 3,
+                                              )
+                                            : BorderSide.none,
+                                        bottom: alignment.y > 0
+                                            ? const BorderSide(
+                                                color: Colors.white,
+                                                width: 3,
+                                              )
+                                            : BorderSide.none,
+                                        start: alignment.x < 0
+                                            ? const BorderSide(
+                                                color: Colors.white,
+                                                width: 3,
+                                              )
+                                            : BorderSide.none,
+                                        end: alignment.x > 0
+                                            ? const BorderSide(
+                                                color: Colors.white,
+                                                width: 3,
+                                              )
+                                            : BorderSide.none,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Align(
+                              alignment: Alignment.center,
+                              child: Container(
+                                height: 2,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xff6d5bf0),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xff6d5bf0)
+                                          .withValues(alpha: .55),
+                                      blurRadius: 12,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              PositionedDirectional(
+                bottom: 14,
+                start: 18,
+                end: 18,
+                child: Text(
+                  _active ? 'کد QR آدرس عمومی کیف پول را داخل قاب بگیر.' : 'کد QR آدرس عمومی کیف پول را جلوی دوربین بگیر · دوربین فعال نیست',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xffd1d5db),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      if (_notice != null) Text(_notice!),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            tooltip: 'چراغ‌قوه',
-            icon: const Icon(Icons.flashlight_on_outlined),
-            onPressed: !_active
-                ? null
-                : () async {
-                    try {
-                      await _scanner.toggleTorch();
-                    } catch (_) {
-                      if (mounted) {
-                        setState(() => _notice = 'چراغ‌قوه در دسترس نیست.');
-                      }
-                    }
-                  },
+      if (_notice != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _notice!,
+            style: const TextStyle(color: Color(0xffb42318)),
           ),
-          Flexible(
-            child: TextButton.icon(
-              onPressed: _choosingImage ? null : _gallery,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('انتخاب تصویر از گالری'),
-            ),
-          ),
-        ],
-      ),
+        ),
     ],
+  );
+}
+
+class _ScannerAction extends StatelessWidget {
+  const _ScannerAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white.withValues(alpha: .14),
+    borderRadius: BorderRadius.circular(24),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

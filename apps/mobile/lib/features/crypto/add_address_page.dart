@@ -110,66 +110,60 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
     final valid = _validated != null;
     final evm = _evm.containsKey(_network);
     return Scaffold(
-      backgroundColor: ReceiptTokens.paper,
-      appBar: AppBar(
-        backgroundColor: ReceiptTokens.paper,
-        title: const Text('افزودن آدرس کیف پول'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              'فقط خواندنی',
-              style: TextStyle(color: ReceiptTokens.tealText),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xfff4f5fa),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
-            const Text('انتخاب بلاکچین و شبکه مبدأ'),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                shape: const RoundedRectangleBorder(),
-                selectedBackgroundColor: ReceiptTokens.ink,
-                selectedForegroundColor: ReceiptTokens.paper,
-              ),
-              segments: const [
-                ButtonSegment(value: 'ethereum', label: Text('اتریوم (EVM)')),
-                ButtonSegment(value: 'bitcoin', label: Text('بیت‌کوین')),
-                ButtonSegment(value: 'tron', label: Text('ترون')),
+            Row(
+              children: [
+                IconButton.filledTonal(
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: ReceiptTokens.ink,
+                    fixedSize: const Size(44, 44),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'افزودن آدرس کیف پول',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xffeef0ff),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.visibility_outlined,
+                        size: 16,
+                        color: Color(0xff4f46e5),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'فقط خواندنی',
+                        style: TextStyle(
+                          color: Color(0xff4f46e5),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              selected: {evm ? 'ethereum' : _network},
-              onSelectionChanged: _saving
-                  ? null
-                  : (selection) => setState(() {
-                      _network = selection.single;
-                      _error = null;
-                      _duplicate = false;
-                    }),
             ),
-            if (evm)
-              DropdownButtonFormField<String>(
-                initialValue: _network,
-                items: [
-                  for (final option in _evm.entries)
-                    DropdownMenuItem(
-                      value: option.key,
-                      child: Text(option.value),
-                    ),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (network) => setState(() {
-                        _network = network!;
-                        _error = null;
-                        _duplicate = false;
-                      }),
-              ),
-            const Divider(height: 24),
+            const SizedBox(height: 16),
             IgnorePointer(
               ignoring: _saving,
               child: WalletQrScanner(
@@ -178,15 +172,13 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
                 onAddress: _fill,
               ),
             ),
-            const Divider(),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: _saving ? null : _paste,
-                icon: const Icon(Icons.content_paste),
-                label: const Text('چسباندن از حافظه'),
-              ),
+            const SizedBox(height: 12),
+            const Text(
+              'یا آدرس عمومی (Public Address) را وارد کن',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xff9ca3af)),
             ),
+            const SizedBox(height: 8),
             WalletField(
               controller: _address,
               enabled: !_saving,
@@ -195,6 +187,11 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
                 _error = null;
                 _duplicate = false;
               }),
+              suffix: TextButton.icon(
+                onPressed: _saving ? null : _paste,
+                icon: const Icon(Icons.content_paste, size: 18),
+                label: const Text('چسباندن'),
+              ),
               error:
                   _error ??
                   (!valid && _address.text.isNotEmpty
@@ -202,34 +199,137 @@ class _AddAddressPageState extends ConsumerState<AddAddressPage> {
                       : null),
             ),
             if (valid && _error == null)
-              const Text(
-                '✓ آدرس برای این شبکه معتبر است.',
-                style: TextStyle(color: ReceiptTokens.greenText),
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xffe7f6ec),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.check, color: Color(0xff0f7a38)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'آدرس معتبر · قالب و رقم کنترلی شبکه اتریوم درست است',
+                        style: TextStyle(
+                          color: Color(0xff0f7a38),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final item in const [
+                  ('ethereum', 'اتریوم (EVM)'),
+                  ('bitcoin', 'بیت‌کوین'),
+                  ('tron', 'ترون'),
+                ])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ChoiceChip(
+                      label: Text(item.$2),
+                      selected: item.$1 == (evm ? 'ethereum' : _network),
+                      onSelected: _saving
+                          ? null
+                          : (_) => setState(() {
+                              _network = item.$1;
+                              _error = null;
+                              _duplicate = false;
+                            }),
+                      selectedColor: const Color(0xff141826),
+                      backgroundColor: Colors.white,
+                      side: BorderSide.none,
+                      labelStyle: TextStyle(
+                        color: item.$1 == (evm ? 'ethereum' : _network)
+                            ? Colors.white
+                            : ReceiptTokens.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (evm)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: DropdownButton<String>(
+                  value: _network,
+                  underline: const SizedBox.shrink(),
+                  borderRadius: BorderRadius.circular(16),
+                  items: [
+                    for (final option in _evm.entries)
+                      DropdownMenuItem(
+                        value: option.key,
+                        child: Text(option.value),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (network) => setState(() {
+                          _network = network!;
+                          _error = null;
+                          _duplicate = false;
+                        }),
+                ),
+              ),
+            const Text(
+              'اتریوم / آربیتروم / پالیگان · بیت‌کوین: Native SegWit / Taproot · ترون: TRC-20',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xff9ca3af), fontSize: 11),
+            ),
+            const SizedBox(height: 10),
             WalletField(controller: _label, enabled: !_saving, isLabel: true),
             Container(
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: ReceiptTokens.tealTint,
-                border: Border.all(color: ReceiptTokens.teal),
+                color: const Color(0xfffef4dc),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
-                'فقط آدرس عمومی را وارد کنید. برای دریافت موجودی، آدرس به سرور ارسال می‌شود. کلید خصوصی یا عبارت بازیابی را هرگز وارد نکنید.',
-                style: TextStyle(color: ReceiptTokens.tealText),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.shield_outlined, color: Color(0xfff59e0b)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'هشدار امنیتی: این بخش فقط برای خواندن مانده از آدرس عمومی است. هیچ‌وقت کلید خصوصی، رمز کیف پول یا عبارت بازیابی ۱۲ یا ۲۴ کلمه‌ای را اینجا وارد نکن. اپ امکان انتقال یا امضای تراکنش ندارد.',
+                      style: TextStyle(color: Color(0xff7a4b00), height: 1.7),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(
+            FilledButton.icon(
               style: FilledButton.styleFrom(
-                shape: const RoundedRectangleBorder(),
+                backgroundColor: const Color(0xff4f46e5),
+                shape: const StadiumBorder(),
+                minimumSize: const Size.fromHeight(52),
               ),
               onPressed: _saving || !valid || _duplicate ? null : _save,
-              child: const Text('بررسی و افزودن آدرس به دیده‌بان'),
+              icon: const Icon(Icons.check),
+              label: Text(
+                _saving ? 'در حال ذخیره…' : 'بررسی و افزودن آدرس به دیده‌بان',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            OutlinedButton(
+            TextButton(
               onPressed: _saving ? null : () => Navigator.maybePop(context),
-              child: const Text('انصراف و بازگشت'),
+              child: const Text('انصراف'),
             ),
           ],
         ),
