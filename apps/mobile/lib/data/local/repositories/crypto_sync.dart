@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show WidgetsBinding, AppLifecycleState;
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +20,76 @@ final cryptoPortfolioProvider =
       final db = await ref.watch(localDatabaseProvider.future);
       yield* CryptoRepository(db).watchPortfolio();
     });
+
+const _freshMs = 5 * 60 * 1000;
+
+bool _expired(int? stamp, int now) => stamp == null || now - stamp > _freshMs;
+
+typedef CryptoTotal = ({int? irrMinor, int? usdCents, bool isStale});
+
+final cryptoTotalProvider = Provider<AsyncValue<CryptoTotal>>((ref) {
+  return ref.watch(cryptoPortfolioProvider).whenData((portfolio) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var irr = BigInt.zero;
+    var usd = BigInt.zero;
+    var incomplete = false;
+    var stale = false;
+    int? oldest;
+    void observe(int? stamp) {
+      if (_expired(stamp, now)) {
+        stale = true;
+      } else if (oldest == null || stamp! < oldest!) {
+        oldest = stamp;
+      }
+    }
+
+    for (final entry in portfolio.entries) {
+      observe(entry.key.lastSyncedAt);
+      if (entry.key.lastSyncedAt == null) incomplete = true;
+      for (final asset in entry.value) {
+        observe(asset.pricedAt);
+        if (asset.isStale == 1) stale = true;
+        if (asset.valueOverflow == 1 ||
+            asset.valueIrrMinor == null ||
+            asset.valueUsdCents == null) {
+          incomplete = true;
+          continue;
+        }
+        irr += BigInt.from(asset.valueIrrMinor!);
+        usd += BigInt.from(asset.valueUsdCents!);
+      }
+    }
+    if (!stale && oldest != null) {
+      final expiry = Timer(
+        Duration(milliseconds: oldest! + _freshMs + 1 - now),
+        ref.invalidateSelf,
+      );
+      ref.onDispose(expiry.cancel);
+    }
+    return (
+      irrMinor: incomplete || !irr.isValidInt ? null : irr.toInt(),
+      usdCents: incomplete || !usd.isValidInt ? null : usd.toInt(),
+      isStale: stale || incomplete,
+    );
+  });
+});
+
+// Only current dashboard/portfolio routes subscribe. Share one timer across both.
+final visibleCryptoRefreshProvider = Provider.autoDispose<void>((ref) {
+  final sync = ref.watch(cryptoSyncProvider).asData?.value;
+  if (sync == null) return;
+  final timer = Timer.periodic(const Duration(minutes: 30), (_) async {
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    try {
+      await sync.refresh(ifNeeded: true);
+    } catch (_) {
+      // Keep the persisted snapshot available until the next retry.
+    }
+  });
+  ref.onDispose(timer.cancel);
+});
 
 class CryptoSync {
   CryptoSync(this._db, this._api);
@@ -48,16 +121,26 @@ class CryptoSync {
     });
   }
 
-  Future<bool> refresh() => _running ??= _refresh().whenComplete(() {
-    _running = null;
-  });
+  Future<bool> refresh({bool ifNeeded = false}) =>
+      _running ??= _refresh(ifNeeded).whenComplete(() {
+        _running = null;
+      });
 
-  Future<bool> _refresh() async {
+  Future<bool> _refresh(bool ifNeeded) async {
     final wallets =
         await (_db.select(_db.cryptoWallets)
               ..where((row) => row.deletedAt.isNull())
               ..orderBy([(row) => OrderingTerm.asc(row.id)]))
             .get();
+    if (ifNeeded) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (!wallets.any((w) => _expired(w.lastSyncedAt, now))) {
+        final assets = await _db.select(_db.cryptoAssets).get();
+        if (!assets.any((a) => a.isStale == 1 || _expired(a.pricedAt, now))) {
+          return true;
+        }
+      }
+    }
     var complete = true;
     final repository = CryptoRepository(_db);
     for (var start = 0; start < wallets.length; start += 20) {
@@ -78,8 +161,7 @@ class CryptoSync {
               for (final asset in result.assets) asset.symbol,
         }.toList()..sort();
         final prices = <String, CryptoPriceDto>{};
-        var priceStale = false;
-        int? pricedAt;
+        final quotes = <String, CryptoPricesResponse>{};
         for (var offset = 0; offset < symbols.length; offset += 20) {
           try {
             final quote = await _api.getCryptoPrices(
@@ -87,12 +169,10 @@ class CryptoSync {
             );
             for (final price in quote.prices) {
               prices[price.symbol] = price;
+              quotes[price.symbol] = quote;
             }
-            priceStale = priceStale || quote.isStale || quote.cacheStaleHeader;
-            pricedAt = quote.pricedAt.millisecondsSinceEpoch;
           } on DioException {
             complete = false;
-            priceStale = true;
           }
         }
         for (final (index, wallet) in batch.indexed) {
@@ -113,10 +193,18 @@ class CryptoSync {
           for (final holding in balance.assets) {
             final price = prices[holding.symbol];
             final prior = cached[(holding.symbol, holding.contractAddress)];
+            final quote = quotes[holding.symbol];
+            final pricedAt = quote?.pricedAt.millisecondsSinceEpoch;
+            final now = DateTime.now().millisecondsSinceEpoch;
             final stale =
                 response.cacheStaleHeader ||
                 balance.isStale ||
-                priceStale ||
+                (balance.fetchedAt != null &&
+                    _expired(balance.fetchedAt!.millisecondsSinceEpoch, now)) ||
+                quote == null ||
+                quote.isStale ||
+                quote.cacheStaleHeader ||
+                _expired(pricedAt, now) ||
                 price == null;
             if (stale) complete = false;
             assets.add(
@@ -136,7 +224,11 @@ class CryptoSync {
               ),
             );
           }
-          await repository.replaceAssets(wallet.id, assets);
+          await repository.replaceAssets(
+            wallet.id,
+            assets,
+            fetchedAt: balance.fetchedAt?.millisecondsSinceEpoch,
+          );
         }
       } on DioException {
         complete = false;
