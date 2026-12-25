@@ -351,6 +351,7 @@ def build_voice_resolver(
         if settings.voice_cache_entries > 0
         else None,
         taxonomy_version=taxonomy.version,
+        timeout_s=settings.voice_timeout_s,
     )
 
 

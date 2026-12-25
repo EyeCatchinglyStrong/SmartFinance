@@ -147,16 +147,20 @@ class Settings(BaseSettings):
     stt_model: str = "groq.whisper-large-v3"
     # Tried once on the same endpoint if the first model fails.
     stt_fallback_model: str = "whisper-1"
-    stt_timeout_s: float = Field(default=20.0, gt=0.0)
+    # One model's turn. The fallback model gets what is left of voice_timeout_s.
+    stt_timeout_s: float = Field(default=12.0, gt=0.0)
     # Merchant names sent as recognition vocabulary. Brand names are where Persian
     # recognition fails; 0 turns the vocabulary off.
     stt_vocabulary_chars: int = Field(default=700, ge=0, le=4000)
     # Voice labelling gets its own LLM timeout and its own budget. Classification is a
-    # background batch where 2 s is the right answer; this is a person holding a phone
-    # waiting for one answer, and its prompt carries the taxonomy and the candidate rows,
-    # so it does not fit in the batch timeout. Measured: the batch timeout made every
-    # voice call fall back to the deterministic matcher without an error.
+    # background batch with a short limit; this is a person holding a phone waiting for one
+    # answer, and its prompt carries the taxonomy and the candidate rows, so it does not fit
+    # in the batch timeout. Measured: the batch timeout made every voice call fall back to
+    # the deterministic matcher without an error.
     voice_llm_timeout_s: float = Field(default=12.0, gt=0.0)
+    # Everything a voice call waits for, together. Below core's VoiceTimeout (25 s), so the
+    # deterministic matcher still gets to answer when recognition or the LLM is slow.
+    voice_timeout_s: float = Field(default=22.0, gt=0.0)
     # A phrase asked twice inside this window is the same question: the user tapped
     # again, or the app retried. Short, because the cached value holds the transcript
     # and the ledger moves on. Zero entries turns the cache off.

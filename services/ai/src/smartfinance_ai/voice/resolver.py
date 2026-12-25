@@ -38,6 +38,7 @@ from smartfinance_ai.voice.transcribe import (
     DEFAULT_LOCALE,
     SttError,
     Transcriber,
+    Transcript,
     vocabulary_prompt,
 )
 from smartfinance_ai.voice.types import (
@@ -112,6 +113,7 @@ class VoiceLabelResolver:
         prompt_major: int = 1,
         cache: VoiceResultCache | None = None,
         taxonomy_version: int = 0,
+        timeout_s: float = 22.0,
     ) -> None:
         self._taxonomy = taxonomy
         self._merchants = merchants
@@ -120,6 +122,7 @@ class VoiceLabelResolver:
         self._vocabulary = vocabulary
         self._cache = cache
         self._taxonomy_version = taxonomy_version
+        self._timeout_s = timeout_s
         self._prompt = load_prompt("voice_label", prompt_major)
         self._category_ids = [c.id for c in taxonomy]
 
@@ -138,17 +141,13 @@ class VoiceLabelResolver:
         transcript: str = "",
     ) -> VoiceLabelResult:
         self._validate(candidates, audio, transcript)
+        # One limit for everything that waits on somebody else's server: recognition, its
+        # fallback model, the LLM and its retries.
+        deadline = asyncio.get_running_loop().time() + self._timeout_s
 
         stt_model_id = ""
         if not transcript:
-            if self._transcriber is None:
-                raise SttError("speech recognition is not configured")
-            heard = await self._transcriber.transcribe(
-                audio or b"",
-                mime_type,
-                locale=locale,
-                vocabulary=self._vocabulary or vocabulary_prompt([]),
-            )
+            heard = await self._hear(audio or b"", mime_type, locale, deadline)
             transcript, stt_model_id = heard.text, heard.model_id
 
         clean = self._scrub(transcript)
@@ -182,7 +181,7 @@ class VoiceLabelResolver:
 
         named = await asyncio.to_thread(self._rows_naming, merchant, parsed, shortlist)
         exact = self._exact_pointer(parsed, shortlist, named)
-        chosen = await self._ask_llm(clean, parsed, shortlist, now)
+        chosen = await self._ask_llm(clean, parsed, shortlist, now, deadline)
         if chosen is None:
             result = self._deterministic(clean, parsed, merchant, shortlist, stt_model_id, exact)
         else:
@@ -194,6 +193,20 @@ class VoiceLabelResolver:
         if key is not None and self._cache is not None and result.level == "llm":
             self._cache.put(key, result)
         return result
+
+    async def _hear(self, audio: bytes, mime_type: str, locale: str, deadline: float) -> Transcript:
+        if self._transcriber is None:
+            raise SttError("speech recognition is not configured")
+        try:
+            async with asyncio.timeout_at(deadline):
+                return await self._transcriber.transcribe(
+                    audio,
+                    mime_type,
+                    locale=locale,
+                    vocabulary=self._vocabulary or vocabulary_prompt([]),
+                )
+        except TimeoutError as exc:
+            raise SttError("speech recognition took too long") from exc
 
     def _cache_key(
         self, transcript: str, candidates: Sequence[Candidate], now: datetime
@@ -326,6 +339,7 @@ class VoiceLabelResolver:
         parsed: ParsedUtterance,
         shortlist: Sequence[Candidate],
         now: datetime,
+        deadline: float,
     ) -> dict[str, Any] | None:
         if self._gateway is None:
             return None
@@ -358,8 +372,9 @@ class VoiceLabelResolver:
             max_output_tokens=200,
         )
         try:
-            result = await self._gateway.complete(request)
-        except LlmUnavailableError:
+            async with asyncio.timeout_at(deadline):
+                result = await self._gateway.complete(request)
+        except (LlmUnavailableError, TimeoutError):
             logger.info("voice labelling fell back to the deterministic matcher")
             return None
         answer = dict(result.data)

@@ -61,6 +61,7 @@ class TestClassifyTimeBudget:
 
     CORE_CLASSIFY_TIMEOUT_S = 8.0  # services/core/bootstrap/constants.go
     CORE_KNOWLEDGE_TIMEOUT_S = 5.0  # services/core/internal/infrastructure/grpc/ai_client.go
+    CORE_VOICE_TIMEOUT_S = 25.0  # the same file
 
     def test_a_level_gives_up_before_core_does(self) -> None:
         settings = Settings(_env_file=None)
@@ -79,3 +80,12 @@ class TestClassifyTimeBudget:
 
         assert settings.assistant_timeout_s == 4.0
         assert settings.assistant_timeout_s <= self.CORE_KNOWLEDGE_TIMEOUT_S - 1.0
+
+    def test_a_voice_answer_leaves_before_core_gives_up(self) -> None:
+        """Speech recognition, its fallback model, the LLM and its retries share one limit."""
+        settings = Settings(_env_file=None)
+
+        assert settings.voice_timeout_s == 22.0
+        assert settings.voice_timeout_s <= self.CORE_VOICE_TIMEOUT_S - 2.0
+        # Speech recognition that hangs once still leaves its fallback model a turn.
+        assert settings.stt_timeout_s < settings.voice_timeout_s

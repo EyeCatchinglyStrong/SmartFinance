@@ -339,6 +339,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_T_SUGGEST` | `0.55` | calibrated confidence to suggest; below is uncategorized |
 | `SF_AI_MAX_BATCH_ITEMS` | `50` | items per Classify call |
 | `SF_AI_LEVEL_TIMEOUT_S` | `6.0` | per cascade level; a slow level is skipped. Keep it at least 2 s below core-api's `CLASSIFY_TIMEOUT` (8 s) |
+| `SF_AI_VOICE_TIMEOUT_S` | `22.0` | one voice call in total: recognition, its fallback model, the LLM and its retries. Keep it at least 2 s below core-api's `VoiceTimeout` (25 s) |
 | `SF_AI_DICTIONARY_CONFIDENCE` | `0.97` | confidence of a dictionary hit |
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
