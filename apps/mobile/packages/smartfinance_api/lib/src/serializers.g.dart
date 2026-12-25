@@ -141,6 +141,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(UpdateSpaceRequest.serializer)
       ..add(VerifyOtpRequest.serializer)
       ..add(VerifyOtpResponse.serializer)
+      ..add(VoiceCandidate.serializer)
+      ..add(VoiceCandidateDirectionEnum.serializer)
+      ..add(VoiceCandidateLabelSourceEnum.serializer)
+      ..add(VoiceLabelRequest.serializer)
+      ..add(VoiceLabelRequestLocaleEnum.serializer)
+      ..add(VoiceLabelResponse.serializer)
+      ..add(VoiceLabelResponseLevelEnum.serializer)
+      ..add(VoiceLabelResponseOutcomeEnum.serializer)
+      ..add(VoiceLabelResponseProposalsInner.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(AdminProposalSamples200ResponseSamplesInner)
@@ -278,6 +287,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(TemplateProposal)]),
           () => ListBuilder<TemplateProposal>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(VoiceCandidate)]),
+          () => ListBuilder<VoiceCandidate>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(VoiceLabelResponseProposalsInner)]),
+          () => ListBuilder<VoiceLabelResponseProposalsInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(int)]),
           () => ListBuilder<int>())

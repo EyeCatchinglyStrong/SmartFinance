@@ -120,6 +120,10 @@ import 'package:smartfinance_api/src/model/update_draft_request.dart';
 import 'package:smartfinance_api/src/model/update_space_request.dart';
 import 'package:smartfinance_api/src/model/verify_otp_request.dart';
 import 'package:smartfinance_api/src/model/verify_otp_response.dart';
+import 'package:smartfinance_api/src/model/voice_candidate.dart';
+import 'package:smartfinance_api/src/model/voice_label_request.dart';
+import 'package:smartfinance_api/src/model/voice_label_response.dart';
+import 'package:smartfinance_api/src/model/voice_label_response_proposals_inner.dart';
 
 part 'serializers.g.dart';
 
@@ -230,6 +234,10 @@ part 'serializers.g.dart';
   UpdateSpaceRequest,
   VerifyOtpRequest,
   VerifyOtpResponse,
+  VoiceCandidate,
+  VoiceLabelRequest,
+  VoiceLabelResponse,
+  VoiceLabelResponseProposalsInner,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
@@ -267,6 +275,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AdminProposalSamples200ResponseSamplesInner)]),
         () => ListBuilder<AdminProposalSamples200ResponseSamplesInner>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(VoiceLabelResponseProposalsInner)]),
+        () => ListBuilder<VoiceLabelResponseProposalsInner>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(PredictionDtoAlternativesInner)]),
@@ -335,6 +347,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(QualityStatsLevelsInner)]),
         () => ListBuilder<QualityStatsLevelsInner>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(VoiceCandidate)]),
+        () => ListBuilder<VoiceCandidate>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CryptoBalancesResponseResultsInner)]),

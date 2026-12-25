@@ -128,3 +128,7 @@ export 'package:smartfinance_api/src/model/update_draft_request.dart';
 export 'package:smartfinance_api/src/model/update_space_request.dart';
 export 'package:smartfinance_api/src/model/verify_otp_request.dart';
 export 'package:smartfinance_api/src/model/verify_otp_response.dart';
+export 'package:smartfinance_api/src/model/voice_candidate.dart';
+export 'package:smartfinance_api/src/model/voice_label_request.dart';
+export 'package:smartfinance_api/src/model/voice_label_response.dart';
+export 'package:smartfinance_api/src/model/voice_label_response_proposals_inner.dart';

@@ -112,6 +112,7 @@ Class | Method | HTTP request | Description
 [*DevicesApi*](doc/DevicesApi.md) | [**registerDevice**](doc/DevicesApi.md#registerdevice) | **POST** /v1/devices/register | Register an anonymous device by public key and receive a guest token pair
 [*ExamplesApi*](doc/ExamplesApi.md) | [**allocateMoneyExample**](doc/ExamplesApi.md#allocatemoneyexample) | **POST** /v1/_examples/money:allocate | Split an amount into parts by integer ratios
 [*SearchApi*](doc/SearchApi.md) | [**interpretSearch**](doc/SearchApi.md#interpretsearch) | **POST** /v1/search/interpret | Turn a natural-language ledger query into a structured filter (RAG over taxonomy + merchant catalog). The device applies the filter locally.
+[*SearchApi*](doc/SearchApi.md) | [**resolveVoiceLabel**](doc/SearchApi.md#resolvevoicelabel) | **POST** /v1/voice/label | Resolve a spoken Persian phrase to one of the caller&#39;s own transactions, as a proposal to label it. Nothing is created and nothing is written: the device writes locally after the user confirms (INV-3). Audio and the candidate rows are used for this request only and are neither logged nor stored; the raw message text never leaves the device (INV-1) and the candidates are scrubbed on it (INV-2). Reaches the AI service only through this endpoint (INV-4, ADR-0017). A device may send 60 requests an hour.
 [*SpacesApi*](doc/SpacesApi.md) | [**addPlaceholderMember**](doc/SpacesApi.md#addplaceholdermember) | **POST** /v1/spaces/{space_id}/members | Add a placeholder member by nickname (owner only)
 [*SpacesApi*](doc/SpacesApi.md) | [**confirmSettlement**](doc/SpacesApi.md#confirmsettlement) | **POST** /v1/spaces/{space_id}/settlements/{settlement_id}:confirm | Receiver confirms the payment (idempotent)
 [*SpacesApi*](doc/SpacesApi.md) | [**createSettlement**](doc/SpacesApi.md#createsettlement) | **POST** /v1/spaces/{space_id}/settlements | Record a payment between two members (pending until the receiver confirms)
@@ -247,6 +248,10 @@ Class | Method | HTTP request | Description
  - [UpdateSpaceRequest](doc/UpdateSpaceRequest.md)
  - [VerifyOtpRequest](doc/VerifyOtpRequest.md)
  - [VerifyOtpResponse](doc/VerifyOtpResponse.md)
+ - [VoiceCandidate](doc/VoiceCandidate.md)
+ - [VoiceLabelRequest](doc/VoiceLabelRequest.md)
+ - [VoiceLabelResponse](doc/VoiceLabelResponse.md)
+ - [VoiceLabelResponseProposalsInner](doc/VoiceLabelResponseProposalsInner.md)
 
 
 ## Documentation For Authorization

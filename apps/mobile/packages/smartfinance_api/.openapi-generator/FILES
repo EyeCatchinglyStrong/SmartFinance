@@ -119,6 +119,10 @@ doc/UpdateDraftRequest.md
 doc/UpdateSpaceRequest.md
 doc/VerifyOtpRequest.md
 doc/VerifyOtpResponse.md
+doc/VoiceCandidate.md
+doc/VoiceLabelRequest.md
+doc/VoiceLabelResponse.md
+doc/VoiceLabelResponseProposalsInner.md
 lib/smartfinance_api.dart
 lib/src/api.dart
 lib/src/api/admin_api.dart
@@ -246,6 +250,10 @@ lib/src/model/update_draft_request.dart
 lib/src/model/update_space_request.dart
 lib/src/model/verify_otp_request.dart
 lib/src/model/verify_otp_response.dart
+lib/src/model/voice_candidate.dart
+lib/src/model/voice_label_request.dart
+lib/src/model/voice_label_response.dart
+lib/src/model/voice_label_response_proposals_inner.dart
 lib/src/serializers.dart
 pubspec.yaml
 test/add_placeholder_request_test.dart
@@ -365,3 +373,7 @@ test/update_draft_request_test.dart
 test/update_space_request_test.dart
 test/verify_otp_request_test.dart
 test/verify_otp_response_test.dart
+test/voice_candidate_test.dart
+test/voice_label_request_test.dart
+test/voice_label_response_proposals_inner_test.dart
+test/voice_label_response_test.dart

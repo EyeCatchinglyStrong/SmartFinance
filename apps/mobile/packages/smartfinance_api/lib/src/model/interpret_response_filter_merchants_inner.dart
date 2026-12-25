@@ -14,6 +14,7 @@ part 'interpret_response_filter_merchants_inner.g.dart';
 /// * [merchantKey]
 /// * [displayNameFa]
 /// * [score]
+/// * [categoryId]
 @BuiltValue()
 abstract class InterpretResponseFilterMerchantsInner implements Built<InterpretResponseFilterMerchantsInner, InterpretResponseFilterMerchantsInnerBuilder> {
   @BuiltValueField(wireName: r'merchant_key')
@@ -24,6 +25,9 @@ abstract class InterpretResponseFilterMerchantsInner implements Built<InterpretR
 
   @BuiltValueField(wireName: r'score')
   num? get score;
+
+  @BuiltValueField(wireName: r'category_id')
+  String? get categoryId;
 
   InterpretResponseFilterMerchantsInner._();
 
@@ -67,6 +71,13 @@ class _$InterpretResponseFilterMerchantsInnerSerializer implements PrimitiveSeri
       yield serializers.serialize(
         object.score,
         specifiedType: const FullType(num),
+      );
+    }
+    if (object.categoryId != null) {
+      yield r'category_id';
+      yield serializers.serialize(
+        object.categoryId,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -115,6 +126,14 @@ class _$InterpretResponseFilterMerchantsInnerSerializer implements PrimitiveSeri
           ) as num?;
           if (valueDes == null) continue;
           result.score = valueDes;
+          break;
+        case r'category_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         default:
           unhandled.add(key);
