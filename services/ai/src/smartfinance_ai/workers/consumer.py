@@ -19,6 +19,7 @@ never loss. Message bodies are never logged.
 import asyncio
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import aio_pika
@@ -32,6 +33,7 @@ from aio_pika.abc import (
 from opentelemetry import trace
 from opentelemetry.trace import SpanKind
 
+from smartfinance_ai.healthcheck import run_liveness_heartbeat
 from smartfinance_ai.observability.metrics import WORKER_EVENTS
 from smartfinance_ai.observability.tracing import extract_context, mark_failed, span
 from smartfinance_ai.workers.events import (
@@ -242,8 +244,13 @@ async def run_consumer(
     *,
     prefetch: int = 8,
     purge_every_s: float = 3600.0,
+    liveness_file: Path | None = None,
 ) -> None:
-    """Consume until ``stop`` is set. In-flight messages finish; unstarted ones stay queued."""
+    """Consume until ``stop`` is set. In-flight messages finish; unstarted ones stay queued.
+
+    ``liveness_file`` is refreshed while the connection is up: that is the worker's
+    container probe, since the worker serves nothing to call.
+    """
     connection = await connect(url)
     async with connection:
         channel = await connection.channel(publisher_confirms=True)
@@ -252,10 +259,15 @@ async def run_consumer(
         consumer = Consumer(handlers, channel, topology)
         tag = await topology.queue.consume(consumer.on_message)
         purger = asyncio.create_task(_purge_loop(handlers, purge_every_s))
+        heartbeat = None
+        if liveness_file is not None:
+            heartbeat = asyncio.create_task(run_liveness_heartbeat(connection, liveness_file))
         logger.info("worker consuming", extra={"queue": QUEUE, "prefetch": prefetch})
         await stop.wait()
         logger.info("worker stopping")
         purger.cancel()
+        if heartbeat is not None:
+            heartbeat.cancel()
         await topology.queue.cancel(tag)
 
 

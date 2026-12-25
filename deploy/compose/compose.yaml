@@ -193,12 +193,15 @@ services:
       ai-migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
+    # The heartbeat file the consume loop refreshes lives in /tmp.
+    tmpfs:
+      - /tmp:mode=1777
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9100/metrics', timeout=2)"]
+      test: ["CMD", "python", "-m", "smartfinance_ai", "healthcheck", "--worker"]
       interval: 15s
       timeout: 4s
       retries: 3
-      start_period: 20s
+      start_period: 40s
 
   core-api:
     build: *core-build
