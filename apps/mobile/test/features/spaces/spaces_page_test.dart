@@ -172,10 +172,11 @@ void main() {
       } else if (empty) {
         expect(find.text('هنوز عضو هیچ فضایی نیستید'), findsOneWidget);
       } else {
-        expect(find.textContaining('۱,۸۵۰,۰۰۰'), findsOneWidget);
+        expect(find.textContaining('۲۱۰,۰۰۰'), findsWidgets);
+        expect(find.textContaining('۲۵,۰۰۰'), findsWidgets);
         expect(find.textContaining('بدهکار'), findsOneWidget);
         expect(find.textContaining('طلبکار'), findsOneWidget);
-        expect(find.textContaining('آخرین بروزرسانی'), findsOneWidget);
+        expect(find.textContaining('آخرین بروزرسانی'), findsWidgets);
       }
       expect(
         find.textContaining('آفلاین'),

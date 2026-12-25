@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format/digits.dart';
 import '../../core/format/money.dart';
-import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_tokens.dart';
 import '../../core/theme/receipt_tokens.dart';
 import '../../data/remote/core_api_client.dart';
@@ -17,23 +16,25 @@ class SpacesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(spacesProvider);
-    final calm = context.isCalmV2;
     void reload() => ref.invalidate(spacesProvider);
     return Scaffold(
-      backgroundColor: calm ? CalmTokens.bg : ReceiptTokens.paper,
+      backgroundColor: CalmTokens.bg,
       appBar: AppBar(
-        backgroundColor: calm ? CalmTokens.card : ReceiptTokens.paper,
+        backgroundColor: CalmTokens.bg,
         title: const Text(
-          'فضاهای اشتراکی و دانگ',
+          'فضاهای مشترک',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         actions: [
-          if (state.asData?.value != null)
-            IconButton(
-              tooltip: 'تازه‌سازی',
-              onPressed: reload,
-              icon: const Icon(Icons.refresh),
+          IconButton.filledTonal(
+            tooltip: 'ساخت یا پیوستن به فضا',
+            onPressed: null,
+            icon: const Icon(Icons.add),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xffeef0ff),
+              foregroundColor: CalmTokens.primary,
             ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -54,7 +55,7 @@ class SpacesPage extends ConsumerWidget {
             if (snapshot.list.spaces.isEmpty && !snapshot.offline) {
               return const _Welcome(guest: false);
             }
-            return _Overview(snapshot);
+            return _Overview(snapshot, onReload: reload);
           },
         ),
       ),
@@ -105,15 +106,6 @@ class _Welcome extends StatelessWidget {
   );
 }
 
-String _signed(int value) {
-  final money = formatMoney(
-    value,
-    mode: CurrencyMode.rial,
-    sign: MoneySign.neutral,
-  );
-  return value == 0 ? money : '${value > 0 ? '+' : '−'}$money';
-}
-
 String _time(DateTime date) {
   final local = date.toLocal();
   String pad(int n) => n.toString().padLeft(2, '0');
@@ -123,57 +115,75 @@ String _time(DateTime date) {
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview(this.snapshot);
+  const _Overview(this.snapshot, {required this.onReload});
   final SpacesSnapshot snapshot;
+  final VoidCallback onReload;
 
   @override
   Widget build(BuildContext context) {
-    final calm = context.isCalmV2;
     final list = snapshot.list;
-    final balance = list.totalBalanceMinor;
+    final claims = list.spaces
+        .where((s) => s.myBalanceMinor > 0)
+        .fold<int>(0, (sum, s) => sum + s.myBalanceMinor);
+    final debt = list.spaces
+        .where((s) => s.myBalanceMinor < 0)
+        .fold<int>(0, (sum, s) => sum - s.myBalanceMinor);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           decoration: BoxDecoration(
-            color: calm ? CalmTokens.primary50 : const Color(0xfff4efda),
-            borderRadius: BorderRadius.circular(calm ? 20 : 0),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 10,
-                children: [
-                  const Text('مجموع وضعیت بستانکاری شما'),
-                  Text(
-                    '${toPersianDigits(list.spaces.length.toString())} فضای فعال',
-                  ),
-                ],
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .05),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-              const SizedBox(height: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _signed(balance),
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: balance < 0
-                        ? ReceiptTokens.redText
-                        : ReceiptTokens.greenText,
-                  ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    const Text(
+                      'طلبت (تومان)',
+                      style: TextStyle(color: CalmTokens.muted),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatMoney(claims, mode: CurrencyMode.toman),
+                      style: const TextStyle(
+                        color: Color(0xff16a34a),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                balance > 0
-                    ? 'در مجموع طلب دارید'
-                    : balance < 0
-                    ? 'در مجموع بدهی دارید'
-                    : 'حساب‌ها تسویه شده‌اند',
+              Container(width: 1, height: 54, color: CalmTokens.line),
+              Expanded(
+                child: Column(
+                  children: [
+                    const Text(
+                      'بدهیت (تومان)',
+                      style: TextStyle(color: CalmTokens.muted),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatMoney(debt, mode: CurrencyMode.toman),
+                      style: const TextStyle(
+                        color: Color(0xffe5484d),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -181,7 +191,10 @@ class _Overview extends StatelessWidget {
         if (snapshot.offline)
           Container(
             padding: const EdgeInsets.all(10),
-            color: ReceiptTokens.amberTint,
+            decoration: BoxDecoration(
+              color: const Color(0xfffef4dc),
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: const Text(
               'آفلاین · اطلاعات ذخیره‌شده نمایش داده می‌شود.',
               style: TextStyle(color: ReceiptTokens.amberText),
@@ -194,36 +207,59 @@ class _Overview extends StatelessWidget {
             style: const TextStyle(fontSize: 12),
           ),
         ),
-        // c12 create/join actions are owned by 013/T017.
-        const Row(
-          spacing: 8,
-
-          children: [
-            Expanded(
-              child: FilledButton(
-                onPressed: null,
-                child: Text('ایجاد فضای دانگ جدید'),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'فضاهای اشتراکی شما',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: null,
-                child: Text('ورود با کد دعوت'),
+              IconButton(
+                tooltip: 'تازه‌سازی',
+                onPressed: onReload,
+                icon: const Icon(Icons.refresh, color: CalmTokens.primary),
               ),
-            ),
-          ],
-        ),
-        const Divider(height: 24),
-        const Text(
-          'فضاهای اشتراکی شما',
-          style: TextStyle(fontWeight: FontWeight.bold),
+            ],
+          ),
         ),
         if (list.spaces.isEmpty) const Text('هنوز عضو هیچ فضایی نیستید'),
         for (final space in list.spaces) _SpaceCard(space),
-        const SizedBox(height: 18),
-        const Text(
-          'فقط هزینه‌هایی که برای اشتراک انتخاب می‌کنید در گروه دیده می‌شوند.',
-          style: TextStyle(color: ReceiptTokens.tealText),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xffeef0ff),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.groups_outlined, color: CalmTokens.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'با کد دعوت بپیوند',
+                      style: TextStyle(
+                        color: CalmTokens.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'کدی که دوستت فرستاده رو وارد کن',
+                      style: TextStyle(color: CalmTokens.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: CalmTokens.muted),
+            ],
+          ),
         ),
       ],
     );
@@ -237,75 +273,141 @@ class _SpaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balance = space.myBalanceMinor;
-    final calm = context.isCalmV2;
     final status = balance > 0
         ? 'طلبکار'
         : balance < 0
         ? 'بدهکار'
         : 'تسویه';
-    final ink = balance < 0 ? ReceiptTokens.redText : ReceiptTokens.greenText;
+    final ink = balance < 0 ? ReceiptTokens.red : ReceiptTokens.green;
     return Container(
       padding: const EdgeInsets.all(14),
       margin: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
-        color: calm ? CalmTokens.card : ReceiptTokens.paper,
-        borderRadius: BorderRadius.circular(calm ? 16 : 0),
-        border: Border.all(color: calm ? CalmTokens.line : ReceiptTokens.ink),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .05),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              Text(
-                space.name,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                ),
-              ),
-              DecoratedBox(
+              Container(
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: balance < 0
-                      ? ReceiptTokens.redTint
-                      : ReceiptTokens.greenTint,
-                  border: Border.all(color: ink),
+                  color: const Color(0xffeef0ff),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  child: Text(
-                    '${_signed(balance)} · $status',
-                    style: TextStyle(color: ink, fontWeight: FontWeight.bold),
-                  ),
+                child: Icon(
+                  space.name.contains('خانه')
+                      ? Icons.home_outlined
+                      : Icons.directions_bus_outlined,
+                  color: const Color(0xff4f46e5),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      space.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
+                    ),
+                    Text(
+                      '${toPersianDigits(space.memberCount.toString())} نفر',
+                      style: const TextStyle(color: CalmTokens.muted),
+                    ),
+                  ],
+                ),
+              ),
+              _MemberStack(count: space.memberCount),
             ],
           ),
-          Text('${toPersianDigits(space.memberCount.toString())} عضو'),
           const Divider(height: 24),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
+          Row(
             children: [
-              const Text('مجموع هزینه‌های مشترک'),
-              Text(
-                formatMoney(space.totalSpentMinor, mode: CurrencyMode.rial),
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              Expanded(
+                child: Text(
+                  'این ماه: ${formatMoney(space.totalSpentMinor, mode: CurrencyMode.toman)}',
+                  style: const TextStyle(color: CalmTokens.muted),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: balance < 0
+                      ? const Color(0xfffdecec)
+                      : const Color(0xffe7f6ec),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${formatMoney(balance.abs(), mode: CurrencyMode.toman)} $status',
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'بروزرسانی فضا: ${_time(space.updatedAt)}',
-            style: const TextStyle(fontSize: 12),
+            'آخرین بروزرسانی: ${_time(space.updatedAt)}',
+            style: const TextStyle(fontSize: 12, color: CalmTokens.muted),
           ),
         ],
       ),
     );
   }
+}
+
+class _MemberStack extends StatelessWidget {
+  const _MemberStack({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < count.clamp(0, 3); i++)
+        Container(
+          margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+          ),
+          child: CircleAvatar(
+            radius: 14,
+            backgroundColor: [
+              const Color(0xffeef0ff),
+              const Color(0xffddf3f5),
+              const Color(0xfffde8f1),
+            ][i],
+            child: Text(
+              ['س', 'ع', 'م'][i],
+              style: TextStyle(
+                color: [
+                  const Color(0xff4f46e5),
+                  const Color(0xff0e9aa7),
+                  const Color(0xffdb2777),
+                ][i],
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 }
