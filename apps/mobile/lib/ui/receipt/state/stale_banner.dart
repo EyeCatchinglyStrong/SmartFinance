@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format/jalali.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../surface/receipt_divider.dart';
 
@@ -32,7 +34,10 @@ class StaleBanner extends StatelessWidget {
     final isStale = nowUtc.difference(sinceUtc) >= staleAfter;
     final relativeText = formatRelativeDateTime(sinceUtc, nowUtc);
     final statusText = '$label: $relativeText';
-    final dotColor = isStale ? ReceiptTokens.amber : ReceiptTokens.green;
+    final calm = context.isCalmV2;
+    final dotColor = isStale
+        ? (calm ? CalmTokens.amber : ReceiptTokens.amber)
+        : (calm ? CalmTokens.green : ReceiptTokens.green);
 
     return Semantics(
       container: true,
@@ -45,7 +50,14 @@ class StaleBanner extends StatelessWidget {
               horizontal: ReceiptTokens.containerSectionGap,
               vertical: 6,
             ),
-            color: ReceiptTokens.ink.withValues(alpha: 0.03),
+            decoration: BoxDecoration(
+              color: calm
+                  ? (isStale ? CalmTokens.amber50 : CalmTokens.green50)
+                  : ReceiptTokens.ink.withValues(alpha: 0.03),
+              borderRadius: calm
+                  ? BorderRadius.circular(CalmTokens.radiusMd)
+                  : null,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -72,7 +84,7 @@ class StaleBanner extends StatelessWidget {
               ],
             ),
           ),
-          const ReceiptDivider(style: ReceiptDividerStyle.dotted),
+          if (!calm) const ReceiptDivider(style: ReceiptDividerStyle.dotted),
         ],
       ),
     );
@@ -101,7 +113,8 @@ class _StaleRetryButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           overlayColor: WidgetStatePropertyAll(
-            ReceiptTokens.blue.withValues(alpha: 0.08),
+            (context.isCalmV2 ? CalmTokens.primary : ReceiptTokens.blue)
+                .withValues(alpha: 0.08),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -112,20 +125,24 @@ class _StaleRetryButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.refresh,
                     size: 14,
-                    color: ReceiptTokens.blue,
+                    color: context.isCalmV2
+                        ? CalmTokens.primary
+                        : ReceiptTokens.blue,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: ReceiptTokens.blue,
+                      color: context.isCalmV2
+                          ? CalmTokens.primary
+                          : ReceiptTokens.blue,
                     ),
                   ),
                 ],

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smartfinance/core/theme/calm_theme.dart';
+import 'package:smartfinance/core/theme/calm_tokens.dart';
 import 'package:smartfinance/core/theme/receipt_theme.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/receipt.dart';
@@ -188,6 +190,63 @@ void main() {
         expect(FocusManager.instance.primaryFocus, equals(initialFocused));
       },
     );
+
+    testWidgets(
+      'dismisses via system Back button with null and restores opener focus',
+      (tester) async {
+        String? lastResult = 'initial';
+
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => Scaffold(
+                body: Center(
+                  child: ReceiptButton(
+                    key: const ValueKey('back-opener-sheet'),
+                    label: 'باز کردن برگه',
+                    onPressed: () async {
+                      lastResult = await context.push<String>('/sheet-back');
+                    },
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/sheet-back',
+              pageBuilder: (context, state) => ModalBottomSheetPage<String>(
+                key: state.pageKey,
+                builder: (sheetContext) => const ReceiptSheet(
+                  title: 'برگه بازگشت',
+                  body: Text('محتوای برگه'),
+                ),
+              ),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_routerApp(router));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final openerNode = FocusManager.instance.primaryFocus;
+        expect(openerNode, isNotNull);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text('برگه بازگشت'), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('برگه بازگشت'), findsNothing);
+        expect(lastResult, isNull);
+        expect(FocusManager.instance.primaryFocus, equals(openerNode));
+      },
+    );
   });
 
   group('DialogPage', () {
@@ -298,6 +357,65 @@ void main() {
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
         expect(confirmed, isNull);
+      },
+    );
+
+    testWidgets(
+      'dismisses via system Back button with null and restores opener focus',
+      (tester) async {
+        bool? confirmed = true;
+
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => Scaffold(
+                body: Center(
+                  child: ReceiptButton(
+                    key: const ValueKey('back-opener-dialog'),
+                    label: 'باز کردن گفتگو',
+                    onPressed: () async {
+                      confirmed = await context.push<bool>('/dialog-back');
+                    },
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/dialog-back',
+              pageBuilder: (context, state) => DialogPage<bool>(
+                key: state.pageKey,
+                builder: (dialogContext) => ConfirmDialog(
+                  title: 'گفتگوی بازگشت',
+                  body: 'آیا ادامه می‌دهید؟',
+                  confirmLabel: 'تأیید',
+                  onConfirm: () => Navigator.of(dialogContext).pop(true),
+                ),
+              ),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_routerApp(router));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final openerNode = FocusManager.instance.primaryFocus;
+        expect(openerNode, isNotNull);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text('گفتگوی بازگشت'), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('گفتگوی بازگشت'), findsNothing);
+        expect(confirmed, isNull);
+        expect(FocusManager.instance.primaryFocus, equals(openerNode));
       },
     );
   });
@@ -720,6 +838,280 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'renders lock, currency toggle, and notification with CountBadge at >=48dp targets on 390x844 1.3x inset phone',
+      (tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.reset);
+
+        final semantics = tester.ensureSemantics();
+
+        var leadingTaps = 0;
+        var lockTaps = 0;
+        var currencyTaps = 0;
+        var notificationTaps = 0;
+
+        await tester.pumpWidget(
+          receiptGoldenHome(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(390, 844),
+                textScaler: TextScaler.linear(1.3),
+                padding: EdgeInsets.only(top: 24, bottom: 56),
+                viewPadding: EdgeInsets.only(top: 24, bottom: 56),
+              ),
+              child: Scaffold(
+                appBar: ReceiptTopBar(
+                  title: 'حسابچی',
+                  subtitle: 'کیف پول شخصی',
+                  leading: ReceiptIconButton(
+                    icon: Icons.menu,
+                    semanticLabel: 'منو',
+                    onPressed: () => leadingTaps++,
+                  ),
+                  actions: [
+                    ReceiptIconButton(
+                      icon: Icons.lock_outline,
+                      semanticLabel: 'قفل امن',
+                      onPressed: () => lockTaps++,
+                    ),
+                    ReceiptIconButton(
+                      icon: Icons.currency_exchange,
+                      semanticLabel: 'تغییر واحد پول',
+                      onPressed: () => currencyTaps++,
+                    ),
+                    ReceiptIconButton(
+                      icon: Icons.notifications_outlined,
+                      semanticLabel: 'اعلان‌ها',
+                      badge: const CountBadge(count: 3),
+                      onPressed: () => notificationTaps++,
+                    ),
+                  ],
+                ),
+                body: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('حسابچی'), findsOneWidget);
+        expect(find.text('کیف پول شخصی'), findsOneWidget);
+        expect(find.text('۳'), findsOneWidget);
+        expect(
+          tester.widget<CountBadge>(find.byType(CountBadge)).count,
+          3,
+        );
+
+        for (final label in const [
+          'منو',
+          'قفل امن',
+          'تغییر واحد پول',
+          'اعلان‌ها',
+        ]) {
+          expect(find.bySemanticsLabel(label), findsOneWidget);
+          final size = tester.getSize(find.byTooltip(label));
+          expect(size.width, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(48));
+        }
+
+        await tester.tap(find.byTooltip('منو'));
+        await tester.tap(find.byTooltip('قفل امن'));
+        await tester.tap(find.byTooltip('تغییر واحد پول'));
+        await tester.tap(find.byTooltip('اعلان‌ها'));
+
+        expect(leadingTaps, 1);
+        expect(lockTaps, 1);
+        expect(currencyTaps, 1);
+        expect(notificationTaps, 1);
+        semantics.dispose();
+      },
+    );
+  });
+
+  group('Calm v2 containers', () {
+    testWidgets('ReceiptSheet uses CalmTokens card, radiusSheet, drag handle, and line dividers', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _calmHome(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: ReceiptSheet(
+                title: 'عنوان برگه آرام',
+                subtitle: 'زیرعنوان برگه آرام',
+                body: const Text('متن بدنه'),
+                footer: ReceiptButton(
+                  label: 'تأیید',
+                  onPressed: _noop,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final sheetMaterial = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(ReceiptSheet),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(sheetMaterial.color, CalmTokens.card);
+      expect(
+        sheetMaterial.shape,
+        const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CalmTokens.radiusSheet),
+          ),
+        ),
+      );
+
+      // Drag handle present in v2.
+      final handleFinder = find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).color == CalmTokens.switchOff &&
+            (w.decoration! as BoxDecoration).borderRadius ==
+                BorderRadius.circular(CalmTokens.radiusPill),
+      );
+      expect(handleFinder, findsOneWidget);
+
+      // Header & footer surfaces and dividers use CalmTokens.card & CalmTokens.line.
+      final headerContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.text('عنوان برگه آرام'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        headerContainer.decoration,
+        const BoxDecoration(
+          color: CalmTokens.card,
+          border: Border(
+            bottom: BorderSide(color: CalmTokens.line, width: 1),
+          ),
+        ),
+      );
+
+      final titleText = tester.widget<Text>(find.text('عنوان برگه آرام'));
+      expect(titleText.style?.color, CalmTokens.ink);
+      final subtitleText = tester.widget<Text>(find.text('زیرعنوان برگه آرام'));
+      expect(subtitleText.style?.color, CalmTokens.muted);
+
+      final footerContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.widgetWithText(ReceiptButton, 'تأیید'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        footerContainer.decoration,
+        const BoxDecoration(
+          color: CalmTokens.card,
+          border: Border(
+            top: BorderSide(color: CalmTokens.line, width: 1),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('ConfirmDialog uses CalmTokens radiusDialog, red warning icon, muted body, and bg summary box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _calmHome(
+          home: Scaffold(
+            body: ConfirmDialog(
+              title: 'حذف مورد',
+              body: 'توضیحات گفتگو',
+              destructive: true,
+              summaryRows: const [
+                LeaderRow(label: Text('عنوان'), value: Text('خرید')),
+              ],
+              confirmLabel: 'حذف',
+              onConfirm: _noop,
+            ),
+          ),
+        ),
+      );
+
+      final dialog = tester.widget<Dialog>(find.byType(Dialog));
+      expect(dialog.backgroundColor, CalmTokens.card);
+      expect(
+        dialog.shape,
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CalmTokens.radiusDialog),
+        ),
+      );
+
+      final warningIcon = tester.widget<Icon>(
+        find.byIcon(Icons.warning_amber_rounded),
+      );
+      expect(warningIcon.color, CalmTokens.red);
+
+      final bodyText = tester.widget<Text>(find.text('توضیحات گفتگو'));
+      expect(bodyText.style?.color, CalmTokens.muted);
+
+      final summaryContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byType(LeaderRow),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        summaryContainer.decoration,
+        BoxDecoration(
+          color: CalmTokens.bg,
+          borderRadius: BorderRadius.circular(CalmTokens.radiusRow),
+        ),
+      );
+    });
+
+    testWidgets('ReceiptTopBar uses CalmTokens bg and muted subtitle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _calmHome(
+          home: const Scaffold(
+            appBar: ReceiptTopBar(
+              title: 'نوار آرام',
+              subtitle: 'زیرعنوان آرام',
+            ),
+            body: SizedBox.shrink(),
+          ),
+        ),
+      );
+
+      final backdrop = tester.widget<ColoredBox>(
+        find
+            .descendant(
+              of: find.byType(ReceiptTopBar),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(backdrop.color, CalmTokens.bg);
+
+      final titleText = tester.widget<Text>(find.text('نوار آرام'));
+      expect(titleText.style?.color, CalmTokens.ink);
+
+      final subtitleText = tester.widget<Text>(find.text('زیرعنوان آرام'));
+      expect(subtitleText.style?.color, CalmTokens.muted);
+    });
   });
 
   group('ReceiptSheet & ConfirmDialog edge cases', () {
@@ -805,6 +1197,21 @@ void main() {
     );
   });
 }
+
+Widget _calmHome({required Widget home}) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  locale: const Locale('fa'),
+  supportedLocales: const [Locale('fa'), Locale('en')],
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  theme: CalmTheme.light(),
+  builder: (context, child) =>
+      Directionality(textDirection: TextDirection.rtl, child: child!),
+  home: home,
+);
 
 Widget _routerApp(GoRouter router) => MaterialApp.router(
   debugShowCheckedModeBanner: false,

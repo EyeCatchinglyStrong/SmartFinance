@@ -2,19 +2,19 @@ import 'package:drift/drift.dart';
 
 /// Only identifiers and local change times persist in the device queue.
 Future<void> createSyncChanges(GeneratedDatabase db) => db.customStatement('''
-  CREATE TABLE sync_changes (
-    "table" TEXT NOT NULL,
-    row_id TEXT NOT NULL,
-    changed_at INTEGER NOT NULL,
-    PRIMARY KEY ("table", row_id)
-  )
-''');
+        CREATE TABLE IF NOT EXISTS sync_changes (
+          "table" TEXT NOT NULL,
+          row_id TEXT NOT NULL,
+          changed_at INTEGER NOT NULL,
+          PRIMARY KEY ("table", row_id)
+        )
+      ''');
 
 /// SQLite requires TEMP triggers to read a connection-local pull guard.
 /// Install after migrations on every writer, including background ingestion.
 Future<void> installChangeTracker(GeneratedDatabase db) async {
   await db.customStatement(
-    'CREATE TEMP TABLE sync_apply_guard (id INTEGER PRIMARY KEY)',
+    'CREATE TEMP TABLE IF NOT EXISTS sync_apply_guard (id INTEGER PRIMARY KEY)',
   );
   // Feature 012 owns budgets. Its migration may land after this one.
   final budgets = await db
@@ -32,7 +32,7 @@ Future<void> installChangeTracker(GeneratedDatabase db) async {
   ]) {
     for (final event in ['INSERT', 'UPDATE']) {
       await db.customStatement('''
-        CREATE TEMP TRIGGER sync_${table}_$event AFTER $event ON main.$table
+        CREATE TEMP TRIGGER IF NOT EXISTS sync_${table}_$event AFTER $event ON main.$table
         WHEN NOT EXISTS (SELECT 1 FROM temp.sync_apply_guard)
         BEGIN
           INSERT INTO sync_changes ("table", row_id, changed_at)

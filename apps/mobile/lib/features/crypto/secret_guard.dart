@@ -1,4 +1,4 @@
-// Compiled from https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt.
+// Compiled from the BIP-39 English word list (bitcoin/bips, bip-0039/english.txt).
 final _words = _english.split(' ').toSet();
 final _key = RegExp(
   r'(?:^|[^a-zA-Z0-9])(?:0[xX])?[a-fA-F0-9]{64}(?![a-zA-Z0-9])',

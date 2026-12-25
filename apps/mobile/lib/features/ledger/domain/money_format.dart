@@ -2,7 +2,18 @@ import 'ledger_models.dart';
 
 /// Pure-integer money and Persian text formatting helpers (INV-7: zero floats).
 abstract final class MoneyFormat {
-  static const _persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  static const _persianDigits = [
+    '۰',
+    '۱',
+    '۲',
+    '۳',
+    '۴',
+    '۵',
+    '۶',
+    '۷',
+    '۸',
+    '۹',
+  ];
 
   /// Converts ASCII digits in [input] to Persian numerals.
   static String toPersianDigits(String input) {
@@ -67,6 +78,53 @@ abstract final class MoneyFormat {
       }
     }
     return buf.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static final _amountQueryPattern = RegExp(
+    r'^([0-9][0-9,٬،\s]*)(?:[.٫/]([0-9]+))?\s*(هزار|میلیون|ملیون|میلیارد)?\s*(تومان|تومن|ریال)?$',
+  );
+  static final _maxInt64 = BigInt.parse('9223372036854775807');
+
+  /// Parses normalized local search input into exact Rial candidates.
+  static List<int>? searchAmountCandidates(String normalizedText) {
+    final match = _amountQueryPattern.firstMatch(normalizedText);
+    if (match == null) return null;
+    final wholeDigits = match[1]!.replaceAll(RegExp(r'[,٬،\s]'), '');
+    final fracDigits = match[2];
+    final scaleWord = match[3];
+    final unitWord = match[4];
+    if (fracDigits != null && scaleWord == null) return null;
+    final whole = BigInt.tryParse(wholeDigits);
+    if (whole == null) return null;
+
+    final scale = switch (scaleWord) {
+      'هزار' => BigInt.from(1000),
+      'میلیون' || 'ملیون' => BigInt.from(1000000),
+      'میلیارد' => BigInt.from(1000000000),
+      _ => BigInt.one,
+    };
+
+    var base = whole * scale;
+    if (fracDigits != null) {
+      final fracValue = BigInt.tryParse(fracDigits);
+      if (fracValue == null) return null;
+      final divisor = BigInt.from(10).pow(fracDigits.length);
+      final scaledFrac = fracValue * scale;
+      if (scaledFrac % divisor != BigInt.zero) return null;
+      base += scaledFrac ~/ divisor;
+    }
+
+    final candidates = <BigInt>[
+      if (unitWord == 'ریال') base,
+      if (unitWord == 'تومان' || unitWord == 'تومن') base * BigInt.from(10),
+      if (unitWord == null) ...[base, base * BigInt.from(10)],
+    ];
+
+    final valid = <int>[
+      for (final value in candidates)
+        if (value >= BigInt.zero && value <= _maxInt64) value.toInt(),
+    ];
+    return valid.isEmpty ? null : valid.toSet().toList(growable: false);
   }
 
   /// Formats an integer value with comma thousand separators and Persian digits.

@@ -41,6 +41,11 @@ flutter run --dart-define=SF_GALLERY=true          # open /_gallery
 - **§6 Design Additions (`c01`–`c05`)**:
   - Verified in [`docs/design-system/SCREEN_CATALOG.md`](../../docs/design-system/SCREEN_CATALOG.md): `c01`–`c05` are all `**APPROVED**` by `Mohammad Yavari (Human Designer)` on `2026-11-10` with local `.png` and `.html` assets under `docs/design-system/screens/`; `S04` is `**APPROVED**` by `Mohammad Yavari (Human Designer)` on `2026-10-31`.
 
+### Receipt acceptance follow-up
+
+- The focused mobile run passed the section-header, surface, modal, badge, and Budget checks. This includes the Receipt v1 goldens at 1.0× and 1.3× for T013, T023, and T030, plus the Calm v2 Budget route.
+- The Receipt bank-card snapshots use the original 36 dp monogram. Calm uses 38 dp and has a separate geometry test. The Calm Accounts and badge snapshots exercise the current subtotal, carousel indicators and rounded notification action.
+
 ### Open Items (Tracked by Owning Task ID)
 
 - **`004/T010`**: `CurrencySettings` in `apps/mobile/lib/core/settings/currency_mode_provider.dart` currently uses `SecureCurrencySettings` (`FlutterSecureStorage`) and has not yet been handed off to the `003` `SettingsRepository` (`currency_display` key).

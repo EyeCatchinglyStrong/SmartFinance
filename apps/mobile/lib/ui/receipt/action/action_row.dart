@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Shared receipt row shell for [CheckRow], [RadioRow], and [SwitchRow].
@@ -27,6 +29,7 @@ class ActionSelectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final backgroundColor = enabled && selected && highlightSelected
         ? ReceiptTokens.softYellow.withValues(alpha: 0.35)
         : ReceiptTokens.paper;
@@ -51,13 +54,25 @@ class ActionSelectionRow extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         child: Ink(
           decoration: BoxDecoration(
-            color: backgroundColor,
-            border: Border.all(color: borderColor, width: borderWidth),
+            color: calm
+                ? (enabled && selected && highlightSelected
+                      ? CalmTokens.primary50
+                      : CalmTokens.card)
+                : backgroundColor,
+            borderRadius: calm
+                ? BorderRadius.circular(CalmTokens.radiusRow)
+                : null,
+            border: calm
+                ? null
+                : Border.all(color: borderColor, width: borderWidth),
+            boxShadow: calm ? CalmTokens.cardShadow : null,
           ),
           child: InkWell(
             onTap: enabled ? onTap : null,
             overlayColor: WidgetStatePropertyAll(
-              ReceiptTokens.ink.withValues(alpha: 0.08),
+              (calm ? CalmTokens.primary : ReceiptTokens.ink).withValues(
+                alpha: 0.08,
+              ),
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -82,7 +97,9 @@ class ActionSelectionRow extends StatelessWidget {
                           Text(
                             label,
                             style: TextStyle(
-                              color: titleColor,
+                              color: calm && enabled
+                                  ? CalmTokens.ink
+                                  : titleColor,
                               fontWeight: selected
                                   ? FontWeight.w600
                                   : FontWeight.w400,
@@ -93,7 +110,7 @@ class ActionSelectionRow extends StatelessWidget {
                             Text(
                               subtitle!,
                               style: TextStyle(
-                                color: subtitleColor,
+                                color: calm ? CalmTokens.muted : subtitleColor,
                                 fontSize: 12,
                               ),
                             ),

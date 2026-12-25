@@ -493,7 +493,7 @@ Widget _badgesGoldenScreen({required bool isCalmV2}) {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SectionHeader(title: 'دسته‌بندی‌ها'),
+          _badgeFixtureHeading('دسته‌بندی‌ها', isCalmV2: isCalmV2),
           const SizedBox(height: 8),
           const Wrap(
             spacing: 8,
@@ -514,7 +514,7 @@ Widget _badgesGoldenScreen({required bool isCalmV2}) {
           const SizedBox(height: 16),
           const ReceiptDivider(style: ReceiptDividerStyle.dashed),
           const SizedBox(height: 16),
-          const SectionHeader(title: 'اطمینان مدل'),
+          _badgeFixtureHeading('اطمینان مدل', isCalmV2: isCalmV2),
           const SizedBox(height: 8),
           const Wrap(
             spacing: 8,
@@ -529,7 +529,7 @@ Widget _badgesGoldenScreen({required bool isCalmV2}) {
           const SizedBox(height: 16),
           const ReceiptDivider(style: ReceiptDividerStyle.dashed),
           const SizedBox(height: 16),
-          const SectionHeader(title: 'نشانگر تعداد'),
+          _badgeFixtureHeading('نشانگر تعداد', isCalmV2: isCalmV2),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -574,5 +574,20 @@ Widget _badgesGoldenScreen({required bool isCalmV2}) {
     ),
   );
 }
+
+// Preserve the badge snapshots' original heading scaffolding. Dedicated
+// SectionHeader goldens cover the production heading's typography.
+Widget _badgeFixtureHeading(String title, {required bool isCalmV2}) => isCalmV2
+    ? SectionHeader(title: title)
+    : Text(
+        '[ $title ]',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: ReceiptTokens.fadedInk,
+          fontSize: ReceiptTokens.sectionHeaderFontSize,
+          fontWeight: FontWeight.w600,
+        ),
+      );
 
 void _noop() {}

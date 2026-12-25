@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/config/app_config.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
+import 'package:smartfinance/features/auth/presentation/onboarding_screen.dart';
 
 void main() {
   test('AppConfig defaults to emulator core-api and obeys INV-4', () {
@@ -29,4 +31,52 @@ void main() {
     final dir = Directionality.of(tester.element(find.text('حسابچی')));
     expect(dir, TextDirection.rtl);
   });
+
+  testWidgets(
+    'SmartFinanceApp resolves Receipt v1 theme with ReceiptTokens.fontFamilySans when overridden',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            designVersionProvider.overrideWith((ref) => AppDesignVersion.receiptV1),
+          ],
+          child: const SmartFinanceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ctx = tester.element(find.byType(OnboardingScreen));
+      final theme = Theme.of(ctx);
+      expect(
+        theme.extension<AppDesignExtension>()?.version,
+        AppDesignVersion.receiptV1,
+      );
+      expect(theme.textTheme.bodyMedium?.fontFamily, ReceiptTokens.fontFamilySans);
+      expect(Directionality.of(ctx), TextDirection.rtl);
+    },
+  );
+
+  testWidgets(
+    'SmartFinanceApp resolves Calm v2 theme with Vazirmatn font under main.dart default override',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            designVersionProvider.overrideWith((ref) => AppDesignVersion.calmV2),
+          ],
+          child: const SmartFinanceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ctx = tester.element(find.byType(OnboardingScreen));
+      final theme = Theme.of(ctx);
+      expect(
+        theme.extension<AppDesignExtension>()?.version,
+        AppDesignVersion.calmV2,
+      );
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
+      expect(Directionality.of(ctx), TextDirection.rtl);
+    },
+  );
 }

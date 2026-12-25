@@ -16,6 +16,7 @@ import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/data/local/repositories/review_repository.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_page.dart';
+import 'package:smartfinance/features/dashboard/app_menu_sheet.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
 import 'package:smartfinance/features/review/review_queue_page.dart';
@@ -23,6 +24,33 @@ import 'package:smartfinance/ui/receipt/data/count_badge.dart';
 import 'package:smartfinance/ui/receipt/text/amount_text.dart';
 
 void main() {
+  testWidgets('dashboard menu scrolls to the lock action', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 350));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: SmartFinanceApp(
+          router: router,
+          designVersion: AppDesignVersion.calmV2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('منو'));
+    await tester.pumpAndSettle();
+    final lock = find.text('تنظیم رمز قفل برنامه');
+    expect(lock.hitTestable(), findsNothing);
+    await tester.drag(find.byType(AppMenuSheet), const Offset(0, -315));
+    await tester.pumpAndSettle();
+    expect(lock.hitTestable(), findsOneWidget);
+    await tester.tap(lock);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
   testWidgets('Dashboard renders independent summaries and routes truthfully', (
     tester,
   ) async {

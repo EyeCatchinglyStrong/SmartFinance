@@ -43,7 +43,7 @@ class SectionHeader extends StatelessWidget {
                 style: TextStyle(
                   color: isV2 ? CalmTokens.faint : ReceiptTokens.fadedInk,
                   fontSize: isV2 ? 12 : ReceiptTokens.sectionHeaderFontSize,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: isV2 ? FontWeight.w600 : FontWeight.bold,
                 ),
               ),
             ),

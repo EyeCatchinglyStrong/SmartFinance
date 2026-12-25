@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/OpenAPITools/openapi-generator-cli/master/apps/generator-cli/src/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.28.0",
+    "generators": {
+      "smartfinance-api": {
+        "generatorName": "dart-dio",
+        "inputSpec": "../../services/core/api/openapi.yaml",
+        "output": "packages/smartfinance_api",
+        "skipValidateSpec": true,
+        "additionalProperties": {
+          "pubName": "smartfinance_api",
+          "pubVersion": "0.1.0",
+          "pubPublishTo": "none",
+          "pubDescription": "Generated SmartFinance core-api Dart Dio client",
+          "hideGenerationTimestamp": true
+        }
+      }
+    }
+  }
+}

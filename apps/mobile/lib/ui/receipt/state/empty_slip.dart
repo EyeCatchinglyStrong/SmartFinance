@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_theme.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../action/receipt_button.dart';
@@ -67,8 +69,7 @@ class EmptySlip extends StatelessWidget {
            color: ReceiptTokens.blue,
          ),
          title: 'در انتظار اولین پیامک بانکی',
-         body:
-             'به محض دریافت پیامک تراکنش، محاسبات مالی و دسته‌بندی به صورت کاملاً محلی روی همین گوشی انجام می‌شود.',
+         body: 'به محض دریافت پیامک تراکنش، محاسبات مالی و دسته‌بندی به صورت کاملاً محلی روی همین گوشی انجام می‌شود.',
          edge: edge,
          primaryLabel: 'ثبت دستی اولین تراکنش',
          primaryIcon: Icons.add,
@@ -87,10 +88,7 @@ class EmptySlip extends StatelessWidget {
   }) : this._preset(
          key: key,
          headerLabel: 'دفتر کل تراکنش‌ها',
-         icon: const _SolidIconBox(
-           icon: Icons.search,
-           tintWithYellow: true,
-         ),
+         icon: const _SolidIconBox(icon: Icons.search, tintWithYellow: true),
          title: 'هیچ تراکنشی مطابق فیلتر یافت نشد',
          body: 'بازه تاریخی یا دسته‌بندی انتخاب‌شده فاقد تراکنش ثبت‌شده است.',
          edge: edge,
@@ -100,22 +98,19 @@ class EmptySlip extends StatelessWidget {
        );
 
   /// AI review queue clean state (`S03_EMPTY`).
-  const EmptySlip.review({
-    Key? key,
-    ReceiptEdge edge = ReceiptEdge.both,
-  }) : this._preset(
-         key: key,
-         headerLabel: 'صف بازبینی هوش مصنوعی',
-         accentColor: ReceiptTokens.green,
-         icon: const ReceiptStamp(
-           text: '✓ صف بررسی خالی است',
-           ink: ReceiptInk.green,
-           rotation: -3,
-         ),
-         body:
-             'تمام پیش‌بینی‌های دسته‌بندی با اطمینان بالا ثبت شده‌اند و هیچ تراکنش مشکوکی برای بررسی دستی وجود ندارد.',
-         edge: edge,
-       );
+  const EmptySlip.review({Key? key, ReceiptEdge edge = ReceiptEdge.both})
+    : this._preset(
+        key: key,
+        headerLabel: 'صف بازبینی هوش مصنوعی',
+        accentColor: ReceiptTokens.green,
+        icon: const ReceiptStamp(
+          text: '✓ صف بررسی خالی است',
+          ink: ReceiptInk.green,
+          rotation: -3,
+        ),
+        body: 'تمام پیش‌بینی‌های دسته‌بندی با اطمینان بالا ثبت شده‌اند و هیچ تراکنش مشکوکی برای بررسی دستی وجود ندارد.',
+        edge: edge,
+      );
 
   /// Bank cards empty state (`S07_EMPTY`).
   const EmptySlip.cards({
@@ -127,8 +122,7 @@ class EmptySlip extends StatelessWidget {
          headerLabel: 'مدیریت حساب‌ها و کارت‌ها',
          icon: const _MaskedCardEmblem(),
          title: 'هنوز کارت بانکی ثبت نشده است',
-         body:
-             'کارت‌های بانکی خود را اضافه کنید تا پیامک‌های دریافتی به تفکیک کارت‌ها مرتب شوند.',
+         body: 'کارت‌های بانکی خود را اضافه کنید تا پیامک‌های دریافتی به تفکیک کارت‌ها مرتب شوند.',
          edge: edge,
          primaryLabel: '+ افزودن کارت بانکی جدید',
          primaryVariant: ReceiptButtonVariant.primary,
@@ -148,7 +142,8 @@ class EmptySlip extends StatelessWidget {
            tintWithYellow: true,
          ),
          title: 'کیف‌پولی به سبد اضافه نشده است',
-         body: 'آدرس عمومی بلاک‌چین را وارد کنید؛ هیچ کلید خصوصی ذخیره نمی‌شود.',
+         body:
+             'آدرس عمومی بلاک‌چین را وارد کنید؛ هیچ کلید خصوصی ذخیره نمی‌شود.',
          edge: edge,
          primaryLabel: '+ افزودن آدرس عمومی رمزارز',
          primaryVariant: ReceiptButtonVariant.secondary,
@@ -173,6 +168,7 @@ class EmptySlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final resolvedPrimary =
         action ??
         _buildButton(
@@ -201,16 +197,18 @@ class EmptySlip extends StatelessWidget {
             textAlign: TextAlign.start,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: accentColor != null ? FontWeight.bold : FontWeight.w500,
-              color: headerColor,
+              fontWeight: accentColor != null
+                  ? FontWeight.bold
+                  : FontWeight.w500,
+              color: calm ? CalmTokens.muted : headerColor,
             ),
           ),
           const SizedBox(height: ReceiptTokens.containerGap),
-          const ReceiptDivider(style: ReceiptDividerStyle.dashed),
+          if (!calm) const ReceiptDivider(style: ReceiptDividerStyle.dashed),
           const SizedBox(height: ReceiptTokens.containerSectionGap),
         ],
         if (icon != null) ...[
-          Center(child: icon!),
+          Center(child: calm ? _CalmEmptyIcon(original: icon!) : icon!),
           const SizedBox(height: ReceiptTokens.containerSectionGap),
         ],
         if (title != null) ...[
@@ -219,10 +217,10 @@ class EmptySlip extends StatelessWidget {
             child: Text(
               title!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: ReceiptTokens.ink,
+                color: calm ? CalmTokens.ink : ReceiptTokens.ink,
               ),
             ),
           ),
@@ -231,15 +229,15 @@ class EmptySlip extends StatelessWidget {
         Text(
           body,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             height: 1.5,
-            color: ReceiptTokens.fadedInk,
+            color: calm ? CalmTokens.muted : ReceiptTokens.fadedInk,
           ),
         ),
         if (hasActions) ...[
           const SizedBox(height: ReceiptTokens.containerSectionGap),
-          const ReceiptDivider(style: ReceiptDividerStyle.dotted),
+          if (!calm) const ReceiptDivider(style: ReceiptDividerStyle.dotted),
           const SizedBox(height: ReceiptTokens.containerSectionGap),
           ?resolvedPrimary,
           if (resolvedPrimary != null && resolvedSecondary != null)
@@ -251,7 +249,7 @@ class EmptySlip extends StatelessWidget {
 
     return ReceiptSlip(
       edge: edge,
-      child: accentColor == null
+      child: accentColor == null || calm
           ? inner
           : Container(
               padding: const EdgeInsets.all(ReceiptTokens.containerSectionGap),
@@ -282,6 +280,52 @@ class EmptySlip extends StatelessWidget {
   }
 }
 
+class _CalmEmptyIcon extends StatelessWidget {
+  const _CalmEmptyIcon({required this.original});
+
+  final Widget original;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (original) {
+      _DashedIconBox box => box.icon,
+      _SolidIconBox box => box.icon,
+      ReceiptStamp() => Icons.check,
+      _ => null,
+    };
+    if (icon == null) return original;
+    final success = original is ReceiptStamp;
+    final warning = switch (original) {
+      _SolidIconBox box => box.tintWithYellow,
+      _ => false,
+    };
+    return Container(
+      width: 48,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: success
+            ? CalmTokens.green50
+            : warning
+            ? CalmTokens.amber50
+            : CalmTokens.primary50,
+        borderRadius: BorderRadius.circular(CalmTokens.radiusMd),
+      ),
+      child: ExcludeSemantics(
+        child: Icon(
+          icon,
+          size: 24,
+          color: success
+              ? CalmTokens.greenDark
+              : warning
+              ? CalmTokens.amberDark
+              : CalmTokens.primary,
+        ),
+      ),
+    );
+  }
+}
+
 class _DashedIconBox extends StatelessWidget {
   const _DashedIconBox({required this.icon, required this.color});
 
@@ -296,9 +340,7 @@ class _DashedIconBox extends StatelessWidget {
       height: 48,
       color: ReceiptTokens.ink.withValues(alpha: 0.04),
       alignment: Alignment.center,
-      child: ExcludeSemantics(
-        child: Icon(icon, size: 24, color: color),
-      ),
+      child: ExcludeSemantics(child: Icon(icon, size: 24, color: color)),
     ),
   );
 }

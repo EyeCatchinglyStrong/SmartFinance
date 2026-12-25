@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
+import 'package:smartfinance/core/theme/calm_tokens.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/receipt.dart';
 
@@ -145,6 +147,37 @@ void main() {
     expect(find.text('بالا'), findsOneWidget);
     expect(find.text('پایین'), findsOneWidget);
     expect(find.text('باریک'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ReceiptSlip renders Calm v2 card surface with CalmTokens', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [AppDesignExtension.calmV2]),
+        home: const Scaffold(
+          body: ReceiptSlip(child: Text('کارت آرام')),
+        ),
+      ),
+    );
+
+    expect(find.text('کارت آرام'), findsOneWidget);
+    expect(find.byType(ClipPath), findsNothing);
+
+    final container = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(ReceiptSlip),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.color, CalmTokens.card);
+    expect(decoration.borderRadius, BorderRadius.circular(CalmTokens.radius));
+    expect(decoration.boxShadow, CalmTokens.cardShadow);
+    expect(container.padding, CalmTokens.cardPadding);
     expect(tester.takeException(), isNull);
   });
 }

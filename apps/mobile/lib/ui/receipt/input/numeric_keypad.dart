@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format/digits.dart';
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
 import '../../../core/theme/receipt_tokens.dart';
 
 /// Visual layout variant for [NumericKeypad].
@@ -87,6 +89,7 @@ class NumericKeypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onKey != null;
+    final calm = context.isCalmV2;
 
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -111,7 +114,7 @@ class NumericKeypad extends StatelessWidget {
                           : null,
                       child: Text(
                         toPersianDigits(row[i].toString()),
-                        style: _digitStyle(enabled),
+                        style: _digitStyle(enabled, calm),
                       ),
                     ),
                   ),
@@ -131,7 +134,7 @@ class NumericKeypad extends StatelessWidget {
                   onTap: enabled
                       ? () => onKey!(const NumericKey.digit(0))
                       : null,
-                  child: Text('۰', style: _digitStyle(enabled)),
+                  child: Text('۰', style: _digitStyle(enabled, calm)),
                 ),
               ),
               const SizedBox(width: ReceiptTokens.keypadGap),
@@ -148,6 +151,10 @@ class NumericKeypad extends StatelessWidget {
                     size: ReceiptTokens.iconButtonIconSize,
                     color: !enabled
                         ? ReceiptTokens.fadedInk.withValues(alpha: 0.45)
+                        : calm
+                        ? (variant == NumericKeypadVariant.amount
+                              ? CalmTokens.redDark
+                              : CalmTokens.ink2)
                         : variant == NumericKeypadVariant.amount
                         ? ReceiptTokens.redText
                         : ReceiptTokens.ink,
@@ -203,11 +210,11 @@ class NumericKeypad extends StatelessWidget {
     return const SizedBox(height: ReceiptTokens.keypadKeyHeight);
   }
 
-  TextStyle _digitStyle(bool enabled) => TextStyle(
+  TextStyle _digitStyle(bool enabled, bool calm) => TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w700,
     color: enabled
-        ? ReceiptTokens.ink
+        ? (calm ? CalmTokens.ink : ReceiptTokens.ink)
         : ReceiptTokens.fadedInk.withValues(alpha: 0.45),
     fontFeatures: const [FontFeature.tabularFigures()],
   );
@@ -232,6 +239,7 @@ class _KeypadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final borderColor = !enabled
         ? ReceiptTokens.fadedInk.withValues(alpha: 0.35)
         : isSecondarySlot
@@ -248,16 +256,28 @@ class _KeypadButton extends StatelessWidget {
       label: semanticLabel,
       child: Material(
         type: MaterialType.transparency,
-        clipBehavior: Clip.hardEdge,
+        clipBehavior: calm ? Clip.antiAlias : Clip.hardEdge,
         child: Ink(
           decoration: BoxDecoration(
-            color: backgroundColor,
-            border: Border.all(color: borderColor, width: borderWidth),
+            color: calm
+                ? (enabled && isSecondarySlot
+                      ? CalmTokens.primary50
+                      : CalmTokens.card)
+                : backgroundColor,
+            borderRadius: calm
+                ? BorderRadius.circular(CalmTokens.radiusMd)
+                : null,
+            boxShadow: calm ? CalmTokens.cardShadow : null,
+            border: calm
+                ? null
+                : Border.all(color: borderColor, width: borderWidth),
           ),
           child: InkWell(
             onTap: onTap,
             overlayColor: WidgetStatePropertyAll(
-              ReceiptTokens.ink.withValues(alpha: 0.12),
+              (calm ? CalmTokens.primary : ReceiptTokens.ink).withValues(
+                alpha: 0.12,
+              ),
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(

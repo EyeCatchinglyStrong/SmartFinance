@@ -1218,6 +1218,7 @@ See [`adr/README.md`](adr/README.md) for the full index. Summary:
 | [0012](adr/0012-contract-first-rest-external-grpc-internal.md) | Contract-first. REST/OpenAPI external, gRPC/protobuf internal. | Proposed |
 | [0013](adr/0013-web-scope-mvp.md) | Web is admin-only in MVP. User web read-only in phase 2. | Proposed |
 | [0014](adr/0014-thin-native-capture-dart-owns-logic.md) | Thin Kotlin capture, all logic in Dart | Proposed |
+| [0015](adr/0015-flutter-riverpod-go-router.md) | Flutter Riverpod (`2.6.1`, handwritten) + `go_router` (`14.8.1`); Riverpod 3 + `riverpod_generator` tracked | Proposed |
 
 ---
 
@@ -1232,7 +1233,7 @@ See [`adr/README.md`](adr/README.md) for the full index. Summary:
 | Q5 | Default raw SMS retention on device | Sprint 2 | 90 days |
 | Q6 | k-anonymity threshold for global promotion | Sprint 3 | k = 5, 80 % agreement |
 | Q7 | Demo hosting: k3s on a VM or managed K8s | Sprint 2 | k3s VM (to be decided later) |
-| Q8 | Flutter state-management library | Sprint 1 | FE team decision, record as ADR |
+| Q8 | Flutter state-management library ([ADR-0015](adr/0015-flutter-riverpod-go-router.md)) | Sprint 1 | `flutter_riverpod` (`^2.6.1`) + `go_router` (`^14.6.2`); Riverpod 3 + `riverpod_generator` migration pending |
 | Q9 | Target banks for MVP parser coverage | Sprint 1 | Baseline: BluBank (Saman), Mellat, Melli (BAM), Pasargad (Vipod), Saderat/Tejarat |
 
 ---

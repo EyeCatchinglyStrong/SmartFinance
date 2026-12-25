@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto generate-mobile-api generate-mobile-l10n contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated check-generated-mobile core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -15,20 +15,11 @@ COMPOSE = docker compose -f deploy/compose/compose.yaml --env-file deploy/compos
 IMAGE_REGISTRY ?= $(or $(shell sed -n 's/^IMAGE_REGISTRY=//p' $(COMPOSE_ENV) 2>/dev/null),ghcr.io/eyecatchinglystrong)
 IMAGE_TAG ?= $(or $(shell sed -n 's/^IMAGE_TAG=//p' $(COMPOSE_ENV) 2>/dev/null),dev)
 
-# Pinned openapi-generator-cli jar downloaded by `make setup` (001/T018, R11).
-# Override OPENAPI_GENERATOR_URL to fetch from an internal mirror.
-OPENAPI_GENERATOR_VERSION ?= 7.12.0
-OPENAPI_GENERATOR_SHA256 ?= 33e7dfa7a1f04d58405ee12ae19e2c6fc2a91497cf2e56fa68f1875a95cbf220
-OPENAPI_GENERATOR_URL ?= https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$(OPENAPI_GENERATOR_VERSION)/openapi-generator-cli-$(OPENAPI_GENERATOR_VERSION).jar
-
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Download pinned local tools (openapi-generator-cli) into .tools/
-	@OPENAPI_GENERATOR_VERSION="$(OPENAPI_GENERATOR_VERSION)" \
-	 OPENAPI_GENERATOR_SHA256="$(OPENAPI_GENERATOR_SHA256)" \
-	 OPENAPI_GENERATOR_URL="$(OPENAPI_GENERATOR_URL)" \
-	 sh scripts/setup-openapi-generator.sh
+	@sh scripts/setup-openapi-generator.sh
 
 ci-governance: ## Check branch name and commit subjects against git-workflow.md (needs origin/main fetched)
 	@BRANCH_NAME="$$(git branch --show-current)" bash scripts/ci/check-branch-name.sh
@@ -48,14 +39,33 @@ proto-lint: ## Lint protobuf contracts with buf
 generate-proto: ## Generate Go gRPC stubs from proto/ (needs buf; plugins come from services/core go.mod)
 	cd proto && buf generate
 
+generate-mobile-api: ## Generate deterministic Dart REST client smartfinance_api from openapi.yaml
+	@bash scripts/generate-mobile-api.sh
+
+generate-mobile-l10n: ## Generate Dart localization files from ARB templates
+	@cd apps/mobile && $(FLUTTER) gen-l10n
+
 generate: ## Generate taxonomy seed files for core, mobile, and ai
-	@uv run --with pyyaml python3 scripts/catalog/gen_taxonomy.py
+	@uv run --with pyyaml python scripts/catalog/gen_taxonomy.py
 
 catalog-test: ## Run taxonomy generator and parity tests
 	@PYTHONPATH=. uv run --with pytest --with pyyaml pytest scripts/catalog/
 
-check-generated: generate ## Verify no git diff in generated taxonomy seed files
-	@git diff --exit-code -- catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+TAXONOMY_GENERATED_PATHS := catalog/ services/core/migrations/000006_seed_taxonomy_v1.*.sql apps/mobile/assets/catalog/taxonomy.v1.json services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json
+MOBILE_GENERATED_PATHS := apps/mobile/packages/smartfinance_api/ apps/mobile/lib/core/l10n/generated/ apps/mobile/drift_schemas/ apps/mobile/test/generated_migrations/
+
+define check-generated-paths
+	@git diff --cached --exit-code HEAD -- $(1)
+	@git diff --exit-code -- $(1)
+	@untracked=$$(git status --porcelain --untracked-files=normal -- $(1) | grep '^??' || true); \
+	if [ -n "$$untracked" ]; then echo "Untracked generated files detected:"; echo "$$untracked"; exit 1; fi
+endef
+
+check-generated: generate ## Verify generated taxonomy files have no drift
+	$(call check-generated-paths,$(TAXONOMY_GENERATED_PATHS))
+
+check-generated-mobile: generate-mobile-api generate-mobile-l10n mobile-drift-schema ## Verify generated Flutter artifacts have no drift
+	$(call check-generated-paths,$(MOBILE_GENERATED_PATHS))
 
 contracts-breaking: ## Fail if proto/ or openapi.yaml break the contract on origin/main (INV-10)
 	@bash scripts/ci/contracts-breaking.sh
@@ -81,9 +91,9 @@ ai-coverage: ## Run pytest with coverage reports in services/ai
 	@cd services/ai && uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml --junitxml=junit.xml
 
 .PHONY: mobile-drift-schema
-mobile-drift-schema: ## Export the device schema and generate migration verification helpers
+mobile-drift-schema: ## Export the current device schema (v2) and generate migration verification helpers
 	@cd apps/mobile && mkdir -p drift_schemas test/generated_migrations
-	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v1.json
+	@cd apps/mobile && dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/drift_schema_v2.json
 	@cd apps/mobile && dart run drift_dev schema generate drift_schemas test/generated_migrations
 
 mobile-format-check: ## Check dart formatting in apps/mobile

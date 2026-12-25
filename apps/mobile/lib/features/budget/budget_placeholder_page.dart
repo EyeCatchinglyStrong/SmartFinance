@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_design_system.dart';
 import '../../core/theme/calm_tokens.dart';
@@ -13,6 +14,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCalm = context.isCalmV2;
+    if (isCalm) return const _CalmBudgetPlaceholder();
     return Scaffold(
       backgroundColor: isCalm ? CalmTokens.bg : null,
       body: SafeArea(
@@ -59,10 +61,15 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 ),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
+                          padding: isCalm
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                )
+                              : const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
                           child: Text(
                             'نسخه بعد',
                             style: TextStyle(
@@ -285,7 +292,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: isCalm ? 16 : 20),
                     Container(
                       decoration: BoxDecoration(
                         color: isCalm
@@ -301,7 +308,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 width: ReceiptTokens.slipBorderWidth * 2,
                               ),
                       ),
-                      padding: const EdgeInsets.all(14),
+                      padding: EdgeInsets.all(isCalm ? 14 : 12),
                       child: Row(
                         children: [
                           Expanded(
@@ -347,7 +354,7 @@ class BudgetPlaceholderPage extends StatelessWidget {
                                 color: isCalm
                                     ? CalmTokens.teal
                                     : ReceiptTokens.teal,
-                                size: 16,
+                                size: isCalm ? 16 : 14,
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -386,6 +393,304 @@ class BudgetPlaceholderPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CalmBudgetPlaceholder extends StatelessWidget {
+  const _CalmBudgetPlaceholder();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: CalmTokens.bg,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Row(
+              children: [
+                IconButton.filledTonal(
+                  tooltip: 'بازگشت به خانه',
+                  onPressed: () => context.goNamed('dashboard'),
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'سقف و اهداف بودجه‌بندی',
+                    style: TextStyle(
+                      color: CalmTokens.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const _BudgetBadge(
+                  'به‌زودی',
+                  CalmTokens.purple50,
+                  CalmTokens.purple,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: CalmTokens.card,
+                      borderRadius: BorderRadius.circular(CalmTokens.radius),
+                      boxShadow: CalmTokens.cardShadow,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Row(
+                          children: [
+                            _BudgetIcon(
+                              Icons.auto_awesome_rounded,
+                              CalmTokens.purple50,
+                              CalmTokens.purple,
+                            ),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _BudgetBadge(
+                                    'در نسخه آینده',
+                                    CalmTokens.purple50,
+                                    CalmTokens.purple,
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'بودجه‌بندی خودکار در راه است',
+                                    style: TextStyle(
+                                      color: CalmTokens.ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'امکان تعریف سقف مخارج برای هر دسته‌بندی و دریافت اخطار هنگام نزدیک شدن به مرز ۸۰٪ و ۱۰۰٪ بودجه ماهانه.',
+                          style: TextStyle(
+                            color: CalmTokens.muted,
+                            fontSize: 12,
+                            height: 1.7,
+                          ),
+                        ),
+                        const Divider(height: 24, color: CalmTokens.line),
+                        const _BudgetPreviewRow(
+                          icon: Icons.restaurant_outlined,
+                          bg: CalmTokens.orange50,
+                          fg: CalmTokens.orange,
+                          title: 'سقف مخارج خوراک و سوپرمارکت',
+                          subtitle: 'نمونه پیش‌فرض ماهانه',
+                          value: '۱٬۵۰۰٬۰۰۰ تومان',
+                        ),
+                        const _BudgetPreviewRow(
+                          icon: Icons.notifications_active_outlined,
+                          bg: CalmTokens.amber50,
+                          fg: CalmTokens.amberDark,
+                          title: 'هشدار آستانه مصرف',
+                          subtitle: 'اعلام پیش از عبور از سقف',
+                          value: '۸۰٪ و ۱۰۰٪',
+                        ),
+                        const _BudgetPreviewRow(
+                          icon: Icons.notifications_outlined,
+                          bg: CalmTokens.primary50,
+                          fg: CalmTokens.primary,
+                          title: 'نحوه اطلاع‌رسانی',
+                          subtitle: 'بدون مزاحمت و کاملاً هوشمند',
+                          value: 'اعلان درون‌برنامه',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const ReceiptSlip(
+                    edge: ReceiptEdge.none,
+                    child: Row(
+                      children: [
+                        _BudgetIcon(
+                          Icons.notifications_outlined,
+                          CalmTokens.primary50,
+                          CalmTokens.primary,
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'به محض انتشار مطلعم کن',
+                                style: TextStyle(
+                                  color: CalmTokens.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'اعلان پس از تکمیل قابلیت در آپدیت بعدی',
+                                style: TextStyle(
+                                  color: CalmTokens.muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ExcludeSemantics(child: _TogglePreview()),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: CalmTokens.teal50,
+                      borderRadius: BorderRadius.circular(CalmTokens.radius),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _BudgetIcon(
+                          Icons.shield_outlined,
+                          CalmTokens.card,
+                          CalmTokens.tealDark,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'تضمین حریم خصوصی بودجه',
+                                style: TextStyle(
+                                  color: CalmTokens.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'تمام محاسبات سقف بودجه به‌صورت آفلاین روی دستگاه تو انجام شده و هیچ آماری به سرور ارسال نمی‌شود.',
+                                style: TextStyle(
+                                  color: CalmTokens.ink2,
+                                  fontSize: 11,
+                                  height: 1.7,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BudgetBadge extends StatelessWidget {
+  const _BudgetBadge(this.label, this.bg, this.fg);
+  final String label;
+  final Color bg;
+  final Color fg;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(CalmTokens.radiusPill),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+class _BudgetIcon extends StatelessWidget {
+  const _BudgetIcon(this.icon, this.bg, this.fg);
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+    child: Icon(icon, color: fg, size: 20),
+  );
+}
+
+class _BudgetPreviewRow extends StatelessWidget {
+  const _BudgetPreviewRow({
+    required this.icon,
+    required this.bg,
+    required this.fg,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+  });
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+  final String title;
+  final String subtitle;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        _BudgetIcon(icon, bg, fg),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: CalmTokens.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: const TextStyle(color: CalmTokens.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(
+              color: fg,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TogglePreview extends StatelessWidget {

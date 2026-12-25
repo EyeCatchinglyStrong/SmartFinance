@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/router/app_router.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/core/theme/receipt_tokens.dart';
 import 'package:smartfinance/ui/receipt/receipt.dart';
 
@@ -469,5 +470,10 @@ class _BudgetRouteGoldenState extends State<_BudgetRouteGolden> {
   }
 
   @override
-  Widget build(BuildContext context) => SmartFinanceApp(router: _router);
+  Widget build(BuildContext context) => ProviderScope(
+    child: SmartFinanceApp(
+      router: _router,
+      designVersion: AppDesignVersion.receiptV1,
+    ),
+  );
 }

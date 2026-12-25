@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -225,8 +229,8 @@ class AmountFieldController extends ChangeNotifier {
 
     final enteredStr = parsed.entered.toString();
     final leadingZerosStripped = rawDigits.length - enteredStr.length;
-    final targetDigitsBeforeCursor =
-        (digitsBeforeCursor - leadingZerosStripped).clamp(0, enteredStr.length);
+    final targetDigitsBeforeCursor = (digitsBeforeCursor - leadingZerosStripped)
+        .clamp(0, enteredStr.length);
 
     final formatted = _projectText(parsed.minor, _mode);
     final nextOffset = _offsetAfterDigitCount(
@@ -321,7 +325,8 @@ class AmountField extends StatelessWidget {
         null;
     if (hasProviderScope) {
       return Consumer(
-        builder: (context, ref, _) => _buildBody(ref.watch(currencyModeProvider)),
+        builder: (context, ref, _) =>
+            _buildBody(ref.watch(currencyModeProvider)),
       );
     }
 
@@ -505,8 +510,18 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
             minHeight: ReceiptTokens.minTouchTarget,
           ),
           decoration: BoxDecoration(
-            color: backgroundColor,
-            border: Border.all(color: borderColor, width: borderWidth),
+            color: context.isCalmV2 ? CalmTokens.card : backgroundColor,
+            borderRadius: context.isCalmV2
+                ? BorderRadius.circular(CalmTokens.radiusSm)
+                : null,
+            boxShadow: context.isCalmV2 ? CalmTokens.cardShadow : null,
+            border: context.isCalmV2
+                ? (hasError
+                      ? Border.all(color: CalmTokens.red, width: 1.5)
+                      : focused
+                      ? Border.all(color: CalmTokens.primary, width: 2)
+                      : null)
+                : Border.all(color: borderColor, width: borderWidth),
           ),
           padding: const EdgeInsets.symmetric(
             horizontal: ReceiptTokens.inputHorizontalPadding,
@@ -523,7 +538,9 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.end,
                   inputFormatters: [_AmountInputFormatter(_controller)],
-                  cursorColor: ReceiptTokens.ink,
+                  cursorColor: context.isCalmV2
+                      ? CalmTokens.primary
+                      : ReceiptTokens.ink,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -593,10 +610,7 @@ class _AmountFieldBodyState extends State<_AmountFieldBody> {
           const SizedBox(height: ReceiptTokens.inputHelperGap),
           Text(
             widget.helper!,
-            style: const TextStyle(
-              fontSize: 12,
-              color: ReceiptTokens.fadedInk,
-            ),
+            style: const TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
           ),
         ],
       ],

@@ -179,4 +179,11 @@ void main() {
       );
     }
   });
+
+  test('regression: -19 Rials truncates toward zero to -1 Toman', () {
+    expect(formatFoundationMoney(-19, toman: true), '-۱');
+    expect(formatFoundationMoney(-19, toman: false), '-۱۹');
+    expect(formatMoney(-19, mode: CurrencyMode.toman), '۱- ${FormatLabels.toman}');
+    expect(formatMoney(-19, mode: CurrencyMode.rial), '۱۹- ${FormatLabels.rial}');
+  });
 }

@@ -211,8 +211,8 @@ class BankCardSlip extends ConsumerWidget {
                   Row(
                     children: [
                       Container(
-                        width: 38,
-                        height: 38,
+                        width: isV2 ? 38 : 36,
+                        height: isV2 ? 38 : 36,
                         alignment: Alignment.center,
                         decoration: isV2
                             ? BoxDecoration(

@@ -63,6 +63,9 @@ jobs:
               - 'catalog/**'
             mobile:
               - 'apps/mobile/**'
+              - 'scripts/generate-mobile-api.sh'
+              - 'scripts/setup-openapi-generator.sh'
+              - 'scripts/mobile-api/**'
               - 'testdata/**'
               - 'docs/design-system/fonts/**'
             contracts:
@@ -424,6 +427,9 @@ jobs:
 
       - name: Install mobile dependencies
         run: cd apps/mobile && flutter pub get
+
+      - name: Check generated mobile artifacts
+        run: make check-generated-mobile
 
       # Report-only until the pre-existing 118-file dart format backlog is cleared.
       - name: Format check (report-only)

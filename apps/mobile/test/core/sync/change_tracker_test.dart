@@ -120,4 +120,27 @@ void main() {
       expect(await changes(reopened), ['accounts:a']);
     },
   );
+
+  test('retrying a v3 upgrade preserves an existing outgoing queue', () async {
+    final dir = await Directory.systemTemp.createTemp('sync_upgrade_retry');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/device.sqlite');
+    final first = AppDatabase(NativeDatabase(file));
+    await first.customStatement(inserts['accounts']!);
+    expect(await changes(first), ['accounts:a']);
+    // Simulate an interrupted open after queue creation but before the version
+    // marker was persisted by Drift.
+    await first.customStatement('PRAGMA user_version = 2');
+    await first.close();
+
+    final retried = AppDatabase(NativeDatabase(file));
+    addTearDown(retried.close);
+    expect(await changes(retried), ['accounts:a']);
+    final version = await retried
+        .customSelect('PRAGMA user_version')
+        .getSingle();
+    expect(version.read<int>('user_version'), 3);
+    await retried.customStatement('UPDATE accounts SET updated_at = 9');
+    expect(await changes(retried), ['accounts:a']);
+  });
 }

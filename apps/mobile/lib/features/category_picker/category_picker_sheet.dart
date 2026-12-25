@@ -166,7 +166,9 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
                         final item = results[index];
                         if (isCalm) {
                           return InkWell(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(
+                              CalmTokens.radiusRow,
+                            ),
                             onTap: () => Navigator.pop(context, item),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(

@@ -42,6 +42,7 @@ abstract final class CalmTokens {
 
   static const Color teal = Color(0xFF0E9AA7);
   static const Color teal50 = Color(0xFFDDF3F5);
+  static const Color tealDark = Color(0xFF0A7D88);
 
   static const Color purple = Color(0xFF7C3AED);
   static const Color purple50 = Color(0xFFF0E8FE);
@@ -51,11 +52,24 @@ abstract final class CalmTokens {
 
   static const Color switchOff = Color(0xFFD1D5DB);
   static const Color scrim = Color(0x80111827);
+  static const Color transparent = Color(0x00000000);
+  static const Color white = Color(0xFFFFFFFF);
   static const Color whiteGlass = Color(0x24FFFFFF);
+  static const Color redLight = Color(0xFFFFD6D8);
+  static const Color greenGlass = Color(0x3316A34A);
+  static const Color redGlass = Color(0x33E5484D);
+  static const Color greenBright = Color(0xFF4ADE80);
+  static const Color redBright = Color(0xFFFCA5A5);
+  static const Color subtleShadowColor = Color(0x14101828);
+  static const Color actionShadowColor = Color(0x22101828);
 
   // Radii
   static const double radiusSm = 10;
+  static const double radiusMd = 12;
+  static const double radiusRow = 14;
   static const double radius = 16;
+  static const double radiusSubCard = 18;
+  static const double radiusCardMd = 20;
   static const double radiusLg = 22;
   static const double radiusNav = 24;
   static const double radiusDialog = 24;

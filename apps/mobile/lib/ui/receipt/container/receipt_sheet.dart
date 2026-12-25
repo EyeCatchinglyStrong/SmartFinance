@@ -133,65 +133,69 @@ class _SheetHeader extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: 16,
-      vertical: ReceiptTokens.containerSectionGap,
-    ),
-    decoration: const BoxDecoration(
-      color: ReceiptTokens.paper,
-      border: Border(
-        bottom: BorderSide(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
+  Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: ReceiptTokens.containerSectionGap,
       ),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: ReceiptTokens.ink,
-                  ),
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: ReceiptTokens.fadedInk,
-                  ),
-                ),
-              ],
-            ],
+      decoration: BoxDecoration(
+        color: isV2 ? CalmTokens.card : ReceiptTokens.paper,
+        border: Border(
+          bottom: BorderSide(
+            color: isV2 ? CalmTokens.line : ReceiptTokens.ink,
+            width: isV2 ? 1 : ReceiptTokens.actionBorderWidth,
           ),
         ),
-        const SizedBox(width: ReceiptTokens.containerGap),
-        ReceiptIconButton(
-          icon: Icons.close,
-          semanticLabel: closeLabel,
-          onPressed: onClose,
-        ),
-      ],
-    ),
-  );
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isV2 ? CalmTokens.ink : ReceiptTokens.ink,
+                    ),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isV2 ? CalmTokens.muted : ReceiptTokens.fadedInk,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: ReceiptTokens.containerGap),
+          ReceiptIconButton(
+            icon: Icons.close,
+            semanticLabel: closeLabel,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SheetFooter extends StatelessWidget {
@@ -200,17 +204,21 @@ class _SheetFooter extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: ReceiptTokens.slipPadding,
-    decoration: const BoxDecoration(
-      color: ReceiptTokens.paper,
-      border: Border(
-        top: BorderSide(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.actionBorderWidth,
+  Widget build(BuildContext context) {
+    final isV2 = context.isCalmV2;
+
+    return Container(
+      padding: ReceiptTokens.slipPadding,
+      decoration: BoxDecoration(
+        color: isV2 ? CalmTokens.card : ReceiptTokens.paper,
+        border: Border(
+          top: BorderSide(
+            color: isV2 ? CalmTokens.line : ReceiptTokens.ink,
+            width: isV2 ? 1 : ReceiptTokens.actionBorderWidth,
+          ),
         ),
       ),
-    ),
-    child: child,
-  );
+      child: child,
+    );
+  }
 }

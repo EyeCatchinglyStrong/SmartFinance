@@ -149,7 +149,7 @@ class DashboardSpendingSection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
       decoration: BoxDecoration(
         color: CalmTokens.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(CalmTokens.radiusLg),
         boxShadow: CalmTokens.cardShadow,
       ),
       child: Directionality(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_database.dart';
@@ -18,8 +19,13 @@ class AccountBalance {
   final int? reportedAt;
 }
 
+@visibleForTesting
+final localVaultOpenerProvider = Provider<Future<AppDatabase> Function()>(
+  (ref) => openLocalVault,
+);
+
 final localDatabaseProvider = FutureProvider<AppDatabase>((ref) {
-  final opening = openLocalVault();
+  final opening = ref.watch(localVaultOpenerProvider)();
   ref.onDispose(() {
     unawaited(
       opening.then<void>(
@@ -57,7 +63,6 @@ Stream<AccountBalance?> watchComputedBalance(
     LEFT JOIN transactions t
       ON t.account_id = a.id
       AND t.deleted_at IS NULL
-      AND t.occurred_at >= a.created_at
     WHERE a.id = ? AND a.deleted_at IS NULL
     GROUP BY a.id
     ''',

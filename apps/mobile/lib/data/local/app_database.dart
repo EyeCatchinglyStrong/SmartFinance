@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
+import 'package:sqlite3/sqlite3.dart' show SqlError, SqliteException;
 
 import '../../core/sync/change_tracker.dart';
 import 'fts.dart';
@@ -77,17 +78,73 @@ class AppDatabase extends _$AppDatabase {
         await createLedgerSearchIndex(this);
       });
     },
-    onUpgrade: (_, from, to) async {
+    onUpgrade: (migrator, from, to) async {
       if (from < 2 && to >= 2) {
-        await transaction(() => createLedgerSearchIndex(this));
+        // Rebuild taxonomy_categories so v1 databases pick up the expanded
+        // CHECK (kind IN (..., 'any')) constraint.
+        // ignore: experimental_member_use
+        await migrator.alterTable(TableMigration(taxonomyCategories));
+        await _retrySqliteBusy(() => repairLedgerSearchIndex(this));
       }
       if (from < 3 && to >= 3) {
-        await createSyncChanges(this);
+        await _retrySqliteBusy(() => createSyncChanges(this));
       }
     },
-    beforeOpen: (_) async {
+    beforeOpen: (details) async {
+      // Early v2 installations used the narrower taxonomy CHECK without
+      // changing user_version. Repair it once using the current table definition.
+      final previousVersion = details.versionBefore;
+      if (previousVersion != null && previousVersion >= 2) {
+        Future<bool> hasLegacyTaxonomy() async {
+          final row = await customSelect(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'taxonomy_categories'",
+          ).getSingle();
+          return row
+              .read<String>('sql')
+              .contains(
+                "CHECK (kind IN ('expense', 'income', 'transfer', 'neutral'))",
+              );
+        }
+
+        if (await hasLegacyTaxonomy()) {
+          // SQLite cannot change foreign_keys inside a transaction. Acquire the
+          // write lock before rechecking the schema for concurrent openers.
+          await customStatement('PRAGMA foreign_keys = OFF');
+          try {
+            await _retrySqliteBusy(
+              () => transaction(() async {
+                await customStatement(
+                  'UPDATE taxonomy_categories SET id = id WHERE 0',
+                );
+                if (await hasLegacyTaxonomy()) {
+                  // ignore: experimental_member_use
+                  final repair = TableMigration(taxonomyCategories);
+                  await createMigrator().alterTable(repair);
+                }
+              }),
+            );
+          } finally {
+            await customStatement('PRAGMA foreign_keys = ON');
+          }
+        }
+      }
+      if (previousVersion != null && previousVersion >= 1) {
+        await _retrySqliteBusy(() => repairLedgerSearchIndex(this));
+      }
       await customStatement('PRAGMA foreign_keys = ON');
-      await installChangeTracker(this);
+      if (details.versionNow >= 3) await installChangeTracker(this);
     },
   );
+}
+
+Future<T> _retrySqliteBusy<T>(Future<T> Function() action) async {
+  for (var attempt = 0; ; attempt++) {
+    try {
+      return await action();
+    } on SqliteException catch (error) {
+      if (error.resultCode != SqlError.SQLITE_BUSY || attempt >= 8) rethrow;
+      final delay = 25 * (1 << (attempt < 4 ? attempt : 4));
+      await Future<void>.delayed(Duration(milliseconds: delay));
+    }
+  }
 }

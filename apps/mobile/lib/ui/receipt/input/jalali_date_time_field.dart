@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_design_system.dart';
+import '../../../core/theme/calm_tokens.dart';
+
 import '../../../core/format/digits.dart';
 import '../../../core/format/jalali.dart';
 import '../../../core/l10n/format_labels.dart';
@@ -11,6 +14,17 @@ import '../container/receipt_sheet.dart';
 import '../surface/receipt_divider.dart';
 
 DateTime _defaultUtcClock() => DateTime.now().toUtc();
+
+BoxDecoration _pickerPanel(BuildContext context, {double borderWidth = 2}) =>
+    context.isCalmV2
+    ? BoxDecoration(
+        color: CalmTokens.bg,
+        borderRadius: BorderRadius.circular(CalmTokens.radiusRow),
+      )
+    : BoxDecoration(
+        color: ReceiptTokens.paper,
+        border: Border.all(color: ReceiptTokens.ink, width: borderWidth),
+      );
 
 /// Opens the Receipt-styled Jalali date & time picker inside a [ReceiptSheet]
 /// modal bottom sheet and resolves with the confirmed UTC [DateTime], or `null`
@@ -31,12 +45,8 @@ Future<DateTime?> showJalaliPicker(
 
   return navigator.push<DateTime>(
     _JalaliPickerSheetRoute(
-      builder: (sheetContext) => JalaliPickerSheet(
-        value: value,
-        min: min,
-        max: max,
-        clock: clock,
-      ),
+      builder: (sheetContext) =>
+          JalaliPickerSheet(value: value, min: min, max: max, clock: clock),
       capturedThemes: InheritedTheme.capture(
         from: context,
         to: navigator.context,
@@ -46,6 +56,7 @@ Future<DateTime?> showJalaliPicker(
         localizations.bottomSheetLabel,
       ),
       openerFocus: openerFocus,
+      calm: context.isCalmV2,
     ),
   );
 }
@@ -167,9 +178,7 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
     final labelColor = interactive
         ? ReceiptTokens.ink
         : ReceiptTokens.fadedInk.withValues(alpha: 0.65);
-    final textColor = interactive
-        ? ReceiptTokens.ink
-        : ReceiptTokens.fadedInk;
+    final textColor = interactive ? ReceiptTokens.ink : ReceiptTokens.fadedInk;
     final iconColor = interactive
         ? ReceiptTokens.fadedInk
         : ReceiptTokens.fadedInk.withValues(alpha: 0.55);
@@ -197,11 +206,21 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
           value: displayText,
           child: Material(
             type: MaterialType.transparency,
-            clipBehavior: Clip.hardEdge,
+            clipBehavior: context.isCalmV2 ? Clip.antiAlias : Clip.hardEdge,
             child: Ink(
               decoration: BoxDecoration(
-                color: backgroundColor,
-                border: Border.all(color: borderColor, width: borderWidth),
+                color: context.isCalmV2 ? CalmTokens.card : backgroundColor,
+                borderRadius: context.isCalmV2
+                    ? BorderRadius.circular(CalmTokens.radiusSm)
+                    : null,
+                boxShadow: context.isCalmV2 ? CalmTokens.cardShadow : null,
+                border: context.isCalmV2
+                    ? (hasError
+                          ? Border.all(color: CalmTokens.red, width: 1.5)
+                          : focused
+                          ? Border.all(color: CalmTokens.primary, width: 2)
+                          : null)
+                    : Border.all(color: borderColor, width: borderWidth),
               ),
               child: InkWell(
                 focusNode: _focusNode,
@@ -227,7 +246,9 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
                             size: ReceiptTokens.actionIconSize,
                             color: iconColor,
                           ),
-                          const SizedBox(width: ReceiptTokens.inputAdornmentGap),
+                          const SizedBox(
+                            width: ReceiptTokens.inputAdornmentGap,
+                          ),
                           Expanded(
                             child: Text(
                               displayText,
@@ -241,7 +262,9 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: ReceiptTokens.inputAdornmentGap),
+                          const SizedBox(
+                            width: ReceiptTokens.inputAdornmentGap,
+                          ),
                           Icon(
                             Icons.keyboard_arrow_down,
                             size: ReceiptTokens.actionIconSize,
@@ -270,10 +293,7 @@ class _JalaliDateTimeFieldState extends State<JalaliDateTimeField> {
           const SizedBox(height: ReceiptTokens.inputHelperGap),
           Text(
             widget.helper!,
-            style: const TextStyle(
-              fontSize: 12,
-              color: ReceiptTokens.fadedInk,
-            ),
+            style: const TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
           ),
         ],
       ],
@@ -378,8 +398,7 @@ class _JalaliPickerSheetState extends State<JalaliPickerSheet> {
     return utc;
   }
 
-  int _dayKey(int year, int month, int day) =>
-      year * 10000 + month * 100 + day;
+  int _dayKey(int year, int month, int day) => year * 10000 + month * 100 + day;
 
   int _monthKey(int year, int month) => year * 100 + month;
 
@@ -434,10 +453,12 @@ class _JalaliPickerSheetState extends State<JalaliPickerSheet> {
     final key = _dayKey(year, month, day);
     final minHour = key == _minDayKey ? _minTehran.hour : 0;
     final maxHour = key == _maxDayKey ? _maxTehran.hour : 23;
-    final minMinute =
-        (key == _minDayKey && hour == minHour) ? _minTehran.minute : 0;
-    final maxMinute =
-        (key == _maxDayKey && hour == maxHour) ? _maxTehran.minute : 59;
+    final minMinute = (key == _minDayKey && hour == minHour)
+        ? _minTehran.minute
+        : 0;
+    final maxMinute = (key == _maxDayKey && hour == maxHour)
+        ? _maxTehran.minute
+        : 59;
     return (
       minHour: minHour,
       maxHour: maxHour,
@@ -530,7 +551,11 @@ class _JalaliPickerSheetState extends State<JalaliPickerSheet> {
 
     final selectedKey = _dayKey(_selectedYear, _selectedMonth, _selectedDay);
     final todayKey = _dayKey(today.year, today.month, today.day);
-    final yesterdayKey = _dayKey(yesterday.year, yesterday.month, yesterday.day);
+    final yesterdayKey = _dayKey(
+      yesterday.year,
+      yesterday.month,
+      yesterday.day,
+    );
 
     final timeBounds = _timeBoundsForDay(
       _selectedYear,
@@ -614,7 +639,8 @@ class _JalaliPickerSheetState extends State<JalaliPickerSheet> {
             todayKey: todayKey,
             weekdayIndices: _saturdayFirstWeekdayIndices,
             weekdayShortLabels: _saturdayFirstShortLabels,
-            isDayEnabled: (day) => _isDayInRange(_displayedYear, _displayedMonth, day),
+            isDayEnabled: (day) =>
+                _isDayInRange(_displayedYear, _displayedMonth, day),
             onSelectDay: (day) =>
                 _selectDate(_displayedYear, _displayedMonth, day),
           ),
@@ -639,20 +665,24 @@ class _JalaliPickerSheetState extends State<JalaliPickerSheet> {
               vertical: ReceiptTokens.actionRowVerticalPadding,
             ),
             decoration: BoxDecoration(
-              color: ReceiptTokens.softYellow.withValues(alpha: 0.4),
-              border: Border.all(
-                color: ReceiptTokens.ink.withValues(alpha: 0.4),
-                width: ReceiptTokens.actionThinBorderWidth,
-              ),
+              color: context.isCalmV2
+                  ? CalmTokens.primary50
+                  : ReceiptTokens.softYellow.withValues(alpha: 0.4),
+              borderRadius: context.isCalmV2
+                  ? BorderRadius.circular(CalmTokens.radiusRow)
+                  : null,
+              border: context.isCalmV2
+                  ? null
+                  : Border.all(
+                      color: ReceiptTokens.ink.withValues(alpha: 0.4),
+                      width: ReceiptTokens.actionThinBorderWidth,
+                    ),
             ),
             child: Row(
               children: [
                 const Text(
                   'انتخاب فعلی:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ReceiptTokens.fadedInk,
-                  ),
+                  style: TextStyle(fontSize: 12, color: ReceiptTokens.fadedInk),
                 ),
                 const SizedBox(width: ReceiptTokens.containerGap),
                 Expanded(
@@ -719,12 +749,9 @@ class _MonthNavigationHeader extends StatelessWidget {
         horizontal: ReceiptTokens.containerGap,
         vertical: ReceiptTokens.topBarVerticalPadding,
       ),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
+      decoration: _pickerPanel(
+        context,
+        borderWidth: ReceiptTokens.actionBorderWidth,
       ),
       child: Row(
         children: [
@@ -789,12 +816,9 @@ class _JalaliMonthGrid extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(ReceiptTokens.containerGap),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.actionBorderWidth,
-        ),
+      decoration: _pickerPanel(
+        context,
+        borderWidth: ReceiptTokens.actionBorderWidth,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -826,7 +850,8 @@ class _JalaliMonthGrid extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const ReceiptDivider(style: ReceiptDividerStyle.dotted),
+          if (!context.isCalmV2)
+            const ReceiptDivider(style: ReceiptDividerStyle.dotted),
           const SizedBox(height: 6),
           for (var week = 0; week < weekCount; week++) ...[
             if (week > 0) const SizedBox(height: 2),
@@ -908,6 +933,7 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calm = context.isCalmV2;
     final backgroundColor = selected
         ? ReceiptTokens.ink
         : (isToday && enabled)
@@ -940,11 +966,22 @@ class _DayCell extends StatelessWidget {
       label: semanticLabel,
       child: Material(
         type: MaterialType.transparency,
-        clipBehavior: Clip.hardEdge,
+        clipBehavior: calm ? Clip.antiAlias : Clip.hardEdge,
         child: Ink(
           decoration: BoxDecoration(
-            color: backgroundColor,
-            border: Border.all(color: borderColor, width: borderWidth),
+            color: calm
+                ? (selected
+                      ? CalmTokens.primary
+                      : isToday && enabled
+                      ? CalmTokens.primary50
+                      : CalmTokens.transparent)
+                : backgroundColor,
+            borderRadius: calm
+                ? BorderRadius.circular(CalmTokens.radiusSm)
+                : null,
+            border: calm
+                ? null
+                : Border.all(color: borderColor, width: borderWidth),
           ),
           child: InkWell(
             onTap: onTap,
@@ -968,7 +1005,13 @@ class _DayCell extends StatelessWidget {
                       fontWeight: (selected || isToday)
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: textColor,
+                      color: calm && enabled
+                          ? (selected
+                                ? CalmTokens.white
+                                : isFriday
+                                ? CalmTokens.redDark
+                                : CalmTokens.ink)
+                          : textColor,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -1013,12 +1056,9 @@ class _TimeSelectionBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(ReceiptTokens.containerGap),
-      decoration: BoxDecoration(
-        color: ReceiptTokens.paper,
-        border: Border.all(
-          color: ReceiptTokens.ink,
-          width: ReceiptTokens.inputBorderWidth,
-        ),
+      decoration: _pickerPanel(
+        context,
+        borderWidth: ReceiptTokens.inputBorderWidth,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1045,11 +1085,19 @@ class _TimeSelectionBox extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: ReceiptTokens.softYellow,
-                    border: Border.all(
-                      color: ReceiptTokens.ink,
-                      width: ReceiptTokens.actionThinBorderWidth,
-                    ),
+                    color: context.isCalmV2
+                        ? CalmTokens.card
+                        : ReceiptTokens.softYellow,
+                    borderRadius: context.isCalmV2
+                        ? BorderRadius.circular(CalmTokens.radiusSm)
+                        : null,
+                    boxShadow: context.isCalmV2 ? CalmTokens.cardShadow : null,
+                    border: context.isCalmV2
+                        ? null
+                        : Border.all(
+                            color: ReceiptTokens.ink,
+                            width: ReceiptTokens.actionThinBorderWidth,
+                          ),
                   ),
                   child: Text(
                     formattedTime,
@@ -1145,18 +1193,25 @@ class _TimeUnitStepper extends StatelessWidget {
           ),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: const BoxDecoration(
-            color: ReceiptTokens.softYellow,
-            border: Border(
-              top: BorderSide(
-                color: ReceiptTokens.ink,
-                width: ReceiptTokens.actionThinBorderWidth,
-              ),
-              bottom: BorderSide(
-                color: ReceiptTokens.ink,
-                width: ReceiptTokens.actionThinBorderWidth,
-              ),
-            ),
+          decoration: BoxDecoration(
+            color: context.isCalmV2
+                ? CalmTokens.card
+                : ReceiptTokens.softYellow,
+            borderRadius: context.isCalmV2
+                ? BorderRadius.circular(CalmTokens.radiusSm)
+                : null,
+            border: context.isCalmV2
+                ? null
+                : const Border(
+                    top: BorderSide(
+                      color: ReceiptTokens.ink,
+                      width: ReceiptTokens.actionThinBorderWidth,
+                    ),
+                    bottom: BorderSide(
+                      color: ReceiptTokens.ink,
+                      width: ReceiptTokens.actionThinBorderWidth,
+                    ),
+                  ),
           ),
           child: Text(
             valueText,
@@ -1186,13 +1241,22 @@ class _JalaliPickerSheetRoute extends ModalBottomSheetRoute<DateTime> {
     super.barrierLabel,
     super.barrierOnTapHint,
     required this.openerFocus,
+    required bool calm,
   }) : super(
          isScrollControlled: true,
-         backgroundColor: ReceiptTokens.paper,
+         backgroundColor: calm ? CalmTokens.card : ReceiptTokens.paper,
          elevation: 0,
-         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+         shape: RoundedRectangleBorder(
+           borderRadius: calm
+               ? const BorderRadius.vertical(
+                   top: Radius.circular(CalmTokens.radiusSheet),
+                 )
+               : BorderRadius.zero,
+         ),
          clipBehavior: Clip.hardEdge,
-         modalBarrierColor: ReceiptTokens.desk.withValues(alpha: 0.75),
+         modalBarrierColor: calm
+             ? CalmTokens.scrim
+             : ReceiptTokens.desk.withValues(alpha: 0.75),
          isDismissible: true,
          enableDrag: true,
          showDragHandle: false,
