@@ -60,6 +60,15 @@ func TestInterpretUseCase_Success(t *testing.T) {
 	if resp.ModelID != "e5-small-v1" || resp.Confidence != 0.86 {
 		t.Fatalf("unexpected provenance: %+v", resp)
 	}
+	// Feature 022 labels a transaction with the resolved merchant, so the merchant's own
+	// category has to survive the mapping instead of being inferred from CategoryIDs.
+	if len(resp.Filter.Merchants) != 1 {
+		t.Fatalf("expected one merchant, got %+v", resp.Filter.Merchants)
+	}
+	m := resp.Filter.Merchants[0]
+	if m.MerchantKey != "lamiz" || m.DisplayNameFA != "کافه لمیز" || m.CategoryID != "food.cafe" {
+		t.Fatalf("unexpected merchant mapping: %+v", m)
+	}
 }
 
 func TestInterpretUseCase_ValidationAndUnavailable(t *testing.T) {
