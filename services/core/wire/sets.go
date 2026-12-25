@@ -234,7 +234,7 @@ func ProvideAIAdapter(cfg *bootstrap.Config, aiClient *aigrpc.Client, metrics *o
 }
 
 // ProvideClassifyController builds POST /v1/classify with quota, idempotency, scrubbing, and AI breaker.
-func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metrics *observability.Registry) *v1.ClassifyController {
+func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metrics *observability.Registry, redisClient *infraRedis.Client) *v1.ClassifyController {
 	var classifier ports.AIClassifier
 	if ai != nil {
 		classifier = ai
@@ -243,22 +243,48 @@ func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metric
 		classifier,
 		infraClassify.NewPIIScrubber(),
 		infraClassify.NewMemoryQuotaStore(),
-		infraClassify.NewMemoryIdempotencyStore(),
+		provideIdempotencyStore(redisClient),
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	).WithMetrics(metrics)
 	return v1.NewClassifyController(uc)
 }
 
+// ProvideClassifyJobsController builds POST and GET /v1/classify/jobs. Jobs are
+// shared with core-worker through Redis, so without REDIS_URL the routes are not
+// mounted.
+func ProvideClassifyJobsController(redisClient *infraRedis.Client, uow ports.UnitOfWork) *v1.ClassifyJobsController {
+	if redisClient == nil {
+		return nil
+	}
+	return v1.NewClassifyJobsController(classifyUseCase.NewJobs(
+		uow,
+		infraClassify.NewRedisJobStore(redisClient.Raw()),
+		infraClassify.NewPIIScrubber(),
+		provideIdempotencyStore(redisClient),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	))
+}
+
+// provideIdempotencyStore shares idempotency records and locks through Redis
+// when it is configured; a single process can keep them in memory.
+func provideIdempotencyStore(redisClient *infraRedis.Client) ports.IdempotencyStore {
+	if redisClient == nil {
+		return infraClassify.NewMemoryIdempotencyStore()
+	}
+	return infraClassify.NewRedisIdempotencyStore(redisClient.Raw())
+}
+
 // ProvideFeedbackController builds POST /v1/feedback writing feedback.submitted to core.outbox_events.
-func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork) *v1.FeedbackController {
+func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork, redisClient *infraRedis.Client) *v1.FeedbackController {
 	tax := infraClassify.NewTaxonomyAdapter(uow)
 	uc := classifyUseCase.NewFeedback(
 		uow,
 		infraClassify.NewHMACContributorHasher(cfg.FeedbackHMACKey),
 		infraClassify.NewPIIScrubber(),
 		infraClassify.NewMemoryQuotaStore(),
-		infraClassify.NewMemoryIdempotencyStore(),
+		provideIdempotencyStore(redisClient),
 		tax,
 		tax,
 		slog.Default(),
@@ -513,6 +539,7 @@ func ProvideRouter(
 	catalogTelemetryCtrl *v1.CatalogTelemetryController,
 	dictCtrl *v1.CatalogDictionaryController,
 	searchCtrl *v1.SearchController,
+	jobsCtrl *v1.ClassifyJobsController,
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
@@ -530,6 +557,7 @@ func ProvideRouter(
 		CatalogTelemetryCtrl: catalogTelemetryCtrl,
 		DictionaryCtrl:       dictCtrl,
 		SearchCtrl:           searchCtrl,
+		ClassifyJobsCtrl:     jobsCtrl,
 		Metrics:              metrics,
 	})
 }
@@ -564,5 +592,6 @@ var PresentationSet = wire.NewSet(
 	ProvideCatalogTelemetryController,
 	ProvideDictionaryController,
 	ProvideSearchController,
+	ProvideClassifyJobsController,
 	ProvideRouter,
 )

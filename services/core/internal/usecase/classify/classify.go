@@ -184,20 +184,24 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 	}
 
 	idemKey := "classify|" + req.IdempotencyKey
-	rec, err := u.idem.Get(ctx, caller.DeviceID, idemKey)
+	rec, token, err := reserve(ctx, u.idem, caller.DeviceID, idemKey, hash)
 	if err != nil {
-		return nil, fmt.Errorf("read idempotency record: %w", err)
+		return nil, err
 	}
 	if rec != nil {
-		if rec.RequestHash != hash {
-			return nil, exceptions.NewConflictError("Idempotency-Key was already used with a different request")
-		}
 		var resp Response
 		if err := json.Unmarshal(rec.Body, &resp); err != nil {
 			return nil, fmt.Errorf("decode stored response: %w", err)
 		}
 		return &Result{Response: resp, Body: rec.Body, Replayed: true}, nil
 	}
+	// Every path that does not store a response frees the key for a retry.
+	answered := false
+	defer func() {
+		if !answered {
+			unlock(ctx, u.idem, caller.DeviceID, idemKey, token, u.log)
+		}
+	}()
 
 	latest, err := u.taxonomy.LatestVersion(ctx)
 	if err != nil {
@@ -264,7 +268,10 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 	if err != nil {
 		return nil, fmt.Errorf("encode response: %w", err)
 	}
-	if err := u.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
+	// The work is done: even if storing fails, the lock stays until it expires
+	// so an immediate retry cannot take quota twice.
+	answered = true
+	if err := u.idem.Complete(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
 		// The caller still gets its answer; only replay protection is lost.
 		u.log.Error("could not store idempotent response", "error", err)
 	}

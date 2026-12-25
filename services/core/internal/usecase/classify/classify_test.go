@@ -77,25 +77,41 @@ func (q *fakeQuota) Release(_ context.Context, subject, day string, n int) error
 
 type fakeIdem struct {
 	recs   map[string]ports.IdempotencyRecord
+	locks  map[string]string
 	puts   int
 	putErr error
 }
 
-func newIdem() *fakeIdem { return &fakeIdem{recs: map[string]ports.IdempotencyRecord{}} }
-
-func (f *fakeIdem) Get(_ context.Context, subject, key string) (*ports.IdempotencyRecord, error) {
-	if r, ok := f.recs[subject+"|"+key]; ok {
-		return &r, nil
-	}
-	return nil, nil
+func newIdem() *fakeIdem {
+	return &fakeIdem{recs: map[string]ports.IdempotencyRecord{}, locks: map[string]string{}}
 }
 
-func (f *fakeIdem) Put(_ context.Context, subject, key string, rec ports.IdempotencyRecord, _ time.Duration) error {
+func (f *fakeIdem) Acquire(_ context.Context, subject, key string, _ time.Duration) (*ports.IdempotencyRecord, string, error) {
+	k := subject + "|" + key
+	if r, ok := f.recs[k]; ok {
+		return &r, "", nil
+	}
+	if f.locks[k] != "" {
+		return nil, "", nil
+	}
+	f.locks[k] = "token"
+	return nil, "token", nil
+}
+
+func (f *fakeIdem) Complete(_ context.Context, subject, key string, rec ports.IdempotencyRecord, _ time.Duration) error {
 	if f.putErr != nil {
 		return f.putErr
 	}
 	f.puts++
 	f.recs[subject+"|"+key] = rec
+	delete(f.locks, subject+"|"+key)
+	return nil
+}
+
+func (f *fakeIdem) Release(_ context.Context, subject, key, token string) error {
+	if f.locks[subject+"|"+key] == token {
+		delete(f.locks, subject+"|"+key)
+	}
 	return nil
 }
 
