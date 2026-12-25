@@ -250,6 +250,23 @@ func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metric
 	return v1.NewClassifyController(uc)
 }
 
+// ProvideClassifyJobsController builds POST and GET /v1/classify/jobs. Jobs are
+// shared with core-worker through Redis, so without REDIS_URL the routes are not
+// mounted.
+func ProvideClassifyJobsController(redisClient *infraRedis.Client, uow ports.UnitOfWork) *v1.ClassifyJobsController {
+	if redisClient == nil {
+		return nil
+	}
+	return v1.NewClassifyJobsController(classifyUseCase.NewJobs(
+		uow,
+		infraClassify.NewRedisJobStore(redisClient.Raw()),
+		infraClassify.NewPIIScrubber(),
+		infraClassify.NewMemoryIdempotencyStore(),
+		infraClassify.NewTaxonomyAdapter(uow),
+		slog.Default(),
+	))
+}
+
 // ProvideFeedbackController builds POST /v1/feedback writing feedback.submitted to core.outbox_events.
 func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork) *v1.FeedbackController {
 	tax := infraClassify.NewTaxonomyAdapter(uow)
@@ -317,14 +334,19 @@ func ProvideCatalogTelemetryController(cfg *bootstrap.Config, db *gorm.DB, ai *a
 }
 
 // ProvideDictionaryController builds GET /v1/catalog/merchant-dictionary.
-func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.CatalogDictionaryController {
+func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork, redisClient *infraRedis.Client) *v1.CatalogDictionaryController {
+	// core-worker invalidates this cache, so it must be shared when Redis exists.
+	var store infraCache.KVStore = infraCache.NewInMemoryKVStore()
+	if redisClient != nil {
+		store = infraCache.NewRedisKVStore(redisClient.Raw())
+	}
 	var knowledge ports.AIKnowledge
 	if ai != nil {
 		knowledge = ai
 	}
 	uc := classifyUseCase.NewDictionary(
 		knowledge,
-		infraCache.NewInMemoryKVStore(),
+		store,
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	)
@@ -513,6 +535,7 @@ func ProvideRouter(
 	catalogTelemetryCtrl *v1.CatalogTelemetryController,
 	dictCtrl *v1.CatalogDictionaryController,
 	searchCtrl *v1.SearchController,
+	jobsCtrl *v1.ClassifyJobsController,
 	metrics *observability.Registry,
 ) *gin.Engine {
 	return routes.SetupRouter(routes.RouterConfig{
@@ -530,6 +553,7 @@ func ProvideRouter(
 		CatalogTelemetryCtrl: catalogTelemetryCtrl,
 		DictionaryCtrl:       dictCtrl,
 		SearchCtrl:           searchCtrl,
+		ClassifyJobsCtrl:     jobsCtrl,
 		Metrics:              metrics,
 	})
 }
@@ -564,5 +588,6 @@ var PresentationSet = wire.NewSet(
 	ProvideCatalogTelemetryController,
 	ProvideDictionaryController,
 	ProvideSearchController,
+	ProvideClassifyJobsController,
 	ProvideRouter,
 )
