@@ -188,6 +188,8 @@ class LedgerTransaction {
     String? note,
     List<LedgerSplitItem>? splits,
     ClassificationLevel? level,
+    String? modelId,
+    String? promptVersion,
     int? confidencePercent,
   }) {
     return LedgerTransaction(
@@ -206,8 +208,8 @@ class LedgerTransaction {
       trackingCode: trackingCode,
       source: source,
       level: level ?? this.level,
-      modelId: modelId,
-      promptVersion: promptVersion,
+      modelId: modelId ?? this.modelId,
+      promptVersion: promptVersion ?? this.promptVersion,
       confidencePercent: confidencePercent ?? this.confidencePercent,
       isBusiness: isBusiness ?? this.isBusiness,
       note: note ?? this.note,
