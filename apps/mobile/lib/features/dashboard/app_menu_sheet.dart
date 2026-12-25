@@ -107,6 +107,7 @@ class AppMenuSheet extends ConsumerWidget {
                   context.push('/ledger/trash');
                 },
               ),
+              _spacesItem(context, isCalm),
               _MenuItem(
                 icon: Icons.cloud_outlined,
                 title: 'همگام‌سازی ابری',
@@ -188,6 +189,7 @@ class AppMenuSheet extends ConsumerWidget {
             ),
             const ReceiptDivider(style: ReceiptDividerStyle.dotted),
             const SizedBox(height: 8),
+            _spacesItem(context, isCalm),
             _MenuItem(
               icon: Icons.cloud_outlined,
               title: 'همگام‌سازی ابری',
@@ -307,3 +309,15 @@ class _MenuItem extends StatelessWidget {
     );
   }
 }
+
+Widget _spacesItem(BuildContext context, bool isCalm) => _MenuItem(
+  icon: Icons.groups_outlined,
+  title: 'فضاهای اشتراکی و دانگ',
+  subtitle: 'گروه‌ها، هزینه‌ها و وضعیت تسویه',
+  isCalm: isCalm,
+  onTap: () {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push('/spaces');
+  },
+);

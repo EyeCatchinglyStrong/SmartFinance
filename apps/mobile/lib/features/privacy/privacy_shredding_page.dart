@@ -12,7 +12,7 @@ import '../../data/local/repositories/settings_repository.dart';
 import '../../data/local/vault.dart';
 import '../../data/remote/core_api_client.dart';
 import '../../ui/receipt/receipt.dart';
-import '../auth/data/token_store.dart';
+import '../../core/network/api_client.dart';
 import 'widgets/skeleton_consent_tile.dart';
 
 /// S15 Privacy Audit & Account Shredding screen (Figma S15 / 017-privacy-shredding).
@@ -70,7 +70,7 @@ class _PrivacyShreddingPageState extends ConsumerState<PrivacyShreddingPage> {
       } catch (_) {}
 
       try {
-        await SecureTokenStore().clear();
+        await ref.read(tokenStoreProvider).clear();
       } catch (_) {}
 
       try {

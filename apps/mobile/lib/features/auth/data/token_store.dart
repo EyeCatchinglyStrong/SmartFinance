@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Persisted guest/user session credentials.
@@ -22,8 +23,13 @@ abstract interface class TokenStore {
   Future<void> clear();
 }
 
+/// Notifies session-scoped readers after credentials have been removed.
+mixin SessionClearEvents {
+  final sessionClears = ValueNotifier<int>(0);
+}
+
 /// Production TokenStore backed by Android Keystore via FlutterSecureStorage.
-class SecureTokenStore implements TokenStore {
+class SecureTokenStore with SessionClearEvents implements TokenStore {
   SecureTokenStore([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
 
@@ -67,11 +73,12 @@ class SecureTokenStore implements TokenStore {
     await _storage.delete(key: _kDeviceId);
     await _storage.delete(key: _kAccessToken);
     await _storage.delete(key: _kRefreshToken);
+    sessionClears.value++;
   }
 }
 
 /// In-memory TokenStore for unit and widget tests.
-class InMemoryTokenStore implements TokenStore {
+class InMemoryTokenStore with SessionClearEvents implements TokenStore {
   DeviceSession? _session;
 
   @override
@@ -85,5 +92,6 @@ class InMemoryTokenStore implements TokenStore {
   @override
   Future<void> clear() async {
     _session = null;
+    sessionClears.value++;
   }
 }
