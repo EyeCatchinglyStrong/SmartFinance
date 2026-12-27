@@ -47,7 +47,8 @@ class Settings(BaseSettings):
     t_auto: float = Field(default=0.90, gt=0.0, le=1.0)
     t_suggest: float = Field(default=0.55, ge=0.0, lt=1.0)
     max_batch_items: int = Field(default=50, ge=1, le=500)
-    level_timeout_s: float = Field(default=2.5, gt=0.0)
+    # Below core-api's CLASSIFY_TIMEOUT (8 s), or core gives up on an answer still coming.
+    level_timeout_s: float = Field(default=6.0, gt=0.0)
 
     # Durable stores. Unset means in-memory: fine locally, but nothing survives a
     # restart and replicas do not share what they learn.
@@ -81,6 +82,9 @@ class Settings(BaseSettings):
 
     # Help assistant: how close a question must be to an article to be in scope (CSLS).
     assistant_min_score: float = Field(default=0.0, ge=-2.0, le=2.0)
+    # For the LLM, retries and failover included. Past it the closest article is the answer.
+    # Below core-api's 5 s KnowledgeTimeout.
+    assistant_timeout_s: float = Field(default=4.0, gt=0.0)
 
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None
@@ -120,7 +124,8 @@ class Settings(BaseSettings):
     llm_fallback_model: str = ""
     # The order providers are tried in. A provider left out gets no traffic.
     llm_order: tuple[ProviderName, ...] = ("primary", "fallback")
-    llm_timeout_s: float = Field(default=2.0, gt=0.0)
+    # One provider attempt. Hosted answers take up to 3.3 s at p95 (evals/README.md).
+    llm_timeout_s: float = Field(default=4.0, gt=0.0)
     llm_max_retries: int = Field(default=1, ge=0, le=3)
     # Per replica. With N replicas the cluster-wide cap is N times this.
     llm_daily_token_budget: int = Field(default=2_000_000, ge=0)
@@ -142,16 +147,20 @@ class Settings(BaseSettings):
     stt_model: str = "groq.whisper-large-v3"
     # Tried once on the same endpoint if the first model fails.
     stt_fallback_model: str = "whisper-1"
-    stt_timeout_s: float = Field(default=20.0, gt=0.0)
+    # One model's turn. The fallback model gets what is left of voice_timeout_s.
+    stt_timeout_s: float = Field(default=12.0, gt=0.0)
     # Merchant names sent as recognition vocabulary. Brand names are where Persian
     # recognition fails; 0 turns the vocabulary off.
     stt_vocabulary_chars: int = Field(default=700, ge=0, le=4000)
     # Voice labelling gets its own LLM timeout and its own budget. Classification is a
-    # background batch where 2 s is the right answer; this is a person holding a phone
-    # waiting for one answer, and its prompt carries the taxonomy and the candidate rows,
-    # so it does not fit in the batch timeout. Measured: the batch timeout made every
-    # voice call fall back to the deterministic matcher without an error.
+    # background batch with a short limit; this is a person holding a phone waiting for one
+    # answer, and its prompt carries the taxonomy and the candidate rows, so it does not fit
+    # in the batch timeout. Measured: the batch timeout made every voice call fall back to
+    # the deterministic matcher without an error.
     voice_llm_timeout_s: float = Field(default=12.0, gt=0.0)
+    # Everything a voice call waits for, together. Below core's VoiceTimeout (25 s), so the
+    # deterministic matcher still gets to answer when recognition or the LLM is slow.
+    voice_timeout_s: float = Field(default=22.0, gt=0.0)
     # A phrase asked twice inside this window is the same question: the user tapped
     # again, or the app retried. Short, because the cached value holds the transcript
     # and the ledger moves on. Zero entries turns the cache off.

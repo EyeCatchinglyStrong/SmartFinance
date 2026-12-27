@@ -62,6 +62,7 @@ class FakeLlm:
     models: list[str] = field(default_factory=list)
     keys: list[str] = field(default_factory=list)
     port: int = 0
+    delay_s: float = 0.0
 
     @property
     def url(self) -> str:
@@ -74,6 +75,7 @@ class FakeLlm:
         self.models.append(body["model"])
         if "authorization: " in head:
             self.keys.append(head.split("authorization: ")[1].split("\r\n")[0])
+        await asyncio.sleep(self.delay_s)
         answer = {"results": [{"ref": "0", "category_id": self.category_id, "confidence": 1.0}]}
         payload = json.dumps(
             {"model": body["model"], "choices": [{"message": {"content": json.dumps(answer)}}]}
@@ -521,6 +523,23 @@ class TestRouting:
         assert isinstance(primary, OpenAICompatibleProvider)
         assert primary._client.timeout.read == 0.25
         assert components.gateway._max_retries == 3
+
+
+async def test_default_timeouts_let_a_hosted_llm_answer(
+    endpoints: tuple[FakeLlm, FakeLlm],
+) -> None:
+    # 3.3 s is the p95 batch latency measured with the hosted provider (evals/README.md).
+    # The old defaults, 2 s a call and 2.5 s a level, cut off nearly every answer.
+    slow, _ = endpoints
+    slow.delay_s = 3.3
+    components = build_components(
+        Settings(_env_file=None, retrieval_enabled=False, llm_base_url=slow.url, llm_model="m")
+    )
+
+    [prediction] = await components.cascade.classify([CAFE])
+
+    assert prediction.level is Level.LLM
+    assert len(slow.models) == 1  # answered on the first attempt
 
 
 class TestGatewayReroute:

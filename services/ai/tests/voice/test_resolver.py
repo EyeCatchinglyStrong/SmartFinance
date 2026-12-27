@@ -1,3 +1,4 @@
+import asyncio
 import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -7,7 +8,7 @@ import pytest
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary
 from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
-from smartfinance_ai.llm.types import ProviderError
+from smartfinance_ai.llm.types import CompletionRequest, CompletionResult, ProviderError
 from smartfinance_ai.voice.merchants import CatalogMerchantResolver, MerchantResolution
 from smartfinance_ai.voice.resolver import VoiceLabelError, VoiceLabelResolver
 from smartfinance_ai.voice.transcribe import SttError, Transcript
@@ -77,6 +78,7 @@ def _resolver(
     gateway: LlmGateway | None = None,
     transcriber: _FakeTranscriber | None = None,
     vocabulary: str = "اسنپ، شاتل",
+    timeout_s: float = 22.0,
 ) -> VoiceLabelResolver:
     return VoiceLabelResolver(
         TAXONOMY,
@@ -84,6 +86,7 @@ def _resolver(
         transcriber=transcriber,
         gateway=gateway,
         vocabulary=vocabulary,
+        timeout_s=timeout_s,
     )
 
 
@@ -353,6 +356,40 @@ class TestDegradation:
         result = await _resolver(None).resolve(candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ")
 
         assert "تومان" in result.proposals[0].reason_fa
+
+
+class TestTimeBudget:
+    """Core gives a voice call 25 s. Whatever is slow, the answer must come before that."""
+
+    async def test_an_llm_that_hangs_still_ends_in_a_match(self) -> None:
+        class Hanging(ScriptedProvider):
+            async def complete(self, request: CompletionRequest) -> CompletionResult:
+                await asyncio.sleep(30)
+                raise AssertionError("never answers")
+
+        gateway = LlmGateway([Hanging([])], TokenBudget(1_000_000))
+
+        async with asyncio.timeout(5):
+            result = await _resolver(gateway, timeout_s=0.05).resolve(
+                candidates=ROWS, now=NOW, transcript="۱۲۰ اسنپ"
+            )
+
+        assert result.outcome is VoiceOutcome.MATCHED
+        assert result.level != "llm"
+
+    async def test_speech_recognition_that_hangs_is_reported_as_unavailable(self) -> None:
+        class Hanging(_FakeTranscriber):
+            async def transcribe(
+                self, audio: bytes, mime_type: str, *, locale: str = "fa", vocabulary: str = ""
+            ) -> Transcript:
+                await asyncio.sleep(30)
+                raise AssertionError("never answers")
+
+        async with asyncio.timeout(5):
+            with pytest.raises(SttError):
+                await _resolver(transcriber=Hanging(), timeout_s=0.05).resolve(
+                    candidates=ROWS, now=NOW, audio=b"x", mime_type="audio/mp4"
+                )
 
 
 class TestProvenance:

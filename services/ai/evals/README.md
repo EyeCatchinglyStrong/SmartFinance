@@ -99,7 +99,7 @@ g041 and g042: restaurants the model called a cafe and an online shop.
 
 `gpt-4o-mini` through the AvalAI gateway (main and fallback), prompt `classify@1.1.0`:
 
-| metric | offline | LLM, default 2.5 s level timeout | LLM, 15 s timeout |
+| metric | offline | LLM, old 2.5 s level timeout | LLM, 15 s timeout |
 |---|---|---|---|
 | accuracy (no correction) | 86.9% | 86.9% | 94.1% |
 | auto-accept precision | 100.0% | 100.0% | 100.0% |
@@ -107,11 +107,15 @@ g041 and g042: restaurants the model called a cafe and an online shop.
 | LLM share | 0% | 1.8% | 24.9% |
 | p95 batch latency | 112 ms | 2,460 ms | 3,301 ms |
 
-**With the default `SF_AI_LEVEL_TIMEOUT_S=2.5` the hosted LLM answers 6 rows in 337**:
-nearly every call is cut off by the level timeout, so production behaves as if there were
-no LLM. This is the AI-side half of the timeout defect in the roadmap (P0-6); raising it
-has to go together with core's `ClassifyTimeout`, which must stay above it. The LLM share
-at 15 s (24.9%) is far over the < 10% target, but this set is the tail by construction.
+**The old defaults (2.5 s a level, 2 s a call) let the hosted LLM answer 6 rows in 337**:
+nearly every call was cut off, so production behaved as if there were no LLM. The defaults
+are now 6 s a level and 4 s a call, above the 3.3 s p95 measured here and below core's 8 s
+`CLASSIFY_TIMEOUT`. This table has not been re-run with them yet: the provider account ran
+out of credit on 2026-12-25. Expect the 15 s column, since almost every batch fits in 4 s,
+and check it with `smartfinance-ai eval` once there is credit again.
+
+The LLM share at 15 s (24.9%) is far over the < 10% target, but this set is the tail by
+construction.
 
 The 20 misses at 15 s, worth reading in the second labeler pass:
 

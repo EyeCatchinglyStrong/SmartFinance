@@ -90,7 +90,7 @@ class Cascade:
         thresholds: Thresholds,
         *,
         max_batch_items: int = 50,
-        level_timeout_s: float = 2.5,
+        level_timeout_s: float = 6.0,
         call_log: CallLog | None = None,
     ) -> None:
         self._levels = list(levels)
