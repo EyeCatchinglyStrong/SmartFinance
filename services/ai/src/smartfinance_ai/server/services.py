@@ -353,7 +353,7 @@ class VoiceLabelService(voice_pb2_grpc.VoiceLabelServiceServicer):
                 "outcome": str(result.outcome),
                 "candidates": len(request.candidates),
                 "proposals": len(result.proposals),
-                "level": result.level,
+                "cascade_level": result.level,
                 "stt_model_id": result.stt_model_id,
             },
         )

@@ -9,10 +9,13 @@ import asyncio
 import contextlib
 import logging
 import signal
+import threading
 from dataclasses import dataclass
 
 import grpc
 from grpc_health.v1 import health, health_pb2, health_pb2_grpc
+from grpc_reflection.v1alpha.reflection import SERVICE_NAME as REFLECTION_NAME
+from grpc_reflection.v1alpha.reflection import enable_server_reflection
 
 from smartfinance.ai.v1 import (
     classifier_pb2_grpc,
@@ -21,6 +24,7 @@ from smartfinance.ai.v1 import (
     voice_pb2_grpc,
 )
 from smartfinance_ai.config import Settings
+from smartfinance_ai.health_http import HealthServer, database_check
 from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import (
     DictionaryStore,
@@ -34,6 +38,7 @@ from smartfinance_ai.learning.feedback import Listener
 from smartfinance_ai.learning.indexer import RetrievalIndexer
 from smartfinance_ai.llm import LlmGateway, build_gateway
 from smartfinance_ai.normalization import merchant_key
+from smartfinance_ai.observability.errors import setup_error_tracking
 from smartfinance_ai.observability.metrics import DICTIONARY_VERSION, start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.pipeline import Cascade, ClassificationLevel, Level, Thresholds
@@ -71,7 +76,7 @@ from smartfinance_ai.runtime_config import (
     read_effective_settings,
 )
 from smartfinance_ai.search import SemanticSearch
-from smartfinance_ai.server.interceptors import TracingInterceptor
+from smartfinance_ai.server.interceptors import RequestContextInterceptor, TracingInterceptor
 from smartfinance_ai.server.services import (
     ClassifierService,
     DiagnosticsService,
@@ -387,9 +392,12 @@ def _build_aggregator(
     )
 
 
-def build_server(components: Components) -> tuple[grpc.aio.Server, health.HealthServicer]:
+def build_server(
+    components: Components, *, reflection: bool = False
+) -> tuple[grpc.aio.Server, health.HealthServicer]:
+    """``reflection`` lets tools such as grpcurl list the RPCs. Not for production."""
     server = grpc.aio.server(
-        interceptors=[TracingInterceptor()],
+        interceptors=[RequestContextInterceptor(), TracingInterceptor()],
         options=[("grpc.max_receive_message_length", MAX_REQUEST_BYTES)],
     )
     classifier_pb2_grpc.add_ClassifierServiceServicer_to_server(
@@ -407,6 +415,8 @@ def build_server(components: Components) -> tuple[grpc.aio.Server, health.Health
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)
+    if reflection:
+        enable_server_reflection((*SERVICE_NAMES, health.SERVICE_NAME, REFLECTION_NAME), server)
     return server, health_servicer
 
 
@@ -433,19 +443,35 @@ async def follow_dictionary(storage: Storage, replica: MerchantDictionary, every
             logger.exception("dictionary refresh failed")
 
 
-async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
+async def serve(settings: Settings, *, shutdown_grace_s: float = 10.0) -> None:
     """Run until SIGTERM/SIGINT, then drain: report NOT_SERVING, finish in-flight calls."""
     flush_traces = setup_tracing(settings, "ai-api")
+    flush_errors = setup_error_tracking(settings, "ai-api")
+
+    # Up before the model loads: alive from the start, ready only when calls are answered.
+    serving = threading.Event()
+    probes = HealthServer.for_port(settings.grpc_host, settings.health_port)
+    if probes is not None:
+        probes.add_check("grpc", serving.is_set)
+        if settings.postgres_dsn is not None:
+            probes.add_check("database", database_check(settings.postgres_dsn.get_secret_value()))
+        probes.start()
+
     components = build_components(settings)
-    server, health_servicer = build_server(components)
+    if probes is not None and settings.retrieval_enabled:
+        probes.add_check("model", lambda: components.retrieval is not None)
+    server, health_servicer = build_server(
+        components, reflection=settings.environment != "production"
+    )
     address = f"{settings.grpc_host}:{settings.grpc_port}"
     server.add_insecure_port(address)  # TLS terminates at the mesh/ingress (§11.4)
 
     await server.start()
     set_serving(health_servicer, True)
+    serving.set()
     start_metrics_server(settings.metrics_port)
     DICTIONARY_VERSION.set(components.dictionary.version)
-    logger.info("grpc server started", extra={"address": address})
+    logger.info("grpc server started", extra={"listen": address})
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -475,6 +501,7 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
     await stop.wait()
     logger.info("shutting down", extra={"grace_s": shutdown_grace_s})
     set_serving(health_servicer, False)
+    serving.clear()
     await server.stop(shutdown_grace_s)
     if follower is not None:
         follower.cancel()
@@ -486,4 +513,7 @@ async def serve(settings: Settings, *, shutdown_grace_s: float = 5.0) -> None:
         await asyncio.to_thread(components.call_log.flush)
     if components.storage is not None:
         components.storage.close()
+    if probes is not None:
+        await asyncio.to_thread(probes.stop)
     await asyncio.to_thread(flush_traces)
+    await asyncio.to_thread(flush_errors)

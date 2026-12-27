@@ -115,7 +115,26 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | `smartfinance.ai.v1.KnowledgeAdminService` | `ListConflicts`, `ResolveConflict`, `RevertPromotion` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
-On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for 5 s.
+Server reflection is on everywhere but in production, so `grpcurl` can list and call these.
+
+On SIGTERM the server reports NOT_SERVING, then drains in-flight calls for up to 10 s.
+
+### Health over HTTP
+
+`serve` also answers two paths on `SF_AI_HEALTH_PORT` (8081). The port is internal and must
+not be published (INV-4).
+
+| Path | Answer |
+|------|--------|
+| `/healthz` | 200 `{"status":"alive"}` whenever the process runs, also while the model loads |
+| `/readyz` | 200 or 503 with one entry per dependency, e.g. `{"status":"not_ready","checks":{"grpc":"ok","database":"fail","model":"ok"}}` |
+
+`grpc` is the RPC server, from the end of the start-up to SIGTERM. `database` is asked for
+only with `SF_AI_POSTGRES_DSN` set, `model` only with retrieval enabled. A check gets one
+second. The answers never hold a host, a login, or an error text.
+
+The gRPC health service stays SERVING when the database is away: the dictionary is in
+memory, and most classifications still work. core-api asks that one.
 
 ## Administration
 
@@ -306,6 +325,26 @@ Two limits to keep in mind:
   that reason: fill `expected` in from the merchant text, then use `cascade_said` to see
   whether the service agreed.
 
+## Logs and error reports
+
+One JSON object per line on stdout, with the fields core-api writes too
+([contract](../../specs/001-repo-foundations/contracts/README.md)): `time`, `level`
+(`DEBUG`, `INFO`, `WARN`, `ERROR`), `service` (`ai-api`, `ai-worker`, `ai-migrate`), `env`,
+`msg`, then `request_id` and `trace_id` inside a request, `logger`, the fields the caller
+passed as `extra=`, and `exc`. The request id is core-api's `x-request-id`, so one search
+finds a request in both services.
+
+Do not log merchant text, prompts, or answers; log ids, counts, and labels. As a second
+line of defence every line is masked before it is written (`privacy/masking.py`): card
+numbers, IBANs, and mobile numbers by the rules both services share
+(`testdata/pii-redaction-vectors.json`), crypto addresses and credentials completely, and
+fields named like content (`merchant_text`, `prompt`, `request_body`, ...) whatever they hold.
+
+With `SENTRY_DSN` set, what is logged at ERROR and any uncaught exception is reported to
+Sentry, tagged with `service` and `request_id`. A report has the exception and the stack. It
+has no request data, local variables, breadcrumbs, or host name, and its text is masked like
+a log line. Without a DSN nothing is sent and the start-up log says so.
+
 ## Tracing
 
 OpenTelemetry spans, exported over OTLP to the collector (§13). `serve` and `worker` install
@@ -336,12 +375,14 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 
 | Variable | Default | Values |
 |----------|---------|--------|
-| `SF_AI_ENVIRONMENT` | `local` | `local`, `ci`, `staging`, `prod` |
+| `SF_AI_ENVIRONMENT` | `local` | `local`, `ci`, `staging`, `production` (`prod` still works) |
 | `SF_AI_LOG_LEVEL` | `INFO` | `DEBUG` … `CRITICAL` |
 | `SF_AI_LOG_FORMAT` | `json` | `json`, `console` |
 | `SF_AI_GRPC_HOST` | `0.0.0.0` | |
 | `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
 | `SF_AI_METRICS_PORT` | `9100` | Prometheus `/metrics`; 0 turns it off |
+| `SF_AI_HEALTH_PORT` | `8081` | `/healthz` and `/readyz` of `serve`; 0 turns it off |
+| `SENTRY_DSN` | unset | error tracker; unset or empty reports nothing. `SF_AI_SENTRY_DSN` wins over it |
 | `SF_AI_OTLP_ENDPOINT` | unset | OTLP/gRPC collector, e.g. `http://otel-collector:4317`; unset exports no traces |
 | `SF_AI_TRACE_SAMPLE_RATIO` | `1.0` | share of new traces kept; a trace started upstream keeps the upstream decision |
 | `SF_AI_T_AUTO` | `0.90` | calibrated confidence to auto-accept |
@@ -440,9 +481,10 @@ src/smartfinance_ai/
   runtime_config.py  thresholds and LLM routing reloaded from a file, without a restart
   llm/            LLM gateway: OpenAI-compatible adapter, routing, retries,
                   circuit breaker, daily token budget, request coalescing (ADR-0010)
-  log.py          JSON logging for Loki
+  log.py          JSON logging for Loki, masked
+  health_http.py  /healthz and /readyz on the internal port
   observability/  Prometheus metrics (predictions per level, PII hits, tokens, cost, worker events),
-                  OpenTelemetry spans
+                  OpenTelemetry spans, Sentry reports, the request id of the current call
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
   induction/      template proposals for unknown SMS formats: clustering, RE2-safe lint, validation (§7.5)
@@ -458,7 +500,8 @@ src/smartfinance_ai/
   workers/        ai-worker: RabbitMQ topology, event contract, retries, DLQ, idempotent handlers,
                   transactional outbox and its relay
   storage/        Postgres (schema `ai`, pgvector HNSW, call log) and Redis; SQL migrations
-  privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
+  privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2);
+                  masking of log lines and error reports
 src/smartfinance/         generated from ../../proto (make proto), committed, never hand-edited
 tests/
 evals/            datasets, gates, and how to run evals (evals/README.md)

@@ -35,7 +35,7 @@ Every log line is one JSON object with at least:
 {"time":"2026-11-06T15:04:05.123Z","level":"INFO","service":"core-api","env":"local","msg":"request completed","request_id":"0193...","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736"}
 ```
 
-- `level` ∈ `DEBUG|INFO|WARN|ERROR`. `service` ∈ `core-api|core-worker|core-migrate|ai-api`.
+- `level` ∈ `DEBUG|INFO|WARN|ERROR`. `service` ∈ `core-api|core-worker|core-migrate|ai-api|ai-worker|ai-migrate`.
 - HTTP access lines add `method`, `route` (template, not raw path), `status`, `duration_ms`.
 - String values pass through PII redaction (vectors: `testdata/pii-redaction-vectors.json`).
 - Never logged: request/response bodies, `Authorization`, cookies, crypto addresses.

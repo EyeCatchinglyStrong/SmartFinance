@@ -47,6 +47,8 @@ x-core-env: &core-env
 
 x-ai-env: &ai-env
   SF_AI_ENVIRONMENT: ${APP_ENV:-local}
+  # Set SF_AI_SENTRY_DSN to report to a Sentry project of its own.
+  SENTRY_DSN: ${SF_AI_SENTRY_DSN:-${SENTRY_DSN:-}}
   SF_AI_POSTGRES_DSN: postgresql://sf_ai_app:${SF_AI_APP_PASSWORD}@postgres:5432/smartfinance
   SF_AI_REDIS_URL: redis://redis:6379/0
   SF_AI_RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
@@ -177,6 +179,8 @@ services:
     image: *ai-image
     restart: always
     command: ["serve"]
+    # Calls or events in flight get 10 s, then the last logs and traces are sent.
+    stop_grace_period: 20s
     environment: *ai-env
     # No ports: reachable only from core over gRPC on the backend network (INV-4).
     networks: [backend]
@@ -190,6 +194,8 @@ services:
     image: *ai-image
     restart: always
     command: ["worker"]
+    # Calls or events in flight get 10 s, then the last logs and traces are sent.
+    stop_grace_period: 20s
     environment: *ai-env
     networks: [backend]
     depends_on:

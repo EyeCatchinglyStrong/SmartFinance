@@ -174,15 +174,15 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 
 ### Tests for User Story 6
 
-- [ ] T060 [P] [US6] [ai] Write `services/ai/tests/test_diagnostics.py` with an in-process `grpc.aio` server: Ping echoes the message, returns `service_version` and `server_time`, and `observed_request_id` equals the `x-request-id` metadata; a message over 256 bytes → `INVALID_ARGUMENT`
-- [ ] T061 [P] [US6] [ai] Write `services/ai/tests/test_health.py`: the `grpc.health.v1` check returns `SERVING`; the internal HTTP `/healthz` → 200 `{"status":"alive"}`; `/readyz` → 200 when `SF_AI_POSTGRES_DSN` is unset, and 503 with `{"checks":{"database":"fail"}}` when it is set but unreachable (no host in the body)
+- [x] T060 [P] [US6] [ai] Write `services/ai/tests/test_diagnostics.py` with an in-process `grpc.aio` server: Ping echoes the message, returns `service_version` and `server_time`, and `observed_request_id` equals the `x-request-id` metadata; a message over 256 bytes → `INVALID_ARGUMENT`
+- [x] T061 [P] [US6] [ai] Write `services/ai/tests/test_health.py`: the `grpc.health.v1` check returns `SERVING`; the internal HTTP `/healthz` → 200 `{"status":"alive"}`; `/readyz` → 200 when `SF_AI_POSTGRES_DSN` is unset, and 503 with `{"checks":{"database":"fail"}}` when it is set but unreachable (no host in the body)
 - [x] T062 [P] [US6] [ai] Write `services/ai/tests/test_config.py`: defaults from contracts §3 (`SF_AI_GRPC_PORT=50051`, `SF_AI_HEALTH_PORT=8081`), and `SF_AI_POSTGRES_DSN` is forced to `search_path=ai` (FR-022)
 
 ### Implementation for User Story 6
 
 - [x] T063 [US6] [ai] Implement `services/ai/src/smartfinance_ai/config.py` with `pydantic-settings` (`APP_ENV`, `SF_AI_GRPC_PORT`, `SF_AI_HEALTH_PORT`, `SF_AI_POSTGRES_DSN`, `SENTRY_DSN`, `LOG_LEVEL`) and `services/ai/.env.example`
-- [ ] T064 [US6] [ai] Implement `services/ai/src/smartfinance_ai/servicers/diagnostics.py` (`DiagnosticsServicer.Ping`), and `server.py` + `__main__.py` starting a `grpc.aio` server with the servicer, the standard health servicer, and server reflection disabled when `APP_ENV=production`; graceful stop on SIGTERM with a 10 s grace period
-- [ ] T065 [US6] [ai] Implement `services/ai/src/smartfinance_ai/health_http.py`: a stdlib `http.server` on `SF_AI_HEALTH_PORT` in a daemon thread serving only `/healthz` and `/readyz` (others → 404), with a 1 s DB check timeout when configured (FR-057, research R9)
+- [x] T064 [US6] [ai] Implement `services/ai/src/smartfinance_ai/servicers/diagnostics.py` (`DiagnosticsServicer.Ping`), and `server.py` + `__main__.py` starting a `grpc.aio` server with the servicer, the standard health servicer, and server reflection disabled when `APP_ENV=production`; graceful stop on SIGTERM with a 10 s grace period
+- [x] T065 [US6] [ai] Implement `services/ai/src/smartfinance_ai/health_http.py`: a stdlib `http.server` on `SF_AI_HEALTH_PORT` in a daemon thread serving only `/healthz` and `/readyz` (others → 404), with a 1 s DB check timeout when configured (FR-057, research R9)
 
 **Checkpoint**: The AI service runs locally and answers core.
 
@@ -228,10 +228,10 @@ Not applicable. No user-facing screen is built (spec "Design Readiness"). `[fron
 ### Tests for User Story 7
 
 - [x] T081 [P] [US7] [back] Write `services/core/internal/infrastructure/logger/redact_test.go` that loads `testdata/pii-redaction-vectors.json` and asserts every case through the slog `ReplaceAttr` path, plus a test that a log line has `time`, `level`, `service`, `env`, `msg`, `request_id`, `trace_id` (contracts §2)
-- [ ] T082 [P] [US7] [ai] Write `services/ai/tests/test_redaction.py` loading the same `testdata/pii-redaction-vectors.json` through the structlog processor, plus a `hypothesis` property: any Luhn-valid 16-digit string embedded in random text never survives unmasked
+- [x] T082 [P] [US7] [ai] Write `services/ai/tests/test_redaction.py` loading the same `testdata/pii-redaction-vectors.json` through the structlog processor, plus a `hypothesis` property: any Luhn-valid 16-digit string embedded in random text never survives unmasked
 - [ ] T083 [P] [US7] [back] Write `services/core/internal/infrastructure/grpc/client_test.go` with a `bufconn` fake DiagnosticsService server asserting outgoing metadata carries `x-request-id` and `traceparent` from the incoming HTTP request context, and that the client applies a 3 s deadline (backend-architecture §8.1)
 - [x] T084 [P] [US7] [back] Write `services/core/internal/infrastructure/sentry/sentry_test.go`: an empty DSN → disabled and one INFO log line `error tracking disabled`; with a test transport, a captured event has request bodies and headers stripped and the message redacted (FR-053, FR-056)
-- [ ] T085 [P] [US7] [ai] Write `services/ai/tests/test_logging.py`: the JSON line has the contracts §2 fields; `request_id` is bound from gRPC metadata via the interceptor; Sentry with an empty DSN is disabled and logs once; the `before_send` hook redacts
+- [x] T085 [P] [US7] [ai] Write `services/ai/tests/test_logging.py`: the JSON line has the contracts §2 fields; `request_id` is bound from gRPC metadata via the interceptor; Sentry with an empty DSN is disabled and logs once; the `before_send` hook redacts
 
 ### Implementation for User Story 7
 

@@ -64,17 +64,18 @@ class Redaction:
 # Any run of separators is allowed so formatting cannot be used to slip past the gate.
 # The class is disjoint from \d, so the patterns cannot backtrack catastrophically.
 _SEPARATOR_CHARS = " .-"
-_SEP = r"[ .\-]*"
+SEPARATORS = r"[ .\-]*"
 # Starts only at a token boundary and never gives back what it consumed: without
 # both, a long run of word characters is scanned once per start position (quadratic).
 _EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]++@[\w-]+(?:\.[\w-]+)+")
-_IBAN = re.compile(rf"\bIR{_SEP}(?:\d{_SEP}){{23}}\d\b", re.IGNORECASE)
-_CARD = re.compile(rf"(?<!\d)(?:\d{_SEP}){{15}}\d(?!\d)")
+_IBAN = re.compile(rf"\bIR{SEPARATORS}(?:\d{SEPARATORS}){{23}}\d\b", re.IGNORECASE)
+_CARD = re.compile(rf"(?<!\d)(?:\d{SEPARATORS}){{15}}\d(?!\d)")
 _PHONE = re.compile(r"(?<!\d)(?:\+98|0098|0)?9\d{9}(?!\d)")
-_DIGIT_RUN = re.compile(rf"(?<!\d)\d(?:{_SEP}\d){{{MIN_DIGIT_RUN - 1},}}(?!\d)")
+_DIGIT_RUN = re.compile(rf"(?<!\d)\d(?:{SEPARATORS}\d){{{MIN_DIGIT_RUN - 1},}}(?!\d)")
 
 
-def _luhn_valid(digits: str) -> bool:
+def luhn_valid(digits: str) -> bool:
+    """The check digit of a card number is right."""
     total = 0
     for i, ch in enumerate(reversed(digits)):
         d = int(ch)
@@ -95,7 +96,7 @@ def _classify_card(match: re.Match[str]) -> PiiKind | None:
     if _touches_more_digits(match):
         return None  # part of a longer number; DIGIT_RUN takes it whole
     digits = "".join(ch for ch in match.group() if ch.isdigit())
-    return PiiKind.CARD_NUMBER if _luhn_valid(digits) else PiiKind.DIGIT_RUN
+    return PiiKind.CARD_NUMBER if luhn_valid(digits) else PiiKind.DIGIT_RUN
 
 
 # (pattern, classifier). The classifier returns the kind to redact as, or None to

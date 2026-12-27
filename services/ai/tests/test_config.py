@@ -29,7 +29,7 @@ def test_reads_prefixed_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("SF_AI_ENVIRONMENT", "production"),
+        ("SF_AI_ENVIRONMENT", "qa"),
         ("SF_AI_GRPC_PORT", "70000"),
         ("SF_AI_LOG_LEVEL", "VERBOSE"),
     ],
@@ -39,6 +39,31 @@ def test_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch, key: str, value
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("value", ["production", "prod"])
+def test_production_has_one_name(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    """compose passes core's APP_ENV on, and core calls it ``production``."""
+    monkeypatch.setenv("SF_AI_ENVIRONMENT", value)
+
+    assert Settings(_env_file=None).environment == "production"
+
+
+def test_health_port_default() -> None:
+    assert Settings(_env_file=None).health_port == 8081
+
+
+@pytest.mark.parametrize("name", ["SENTRY_DSN", "SF_AI_SENTRY_DSN"])
+def test_the_error_tracker_dsn_has_the_name_all_services_share(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.setenv(name, "https://key@errors.example.org/7")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.sentry_dsn is not None
+    assert settings.sentry_dsn.get_secret_value() == "https://key@errors.example.org/7"
+    assert "key@" not in repr(settings)
 
 
 def test_settings_are_immutable() -> None:

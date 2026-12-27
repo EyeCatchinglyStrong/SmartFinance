@@ -353,7 +353,8 @@ async def admin_checks(merchant: str) -> None:
         check(decided.level == types_pb2.LEVEL_DICTIONARY, "decision is a dictionary entry")
 
         async def worker_saw_decision() -> bool:
-            return bool((await worker_answer(disputed))["categoryId"] == "food.groceries")
+            # protojson leaves an empty field out: no answer yet has no categoryId at all.
+            return bool((await worker_answer(disputed)).get("categoryId") == "food.groceries")
 
         await until("ai-worker to pick up the decision", worker_saw_decision, 30)
         step("ListConflicts holds only counts, and ResolveConflict reached both roles")

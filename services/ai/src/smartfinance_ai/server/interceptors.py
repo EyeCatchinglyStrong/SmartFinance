@@ -1,11 +1,13 @@
-"""Server interceptor: one span per unary RPC, continuing the caller's trace."""
+"""Server interceptors: the caller's ids for every log line, then one span per unary RPC."""
 
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 import grpc
+from opentelemetry.context import attach
 from opentelemetry.trace import Span, SpanKind
 
+from smartfinance_ai.observability.request_context import REQUEST_ID_HEADER, bind_request_id
 from smartfinance_ai.observability.tracing import extract_context, mark_failed, span
 
 if TYPE_CHECKING:  # generic only in the stubs
@@ -41,6 +43,33 @@ def _code_of(context: grpc.aio.ServicerContext[Any, Any]) -> int:
     return int(code or 0)  # the C core reports a plain int, None until one is set
 
 
+def _metadata(details: grpc.HandlerCallDetails, *names: str) -> dict[str, str]:
+    return {
+        key: value
+        for key, value in details.invocation_metadata or ()
+        if key in names and isinstance(value, str)
+    }
+
+
+class RequestContextInterceptor(grpc.aio.ServerInterceptor):  # type: ignore[type-arg]
+    """Binds the request id and the caller's trace to the RPC's task. First in the list.
+
+    Nothing is unbound afterwards, on purpose. The task ends with the RPC, and the last to
+    log in it is grpc itself, about an exception that got past every handler: that line
+    needs the ids most.
+    """
+
+    async def intercept_service(
+        self,
+        continuation: Callable[[grpc.HandlerCallDetails], Awaitable["_Handler"]],
+        handler_call_details: grpc.HandlerCallDetails,
+    ) -> "_Handler":
+        metadata = _metadata(handler_call_details, REQUEST_ID_HEADER, "traceparent", "tracestate")
+        bind_request_id(metadata.get(REQUEST_ID_HEADER, ""))
+        attach(extract_context(metadata))
+        return await continuation(handler_call_details)
+
+
 class TracingInterceptor(grpc.aio.ServerInterceptor):  # type: ignore[type-arg]
     async def intercept_service(
         self,
@@ -56,11 +85,7 @@ class TracingInterceptor(grpc.aio.ServerInterceptor):  # type: ignore[type-arg]
         name = method.lstrip("/")
         service, _, rpc = name.rpartition("/")
         attributes = {"rpc.system": "grpc", "rpc.service": service, "rpc.method": rpc}
-        carrier = {
-            key: value
-            for key, value in handler_call_details.invocation_metadata or ()
-            if key in ("traceparent", "tracestate") and isinstance(value, str)
-        }
+        carrier = _metadata(handler_call_details, "traceparent", "tracestate")
 
         async def traced(request: Any, context: grpc.aio.ServicerContext[Any, Any]) -> Any:
             with span(
