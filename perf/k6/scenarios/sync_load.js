@@ -17,11 +17,13 @@ export const options = {
   },
 };
 
-function buildBatch(iter) {
+function buildBatch(iter, vu) {
   const records = [];
   const now = new Date().toISOString();
+  const vuHex = (vu & 0xffff).toString(16).padStart(4, '0');
   for (let i = 0; i < 500; i++) {
-    const suffix = ((iter * 500 + i) & 0xffffffffffff).toString(16).padStart(12, '0');
+    const seqHex = ((iter * 500 + i) >>> 0).toString(16).padStart(8, '0');
+    const suffix = `${vuHex}${seqHex}`;
     records.push({
       table: 'transactions',
       id: `01940000-0000-7000-b000-${suffix}`,
@@ -47,7 +49,7 @@ export default function () {
     headers.Authorization = `Bearer ${AUTH_TOKEN}`;
   }
 
-  const pushRes = http.post(`${BASE_URL}/v1/sync/push`, buildBatch(__ITER), {
+  const pushRes = http.post(`${BASE_URL}/v1/sync/push`, buildBatch(__ITER, __VU), {
     headers,
     tags: { endpoint: 'sync_push_500' },
   });

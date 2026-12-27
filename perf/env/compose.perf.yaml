@@ -24,7 +24,7 @@ services:
   core-api:
     build:
       context: ../../
-      dockerfile: deploy/docker/core-api.Dockerfile
+      dockerfile: deploy/docker/core.Dockerfile
     environment:
       APP_ENV: perf
       RATE_LIMIT_PROFILE: perf
