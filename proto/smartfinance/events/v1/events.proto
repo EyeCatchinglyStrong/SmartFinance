@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+// Payloads of the events on the RabbitMQ topic exchange sf.events (architecture §10.3).
+//
+// An event is a CloudEvents 1.0 envelope in structured JSON whose `type` is the routing
+// key and whose `data` is the protojson form of the message named here: lowerCamelCase
+// field names, enum names as strings, bytes as base64.
+//
+// template.proposed (ai -> core) carries smartfinance.ai.v1.TemplateProposed, which lives
+// in admin.proto next to the service that produces it.
+package smartfinance.events.v1;
+
+import "smartfinance/ai/v1/classifier.proto";
+
+option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfinance/events/v1;eventsv1";
+
+// Routing key classify.job.requested (core -> ai), queue ai.classify.jobs.
+message ClassifyJobRequested {
+  string job_id = 1;
+  // 1..500.
+  repeated smartfinance.ai.v1.ClassifyItem items = 2;
+  // Taxonomy version the caller can display.
+  int32 taxonomy_version = 3;
+  // False: answer from the cache, the dictionary and retrieval only. Core decides,
+  // because core holds the quota.
+  bool allow_llm = 4;
+}
+
+// Routing key classify.job.completed (ai -> core), queue core.classify.results.
+message ClassifyJobCompleted {
+  string job_id = 1;
+  // One prediction per requested item, same order.
+  repeated smartfinance.ai.v1.Prediction predictions = 2;
+}
+
+// Routing key feedback.submitted (core -> ai), queue ai.feedback.
+message FeedbackSubmitted {
+  // HMAC of the user or device id, computed by core. Never the id itself.
+  bytes contributor_hmac = 1;
+  string merchant_key = 2;
+  // Scrubbed on the device and again in core.
+  string merchant_text = 3;
+  string from_category_id = 4;
+  string to_category_id = 5;
+  string from_level = 6;
+  string model_ref = 7;
+  int32 taxonomy_version = 8;
+}
+
+// Routing key dictionary.updated (ai -> core), queue core.dictionary.updated.
+// Idempotent: any message means cached dictionary deltas are stale.
+message DictionaryUpdated {
+  int32 dictionary_version = 1;
+}
+
+// Routing key user.deleted (core -> ai), queue ai.user_deleted. Idempotent.
+message UserDeleted {
+  // The same HMAC as in FeedbackSubmitted, so the votes of this user can be erased.
+  bytes contributor_hmac = 1;
+}

@@ -41,7 +41,8 @@ Contracts are sealed: 4 proto files and 5 REST paths. Decisions are in [research
 ## Project Structure
 
 ```text
-proto/smartfinance/ai/v1/{classifier,knowledge,types}.proto (AI service PRs #3+)  specs/007-classification-cascade/contracts/events.proto.draft (moves to proto/smartfinance/events/v1/ when the AI protos merge)
+proto/smartfinance/ai/v1/{classifier,knowledge,types}.proto (AI service PRs #3+)
+proto/smartfinance/events/v1/events.proto
 catalog/taxonomy/synonyms.fa.yaml
 services/ai/src/smartfinance_ai/
 ├── servicers/{classifier.py,knowledge.py,search.py}
