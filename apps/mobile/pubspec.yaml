@@ -18,6 +18,9 @@ dependencies:
   flutter_riverpod: ^2.6.1
   flutter_secure_storage: ^9.2.2
   go_router: ^14.6.2
+  # Already here through dio; named so the voice-label multipart parts can set
+  # their own media types without importing a transitive package.
+  http_parser: ^4.1.2
   path_provider: ^2.1.5
   image_picker: ^1.2.1
   mobile_scanner: ^7.4.4
