@@ -29,7 +29,7 @@ from typing import Any
 from smartfinance_ai.knowledge import Taxonomy
 from smartfinance_ai.llm import CompletionRequest, LlmGateway, LlmUnavailableError, Message
 from smartfinance_ai.observability.metrics import PII_GATE_HITS
-from smartfinance_ai.privacy import redact
+from smartfinance_ai.privacy import Stage, redact
 from smartfinance_ai.prompts import load_prompt
 from smartfinance_ai.voice import matcher
 from smartfinance_ai.voice.cache import VoiceResultCache, result_key
@@ -298,7 +298,7 @@ class VoiceLabelResolver:
     def _scrub(self, transcript: str) -> str:
         redacted = redact(transcript[:MAX_TRANSCRIPT_CHARS])
         for kind, count in redacted.counts().items():
-            PII_GATE_HITS.labels(kind).inc(count)
+            PII_GATE_HITS.labels(Stage.VOICE, kind).inc(count)
         return redacted.text.strip()
 
     def _shortlist(

@@ -106,11 +106,11 @@ async def test_no_field_can_link_rows_to_a_request_or_a_person() -> None:
 
 async def test_only_scrubbed_text_is_kept() -> None:
     (entry,) = await _logged(
-        Item("1", f"کافه {CARD}", Direction.DEBIT, bank_id=CARD, locale=f"fa {CARD}")
+        Item("1", "کافه 45128899", Direction.DEBIT, bank_id=CARD, locale=f"fa {CARD}")
     )
 
     assert "7893" not in str(entry)
-    assert entry.merchant_text == "کافه <CARD>"
+    assert entry.merchant_text == "کافه <NUM>"
     assert entry.bank_id == "<CARD>"
     assert entry.locale == "fa <CARD>"
 

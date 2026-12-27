@@ -26,6 +26,7 @@ from smartfinance_ai.learning import FeedbackAggregator
 from smartfinance_ai.normalization import MerchantKey
 from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
+from smartfinance_ai.privacy import PersonalDataError
 from smartfinance_ai.rag import HelpAssistant
 from smartfinance_ai.search import SemanticSearch
 from smartfinance_ai.server.convert import (
@@ -116,7 +117,10 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
 
         started = time.monotonic()
         try:
-            predictions = await self._cascade.classify([item_from_proto(i) for i in request.items])
+            predictions = await self._cascade.classify(
+                [item_from_proto(i) for i in request.items],
+                allow_llm=request.allow_llm if request.HasField("allow_llm") else True,
+            )
         except InvalidBatchError as exc:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
 
@@ -182,7 +186,10 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             await context.abort(grpc.StatusCode.UNAVAILABLE, "embedding model not loaded")
             raise AssertionError("abort raises")  # for the type checker: search is set below
 
-        result = await asyncio.to_thread(self._search.search, request.query, request.limit or 5)
+        try:
+            result = await asyncio.to_thread(self._search.search, request.query, request.limit or 5)
+        except PersonalDataError as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         # Counts only: the query is user text and is never logged.
         logger.info(
             "semantic search",
@@ -208,7 +215,10 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             await context.abort(grpc.StatusCode.UNAVAILABLE, "embedding model not loaded")
             raise AssertionError("abort raises")  # for the type checker: assistant is set below
 
-        answer = await self._assistant.answer(request.question)
+        try:
+            answer = await self._assistant.answer(request.question)
+        except PersonalDataError as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         # Never the question or the answer text: counts and ids only.
         logger.info(
             "help question",

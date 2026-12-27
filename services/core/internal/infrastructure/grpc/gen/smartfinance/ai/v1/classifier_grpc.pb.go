@@ -29,7 +29,8 @@ const (
 // Classifies scrubbed transactions into the global category taxonomy.
 //
 // Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-// The service runs its own PII gate and redacts anything that slips through.
+// The service runs its own PII gate. An item whose text still holds personal data is not
+// classified, stored, or logged: it comes back with pii_gate_blocked set.
 //
 // Errors:
 //
@@ -38,7 +39,8 @@ const (
 //	UNAVAILABLE          overloaded or shutting down; retry with backoff
 //
 // Degradation is not an error: when the LLM is down or the budget is spent, the
-// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+// for an item the PII gate blocked; the rest of its batch is classified.
 type ClassifierServiceClient interface {
 	Classify(ctx context.Context, in *ClassifyRequest, opts ...grpc.CallOption) (*ClassifyResponse, error)
 }
@@ -68,7 +70,8 @@ func (c *classifierServiceClient) Classify(ctx context.Context, in *ClassifyRequ
 // Classifies scrubbed transactions into the global category taxonomy.
 //
 // Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-// The service runs its own PII gate and redacts anything that slips through.
+// The service runs its own PII gate. An item whose text still holds personal data is not
+// classified, stored, or logged: it comes back with pii_gate_blocked set.
 //
 // Errors:
 //
@@ -77,7 +80,8 @@ func (c *classifierServiceClient) Classify(ctx context.Context, in *ClassifyRequ
 //	UNAVAILABLE          overloaded or shutting down; retry with backoff
 //
 // Degradation is not an error: when the LLM is down or the budget is spent, the
-// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+// for an item the PII gate blocked; the rest of its batch is classified.
 type ClassifierServiceServer interface {
 	Classify(context.Context, *ClassifyRequest) (*ClassifyResponse, error)
 	mustEmbedUnimplementedClassifierServiceServer()

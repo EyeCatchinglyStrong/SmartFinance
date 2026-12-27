@@ -100,15 +100,20 @@ class TestClassifyJob:
             await handlers.handle(_event(CLASSIFY_JOB_REQUESTED, data))
 
     async def test_pii_in_a_job_never_reaches_the_llm(self) -> None:
-        answer = {"results": [{"ref": "0", "category_id": "food.cafe", "confidence": 1.0}]}
-        handlers, _, provider = _rig(answer)
-        items = [_item("1", "کافه جدید 6037 9912 3456 7890")]
+        handlers, _, provider = _rig()
+        items = [_item("1", "کافه جدید 6037 9912 3456 7893"), _item("2")]
 
-        await handlers.handle(
-            _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": items, "allowLlm": True})
+        (output,) = await _outputs(
+            handlers,
+            _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": items, "allowLlm": True}),
         )
 
-        assert "6037" not in provider.requests[0].messages[1].content
+        blocked, clean = output.data["predictions"]
+        assert (blocked["itemId"], blocked["level"]) == ("1", "LEVEL_NONE")
+        assert blocked["piiGateBlocked"] is True
+        assert clean["level"] == "LEVEL_DICTIONARY"
+        assert provider.requests == []
+        assert "6037" not in str(output)
 
     @pytest.mark.parametrize("extra", [{}, {"allowLlm": False}])
     async def test_core_decides_whether_a_job_may_spend_llm_budget(

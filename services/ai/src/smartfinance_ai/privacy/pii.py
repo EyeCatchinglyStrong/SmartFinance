@@ -30,6 +30,9 @@ class PiiKind(StrEnum):
     CARD_NUMBER = "card_number"
     PHONE = "phone"
     DIGIT_RUN = "digit_run"
+    # Known to the gate only. ``redact`` never sees a text that holds one.
+    ACCOUNT_NUMBER = "account_number"
+    PERSON_NAME = "person_name"
 
 
 PLACEHOLDERS: dict[PiiKind, str] = {
@@ -67,7 +70,7 @@ _SEPARATOR_CHARS = " .-"
 SEPARATORS = r"[ .\-]*"
 # Starts only at a token boundary and never gives back what it consumed: without
 # both, a long run of word characters is scanned once per start position (quadratic).
-_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]++@[\w-]+(?:\.[\w-]+)+")
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]++@[\w-]+(?:\.[\w-]+)+")
 _IBAN = re.compile(rf"\bIR{SEPARATORS}(?:\d{SEPARATORS}){{23}}\d\b", re.IGNORECASE)
 _CARD = re.compile(rf"(?<!\d)(?:\d{SEPARATORS}){{15}}\d(?!\d)")
 _PHONE = re.compile(r"(?<!\d)(?:\+98|0098|0)?9\d{9}(?!\d)")
@@ -103,7 +106,7 @@ def _classify_card(match: re.Match[str]) -> PiiKind | None:
 # leave the match for a later detector. Order matters: specific before generic.
 _Classifier = Callable[[re.Match[str]], PiiKind | None]
 _DETECTORS: tuple[tuple[re.Pattern[str], _Classifier], ...] = (
-    (_EMAIL, lambda _: PiiKind.EMAIL),
+    (EMAIL, lambda _: PiiKind.EMAIL),
     (_IBAN, lambda _: PiiKind.IBAN),
     (_CARD, _classify_card),
     (_PHONE, lambda _: PiiKind.PHONE),
@@ -111,13 +114,20 @@ _DETECTORS: tuple[tuple[re.Pattern[str], _Classifier], ...] = (
 )
 
 
-_PLACEHOLDER = re.compile("|".join(re.escape(p) for p in PLACEHOLDERS.values()))
+# What the scrubbers before this service leave behind (``testdata/scrubber-vectors.json``).
+SCRUBBER_MASK = "[redacted]"
+_MASK = re.compile("|".join(re.escape(p) for p in (SCRUBBER_MASK, *PLACEHOLDERS.values())))
 
 
 def strip_placeholders(text: str) -> str:
-    """Remove redaction placeholders, e.g. before building a merchant key, so that
-    "<CARD>" never becomes part of a merchant's identity."""
-    return " ".join(_PLACEHOLDER.sub(" ", text).split())
+    """Remove the scrubbers' mask and our placeholders, e.g. before building a merchant key,
+    so that "[redacted]" never becomes part of a merchant's identity."""
+    return " ".join(_MASK.sub(" ", text).split())
+
+
+def holds_a_mask(text: str) -> bool:
+    """Something personal stood in ``text``, and nobody here knows what."""
+    return _MASK.search(text) is not None
 
 
 def redact(text: str) -> Redaction:

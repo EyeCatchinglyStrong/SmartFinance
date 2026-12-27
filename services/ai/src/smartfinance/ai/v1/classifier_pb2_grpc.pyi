@@ -30,7 +30,8 @@ class ClassifierServiceStub:
     """Classifies scrubbed transactions into the global category taxonomy.
 
     Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-    The service runs its own PII gate and redacts anything that slips through.
+    The service runs its own PII gate. An item whose text still holds personal data is not
+    classified, stored, or logged: it comes back with pii_gate_blocked set.
 
     Errors:
       INVALID_ARGUMENT     more than 50 items, empty item_id, or duplicate item_id
@@ -38,7 +39,8 @@ class ClassifierServiceStub:
       UNAVAILABLE          overloaded or shutting down; retry with backoff
 
     Degradation is not an error: when the LLM is down or the budget is spent, the
-    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+    for an item the PII gate blocked; the rest of its batch is classified.
     """
 
     @_typing.overload
@@ -52,7 +54,8 @@ class ClassifierServiceAsyncStub(ClassifierServiceStub):
     """Classifies scrubbed transactions into the global category taxonomy.
 
     Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-    The service runs its own PII gate and redacts anything that slips through.
+    The service runs its own PII gate. An item whose text still holds personal data is not
+    classified, stored, or logged: it comes back with pii_gate_blocked set.
 
     Errors:
       INVALID_ARGUMENT     more than 50 items, empty item_id, or duplicate item_id
@@ -60,7 +63,8 @@ class ClassifierServiceAsyncStub(ClassifierServiceStub):
       UNAVAILABLE          overloaded or shutting down; retry with backoff
 
     Degradation is not an error: when the LLM is down or the budget is spent, the
-    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+    for an item the PII gate blocked; the rest of its batch is classified.
     """
 
     def __init__(self, channel: _aio.Channel) -> None: ...
@@ -70,7 +74,8 @@ class ClassifierServiceServicer(metaclass=_abc_1.ABCMeta):
     """Classifies scrubbed transactions into the global category taxonomy.
 
     Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-    The service runs its own PII gate and redacts anything that slips through.
+    The service runs its own PII gate. An item whose text still holds personal data is not
+    classified, stored, or logged: it comes back with pii_gate_blocked set.
 
     Errors:
       INVALID_ARGUMENT     more than 50 items, empty item_id, or duplicate item_id
@@ -78,7 +83,8 @@ class ClassifierServiceServicer(metaclass=_abc_1.ABCMeta):
       UNAVAILABLE          overloaded or shutting down; retry with backoff
 
     Degradation is not an error: when the LLM is down or the budget is spent, the
-    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+    affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+    for an item the PII gate blocked; the rest of its batch is classified.
     """
 
     @_abc_1.abstractmethod

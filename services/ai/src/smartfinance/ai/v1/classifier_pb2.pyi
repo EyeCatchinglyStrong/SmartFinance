@@ -31,6 +31,7 @@ class ClassifyItem(_message.Message):
     TRANSACTION_TYPE_FIELD_NUMBER: _builtins.int
     CHANNEL_FIELD_NUMBER: _builtins.int
     LOCALE_FIELD_NUMBER: _builtins.int
+    MERCHANT_KEY_FIELD_NUMBER: _builtins.int
     item_id: _builtins.str
     """Opaque id chosen by the caller, echoed back in the prediction. Unique per request."""
     merchant_text: _builtins.str
@@ -46,6 +47,10 @@ class ClassifyItem(_message.Message):
     channel: _types_pb2.Channel.ValueType
     locale: _builtins.str
     """BCP 47 tag of the merchant text, e.g. "fa-IR". Empty means unknown."""
+    merchant_key: _builtins.str
+    """The caller's key for the merchant. Read only when merchant_text names no merchant (it is
+    empty, or only a number or a mask), and then classified as if it were the text.
+    """
     def __init__(
         self,
         *,
@@ -57,10 +62,11 @@ class ClassifyItem(_message.Message):
         transaction_type: _types_pb2.TransactionType.ValueType = ...,
         channel: _types_pb2.Channel.ValueType = ...,
         locale: _builtins.str = ...,
+        merchant_key: _builtins.str = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["_amount_bucket", b"_amount_bucket", "amount_bucket", b"amount_bucket"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_amount_bucket", b"_amount_bucket", "amount_bucket", b"amount_bucket", "bank_id", b"bank_id", "channel", b"channel", "direction", b"direction", "item_id", b"item_id", "locale", b"locale", "merchant_text", b"merchant_text", "transaction_type", b"transaction_type"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_amount_bucket", b"_amount_bucket", "amount_bucket", b"amount_bucket", "bank_id", b"bank_id", "channel", b"channel", "direction", b"direction", "item_id", b"item_id", "locale", b"locale", "merchant_key", b"merchant_key", "merchant_text", b"merchant_text", "transaction_type", b"transaction_type"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType__amount_bucket: _TypeAlias = _typing.Literal["amount_bucket"]  # noqa: Y015
     _WhichOneofArgType__amount_bucket: _TypeAlias = _typing.Literal["_amount_bucket", b"_amount_bucket"]  # noqa: Y015
@@ -75,10 +81,15 @@ class ClassifyRequest(_message.Message):
     ITEMS_FIELD_NUMBER: _builtins.int
     TAXONOMY_VERSION_FIELD_NUMBER: _builtins.int
     REQUEST_ID_FIELD_NUMBER: _builtins.int
+    ALLOW_LLM_FIELD_NUMBER: _builtins.int
     taxonomy_version: _builtins.int
     """Taxonomy version the caller can display. Predictions only use ids from it."""
     request_id: _builtins.str
     """Correlation id for logs and traces."""
+    allow_llm: _builtins.bool
+    """False stops before the LLM: the caller's budget is spent. Absent means true, which is what
+    callers from before this field get.
+    """
     @_builtins.property
     def items(self) -> _containers.RepeatedCompositeFieldContainer[Global___ClassifyItem]:
         """At most 50 items."""
@@ -89,12 +100,15 @@ class ClassifyRequest(_message.Message):
         items: _abc.Iterable[Global___ClassifyItem] | None = ...,
         taxonomy_version: _builtins.int = ...,
         request_id: _builtins.str = ...,
+        allow_llm: _builtins.bool | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm", "allow_llm", b"allow_llm"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["items", b"items", "request_id", b"request_id", "taxonomy_version", b"taxonomy_version"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm", "allow_llm", b"allow_llm", "items", b"items", "request_id", b"request_id", "taxonomy_version", b"taxonomy_version"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
+    _WhichOneofReturnType__allow_llm: _TypeAlias = _typing.Literal["allow_llm"]  # noqa: Y015
+    _WhichOneofArgType__allow_llm: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__allow_llm) -> _WhichOneofReturnType__allow_llm | None: ...
 
 Global___ClassifyRequest: _TypeAlias = ClassifyRequest  # noqa: Y015
 
@@ -133,6 +147,7 @@ class Prediction(_message.Message):
     PROMPT_VERSION_FIELD_NUMBER: _builtins.int
     MERCHANT_KEY_FIELD_NUMBER: _builtins.int
     ALTERNATIVES_FIELD_NUMBER: _builtins.int
+    PII_GATE_BLOCKED_FIELD_NUMBER: _builtins.int
     item_id: _builtins.str
     category_id: _builtins.str
     """Global taxonomy id such as "food.groceries". Empty when level is LEVEL_NONE
@@ -149,6 +164,10 @@ class Prediction(_message.Message):
     prompt_version: _builtins.str
     merchant_key: _builtins.str
     """Normalized merchant key the service used; lets the device cache the result."""
+    pii_gate_blocked: _builtins.bool
+    """The text still held personal data, so nothing looked at it (INV-2). A scrubber before this
+    service missed something. LEVEL_NONE, with no category and no merchant_key.
+    """
     @_builtins.property
     def alternatives(self) -> _containers.RepeatedCompositeFieldContainer[Global___Alternative]:
         """Next-best categories, highest confidence first. At most 3."""
@@ -165,10 +184,11 @@ class Prediction(_message.Message):
         prompt_version: _builtins.str = ...,
         merchant_key: _builtins.str = ...,
         alternatives: _abc.Iterable[Global___Alternative] | None = ...,
+        pii_gate_blocked: _builtins.bool = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["alternatives", b"alternatives", "category_id", b"category_id", "confidence", b"confidence", "decision", b"decision", "item_id", b"item_id", "level", b"level", "merchant_key", b"merchant_key", "model_id", b"model_id", "prompt_version", b"prompt_version"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["alternatives", b"alternatives", "category_id", b"category_id", "confidence", b"confidence", "decision", b"decision", "item_id", b"item_id", "level", b"level", "merchant_key", b"merchant_key", "model_id", b"model_id", "pii_gate_blocked", b"pii_gate_blocked", "prompt_version", b"prompt_version"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

@@ -62,14 +62,15 @@ async def test_grpc_call_is_logged_scrubbed(database: Database, postgres_dsn: st
         await classifier_pb2_grpc.ClassifierServiceStub(channel).Classify(
             classifier_pb2.ClassifyRequest(
                 items=[
+                    classifier_pb2.ClassifyItem(item_id="leak", merchant_text=f"SNAPP {CARD}"),
                     classifier_pb2.ClassifyItem(
                         item_id="device-item-77",
-                        merchant_text=f"SNAPP {CARD}",
+                        merchant_text="SNAPP پایانه 45128899",
                         direction=types_pb2.DIRECTION_DEBIT,
                         amount_bucket=5,
                         bank_id="bank-melli",
                         transaction_type=types_pb2.TRANSACTION_TYPE_PURCHASE,
-                    )
+                    ),
                 ],
                 request_id="req-77",
             )
@@ -96,7 +97,7 @@ async def test_grpc_call_is_logged_scrubbed(database: Database, postgres_dsn: st
     )
     assert row[9] == pytest.approx(0.97)
     ((text,),) = _rows(database, "SELECT t::text FROM ai.classification_log t")
-    for secret in ("3456", "7893", "device-item-77", "req-77"):
+    for secret in ("3456", "7893", "45128899", "device-item-77", "req-77"):
         assert secret not in text
     assert components.storage is not None
     components.storage.close()

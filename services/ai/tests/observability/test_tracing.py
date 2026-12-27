@@ -234,7 +234,10 @@ async def test_no_merchant_text_card_or_prompt_on_any_span(spans: InMemorySpanEx
     components = build_components(SETTINGS, gateway=gateway)
 
     await components.cascade.classify(
-        [Item("1", "کافه محرمانه 6037 9912 3456 7893", Direction.DEBIT)]
+        [
+            Item("1", "کافه محرمانه", Direction.DEBIT),
+            Item("2", "کافه دیگر 6037 9912 3456 7893", Direction.DEBIT),
+        ]
     )
 
     text = _text_of(spans)

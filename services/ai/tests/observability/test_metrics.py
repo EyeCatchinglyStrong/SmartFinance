@@ -38,8 +38,10 @@ def _request() -> CompletionRequest:
 async def test_cascade_counts_predictions_per_level_and_pii_hits() -> None:
     components = build_components(SETTINGS, embedder=TrigramEmbedder())
     dictionary = {"level": "dictionary", "decision": "auto_accept"}
+    nobody = {"level": "none", "decision": "uncategorized"}
     before = _value("classify_predictions_total", **dictionary)
-    before_pii = _value("pii_gate_hits_total", kind="card_number")
+    before_none = _value("classify_predictions_total", **nobody)
+    before_pii = _value("pii_gate_hits_total", stage="classify", kind="card_number")
 
     await components.cascade.classify(
         [
@@ -48,9 +50,10 @@ async def test_cascade_counts_predictions_per_level_and_pii_hits() -> None:
         ]
     )
 
-    assert _value("classify_predictions_total", **dictionary) == before + 2
-    assert _value("pii_gate_hits_total", kind="card_number") == before_pii + 1
-    assert _value("prediction_confidence_count", level=str(Level.DICTIONARY)) >= 2
+    assert _value("classify_predictions_total", **dictionary) == before + 1
+    assert _value("classify_predictions_total", **nobody) == before_none + 1
+    assert _value("pii_gate_hits_total", stage="classify", kind="card_number") == before_pii + 1
+    assert _value("prediction_confidence_count", level=str(Level.DICTIONARY)) >= 1
 
 
 async def test_failed_level_is_counted() -> None:
@@ -139,7 +142,7 @@ def test_metrics_endpoint_serves_and_port_zero_is_off() -> None:
 
 
 def test_no_label_can_carry_merchant_or_user_data() -> None:
-    allowed = {"level", "decision", "kind", "provider", "outcome", "reason", "type", "le"}
+    allowed = {"level", "decision", "kind", "stage", "provider", "outcome", "reason", "type", "le"}
     for metric in REGISTRY.collect():
         if metric.name.startswith(("python_", "process_")):
             continue

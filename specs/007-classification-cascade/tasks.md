@@ -36,7 +36,7 @@ description: "Task list for 007-classification-cascade"
 
 ## Phase 2: Foundational — AI primitives (TDD)
 
-- [ ] T006 [P] [ai] Write tests (shared `testdata/pii-redaction-vectors.json` + `scrubber-vectors.json` + a ≥ 50-string red-team list in `services/ai/tests/data/pii_redteam.txt` with hypothesis fuzzing), then implement `privacy/pii_gate.py` (blocks, never rewrites; metric `pii_gate_hits_total`) (FR-030, SC-005)
+- [x] T006 [P] [ai] Write tests (shared `testdata/pii-redaction-vectors.json` + `scrubber-vectors.json` + a ≥ 50-string red-team list in `services/ai/tests/data/pii_redteam.txt` with hypothesis fuzzing), then implement `privacy/pii_gate.py` (blocks, never rewrites; metric `pii_gate_hits_total`) (FR-030, SC-005)
 - [x] T007 [P] [ai] Write tests, then implement `embeddings/bge_m3.py` (load the pinned revision from the local cache, normalize, batch ≤ 64, readiness flag; tests use a tiny fake encoder via dependency injection) (research R1)
 - [x] T008 [P] [ai] Write tests, then implement `gateway/{base.py,openai_compat.py,fake.py,budget.py}`: JSON-schema-constrained output, 2.5 s timeout, 1 retry on 5xx, token/cost accounting in integer micro-USD, Redis daily budget, deterministic fake from synonyms; `openai_compat` tested against `respx` mocks (FR-033)
 - [x] T009 [P] [ai] Write tests, then implement `cascade/calibration.py` (isotonic breakpoints JSON loader + `apply(level, raw)` monotonic interpolation) and the offline fitter `evals/fit_calibration.py` producing `calibration/v1.json` (FR-034)

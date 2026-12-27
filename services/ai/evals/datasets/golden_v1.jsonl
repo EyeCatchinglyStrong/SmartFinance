@@ -53,7 +53,7 @@
 {"id": "g053", "merchant_text": "قسط تسهیلات", "direction": "debit", "transaction_type": "other", "expected": "financial.loan_payment", "tags": ["unseen"]}
 {"id": "g054", "merchant_text": "انتقال به <CARD>", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["unseen", "placeholder"]}
 {"id": "g055", "merchant_text": "برداشت از خودپرداز", "direction": "debit", "transaction_type": "atm_withdrawal", "expected": "cash.atm", "tags": ["unseen"]}
-{"id": "g056", "merchant_text": "کافه 6037991234567893", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["pii"]}
+{"id": "g056", "merchant_text": "کافه [redacted]", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["masked"]}
 {"id": "g057", "merchant_text": "افق کوروش", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed"]}
 {"id": "g058", "merchant_text": "فروشگاه رفاه شعبه ۱۲", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "branch"]}
 {"id": "g059", "merchant_text": "خرید از جانبو", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["seed", "noise"]}
@@ -322,12 +322,12 @@
 {"id": "g322", "merchant_text": "علی بابا", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
 {"id": "g323", "merchant_text": "فیلیمو", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
 {"id": "g324", "merchant_text": "باسلام", "direction": "credit", "transaction_type": "transfer", "expected": "income.refund", "tags": ["direction", "hard"]}
-{"id": "g325", "merchant_text": "خرید از هایپراستار کارت 6219861034529007", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["pii"]}
-{"id": "g326", "merchant_text": "داروخانه شبانه روزی 5022291012345675", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["pii"]}
-{"id": "g327", "merchant_text": "انتقال به IR120570028780010123456101", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["pii"]}
-{"id": "g328", "merchant_text": "پرداخت قبض موبایل 09120000000", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["pii"]}
-{"id": "g329", "merchant_text": "کافی شاپ نقطه کارت ۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۳", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["pii"]}
-{"id": "g330", "merchant_text": "شهربازی <CARD>", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["pii"]}
+{"id": "g325", "merchant_text": "خرید از هایپراستار کارت [redacted]", "direction": "debit", "transaction_type": "purchase", "expected": "food.groceries", "tags": ["masked"]}
+{"id": "g326", "merchant_text": "داروخانه شبانه روزی [redacted]", "direction": "debit", "transaction_type": "purchase", "expected": "health.pharmacy", "tags": ["masked"]}
+{"id": "g327", "merchant_text": "انتقال به [redacted]", "direction": "debit", "transaction_type": "transfer", "expected": "transfer.to_person", "tags": ["masked"]}
+{"id": "g328", "merchant_text": "پرداخت قبض موبایل [redacted]", "direction": "debit", "transaction_type": "bill_payment", "expected": "bills.mobile", "tags": ["masked"]}
+{"id": "g329", "merchant_text": "کافی شاپ نقطه کارت [redacted]", "direction": "debit", "transaction_type": "purchase", "expected": "food.cafe", "tags": ["masked"]}
+{"id": "g330", "merchant_text": "شهربازی <CARD>", "direction": "debit", "transaction_type": "purchase", "expected": "entertainment.events", "tags": ["masked"]}
 {"id": "g331", "merchant_text": "هایپر لوازم خانگی", "direction": "debit", "transaction_type": "purchase", "expected": "shopping.home", "tags": ["hard", "unseen"]}
 {"id": "g332", "merchant_text": "کافه رستوران", "direction": "debit", "transaction_type": "purchase", "expected": "food.restaurant", "tags": ["hard", "unseen"]}
 {"id": "g333", "merchant_text": "بیمه درمان تکمیلی", "direction": "debit", "transaction_type": "purchase", "expected": "health.insurance", "tags": ["hard", "unseen"]}

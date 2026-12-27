@@ -61,6 +61,7 @@ def item_from_proto(msg: classifier_pb2.ClassifyItem) -> Item:
         transaction_type=_TX_TYPE.get(msg.transaction_type, TxType.UNSPECIFIED),
         channel=_CHANNEL.get(msg.channel, Channel.UNSPECIFIED),
         locale=msg.locale,
+        merchant_key=msg.merchant_key,
     )
 
 
@@ -78,6 +79,7 @@ def prediction_to_proto(prediction: Prediction) -> classifier_pb2.Prediction:
             classifier_pb2.Alternative(category_id=a.category_id, confidence=a.confidence)
             for a in prediction.alternatives
         ],
+        pii_gate_blocked=prediction.pii_gate_blocked,
     )
 
 

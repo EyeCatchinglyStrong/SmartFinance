@@ -2,13 +2,15 @@
 
 A correction reaches this module only when the user consented to improve the model,
 and only as a merchant text, a category, and a pseudonymous contributor (an HMAC of
-the user id computed by core). The merchant text goes through the PII gate again and
-is reduced to its merchant key; the key and the vote are all that is stored.
+the user id computed by core). The merchant text has to pass the PII gate and is
+reduced to its merchant key; the key and the vote are all that is stored.
 
 Rules:
 
 - One contributor holds one vote per merchant key; voting again replaces it. A single
   user cannot outvote anyone.
+- A text with a mask in it gets no vote. «انتقال به [redacted]» is somebody else for every
+  user, so agreement about it says nothing about the next one.
 - A category is promoted when at least ``k`` distinct contributors chose it and they
   are at least ``min_agreement`` of everyone who voted on that merchant.
 - Curated entries are never overwritten by votes. Disagreement with one goes to the
@@ -39,9 +41,9 @@ from typing import Protocol
 from smartfinance_ai.knowledge.dictionary import DictionaryEntry, DictionaryStore, EntrySource
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID, TaxonomyError
 from smartfinance_ai.normalization import MerchantKey, merchant_key
-from smartfinance_ai.observability.metrics import FEEDBACK_OUTCOMES, PII_GATE_HITS
+from smartfinance_ai.observability.metrics import FEEDBACK_OUTCOMES
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
-from smartfinance_ai.privacy import redact, strip_placeholders
+from smartfinance_ai.privacy import Stage, holds_a_mask, pii_gate, redact, strip_placeholders
 from smartfinance_ai.retrieval.embedding import embedding_text
 
 logger = logging.getLogger(__name__)
@@ -239,21 +241,17 @@ class FeedbackAggregator:
             logger.warning("feedback with a malformed contributor id")
             return SubmitResult(Outcome.IGNORED)
 
-        redacted = redact(feedback.merchant_text[:MAX_MERCHANT_CHARS])
-        if not redacted.clean:
-            for kind, count in redacted.counts().items():
-                PII_GATE_HITS.labels(kind).inc(count)
-            # Counts only; the value is never logged (INV-2).
-            logger.warning(
-                "pii gate redacted feedback", extra={"pii_kinds": sorted(redacted.counts())}
-            )
-        key = merchant_key(strip_placeholders(redacted.text))
+        received = feedback.merchant_text[:MAX_MERCHANT_CHARS]
+        if not pii_gate.passes(received, Stage.FEEDBACK) or holds_a_mask(received):
+            return SubmitResult(Outcome.IGNORED)
+        text = redact(received).text
+        key = merchant_key(strip_placeholders(text))
         if not key:
             return SubmitResult(Outcome.IGNORED)
 
         if not self._store.record_vote(key, feedback.contributor, category, feedback.at):
             return SubmitResult(Outcome.IGNORED)
-        return self._evaluate(key, embedding_text(redacted.text), feedback.at)
+        return self._evaluate(key, embedding_text(text), feedback.at)
 
     def revert(self, key: MerchantKey, *, at: datetime | None = None) -> DictionaryChange | None:
         """Undo the merchant's last promotion and discard its votes.

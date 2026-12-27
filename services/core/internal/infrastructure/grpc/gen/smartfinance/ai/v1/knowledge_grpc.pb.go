@@ -33,22 +33,22 @@ const (
 type KnowledgeServiceClient interface {
 	GetDictionaryDelta(ctx context.Context, in *GetDictionaryDeltaRequest, opts ...grpc.CallOption) (*GetDictionaryDeltaResponse, error)
 	// What a natural-language query means in the catalog. The device filters its own
-	// ledger by the result; transactions never reach the service. The query is scrubbed
-	// by the PII gate and is not stored or logged.
+	// ledger by the result; transactions never reach the service. The query is not stored or
+	// logged.
 	//
 	// Errors:
 	//
-	//	INVALID_ARGUMENT     empty query
+	//	INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
 	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
 	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(ctx context.Context, in *SemanticSearchRequest, opts ...grpc.CallOption) (*SemanticSearchResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
-	// No user data is involved, and the question goes through the PII gate.
+	// No user data is involved.
 	//
 	// Errors:
 	//
-	//	INVALID_ARGUMENT  empty question
+	//	INVALID_ARGUMENT  empty question, or one that holds personal data (INV-2)
 	//	UNAVAILABLE       the embedding model is not loaded on this replica
 	Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*AnswerResponse, error)
 }
@@ -100,22 +100,22 @@ func (c *knowledgeServiceClient) Answer(ctx context.Context, in *AnswerRequest, 
 type KnowledgeServiceServer interface {
 	GetDictionaryDelta(context.Context, *GetDictionaryDeltaRequest) (*GetDictionaryDeltaResponse, error)
 	// What a natural-language query means in the catalog. The device filters its own
-	// ledger by the result; transactions never reach the service. The query is scrubbed
-	// by the PII gate and is not stored or logged.
+	// ledger by the result; transactions never reach the service. The query is not stored or
+	// logged.
 	//
 	// Errors:
 	//
-	//	INVALID_ARGUMENT     empty query
+	//	INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
 	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
 	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(context.Context, *SemanticSearchRequest) (*SemanticSearchResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
-	// No user data is involved, and the question goes through the PII gate.
+	// No user data is involved.
 	//
 	// Errors:
 	//
-	//	INVALID_ARGUMENT  empty question
+	//	INVALID_ARGUMENT  empty question, or one that holds personal data (INV-2)
 	//	UNAVAILABLE       the embedding model is not loaded on this replica
 	Answer(context.Context, *AnswerRequest) (*AnswerResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()

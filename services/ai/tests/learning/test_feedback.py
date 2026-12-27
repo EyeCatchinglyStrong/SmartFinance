@@ -247,13 +247,33 @@ def test_bad_feedback_is_ignored(merchant: str, category: str, contributor: str)
     assert rig.dictionary.version == 0
 
 
-def test_pii_never_reaches_the_store_and_is_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+def test_a_text_with_personal_data_is_no_vote_and_is_not_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     rig = Rig()
 
-    rig.aggregator.submit(Feedback("کافه نادری 6037 9912 3456 7890", "food.cafe", _who(1)))
+    result = rig.aggregator.submit(Feedback("کافه نادری 6037 9912 3456 7893", "food.cafe", _who(1)))
 
+    assert result == SubmitResult(Outcome.IGNORED)
+    assert rig.store.tally(KEY) == {}
     assert "6037" not in caplog.text
+
+
+def test_numbers_that_identify_nobody_do_not_cost_a_vote() -> None:
+    rig = Rig()
+
+    rig.aggregator.submit(Feedback("کافه نادری پایانه 45128899", "food.cafe", _who(1)))
+
     assert rig.store.tally(KEY) == {"food.cafe": 1}
+
+
+@pytest.mark.parametrize("merchant", ["[redacted]", "انتقال به [redacted]", "واریز از <NUM>"])
+def test_a_masked_counterparty_collects_no_votes(merchant: str) -> None:
+    """Rent for one user and a loan to a friend for the next. Five who agree prove nothing."""
+    rig = Rig()
+
+    assert rig.votes(5, "housing.rent", merchant=merchant).outcome is Outcome.IGNORED
+    assert rig.dictionary.version == 0
 
 
 def test_failing_listener_does_not_lose_the_promotion() -> None:

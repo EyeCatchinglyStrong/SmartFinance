@@ -9,7 +9,8 @@ option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfin
 // Classifies scrubbed transactions into the global category taxonomy.
 //
 // Privacy: requests carry no user identifier and no raw message text (INV-1, INV-2).
-// The service runs its own PII gate and redacts anything that slips through.
+// The service runs its own PII gate. An item whose text still holds personal data is not
+// classified, stored, or logged: it comes back with pii_gate_blocked set.
 //
 // Errors:
 //   INVALID_ARGUMENT     more than 50 items, empty item_id, or duplicate item_id
@@ -17,7 +18,8 @@ option go_package = "github.com/EyeCatchinglyStrong/SmartFinance/gen/go/smartfin
 //   UNAVAILABLE          overloaded or shutting down; retry with backoff
 //
 // Degradation is not an error: when the LLM is down or the budget is spent, the
-// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6).
+// affected items come back with LEVEL_NONE and DECISION_UNCATEGORIZED (QA-6). The same goes
+// for an item the PII gate blocked; the rest of its batch is classified.
 service ClassifierService {
   rpc Classify(ClassifyRequest) returns (ClassifyResponse);
 }
@@ -37,6 +39,9 @@ message ClassifyItem {
   Channel channel = 7;
   // BCP 47 tag of the merchant text, e.g. "fa-IR". Empty means unknown.
   string locale = 8;
+  // The caller's key for the merchant. Read only when merchant_text names no merchant (it is
+  // empty, or only a number or a mask), and then classified as if it were the text.
+  string merchant_key = 9;
 }
 
 message ClassifyRequest {
@@ -46,6 +51,9 @@ message ClassifyRequest {
   int32 taxonomy_version = 2;
   // Correlation id for logs and traces.
   string request_id = 3;
+  // False stops before the LLM: the caller's budget is spent. Absent means true, which is what
+  // callers from before this field get.
+  optional bool allow_llm = 4;
 }
 
 message Alternative {
@@ -70,6 +78,9 @@ message Prediction {
   string merchant_key = 8;
   // Next-best categories, highest confidence first. At most 3.
   repeated Alternative alternatives = 9;
+  // The text still held personal data, so nothing looked at it (INV-2). A scrubber before this
+  // service missed something. LEVEL_NONE, with no category and no merchant_key.
+  bool pii_gate_blocked = 10;
 }
 
 message ClassifyResponse {

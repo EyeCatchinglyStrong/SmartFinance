@@ -2,8 +2,8 @@
 
 For each batch:
 
-1. Validate the request and run every item through the PII gate, then build its
-   merchant key. Levels never see unredacted text.
+1. Validate the request and hold every item to the PII gate. One that fails gets no
+   answer and leaves no trace; the rest get their merchant key.
 2. Ask each level, cheapest first, about the items still unresolved. A candidate is
    kept only if its category exists in the taxonomy and fits the money direction.
 3. An item is resolved as soon as a candidate reaches ``t_auto``. Otherwise the best
@@ -22,12 +22,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from smartfinance_ai.knowledge import CategoryKind, Taxonomy
-from smartfinance_ai.normalization import merchant_key
+from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.observability.metrics import (
     CASCADE_THRESHOLD,
     CLASSIFY_PREDICTIONS,
     LEVEL_FAILURES,
-    PII_GATE_HITS,
     PREDICTION_CONFIDENCE,
 )
 from smartfinance_ai.observability.tracing import mark_failed, span
@@ -43,7 +42,7 @@ from smartfinance_ai.pipeline.types import (
     Prediction,
     PreparedItem,
 )
-from smartfinance_ai.privacy import redact, strip_placeholders
+from smartfinance_ai.privacy import Stage, pii_gate, redact, strip_placeholders
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +50,7 @@ MAX_ALTERNATIVES = 3
 
 # Longest merchant text the pipeline looks at. Real merchant strings are far shorter.
 # Cutting before the PII gate is safe: a number split by the cut leaves a fragment
-# the gate still redacts, or one too short to identify anything.
+# the gate still finds, or one too short to identify anything.
 MAX_MERCHANT_CHARS = 200
 
 ALLOWED_KINDS: dict[Direction, frozenset[CategoryKind]] = {
@@ -130,7 +129,7 @@ class Cascade:
         # One batch decides by one pair of thresholds, even if a reload lands halfway.
         thresholds = self._thresholds
         self._validate(items)
-        prepared = [self.prepare(item) for item in items]
+        prepared = [p for p in map(self.prepare, items) if p is not None]
         best: dict[str, Candidate] = {}
         found_by: dict[str, list[Candidate]] = {p.item_id: [] for p in prepared}
 
@@ -140,10 +139,10 @@ class Cascade:
                 break
             if level.level is Level.LLM and not allow_llm:
                 continue
-            answers = await self._ask(level, pending)
+            candidates = await self._ask(level, pending)
             still_pending: list[PreparedItem] = []
             for item in pending:
-                candidate = self._accept(item, answers.get(item.item_id))
+                candidate = self._accept(item, candidates.get(item.item_id))
                 if candidate is not None:
                     found_by[item.item_id].append(candidate)
                     if candidate.confidence > best.get(item.item_id, _ZERO).confidence:
@@ -153,14 +152,16 @@ class Cascade:
             pending = still_pending
 
         await self._teach(prepared, best, thresholds)
-        predictions = [
+        answers = [
             self._predict(p, best.get(p.item_id), found_by[p.item_id], thresholds) for p in prepared
         ]
+        if self._call_log is not None:
+            self._call_log.record(prepared, answers)
+        answered = {answer.item_id: answer for answer in answers}
+        predictions = [answered.get(item.item_id) or _blocked(item) for item in items]
         for prediction in predictions:
             CLASSIFY_PREDICTIONS.labels(prediction.level, prediction.decision).inc()
             PREDICTION_CONFIDENCE.labels(prediction.level).observe(prediction.confidence)
-        if self._call_log is not None:
-            self._call_log.record(prepared, predictions)
         return predictions
 
     # ------------------------------------------------------------------ steps
@@ -174,19 +175,18 @@ class Cascade:
         if len(set(ids)) != len(ids):
             raise InvalidBatchError("item_id must be unique within a request")
 
-    def prepare(self, item: Item) -> PreparedItem:
-        """PII gate and normalization: what every level receives."""
-        redaction = redact(item.merchant_text[:MAX_MERCHANT_CHARS])
-        if not redaction.clean:
-            for kind, count in redaction.counts().items():
-                PII_GATE_HITS.labels(kind).inc(count)
-            # Counts only; the value is never logged (INV-2).
-            logger.warning(
-                "pii gate redacted input",
-                extra={"pii_kinds": sorted(redaction.counts()), "bank_id": item.bank_id},
-            )
-        key = merchant_key(strip_placeholders(redaction.text))
-        return PreparedItem(item, redaction.text, key)
+    def prepare(self, item: Item) -> PreparedItem | None:
+        """What every level receives, or None when the PII gate blocks the item."""
+        text = item.merchant_text[:MAX_MERCHANT_CHARS]
+        if not pii_gate.passes(text, Stage.CLASSIFY):
+            return None
+        text = redact(text).text
+        key = merchant_key(strip_placeholders(text))
+        if not key and item.merchant_key:
+            # As if it were the text. A level that read one and an answer kept under the other
+            # would let any caller file its own answer under a merchant everybody shares.
+            return self.prepare(replace(item, merchant_text=item.merchant_key, merchant_key=""))
+        return PreparedItem(item, text, key)
 
     async def _ask(
         self, level: ClassificationLevel, items: Sequence[PreparedItem]
@@ -295,6 +295,16 @@ class Cascade:
 
 
 _ZERO = Candidate(category_id="", confidence=0.0, level=Level.NONE)
+
+
+def _blocked(item: Item) -> Prediction:
+    return Prediction(
+        item.item_id,
+        MerchantKey(""),
+        Decision.UNCATEGORIZED,
+        Level.NONE,
+        pii_gate_blocked=True,
+    )
 
 
 def _replace_category(candidate: Candidate, category_id: str) -> Candidate:
