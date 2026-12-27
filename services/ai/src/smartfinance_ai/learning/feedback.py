@@ -120,16 +120,17 @@ class PromotionRecord:
 
 
 class LearningStore(Protocol):
-    def record_vote(
-        self, key: MerchantKey, contributor: str, category: str, at: datetime
-    ) -> None: ...
+    def record_vote(self, key: MerchantKey, contributor: str, category: str, at: datetime) -> bool:
+        """Returns False, and records nothing, for a contributor that was erased."""
+        ...
 
     def tally(self, key: MerchantKey) -> Mapping[str, int]: ...
 
     def clear_votes(self, key: MerchantKey) -> None: ...
 
     def erase_contributor(self, contributor: str) -> int:
-        """Delete a contributor's votes. Returns how many were deleted."""
+        """Delete a contributor's votes, and refuse the ones still on their way: feedback
+        and deletions wait in different queues. Returns how many were deleted."""
         ...
 
     def purge_votes_before(self, cutoff: datetime) -> int: ...
@@ -152,11 +153,15 @@ class InMemoryLearningStore:
 
     def __init__(self) -> None:
         self._votes: dict[MerchantKey, dict[str, tuple[str, datetime]]] = {}
+        self._erased: set[str] = set()
         self._conflicts: dict[MerchantKey, Conflict] = {}
         self._log: list[PromotionRecord] = []
 
-    def record_vote(self, key: MerchantKey, contributor: str, category: str, at: datetime) -> None:
+    def record_vote(self, key: MerchantKey, contributor: str, category: str, at: datetime) -> bool:
+        if contributor in self._erased:
+            return False
         self._votes.setdefault(key, {})[contributor] = (category, at)
+        return True
 
     def tally(self, key: MerchantKey) -> Mapping[str, int]:
         return Counter(category for category, _ in self._votes.get(key, {}).values())
@@ -165,6 +170,7 @@ class InMemoryLearningStore:
         self._votes.pop(key, None)
 
     def erase_contributor(self, contributor: str) -> int:
+        self._erased.add(contributor)
         erased = 0
         for votes in self._votes.values():
             if votes.pop(contributor, None) is not None:
@@ -245,7 +251,8 @@ class FeedbackAggregator:
         if not key:
             return SubmitResult(Outcome.IGNORED)
 
-        self._store.record_vote(key, feedback.contributor, category, feedback.at)
+        if not self._store.record_vote(key, feedback.contributor, category, feedback.at):
+            return SubmitResult(Outcome.IGNORED)
         return self._evaluate(key, embedding_text(redacted.text), feedback.at)
 
     def revert(self, key: MerchantKey, *, at: datetime | None = None) -> DictionaryChange | None:

@@ -34,6 +34,19 @@ def test_unknown_command_exits_with_usage_error() -> None:
     assert exc.value.code == 2
 
 
+@pytest.mark.parametrize("environment", ["staging", "prod"])
+def test_down_all_is_refused_where_there_is_real_data(
+    environment: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SF_AI_ENVIRONMENT", environment)
+    monkeypatch.setenv("SF_AI_MIGRATE_POSTGRES_DSN", "postgresql://localhost/unused")
+    monkeypatch.setattr(storage, "Database", None)  # it must not even connect
+
+    assert main(["migrate", "--down-all"]) == 1
+
+    assert f"refused in {environment}" in capsys.readouterr().err
+
+
 class TestReport:
     """The SQL itself is covered against real Postgres in tests/integration."""
 

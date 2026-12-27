@@ -18,7 +18,14 @@ from smartfinance_ai.pipeline import Candidate, Direction, Item, Level
 from smartfinance_ai.pipeline.types import Alternative
 from smartfinance_ai.retrieval import IndexEntry, InMemoryVectorIndex, Vectors, build_entries
 from smartfinance_ai.server.app import build_components
-from smartfinance_ai.storage import Database, PgVectorIndex, RedisPredictionCache, Storage, migrate
+from smartfinance_ai.storage import (
+    Database,
+    PgVectorIndex,
+    RedisPredictionCache,
+    Storage,
+    drop_all,
+    migrate,
+)
 from tests.retrieval.fakes import TrigramEmbedder
 
 pytestmark = pytest.mark.integration
@@ -50,6 +57,33 @@ class TestMigrations:
             applied = list(pool.map(lambda _: migrate(database), range(4)))
 
         assert sorted(len(a) for a in applied)[:-1] == [0, 0, 0]
+
+    def test_down_all_and_up_again_keeps_the_grants_of_the_bootstrap(
+        self, database: Database
+    ) -> None:
+        role = f"sf_ai_app_{uuid.uuid4().hex[:8]}"
+        with database.connection() as conn:
+            conn.execute(f'CREATE ROLE "{role}"')
+            conn.execute(
+                "ALTER DEFAULT PRIVILEGES IN SCHEMA ai "
+                f'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "{role}"'
+            )
+        try:
+            dropped = drop_all(database)
+            assert {"votes", "outbox_events", "dictionary_version"} <= set(dropped)
+            assert drop_all(database) == []
+
+            assert "0004_outbox_events.sql" in migrate(database)
+
+            with database.connection() as conn:
+                row = conn.execute(
+                    "SELECT has_table_privilege(%s, 'ai.outbox_events', 'INSERT')", (role,)
+                ).fetchone()
+            assert row == (True,)
+        finally:
+            with database.connection() as conn:
+                conn.execute(f'DROP OWNED BY "{role}"')
+                conn.execute(f'DROP ROLE "{role}"')
 
 
 class TestDictionary:

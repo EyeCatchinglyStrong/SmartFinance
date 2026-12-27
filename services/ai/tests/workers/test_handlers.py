@@ -1,5 +1,5 @@
+import base64
 import hashlib
-import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -9,28 +9,28 @@ from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge.dictionary import EntrySource
 from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
 from smartfinance_ai.normalization import merchant_key
-from smartfinance_ai.pipeline import Level
 from smartfinance_ai.server.app import Components
 from smartfinance_ai.workers.app import build_handlers
-from smartfinance_ai.workers.consumer import MAX_ATTEMPTS, RETRY_TIERS, retry_queue
 from smartfinance_ai.workers.events import (
     CLASSIFY_JOB_COMPLETED,
+    CLASSIFY_JOB_REQUESTED,
     DICTIONARY_UPDATED,
-    TEMPLATE_PROPOSED,
+    FEEDBACK_SUBMITTED,
+    USER_DELETED,
     CloudEvent,
     InvalidEventError,
-    caused_by,
-    parse_event,
 )
 from smartfinance_ai.workers.handlers import Handlers
+from smartfinance_ai.workers.outbox_relay import InMemoryOutbox
 from tests.retrieval.fakes import TrigramEmbedder
 
-SETTINGS = Settings(_env_file=None, induction_min_cluster=2)
-SKELETON = "برداشت <AMOUNT> ریال از کارت <CARD4>"
+SETTINGS = Settings(_env_file=None)
+CAFE = "کافه نادری"
 
 
 def _who(n: int) -> str:
-    return hashlib.sha256(str(n).encode()).hexdigest()
+    """A contributor as core sends it: the raw HMAC, base64 in JSON."""
+    return base64.b64encode(hashlib.sha256(str(n).encode()).digest()).decode()
 
 
 def _event(event_type: str, data: dict[str, Any], event_id: str = "e1") -> CloudEvent:
@@ -44,220 +44,201 @@ def _rig(*outcomes: dict[str, Any]) -> tuple[Handlers, Components, ScriptedProvi
     return handlers, components, provider
 
 
-class TestEnvelope:
-    def test_round_trip(self) -> None:
-        event = _event("user.deleted", {"contributor_hmac": "x"})
-
-        parsed = parse_event(event.to_json())
-
-        assert (parsed.id, parsed.type, parsed.traceparent) == (
-            "e1",
-            "user.deleted",
-            event.traceparent,
-        )
-        assert json.loads(event.to_json())["specversion"] == "1.0"
-
-    @pytest.mark.parametrize(
-        "raw",
-        [
-            b"not json",
-            b"[]",
-            b'{"specversion": "1.0"}',
-            b'{"specversion": "0.3", "id": "1", "source": "s", "type": "t", "data": {}}',
-            b'{"specversion": "1.0", "id": "", "source": "s", "type": "t", "data": {}}',
-            b'{"specversion": "1.0", "id": "1", "source": "s", "type": "t", "data": []}',
-        ],
-    )
-    def test_malformed_is_invalid(self, raw: bytes) -> None:
-        with pytest.raises(InvalidEventError):
-            parse_event(raw)
-
-    def test_output_id_is_stable_across_redeliveries(self) -> None:
-        cause = _event("classify.job.requested", {})
-
-        first = caused_by(cause, CLASSIFY_JOB_COMPLETED, {"job_id": "1"})
-        second = caused_by(cause, CLASSIFY_JOB_COMPLETED, {"job_id": "1"})
-
-        assert first.id == second.id
-        assert first.traceparent == cause.traceparent
-        assert first.id != caused_by(cause, TEMPLATE_PROPOSED, {}).id
+async def _outputs(handlers: Handlers, event: CloudEvent) -> list[CloudEvent]:
+    outbox = handlers.outbox
+    assert isinstance(outbox, InMemoryOutbox)
+    before = len(outbox.pending)
+    await handlers.handle(event)
+    return outbox.pending[before:]
 
 
-class TestRetryPolicy:
-    def test_backoff_then_dead_letter(self) -> None:
-        tiers = [name for name, _ in RETRY_TIERS]
-
-        path = [retry_queue(n) for n in range(1, MAX_ATTEMPTS + 1)]
-
-        assert path == [tiers[0], tiers[1], tiers[2], tiers[2], None]
+def _item(item_id: str, text: str = "اسنپ", **extra: Any) -> dict[str, Any]:
+    return {"itemId": item_id, "merchantText": text, "direction": "DIRECTION_DEBIT", **extra}
 
 
 class TestClassifyJob:
-    async def test_large_job_is_batched_and_keeps_order(self) -> None:
+    async def test_the_answer_is_what_core_reads(self) -> None:
         handlers, _, _ = _rig()
-        items = [
-            {"item_id": str(n), "merchant_text": "اسنپ", "direction": "debit"} for n in range(120)
-        ]
 
-        (output,) = await handlers.outputs_of(
-            _event("classify.job.requested", {"job_id": "j1", "items": items})
+        (output,) = await _outputs(
+            handlers, _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j1", "items": [_item("k1")]})
         )
 
+        # The fields of core's completedPayload (usecase/classify/jobs.go).
         assert output.type == CLASSIFY_JOB_COMPLETED
-        assert output.data["job_id"] == "j1"
-        assert [p["item_id"] for p in output.data["predictions"]] == [str(n) for n in range(120)]
-        assert {p["level"] for p in output.data["predictions"]} == {str(Level.DICTIONARY)}
-        assert output.data["predictions"][0]["category_id"] == "transport.ride_hailing"
+        assert output.data["jobId"] == "j1"
+        (prediction,) = output.data["predictions"]
+        assert prediction["itemId"] == "k1"
+        assert prediction["categoryId"] == "transport.ride_hailing"
+        assert prediction["level"] == "LEVEL_DICTIONARY"
+        assert prediction["confidence"] == pytest.approx(0.97)
+
+    async def test_large_job_is_batched_and_keeps_order(self) -> None:
+        handlers, _, _ = _rig()
+        items = [_item(str(n), "اسنپ" if n % 2 else f"کافه {n}") for n in range(120)]
+
+        (output,) = await _outputs(
+            handlers, _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j1", "items": items})
+        )
+
+        assert [p["itemId"] for p in output.data["predictions"]] == [str(n) for n in range(120)]
 
     @pytest.mark.parametrize(
         "data",
         [
             {"items": []},
-            {"job_id": "j"},
-            {"job_id": "j", "items": "nope"},
-            {"job_id": "j", "items": [{"merchant_text": "no id"}]},
-            {"job_id": "j", "items": [{"item_id": "1", "merchant_text": "x", "direction": "up"}]},
-            {"job_id": "j", "items": [{"item_id": "1", "merchant_text": "x"}] * 2},
-            {
-                "job_id": "j",
-                "items": [{"item_id": str(n), "merchant_text": "x"} for n in range(3000)],
-            },
+            {"jobId": "j", "items": "nope"},
+            {"jobId": "j", "items": [{"merchantText": "no id"}]},
+            {"jobId": "j", "items": [_item("1"), _item("1", "x")]},
+            {"jobId": "j", "items": [_item(str(n)) for n in range(501)]},
         ],
     )
     async def test_invalid_jobs_never_retry(self, data: dict[str, Any]) -> None:
         handlers, _, _ = _rig()
 
         with pytest.raises(InvalidEventError):
-            await handlers.outputs_of(_event("classify.job.requested", data))
+            await handlers.handle(_event(CLASSIFY_JOB_REQUESTED, data))
 
     async def test_pii_in_a_job_never_reaches_the_llm(self) -> None:
         answer = {"results": [{"ref": "0", "category_id": "food.cafe", "confidence": 1.0}]}
         handlers, _, provider = _rig(answer)
-        items = [{"item_id": "1", "merchant_text": "کافه جدید 6037 9912 3456 7890"}]
+        items = [_item("1", "کافه جدید 6037 9912 3456 7890")]
 
-        await handlers.outputs_of(_event("classify.job.requested", {"job_id": "j", "items": items}))
+        await handlers.handle(
+            _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": items, "allowLlm": True})
+        )
 
         assert "6037" not in provider.requests[0].messages[1].content
+
+    @pytest.mark.parametrize("extra", [{}, {"allowLlm": False}])
+    async def test_core_decides_whether_a_job_may_spend_llm_budget(
+        self, extra: dict[str, Any]
+    ) -> None:
+        handlers, _, provider = _rig()
+        job = {"jobId": "j", "items": [_item("1", "فروشگاه ناشناس زرین")], **extra}
+
+        (output,) = await _outputs(handlers, _event(CLASSIFY_JOB_REQUESTED, job))
+
+        assert provider.requests == []
+        assert output.data["predictions"][0]["level"] == "LEVEL_NONE"
+
+    async def test_the_same_question_is_asked_once(self) -> None:
+        answer = {"results": [{"ref": "0", "category_id": "food.cafe", "confidence": 1.0}]}
+        handlers, _, provider = _rig(answer)
+        items = [_item(str(n), "فروشگاه ناشناس زرین") for n in range(3)]
+
+        (output,) = await _outputs(
+            handlers,
+            _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": items, "allowLlm": True}),
+        )
+
+        (request,) = provider.requests
+        assert request.messages[1].content.count("زرین") == 1
+        assert [p["itemId"] for p in output.data["predictions"]] == ["0", "1", "2"]
+        assert {p["categoryId"] for p in output.data["predictions"]} == {"food.cafe"}
 
 
 class TestFeedback:
     def _vote(self, n: int) -> CloudEvent:
-        return _event(
-            "feedback.submitted",
-            {"merchant_text": "کافه نادری", "to": "food.cafe", "contributor_hmac": _who(n)},
-            event_id=f"f{n}",
-        )
+        # The JSON of core's usecase/classify/feedback.go.
+        data = {
+            "contributorHmac": _who(n),
+            "merchantKey": "kafe-naderi",
+            "merchantText": CAFE,
+            "fromCategoryId": "food.restaurant",
+            "toCategoryId": "food.cafe",
+            "fromLevel": "dictionary",
+            "modelRef": "",
+            "taxonomyVersion": 1,
+        }
+        return _event(FEEDBACK_SUBMITTED, data, event_id=f"f{n}")
 
     async def test_promotion_announces_a_dictionary_update_and_serves_at_once(self) -> None:
         handlers, components, _ = _rig()
         version_before = components.dictionary.version
 
         for n in range(4):
-            assert await handlers.outputs_of(self._vote(n)) == []
-        (output,) = await handlers.outputs_of(self._vote(4))
+            assert await _outputs(handlers, self._vote(n)) == []
+        (output,) = await _outputs(handlers, self._vote(4))
 
         assert output.type == DICTIONARY_UPDATED
-        assert output.data["version"] == version_before + 1
-        key = merchant_key("کافه نادری")
+        assert output.data == {"dictionaryVersion": version_before + 1}
+        key = merchant_key(CAFE)
         assert components.dictionary.lookup(key) == "food.cafe"
         assert components.dictionary.entry(key).source is EntrySource.PROMOTED  # type: ignore[union-attr]
 
-    async def test_accepts_core_camel_case_feedback_payload(self) -> None:
-        import base64
+    @pytest.mark.parametrize("missing", ["contributorHmac", "merchantText", "toCategoryId"])
+    async def test_incomplete_feedback_never_retries(self, missing: str) -> None:
+        handlers, _, _ = _rig()
+        data = {k: v for k, v in self._vote(1).data.items() if k != missing}
 
+        with pytest.raises(InvalidEventError):
+            await handlers.handle(_event(FEEDBACK_SUBMITTED, data))
+
+    async def test_a_contributor_that_is_not_an_hmac_is_refused(self) -> None:
+        """A core bug must not put a phone number into this schema (INV-2)."""
+        handlers, _, _ = _rig()
+        phone = base64.b64encode(b"09120000000").decode()
+
+        with pytest.raises(InvalidEventError) as exc:
+            await handlers.handle(
+                _event(FEEDBACK_SUBMITTED, {**self._vote(1).data, "contributorHmac": phone})
+            )
+
+        assert "0912" not in str(exc.value)
+
+
+class TestUserDeleted:
+    async def test_erases_the_votes_of_that_user_only(self) -> None:
         handlers, components, _ = _rig()
-        for n in range(5):
-            hmac_b64 = base64.b64encode(bytes.fromhex(_who(50 + n))).decode()
-            event = _event(
-                "feedback.submitted",
-                {
-                    "merchantKey": "foroshgah-bahar",
-                    "merchantText": "فروشگاه بهار",
-                    "toCategoryId": "food.groceries",
-                    "contributorHmac": hmac_b64,
-                    "taxonomyVersion": 1,
-                },
-                event_id=f"f-camel-{n}",
-            )
-            outputs = await handlers.outputs_of(event)
-            if n < 4:
-                assert outputs == []
-            else:
-                assert len(outputs) == 1
-                assert outputs[0].type == DICTIONARY_UPDATED
-        assert components.dictionary.lookup(merchant_key("فروشگاه بهار")) == "food.groceries"
+        for n in (1, 2):
+            await handlers.handle(TestFeedback()._vote(n))
+        store = components.aggregator._store
+        assert store.tally(merchant_key(CAFE)) == {"food.cafe": 2}
 
-    async def test_redelivery_re_announces_an_unconfirmed_change(self) -> None:
-        handlers, _, _ = _rig()
-        event = self._vote(0)
+        # The JSON of core's usecase/account/delete.go.
+        await handlers.handle(_event(USER_DELETED, {"contributorHmac": _who(1)}, "d1"))
 
-        assert await handlers.outputs_of(event) == []
-        (output,) = await handlers.outputs_of(
-            CloudEvent(event.id, event.source, event.type, {**event.data, "_redelivered": True})
-        )
+        assert store.tally(merchant_key(CAFE)) == {"food.cafe": 1}
 
-        assert output.type == DICTIONARY_UPDATED
-
-    @pytest.mark.parametrize(
-        "data", [{}, {"merchant_text": "x"}, {"merchant_text": "x", "to": "food"}]
-    )
-    async def test_incomplete_feedback_never_retries(self, data: dict[str, Any]) -> None:
+    async def test_without_a_contributor_is_invalid(self) -> None:
         handlers, _, _ = _rig()
 
         with pytest.raises(InvalidEventError):
-            await handlers.outputs_of(_event("feedback.submitted", data))
+            await handlers.handle(_event(USER_DELETED, {}))
 
 
-class TestOthers:
-    async def test_sample_cluster_produces_a_proposal(self) -> None:
-        answer = {"is_transaction": True, "transaction_type": "purchase", "direction": "debit"}
-        handlers, _, _ = _rig(answer)
-        data = {"sender_id": "BMI", "skeleton": SKELETON, "bundle_version": 42}
+async def test_unknown_type_is_invalid() -> None:
+    handlers, _, _ = _rig()
 
-        assert await handlers.outputs_of(_event("sample.received", data, "s1")) == []
-        (output,) = await handlers.outputs_of(_event("sample.received", data, "s2"))
-
-        assert output.type == TEMPLATE_PROPOSED
-        assert "(?P<amount>" in output.data["pattern"]
-        assert output.data["bundle_version"] == 42
-        json.dumps(output.data)  # must serialize, fixtures included
-
-    async def test_user_deleted_erases_votes(self) -> None:
-        handlers, _, _ = _rig()
-        await handlers.outputs_of(
-            _event(
-                "feedback.submitted",
-                {"merchant_text": "کافه", "to": "food.cafe", "contributor_hmac": _who(1)},
-            )
-        )
-
-        outputs = await handlers.outputs_of(
-            _event("user.deleted", {"contributor_hmac": _who(1)}, "d1")
-        )
-
-        assert outputs == []
-
-    async def test_unknown_type_is_invalid(self) -> None:
-        handlers, _, _ = _rig()
-
-        with pytest.raises(InvalidEventError):
-            await handlers.outputs_of(_event("something.else", {}))
+    with pytest.raises(InvalidEventError):
+        await handlers.handle(_event("something.else", {}))
 
 
 class TestIdempotency:
-    async def test_marked_event_is_skipped(self) -> None:
+    async def test_a_repeated_event_does_nothing(self) -> None:
         handlers, _, _ = _rig()
-        event = _event("classify.job.requested", {"job_id": "j", "items": []})
+        event = _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": []})
 
-        assert len(await handlers.outputs_of(event)) == 1
-        await handlers.mark_done(event)
+        assert await handlers.handle(event)
+        assert not await handlers.handle(event)
 
-        assert await handlers.outputs_of(event) == []
+        assert isinstance(handlers.outbox, InMemoryOutbox)
+        assert len(handlers.outbox.pending) == 1
+
+    async def test_an_event_that_failed_is_not_marked(self) -> None:
+        handlers, _, _ = _rig()
+        broken = _event(CLASSIFY_JOB_REQUESTED, {"items": []})
+        with pytest.raises(InvalidEventError):
+            await handlers.handle(broken)
+
+        fixed = _event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": []})
+
+        assert await handlers.handle(fixed)
 
     async def test_retention_purge(self) -> None:
         handlers, _, _ = _rig()
-        event = _event("classify.job.requested", {"job_id": "j", "items": []})
-        await handlers.mark_done(event)
+        await handlers.handle(_event(CLASSIFY_JOB_REQUESTED, {"jobId": "j", "items": []}))
 
         purged = handlers.purge_expired(datetime.now(UTC) + timedelta(days=31))
 

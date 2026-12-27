@@ -80,6 +80,10 @@ WORKER_EVENTS = Counter(
     "Events handled by ai-worker.",
     ["type", "outcome"],
 )
+OUTBOX_LAG = Gauge(
+    "outbox_lag_seconds",
+    "Age of the oldest event ai-worker has committed but not published. Core has the same.",
+)
 
 
 def start_metrics_server(port: int) -> None:

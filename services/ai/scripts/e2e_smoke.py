@@ -5,6 +5,7 @@ and RabbitMQ, then runs this. Exits non-zero on the first thing that does not ho
 """
 
 import asyncio
+import base64
 import hashlib
 import json
 import subprocess
@@ -69,6 +70,11 @@ def _metric(url: str, name: str) -> float:
         if line.startswith(name) and not line.startswith("#"):
             total += float(line.rsplit(" ", 1)[1])
     return total
+
+
+def _contributor(who: str) -> str:
+    """The HMAC as core puts it in an event: 32 bytes, base64."""
+    return base64.b64encode(hashlib.sha256(who.encode()).digest()).decode()
 
 
 def _item(item_id: str, text: str) -> classifier_pb2.ClassifyItem:
@@ -169,7 +175,7 @@ async def service_checks(llm: bool) -> None:
             step(f"real LLM answered with provenance: {unseen.category_id} ({unseen.model_id})")
 
 
-async def worker_checks(llm: bool) -> str:
+async def worker_checks() -> str:
     connection = await aio_pika.connect_robust(RABBITMQ_URL)
     merchant = "کافه " + "".join(chr(ord("a") + int(c, 16)) for c in uuid.uuid4().hex[:10])
     async with connection:
@@ -184,45 +190,45 @@ async def worker_checks(llm: bool) -> str:
             channel,
             "classify.job.requested",
             {
-                "job_id": "e2e-job",
+                "jobId": "e2e-job",
                 "items": [
-                    {"item_id": str(n), "merchant_text": "SNAPP", "direction": "debit"}
+                    {"itemId": str(n), "merchantText": "SNAPP", "direction": "DIRECTION_DEBIT"}
                     for n in range(120)
                 ],
+                "taxonomyVersion": 1,
+                "allowLlm": False,
             },
         )
         done = await _next_of(observer, "classify.job.completed")
         check(len(done["data"]["predictions"]) == 120, "whole backfill answered")
         step("backfill job round trip through RabbitMQ (120 items)")
 
-        contributors = [hashlib.sha256(f"{merchant}{n}".encode()).hexdigest() for n in range(5)]
+        contributors = [_contributor(f"{merchant}{n}") for n in range(5)]
         for contributor in contributors:
             await _publish(
                 channel,
                 "feedback.submitted",
-                {"merchant_text": merchant, "to": "food.cafe", "contributor_hmac": contributor},
+                {
+                    "merchantText": merchant,
+                    "toCategoryId": "food.cafe",
+                    "contributorHmac": contributor,
+                },
             )
         updated = await _next_of(observer, "dictionary.updated")
-        check(updated["data"]["version"] > 0, "dictionary version announced")
-        step(f"5 votes promoted a merchant, dictionary v{updated['data']['version']} announced")
+        version = updated["data"]["dictionaryVersion"]
+        check(version > 0, "dictionary version announced")
+        step(f"5 votes promoted a merchant, dictionary v{version} announced")
 
-        await _publish(channel, "user.deleted", {"contributor_hmac": contributors[0]})
+        await _publish(channel, "user.deleted", {"contributorHmac": contributors[0]})
 
-        if llm:
-            skeleton = "بانک نمونه برداشت <AMOUNT> ریال از کارت <CARD4> مانده <BALANCE>"
-            for _ in range(5):
-                await _publish(
-                    channel,
-                    "sample.received",
-                    {"sender_id": "E2E", "skeleton": skeleton},
-                )
-            proposal = await _next_of(observer, "template.proposed", 180)
-            check("(?P<amount>" in proposal["data"]["pattern"], f"proposal: {proposal}")
-            step("5 masked samples produced a validated template proposal")
+        async def erased() -> bool:
+            return _sql("SELECT count(*) FROM ai.votes") == "4"
 
-        await channel.get_exchange("sf.events")
+        await until("the votes of a deleted user to go", erased)
+        step("user.deleted erased the votes of that user and nobody else's")
+
         await exchange.publish(aio_pika.Message(b"garbage"), routing_key="feedback.submitted")
-        dlq = await channel.declare_queue("ai.worker.dlq", durable=True)
+        dlq = await channel.declare_queue("ai.feedback.dlq", durable=True)
 
         async def dead_lettered() -> bool:
             message = await dlq.get(fail=False)
@@ -294,7 +300,7 @@ async def admin_checks(merchant: str) -> None:
             return prediction
 
         async def worker_answer(text: str) -> Any:
-            job = {"job_id": "e2e", "items": [{"item_id": "1", "merchant_text": text}]}
+            job = {"jobId": "e2e", "items": [{"itemId": "1", "merchantText": text}]}
             await _publish(channel, "classify.job.requested", job)
             return (await _next_of(observer, "classify.job.completed"))["data"]["predictions"][0]
 
@@ -308,19 +314,19 @@ async def admin_checks(merchant: str) -> None:
         check(not again.reverted, "repeating a revert does nothing")
 
         async def worker_saw_revert() -> bool:
-            return bool((await worker_answer(merchant))["level"] != "dictionary")
+            return bool((await worker_answer(merchant))["level"] != "LEVEL_DICTIONARY")
 
         await until("ai-worker to pick up the revert", worker_saw_revert, 30)
         step("RevertPromotion took effect in ai-api and in ai-worker")
 
         disputed = "کافه " + "".join(chr(ord("a") + int(c, 16)) for c in uuid.uuid4().hex[:10])
-        secrets = [hashlib.sha256(f"{disputed}{n}".encode()).hexdigest() for n in range(6)]
+        secrets = [_contributor(f"{disputed}{n}") for n in range(6)]
         for n, contributor in enumerate(secrets):
             to = "food.cafe" if n < 3 else "food.restaurant"
             await _publish(
                 channel,
                 "feedback.submitted",
-                {"merchant_text": disputed, "to": to, "contributor_hmac": contributor},
+                {"merchantText": disputed, "toCategoryId": to, "contributorHmac": contributor},
             )
         disputed_key = (await answer(disputed)).merchant_key
 
@@ -332,7 +338,9 @@ async def admin_checks(merchant: str) -> None:
         (conflict,), listed = await until("the conflict queue", queued, 30)
         check(sorted(v.votes for v in conflict.votes) == [3, 3], f"votes: {conflict}")
         wire = listed.SerializeToString()
-        check(not any(s.encode() in wire for s in secrets), "no contributor on the wire (INV-9)")
+        raw = [base64.b64decode(s) for s in secrets]
+        leaks = [form for r in raw for form in (r, r.hex().encode()) if form in wire]
+        check(not leaks, "no contributor on the wire (INV-9)")
 
         resolved = await admin.ResolveConflict(
             knowledge_pb2.ResolveConflictRequest(
@@ -345,24 +353,22 @@ async def admin_checks(merchant: str) -> None:
         check(decided.level == types_pb2.LEVEL_DICTIONARY, "decision is a dictionary entry")
 
         async def worker_saw_decision() -> bool:
-            return bool((await worker_answer(disputed))["category_id"] == "food.groceries")
+            return bool((await worker_answer(disputed))["categoryId"] == "food.groceries")
 
         await until("ai-worker to pick up the decision", worker_saw_decision, 30)
         step("ListConflicts holds only counts, and ResolveConflict reached both roles")
 
 
+def _sql(query: str) -> str:
+    psql = ("psql", "-U", "sf_ai", "-d", "sf_ai_test", "-At", "-c", query)
+    return subprocess.run(  # noqa: S603
+        [*COMPOSE, "exec", "-T", "postgres", *psql], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
 def call_log_checks() -> None:
     def count(where: str) -> int:
-        query = "SELECT count(*) FROM ai.classification_log t WHERE " + where  # noqa: S608 - fixed
-        psql = ("psql", "-U", "sf_ai", "-d", "sf_ai_test", "-At", "-c", query)
-        return int(
-            subprocess.run(  # noqa: S603
-                [*COMPOSE, "exec", "-T", "postgres", *psql],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
-        )
+        return int(_sql("SELECT count(*) FROM ai.classification_log t WHERE " + where))  # noqa: S608 - fixed
 
     deadline = time.monotonic() + 30
     while count("merchant_text = 'SNAPP'") < 120:
@@ -388,7 +394,7 @@ def metric_checks() -> None:
 async def main() -> int:
     llm = "--llm" in sys.argv
     await service_checks(llm)
-    merchant = await worker_checks(llm)
+    merchant = await worker_checks()
     await promotion_reaches_the_api(merchant)
     metric_checks()
     call_log_checks()

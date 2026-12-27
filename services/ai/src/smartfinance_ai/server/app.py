@@ -369,12 +369,15 @@ def _build_aggregator(
     if retrieval is not None:
         listeners.append(RetrievalIndexer(retrieval.embedder, retrieval.index))
     # With Postgres the replica follows the authoritative store. Cascades in this process
-    # should see a change at once rather than at the next refresh.
+    # should see a change at once rather than at the next refresh, but not before it is
+    # committed: a rollback cannot take an entry back out of the replica.
     if storage is not None:
-        authoritative = storage.dictionary
-        listeners.append(
-            lambda _: dictionary.apply(authoritative.changes_since(dictionary.version))
-        )
+        durable = storage
+
+        def catch_up() -> None:
+            dictionary.apply(durable.dictionary.changes_since(dictionary.version))
+
+        listeners.append(lambda _: durable.database.after_commit(catch_up))
     return FeedbackAggregator(
         store,
         target,

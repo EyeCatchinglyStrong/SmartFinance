@@ -945,7 +945,6 @@ Topic exchange `sf.events`. Envelope: **CloudEvents 1.0** (`id`, `source`, `type
 | `classify.job.requested` | core → ai | job_id, items[] (as `ClassifyItem`) |
 | `classify.job.completed` | ai → core | job_id, predictions[] |
 | `feedback.submitted` | core → ai | merchant_text, from, to, level, model_ref, contributor_hmac |
-| `sample.received` | core → ai | sender_id, skeleton, bundle_version |
 | `template.proposed` | ai → core | proposal with pattern, field map, cluster stats, fixtures |
 | `dictionary.updated` | ai → core | new version (cache invalidation) |
 | `user.deleted` | core → ai | contributor_hmac |
@@ -967,7 +966,7 @@ Queues and idempotency (classification, from 007 `contracts/README.md`):
 | `dictionary.updated` | ai outbox → `core.dictionary.updated` | idempotent by version |
 | `user.deleted` | core outbox → `ai.user_deleted` | idempotent delete |
 
-Each queue has retry queues `<queue>.retry.10s`, `<queue>.retry.1m` and `<queue>.retry.10m`, and a dead-letter queue `<queue>.dlq` that receives the message after 5 failed attempts. Payload schemas are protobuf messages carried as protojson in the CloudEvents `data` field. They are drafted in `specs/007-classification-cascade/contracts/events.proto.draft` and move to `proto/smartfinance/events/v1/` when the AI protos merge.
+Each queue has retry queues `<queue>.retry.10s`, `<queue>.retry.1m` and `<queue>.retry.10m`, and a dead-letter queue `<queue>.dlq` that receives the message after 5 failed attempts. Payload schemas are the protobuf messages in `proto/smartfinance/events/v1/events.proto`, carried as protojson in the CloudEvents `data` field. SMS skeletons do not travel as events: core forwards them over gRPC (`SubmitSkeletons`, 018).
 
 ---
 

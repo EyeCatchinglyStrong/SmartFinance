@@ -207,6 +207,17 @@ def test_forgetting_a_contributor_erases_their_votes_and_keeps_the_aggregate() -
     assert rig.dictionary.lookup(KEY) == "food.cafe"
 
 
+def test_a_vote_that_arrives_after_its_contributor_was_erased_is_not_recorded() -> None:
+    """Feedback and deletions wait in different queues, so this order does happen."""
+    rig = Rig()
+    rig.aggregator.forget_contributor(_who(0))
+
+    result = rig.votes(1, "food.cafe")
+
+    assert result.outcome is Outcome.IGNORED
+    assert rig.store.tally(KEY) == {}
+
+
 def test_purge_deletes_old_votes_only() -> None:
     rig = Rig()
     now = datetime(2026, 11, 4, tzinfo=UTC)

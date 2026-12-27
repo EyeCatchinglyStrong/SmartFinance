@@ -38,6 +38,7 @@ uv run smartfinance-ai check-config
 uv run smartfinance-ai serve        # gRPC API on :50051 (ai-api role)
 uv run smartfinance-ai worker       # consume events from RabbitMQ (ai-worker role)
 uv run smartfinance-ai migrate      # apply schema migrations with SF_AI_MIGRATE_POSTGRES_DSN (owner)
+uv run smartfinance-ai migrate --down-all   # drop every table of schema ai; refused in staging and prod
 uv run smartfinance-ai calibrate --dataset <split> --out calibration.json
 uv run smartfinance-ai report --days 7   # level mix and decision rates from the call log
 uv run smartfinance-ai drift --days 7    # that week against the one before it
@@ -140,27 +141,35 @@ variants fall through to the later levels.
 
 ## Events (`ai-worker`)
 
-RabbitMQ topic exchange `sf.events`, CloudEvents 1.0 in structured JSON (§10.3).
+RabbitMQ topic exchange `sf.events`, CloudEvents 1.0 in structured JSON (§10.3). `data` is
+the protojson form of a message in
+[`events.proto`](../../proto/smartfinance/events/v1/events.proto): `lowerCamelCase` names,
+enum names such as `DIRECTION_DEBIT`, bytes in base64.
 
-| Routing key | Direction | `data` |
-|-------------|-----------|--------|
-| `classify.job.requested` | in | `job_id`, `items[]` (fields of `ClassifyItem`; enums as lowercase names, e.g. `debit`) |
-| `classify.job.completed` | out | `job_id`, `taxonomy_version`, `predictions[]` |
-| `feedback.submitted` | in | `merchant_text`, `to`, `contributor_hmac` |
-| `dictionary.updated` | out | `version` |
-| `sample.received` | in | `sender_id`, `skeleton`, `bundle_version` |
-| `template.proposed` | out | pattern, fixtures, cluster stats, provenance; never published without review |
-| `user.deleted` | in | `contributor_hmac` |
+| Routing key | Direction | Queue | Message |
+|-------------|-----------|-------|---------|
+| `classify.job.requested` | in | `ai.classify.jobs` | `ClassifyJobRequested`, at most 500 items; `allow_llm` is core's decision, false when absent |
+| `feedback.submitted` | in | `ai.feedback` | `FeedbackSubmitted` |
+| `user.deleted` | in | `ai.user_deleted` | `UserDeleted` |
+| `classify.job.completed` | out | `core.classify.results` | `ClassifyJobCompleted`, same order as the items |
+| `dictionary.updated` | out | `core.dictionary.updated` | `DictionaryUpdated` |
 
-Skeleton placeholders: `<AMOUNT> <BALANCE> <CARD4> <ACCOUNT4> <DATE> <TIME> <MERCHANT> <NAME> <NUM>`.
-A skeleton with any digit outside a placeholder is refused and not stored.
+Both services declare all five queues, so the layout has to match core's
+`infrastructure/rabbitmq/topology.go`; a test compares the two.
 
-A failed event is retried after 10 s, 1 min, 10 min, 10 min, then moved to
-`ai.worker.dlq`; an event that can never succeed goes there at once. Alert on DLQ
-depth > 0. Handling is at least once; `processed_events` skips repeats, and output
-event ids derive from the input, so consumers can drop a repeated output too. This
-gives the outbox's guarantee without an outbox table: nothing is acked until its
-outputs are confirmed by the broker, so a crash means redelivery, never loss.
+A failed event waits in `<queue>.retry.10s`, `.1m`, `.10m` and `.10m` again, with the number
+of failures in the `x-attempt` header, then moves to `<queue>.dlq`. An event that can never
+succeed goes there at once. Alert on DLQ depth > 0.
+
+Delivery is at least once, the effect is exactly once. One transaction holds the mark in
+`processed_events`, what the event changed, and the events it caused, in `outbox_events`.
+A crash before the commit leaves nothing behind and the redelivery starts over; after it,
+the redelivery is skipped. A relay in the worker publishes the outbox every 500 ms with
+publisher confirms. While the broker is away events wait and lose no attempt; one that is
+refused five times stays in the table as `failed`. Alert on `outbox_lag_seconds`.
+
+`user.deleted` erases the votes of a contributor, and any vote of theirs that is still in a
+queue at that moment is refused when it arrives.
 
 ## Classification call log
 
@@ -350,7 +359,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_REDIS_URL` | unset | prediction cache shared across replicas |
 | `SF_AI_DICTIONARY_REFRESH_S` | `5` | how often `ai-api` picks up dictionary changes |
 | `SF_AI_RABBITMQ_URL` | unset | required by `worker` |
-| `SF_AI_WORKER_PREFETCH` | `8` | messages in flight per worker |
+| `SF_AI_WORKER_PREFETCH` | `8` | messages in flight per queue |
 | `SF_AI_WORKER_TIMEOUT_S` | `60` | per cascade level on backfill jobs |
 | `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
 | `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
@@ -446,10 +455,11 @@ src/smartfinance_ai/
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog; never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
-  workers/        ai-worker: RabbitMQ topology, CloudEvents, retries, DLQ, idempotent handlers
+  workers/        ai-worker: RabbitMQ topology, event contract, retries, DLQ, idempotent handlers,
+                  transactional outbox and its relay
   storage/        Postgres (schema `ai`, pgvector HNSW, call log) and Redis; SQL migrations
   privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2)
-src/smartfinance/ai/v1/   generated from ../../proto (make proto), committed, never hand-edited
+src/smartfinance/         generated from ../../proto (make proto), committed, never hand-edited
 tests/
 evals/            datasets, gates, and how to run evals (evals/README.md)
 ```
