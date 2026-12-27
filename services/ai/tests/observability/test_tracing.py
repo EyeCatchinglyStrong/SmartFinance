@@ -456,7 +456,7 @@ class TestWorker:
 class TestLogs:
     @staticmethod
     def _record() -> Any:
-        return logging.makeLogRecord({"msg": "x", "levelname": "INFO", "name": "t"})
+        return logging.LogRecord("t", logging.INFO, "file.py", 1, "x", None, None)
 
     def test_json_log_inside_a_span_carries_its_trace_id(self, spans: InMemorySpanExporter) -> None:
         formatter = JsonFormatter("svc", "local")

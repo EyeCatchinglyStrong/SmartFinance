@@ -9,7 +9,7 @@
 ## From PR #857 — Compose Stack & Dockerfiles
 
 - [ ] **Mount `deploy/compose/secrets/` into `core-api` and `core-worker`** once JWT middleware (#856) is wired (`scripts/dev/gen-secrets.sh` already generates the files).
-- [ ] **Align `APP_ENV` vs `SF_AI_ENVIRONMENT` for production**: `services/core/bootstrap/config.go` expects `production`, while `services/ai/src/smartfinance_ai/config.py` expects `prod`. Fine for `local` and `staging`, but will fail Pydantic validation if `APP_ENV=production`.
+- [x] **Align `APP_ENV` vs `SF_AI_ENVIRONMENT` for production** (the AI service now takes `production`; `prod` still works): `services/core/bootstrap/config.go` expects `production`, while `services/ai/src/smartfinance_ai/config.py` expects `prod`. Fine for `local` and `staging`, but will fail Pydantic validation if `APP_ENV=production`.
 - [ ] **Append rather than replace `NO_PROXY` when `STACK_NO_PROXY` is set**: setting `STACK_NO_PROXY` currently overrides the internal bypass list (`postgres,redis,rabbitmq,ai-service,core-api,localhost,127.0.0.1`).
 - [ ] **Core image size**: `smartfinance-core` is ~72MB uncompressed (vs 40MB spec target) because `api`, `worker`, and `migrate` share one image. Consider splitting or trimming post-demo.
 - [ ] **Remove temporary `GRANT CREATE ON DATABASE` for `sf_ai`** in `deploy/compose/postgres/01-bootstrap.sh` once #853 is closed.

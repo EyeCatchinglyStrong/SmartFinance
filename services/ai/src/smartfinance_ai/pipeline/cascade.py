@@ -200,11 +200,11 @@ class Cascade:
             except TimeoutError:
                 mark_failed(current, "timeout")
                 LEVEL_FAILURES.labels(level.level, "timeout").inc()
-                logger.warning("cascade level timed out", extra={"level": level.level})
+                logger.warning("cascade level timed out", extra={"cascade_level": level.level})
             except Exception as exc:
                 mark_failed(current, type(exc).__name__)
                 LEVEL_FAILURES.labels(level.level, "error").inc()
-                logger.exception("cascade level failed", extra={"level": level.level})
+                logger.exception("cascade level failed", extra={"cascade_level": level.level})
             else:
                 current.set_attribute("cascade.answered", len(answers))
                 return answers
@@ -218,14 +218,14 @@ class Cascade:
         if resolved is None:
             logger.warning(
                 "level returned unknown category",
-                extra={"level": candidate.level, "category_id": candidate.category_id},
+                extra={"cascade_level": candidate.level, "category_id": candidate.category_id},
             )
             return None
         kind = self._taxonomy.get(resolved).kind
         if kind not in ALLOWED_KINDS[item.item.direction]:
             logger.info(
                 "candidate contradicts direction",
-                extra={"level": candidate.level, "category_id": resolved},
+                extra={"cascade_level": candidate.level, "category_id": resolved},
             )
             return None
         if resolved != candidate.category_id:
@@ -255,7 +255,9 @@ class Cascade:
             try:
                 await level.learn(lessons)
             except Exception:
-                logger.exception("cascade level failed to learn", extra={"level": level.level})
+                logger.exception(
+                    "cascade level failed to learn", extra={"cascade_level": level.level}
+                )
 
     def _predict(
         self,

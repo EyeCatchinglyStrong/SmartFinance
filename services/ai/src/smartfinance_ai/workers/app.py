@@ -9,6 +9,7 @@ from smartfinance_ai.config import Settings
 from smartfinance_ai.healthcheck import liveness_path
 from smartfinance_ai.induction import InMemorySkeletonStore
 from smartfinance_ai.llm import LlmGateway
+from smartfinance_ai.observability.errors import setup_error_tracking
 from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
 from smartfinance_ai.pipeline.call_log import run_call_log_flusher
@@ -62,6 +63,7 @@ async def run_worker(settings: Settings) -> None:
     if settings.rabbitmq_url is None:
         raise SystemExit("SF_AI_RABBITMQ_URL is not set")
     flush_traces = setup_tracing(settings, "ai-worker")
+    flush_errors = setup_error_tracking(settings, "ai-worker")
     handlers, components = build_handlers(settings)
     start_metrics_server(settings.metrics_port)
 
@@ -110,3 +112,4 @@ async def run_worker(settings: Settings) -> None:
         if components.storage is not None:
             components.storage.close()
         await asyncio.to_thread(flush_traces)
+        await asyncio.to_thread(flush_errors)

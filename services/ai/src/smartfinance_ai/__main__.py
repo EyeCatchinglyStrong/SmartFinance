@@ -46,7 +46,7 @@ def _cmd_serve(_: argparse.Namespace) -> int:
     from smartfinance_ai.server.app import serve  # heavy imports only for this role
 
     settings = get_settings()
-    configure_logging(settings)
+    configure_logging(settings, "ai-api")
     asyncio.run(serve(settings))
     return 0
 
@@ -55,7 +55,7 @@ def _cmd_worker(_: argparse.Namespace) -> int:
     from smartfinance_ai.workers.app import run_worker  # heavy imports only for this role
 
     settings = get_settings()
-    configure_logging(settings)
+    configure_logging(settings, "ai-worker")
     asyncio.run(run_worker(settings))
     return 0
 
@@ -74,7 +74,7 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
     from smartfinance_ai.storage import Database, drop_all, migrate
 
     settings = get_settings()
-    configure_logging(settings)
+    configure_logging(settings, "ai-migrate")
     if args.down_all and settings.environment not in ("local", "ci"):
         print(f"--down-all deletes all data: refused in {settings.environment}", file=sys.stderr)
         return 1

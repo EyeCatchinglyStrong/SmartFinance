@@ -59,7 +59,7 @@ ENV PATH=/app/.venv/bin:$PATH \
 USER 10001:10001
 WORKDIR /app
 
-EXPOSE 50051 9100
+EXPOSE 50051 8081 9100
 # The `serve` role: a gRPC health Check on loopback. The worker serves nothing to
 # call, so its container overrides this with `healthcheck --worker`.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \

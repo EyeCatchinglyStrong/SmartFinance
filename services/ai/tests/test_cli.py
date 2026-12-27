@@ -34,7 +34,7 @@ def test_unknown_command_exits_with_usage_error() -> None:
     assert exc.value.code == 2
 
 
-@pytest.mark.parametrize("environment", ["staging", "prod"])
+@pytest.mark.parametrize("environment", ["staging", "production"])
 def test_down_all_is_refused_where_there_is_real_data(
     environment: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -9,10 +9,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-Environment = Literal["local", "ci", "staging", "prod"]
+Environment = Literal["local", "ci", "staging", "production"]
 LogFormat = Literal["json", "console"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 ProviderName = Literal["primary", "fallback"]
@@ -25,6 +25,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
+        populate_by_name=True,
     )
 
     service_name: str = "smartfinance-ai"
@@ -37,6 +38,12 @@ class Settings(BaseSettings):
     grpc_port: int = Field(default=50051, ge=1, le=65535)
     # Prometheus /metrics. 0 turns it off.
     metrics_port: int = Field(default=9100, ge=0, le=65535)
+    # /healthz and /readyz of `serve`. Internal, like the metrics port. 0 turns it off.
+    health_port: int = Field(default=8081, ge=0, le=65535)
+    # Error tracker. Unset reports nothing. One name for all services (001 contracts §3).
+    sentry_dsn: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("SF_AI_SENTRY_DSN", "SENTRY_DSN")
+    )
     # OTLP/gRPC collector, e.g. http://otel-collector:4317. Unset exports no traces.
     otlp_endpoint: str | None = None
     # Share of new traces kept. A trace started upstream keeps the upstream decision.
@@ -171,6 +178,12 @@ class Settings(BaseSettings):
     # See runtime_config.py for which settings it may hold. Unset: environment only.
     runtime_config_file: Path | None = None
     runtime_config_refresh_s: float = Field(default=5.0, gt=0.0)
+
+    @field_validator("environment", mode="before")
+    @classmethod
+    def _one_name_for_production(cls, value: object) -> object:
+        """``production`` is what the other services call it; ``prod`` was this one's."""
+        return "production" if value == "prod" else value
 
     @model_validator(mode="after")
     def _thresholds_ordered(self) -> "Settings":
