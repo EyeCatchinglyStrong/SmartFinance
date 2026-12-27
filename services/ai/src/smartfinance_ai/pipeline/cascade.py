@@ -118,14 +118,15 @@ class Cascade:
         CASCADE_THRESHOLD.labels("auto").set(thresholds.auto)
         CASCADE_THRESHOLD.labels("suggest").set(thresholds.suggest)
 
-    async def classify(self, items: Sequence[Item]) -> list[Prediction]:
+    async def classify(self, items: Sequence[Item], *, allow_llm: bool = True) -> list[Prediction]:
+        """``allow_llm=False`` stops before the LLM: the caller may not spend its budget."""
         with span("cascade.classify", attributes={"cascade.items": len(items)}) as current:
-            predictions = await self._classify(items)
+            predictions = await self._classify(items, allow_llm)
             for level, count in Counter(str(p.level) for p in predictions).items():
                 current.set_attribute(f"cascade.answered.{level}", count)
             return predictions
 
-    async def _classify(self, items: Sequence[Item]) -> list[Prediction]:
+    async def _classify(self, items: Sequence[Item], allow_llm: bool) -> list[Prediction]:
         # One batch decides by one pair of thresholds, even if a reload lands halfway.
         thresholds = self._thresholds
         self._validate(items)
@@ -137,6 +138,8 @@ class Cascade:
         for level in self._levels:
             if not pending:
                 break
+            if level.level is Level.LLM and not allow_llm:
+                continue
             answers = await self._ask(level, pending)
             still_pending: list[PreparedItem] = []
             for item in pending:

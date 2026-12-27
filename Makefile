@@ -1,4 +1,4 @@
-.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down ai-migrate-up ai-migrate-down-all run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -115,6 +115,12 @@ migrate-up: ## Run database migrations up
 
 migrate-down: ## Rollback one database migration
 	@cd services/core && go run ./cmd/migrate down
+
+ai-migrate-up: ## Apply the AI service's migrations (SF_AI_MIGRATE_POSTGRES_DSN, owner role sf_ai)
+	@cd services/ai && uv run smartfinance-ai migrate
+
+ai-migrate-down-all: ## Drop every table of schema ai, with its data (SF_AI_ENVIRONMENT local or ci only)
+	@cd services/ai && uv run smartfinance-ai migrate --down-all
 
 run-core-api: ## Run core-api server locally
 	@cd services/core && go run ./cmd/api

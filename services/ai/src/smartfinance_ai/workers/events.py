@@ -1,33 +1,32 @@
 """CloudEvents 1.0 envelope (structured JSON mode) and the event contract (§10.3).
 
-Event ids of what this service publishes are derived from the event that caused them.
-A redelivered input therefore republishes under the same id, and the consumer's
-``processed_events`` table drops the duplicate.
+``data`` is the protojson form of a message in ``proto/smartfinance/events/v1``, on both
+sides: core writes the JSON by hand, so reading it any other way means guessing.
 """
 
 import json
+import secrets
+import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from google.protobuf.json_format import MessageToDict, ParseDict, ParseError
+from google.protobuf.message import Message
+
 from smartfinance_ai.observability.tracing import current_traceparent
 
+EXCHANGE = "sf.events"
 SOURCE = "smartfinance/ai-worker"
 CONTENT_TYPE = "application/cloudevents+json"
 
 CLASSIFY_JOB_REQUESTED = "classify.job.requested"
 CLASSIFY_JOB_COMPLETED = "classify.job.completed"
 FEEDBACK_SUBMITTED = "feedback.submitted"
-SAMPLE_RECEIVED = "sample.received"
-TEMPLATE_PROPOSED = "template.proposed"
 DICTIONARY_UPDATED = "dictionary.updated"
 USER_DELETED = "user.deleted"
-
-CONSUMED = (CLASSIFY_JOB_REQUESTED, FEEDBACK_SUBMITTED, SAMPLE_RECEIVED, USER_DELETED)
-
-_NAMESPACE = uuid.UUID("6f1d4f8e-3f52-5d3a-9a55-0d6c2f6b7a10")
 
 
 class InvalidEventError(ValueError):
@@ -78,16 +77,35 @@ def parse_event(raw: bytes) -> CloudEvent:
     return event
 
 
-def caused_by(cause: CloudEvent, event_type: str, data: Mapping[str, Any]) -> CloudEvent:
-    """An output event with an id stable across redeliveries of ``cause``.
+def read_payload[M: Message](event: CloudEvent, message: M) -> M:
+    """``event.data`` as its contract message.
 
-    It continues the trace from the span handling ``cause``. With no active span, as when
-    tracing is not set up, the incoming trace context passes through unchanged.
+    Fields and enum values this version does not know are ignored: the contract only ever
+    grows (INV-10), and core may be deployed first.
     """
+    try:
+        return ParseDict(dict(event.data), message, ignore_unknown_fields=True)
+    except (ParseError, TypeError, ValueError, AttributeError) as exc:
+        # The parser quotes the value it choked on. That can be merchant text.
+        raise InvalidEventError(f"{event.type}: data does not fit the contract") from exc
+
+
+def new_event(event_type: str, payload: Message, *, cause: CloudEvent | None = None) -> CloudEvent:
+    """An event to publish. It continues the trace of the span that is handling ``cause``;
+    with tracing off, the trace context of ``cause`` passes through unchanged."""
     return CloudEvent(
-        id=str(uuid.uuid5(_NAMESPACE, f"{cause.id}:{event_type}")),
+        id=str(uuid7()),
         source=SOURCE,
         type=event_type,
-        data=data,
-        traceparent=current_traceparent() or cause.traceparent,
+        data=MessageToDict(payload),
+        traceparent=current_traceparent() or (cause.traceparent if cause else None),
+    )
+
+
+def uuid7(unix_ms: int | None = None) -> uuid.UUID:
+    """RFC 9562 version 7, which is what core accepts as an id. In the standard library
+    from Python 3.14."""
+    ms = time.time_ns() // 1_000_000 if unix_ms is None else unix_ms
+    return uuid.UUID(
+        int=ms << 80 | 0x7 << 76 | secrets.randbits(12) << 64 | 0b10 << 62 | secrets.randbits(62)
     )

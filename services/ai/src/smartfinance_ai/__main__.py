@@ -70,11 +70,14 @@ def _cmd_healthcheck(args: argparse.Namespace) -> int:
     return 0 if probe_grpc("127.0.0.1", get_settings().grpc_port) else 1
 
 
-def _cmd_migrate(_: argparse.Namespace) -> int:
-    from smartfinance_ai.storage import Database, migrate
+def _cmd_migrate(args: argparse.Namespace) -> int:
+    from smartfinance_ai.storage import Database, drop_all, migrate
 
     settings = get_settings()
     configure_logging(settings)
+    if args.down_all and settings.environment not in ("local", "ci"):
+        print(f"--down-all deletes all data: refused in {settings.environment}", file=sys.stderr)
+        return 1
     dsn = settings.migrate_postgres_dsn
     if dsn is None and settings.postgres_dsn is not None:
         # One login for everything still works, for a throwaway database. With the
@@ -90,6 +93,9 @@ def _cmd_migrate(_: argparse.Namespace) -> int:
     database = Database(dsn.get_secret_value())
     database.open()
     try:
+        if args.down_all:
+            print(f"dropped: {', '.join(drop_all(database)) or 'nothing, already empty'}")
+            return 0
         applied = migrate(database)
     finally:
         database.close()
@@ -456,9 +462,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("worker", help="consume events from RabbitMQ (ai-worker)").set_defaults(
         func=_cmd_worker
     )
-    sub.add_parser("migrate", help="apply pending schema migrations").set_defaults(
-        func=_cmd_migrate
+    migrate = sub.add_parser("migrate", help="apply pending schema migrations")
+    migrate.add_argument(
+        "--down-all",
+        action="store_true",
+        help="drop every table of schema ai instead, with its data (local and ci only)",
     )
+    migrate.set_defaults(func=_cmd_migrate)
 
     hc = sub.add_parser("healthcheck", help="container probe; exit 0 when healthy, silent")
     hc.add_argument(

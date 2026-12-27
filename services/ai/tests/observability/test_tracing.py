@@ -36,8 +36,9 @@ from smartfinance_ai.observability.tracing import build_tracer_provider, span
 from smartfinance_ai.pipeline import Cascade, Direction, Item, Level, Thresholds
 from smartfinance_ai.server.app import build_components, build_server, set_serving
 from smartfinance_ai.workers.app import build_handlers
-from smartfinance_ai.workers.consumer import ATTEMPTS_HEADER, Consumer, Topology
+from smartfinance_ai.workers.consumer import ATTEMPT_HEADER, Consumer, WorkQueue, publisher
 from smartfinance_ai.workers.events import CLASSIFY_JOB_REQUESTED, CloudEvent, parse_event
+from smartfinance_ai.workers.outbox_relay import OutboxRelay
 from tests.retrieval.fakes import TrigramEmbedder
 
 TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
@@ -342,21 +343,19 @@ class TestGateway:
 
 
 class TestWorker:
-    @staticmethod
-    def _consumer(*outcomes: dict[str, Any]) -> tuple[Consumer, MagicMock, MagicMock]:
-        gateway = LlmGateway([ScriptedProvider(outcomes)], TokenBudget(10_000_000), backoff_s=0)
-        handlers, _ = build_handlers(SETTINGS, gateway, TrigramEmbedder())
-        channel, exchange = MagicMock(), MagicMock()
-        channel.default_exchange.publish = AsyncMock()
-        exchange.publish = AsyncMock()
-        return Consumer(handlers, channel, Topology(exchange, MagicMock())), channel, exchange
+    QUEUE = WorkQueue("ai.classify.jobs", CLASSIFY_JOB_REQUESTED)
 
     @staticmethod
-    def _message(
-        body: bytes, headers: dict[str, Any] | None = None, routing_key: str = "x"
-    ) -> MagicMock:
-        message = MagicMock(body=body, headers=headers or {}, routing_key=routing_key)
-        message.redelivered = False
+    def _consumer(*outcomes: dict[str, Any]) -> tuple[Consumer, MagicMock]:
+        gateway = LlmGateway([ScriptedProvider(outcomes)], TokenBudget(10_000_000), backoff_s=0)
+        handlers, _ = build_handlers(SETTINGS, gateway, TrigramEmbedder())
+        channel = MagicMock()
+        channel.default_exchange.publish = AsyncMock()
+        return Consumer(handlers, channel), channel
+
+    @staticmethod
+    def _message(body: bytes, headers: dict[str, Any] | None = None) -> MagicMock:
+        message = MagicMock(body=body, headers=headers or {})
         message.ack = AsyncMock()
         message.nack = AsyncMock()
         return message
@@ -364,18 +363,21 @@ class TestWorker:
     @staticmethod
     def _job(traceparent: str | None = TRACEPARENT) -> CloudEvent:
         data = {
-            "job_id": "j1",
-            "items": [{"item_id": "1", "merchant_text": "SNAPP", "direction": "debit"}],
+            "jobId": "j1",
+            "items": [{"itemId": "1", "merchantText": "SNAPP", "direction": "DIRECTION_DEBIT"}],
         }
         return CloudEvent("e1", "core", CLASSIFY_JOB_REQUESTED, data, traceparent=traceparent)
 
     async def test_event_trace_continues_from_envelope_into_the_output(
         self, spans: InMemorySpanExporter
     ) -> None:
-        consumer, _, exchange = self._consumer()
+        """Across the outbox: the relay publishes later, outside the span of the event."""
+        consumer, _ = self._consumer()
         message = self._message(self._job().to_json())
+        exchange = MagicMock(publish=AsyncMock())
 
-        await consumer.on_message(message)
+        await consumer.on_message(self.QUEUE, message)
+        await OutboxRelay(consumer._handlers.outbox, publisher(exchange)).relay_once()
 
         event = _one(spans, "worker.event")
         publish = _one(spans, "worker.publish")
@@ -402,40 +404,41 @@ class TestWorker:
     async def test_header_is_used_when_the_envelope_has_no_trace(
         self, spans: InMemorySpanExporter
     ) -> None:
-        consumer, _, _ = self._consumer()
+        consumer, _ = self._consumer()
         message = self._message(
             self._job(traceparent=None).to_json(), headers={"traceparent": TRACEPARENT}
         )
 
-        await consumer.on_message(message)
+        await consumer.on_message(self.QUEUE, message)
 
         assert _hex_trace_id(_one(spans, "worker.event")) == TRACE_ID
 
     async def test_invalid_event_is_a_failed_span_and_goes_to_the_dlq(
         self, spans: InMemorySpanExporter
     ) -> None:
-        consumer, channel, _ = self._consumer()
+        consumer, channel = self._consumer()
         message = self._message(b"not json", headers={"traceparent": TRACEPARENT})
 
-        await consumer.on_message(message)
+        await consumer.on_message(self.QUEUE, message)
 
         event = _one(spans, "worker.event")
         assert _hex_trace_id(event) == TRACE_ID
         assert dict(event.attributes or {})["worker.outcome"] == "dead_lettered"
         assert dict(event.attributes or {})["error.type"] == "InvalidEventError"
-        assert channel.default_exchange.publish.await_args.kwargs["routing_key"] == "ai.worker.dlq"
+        target = channel.default_exchange.publish.await_args.kwargs["routing_key"]
+        assert target == "ai.classify.jobs.dlq"
         message.ack.assert_awaited_once()
 
     async def test_failed_processing_is_a_failed_span_and_is_retried(
         self, spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        consumer, channel, _ = self._consumer()
+        consumer, channel = self._consumer()
         monkeypatch.setattr(
-            consumer._handlers, "outputs_of", AsyncMock(side_effect=RuntimeError("merchant secret"))
+            consumer._handlers, "handle", AsyncMock(side_effect=RuntimeError("merchant secret"))
         )
-        message = self._message(self._job().to_json(), headers={ATTEMPTS_HEADER: 1})
+        message = self._message(self._job().to_json(), headers={ATTEMPT_HEADER: 1})
 
-        await consumer.on_message(message)
+        await consumer.on_message(self.QUEUE, message)
 
         event = _one(spans, "worker.event")
         attributes = dict(event.attributes or {})
@@ -445,7 +448,8 @@ class TestWorker:
         assert event.status.status_code is StatusCode.ERROR
         assert "merchant secret" not in _text_of(spans)
         retry = channel.default_exchange.publish.await_args
-        assert retry.kwargs["routing_key"] == "ai.worker.retry.1m"
+        assert retry.kwargs["routing_key"] == "ai.classify.jobs.retry.1m"
+        assert retry.args[0].headers[ATTEMPT_HEADER] == 2
         assert parse_event(retry.args[0].body).traceparent == TRACEPARENT  # same trace next time
 
 

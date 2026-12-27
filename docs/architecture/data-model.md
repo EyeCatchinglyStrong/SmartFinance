@@ -419,7 +419,7 @@ Short-lived state lives in **Redis**, not Postgres (owner 005/007/010): OTP chal
 
 ## 4. Server `ai` schema (Sprint 1)
 
-**Base: the AI service's implemented schema** (Roham's PRs #20, #21, #29; migrations in `services/ai/src/smartfinance_ai/storage/migrations/`, run by the AI service's own runner as the owner role `sf_ai`). Adopted 2026-11-07. Items marked **⚠ change** violate an architecture rule and must be fixed before merge.
+**Base: the AI service's implemented schema** (Roham's PRs #20, #21, #29; migrations in `services/ai/src/smartfinance_ai/storage/migrations/`, run by the AI service's own runner as the owner role `sf_ai`). Adopted 2026-11-07.
 
 ```mermaid
 erDiagram
@@ -458,8 +458,8 @@ erDiagram
 | `promotion_log` | promotion/revert history per merchant | Audit of global knowledge changes, no user data |
 | `classification_log` | `logged_at`, scrubbed `merchant_text`, `merchant_key`, `direction`, `amount_bucket`, `bank_id`, `transaction_type`, `channel`, `locale`, `decision`, `level`, `category_id`, `confidence real`, `model_id`, `prompt_version` | 30-day retention. Scrubbed inputs are allowed here by architecture §9.1 ("Scrubbed classification inputs: … 30-day call log"); no user/device IDs |
 | `skeleton_samples`, `induction_attempts` | masked SMS skeletons and template-induction runs | Template induction (not in the Sprint 1 task list, built anyway); 90-day retention |
-| `processed_events` | consumer idempotency | |
-| **`outbox_events`** ⚠ change (missing) | same shape as `core.outbox_events` | **Required** by architecture §10.3: the worker currently publishes results straight to RabbitMQ after a DB write (dual write). Must write results + outbox row in one transaction and relay them (007 T025) |
+| `processed_events` | consumer idempotency | Also holds `erased:<contributor>` after a `user.deleted`, so a vote that was still queued is refused; 30-day retention |
+| `outbox_events` | same shape as `core.outbox_events`, plus `traceparent text` | Written in the transaction that holds the event's other effects and published by the relay in `ai-worker` (§10.3 of the architecture, 007 T025); published rows are kept 7 days |
 
 Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cache_ttl_s`), not Postgres. LLM spend is tracked by a daily token budget.
 

@@ -3,7 +3,7 @@
 | Contract | Authority | Status |
 |---|---|---|
 | gRPC `ClassifierService`, `KnowledgeService`, `KnowledgeAdminService` | `proto/smartfinance/ai/v1/{classifier,knowledge,types}.proto` from the AI service stack (Roham's PRs #3, #14, #23, #24, #28) | **authority since 2026-11-07** (user decision); this feature adds non-breaking fields/RPC in 007 T013 |
-| RabbitMQ payloads | `specs/007-classification-cascade/contracts/events.proto.draft (moves to proto/smartfinance/events/v1/ when the AI protos merge)` (CloudEvents data = protojson) | sealed |
+| RabbitMQ payloads | `proto/smartfinance/events/v1/events.proto` (CloudEvents data = protojson) | sealed |
 | REST `/v1/classify`, `/v1/classify/jobs[/{id}]`, `/v1/feedback`, `/v1/catalog/merchant-dictionary`, `/v1/search/interpret` | `services/core/api/openapi.yaml` | sealed, validator OK |
 | Synonyms | `catalog/taxonomy/synonyms.fa.yaml` | sealed in T003 |
 | Prompts | `services/ai/prompts/{classify,search}.v1.yaml` | versioned data, change = new version |

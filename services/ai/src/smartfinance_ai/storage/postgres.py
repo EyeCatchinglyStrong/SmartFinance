@@ -3,10 +3,11 @@
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
+import psycopg
 from psycopg.types.json import Jsonb
 
 from smartfinance_ai.knowledge import Taxonomy
@@ -19,9 +20,17 @@ from smartfinance_ai.knowledge.dictionary import (
 from smartfinance_ai.knowledge.taxonomy import TaxonomyError
 from smartfinance_ai.learning.feedback import Conflict, PromotionRecord
 from smartfinance_ai.normalization import MerchantKey, merchant_key
+from smartfinance_ai.observability.metrics import OUTBOX_LAG
 from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate, Tally
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
 from smartfinance_ai.storage.database import Database, assert_dml_only
+from smartfinance_ai.workers.events import EXCHANGE, SOURCE, CloudEvent
+from smartfinance_ai.workers.outbox_relay import (
+    MAX_PUBLISH_ATTEMPTS,
+    BrokerUnavailableError,
+    Publish,
+    log_refused,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +38,11 @@ logger = logging.getLogger(__name__)
 # they were issued. Without it a reader could see v8 before v7 commits and, having
 # recorded 8 as its position, never fetch v7 at all.
 _DICTIONARY_WRITE_LOCK = 7_210_002
+
+# First key of a two-key lock; the second is a hash of what is locked. A transaction takes
+# them in this order, then the dictionary's, so no two of them wait for each other.
+_CONTRIBUTOR_LOCK = 7_210_003
+_VOTE_LOCK = 7_210_004
 
 
 def _entry(row: Sequence[Any]) -> DictionaryEntry:
@@ -146,12 +160,32 @@ class PostgresDictionary:
         return written
 
 
+def _lock(conn: psycopg.Connection[Any], lock: int, what: str) -> None:
+    """Held until the transaction ends."""
+    conn.execute("SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (lock, what))
+
+
+def _erasure(contributor: str) -> str:
+    """The ``processed_events`` id that says this contributor was erased. It is purged with
+    the others after 30 days, long after any vote of theirs has left the queues."""
+    return f"erased:{contributor}"
+
+
 class PostgresLearningStore:
     def __init__(self, database: Database) -> None:
         self._db = database
 
-    def record_vote(self, key: MerchantKey, contributor: str, category: str, at: datetime) -> None:
+    def record_vote(self, key: MerchantKey, contributor: str, category: str, at: datetime) -> bool:
         with self._db.connection() as conn:
+            _lock(conn, _CONTRIBUTOR_LOCK, contributor)
+            if conn.execute(
+                "SELECT 1 FROM ai.processed_events WHERE event_id = %s", (_erasure(contributor),)
+            ).fetchone():
+                return False
+            # Votes on one merchant take turns until their transaction ends. Otherwise two
+            # people voting at once would each count without the other, and the vote that
+            # reaches the threshold would promote nothing.
+            _lock(conn, _VOTE_LOCK, key)
             conn.execute(
                 """INSERT INTO ai.votes (merchant_key, contributor, category_id, voted_at)
                    VALUES (%s, %s, %s, %s)
@@ -159,6 +193,7 @@ class PostgresLearningStore:
                        category_id = EXCLUDED.category_id, voted_at = EXCLUDED.voted_at""",
                 (key, contributor, category, at),
             )
+        return True
 
     def tally(self, key: MerchantKey) -> Mapping[str, int]:
         with self._db.connection() as conn:
@@ -175,6 +210,11 @@ class PostgresLearningStore:
 
     def erase_contributor(self, contributor: str) -> int:
         with self._db.connection() as conn:
+            _lock(conn, _CONTRIBUTOR_LOCK, contributor)
+            conn.execute(
+                "INSERT INTO ai.processed_events (event_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                (_erasure(contributor),),
+            )
             return conn.execute(
                 "DELETE FROM ai.votes WHERE contributor = %s", (contributor,)
             ).rowcount
@@ -300,18 +340,94 @@ class PostgresProcessedEvents:
             ).fetchone()
         return row is not None
 
-    def mark(self, event_id: str) -> None:
+    def mark(self, event_id: str) -> bool:
+        """False if it was marked before. Waits for a worker that is marking it right now."""
         with self._db.connection() as conn:
-            conn.execute(
+            inserted = conn.execute(
                 "INSERT INTO ai.processed_events (event_id) VALUES (%s) "
                 "ON CONFLICT (event_id) DO NOTHING",
                 (event_id,),
-            )
+            ).rowcount
+        return inserted == 1
 
     def purge_before(self, cutoff: datetime) -> int:
         with self._db.connection() as conn:
             return conn.execute(
                 "DELETE FROM ai.processed_events WHERE processed_at < %s", (cutoff,)
+            ).rowcount
+
+
+class PostgresOutbox:
+    """``ai.outbox_events``. Several workers can relay at once: each batch is locked, and
+    the others skip what is locked."""
+
+    def __init__(self, database: Database) -> None:
+        self._db = database
+
+    def add(self, events: Sequence[CloudEvent]) -> None:
+        if not events:
+            return
+        with self._db.connection() as conn, conn.cursor() as cur:
+            cur.executemany(
+                """INSERT INTO ai.outbox_events
+                       (event_id, topic, routing_key, payload, created_at, traceparent)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                [
+                    (e.id, EXCHANGE, e.type, Jsonb(dict(e.data)), e.time, e.traceparent)
+                    for e in events
+                ],
+            )
+
+    def relay(self, publish: Publish, limit: int) -> int:
+        published = 0
+        outage: BrokerUnavailableError | None = None
+        with self._db.connection() as conn:
+            rows = conn.execute(
+                """SELECT event_id, routing_key, payload, created_at, traceparent, retry_count
+                   FROM ai.outbox_events WHERE status = 'pending'
+                   ORDER BY created_at, event_id LIMIT %s FOR UPDATE SKIP LOCKED""",
+                (limit,),
+            ).fetchall()
+            oldest = rows[0][3] if rows else datetime.now(UTC)
+            OUTBOX_LAG.set(max((datetime.now(UTC) - oldest).total_seconds(), 0.0))
+            for event_id, routing_key, payload, created_at, traceparent, tried in rows:
+                event = CloudEvent(
+                    event_id, SOURCE, routing_key, payload, created_at.isoformat(), traceparent
+                )
+                try:
+                    publish(event)
+                except BrokerUnavailableError as exc:
+                    outage = exc  # raised below, after what did go out is committed
+                    break
+                except Exception as exc:
+                    log_refused(event, tried + 1, exc)
+                    conn.execute(
+                        """UPDATE ai.outbox_events
+                           SET retry_count = %s, last_error = %s, status = %s
+                           WHERE event_id = %s""",
+                        (
+                            tried + 1,
+                            type(exc).__name__,
+                            "failed" if tried + 1 >= MAX_PUBLISH_ATTEMPTS else "pending",
+                            event_id,
+                        ),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE ai.outbox_events SET status = 'published', published_at = now() "
+                        "WHERE event_id = %s",
+                        (event_id,),
+                    )
+                    published += 1
+        if outage is not None:
+            raise outage
+        return published
+
+    def purge_published_before(self, cutoff: datetime) -> int:
+        with self._db.connection() as conn:
+            return conn.execute(
+                "DELETE FROM ai.outbox_events WHERE status = 'published' AND published_at < %s",
+                (cutoff,),
             ).rowcount
 
 
@@ -488,6 +604,8 @@ class Storage:
     learning: PostgresLearningStore
     skeletons: PostgresSkeletonStore
     call_log: PostgresCallLog
+    processed: PostgresProcessedEvents
+    outbox: PostgresOutbox
 
     def close(self) -> None:
         self.database.close()
@@ -510,4 +628,6 @@ def open_storage(dsn: str, taxonomy: Taxonomy, *, require_dml_only: bool = False
         PostgresLearningStore(database),
         PostgresSkeletonStore(database),
         PostgresCallLog(database),
+        PostgresProcessedEvents(database),
+        PostgresOutbox(database),
     )

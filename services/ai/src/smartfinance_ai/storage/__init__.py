@@ -10,6 +10,7 @@ from smartfinance_ai.storage.database import (
     RolePrivileges,
     RuntimeRoleError,
     assert_dml_only,
+    drop_all,
     migrate,
 )
 from smartfinance_ai.storage.postgres import (
@@ -17,6 +18,7 @@ from smartfinance_ai.storage.postgres import (
     PostgresCallLog,
     PostgresDictionary,
     PostgresLearningStore,
+    PostgresOutbox,
     PostgresProcessedEvents,
     PostgresSkeletonStore,
     Storage,
@@ -30,6 +32,7 @@ __all__ = [
     "PostgresCallLog",
     "PostgresDictionary",
     "PostgresLearningStore",
+    "PostgresOutbox",
     "PostgresProcessedEvents",
     "PostgresSkeletonStore",
     "RedisPredictionCache",
@@ -37,6 +40,7 @@ __all__ = [
     "RuntimeRoleError",
     "Storage",
     "assert_dml_only",
+    "drop_all",
     "migrate",
     "open_storage",
 ]

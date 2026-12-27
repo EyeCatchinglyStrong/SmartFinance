@@ -7,18 +7,17 @@ import signal
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.healthcheck import liveness_path
-from smartfinance_ai.induction import InMemorySkeletonStore, SkeletonStore, TemplateInducer
-from smartfinance_ai.knowledge.dictionary import DictionaryStore
+from smartfinance_ai.induction import InMemorySkeletonStore
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.observability.tracing import setup_tracing
-from smartfinance_ai.pipeline.call_log import CallLogStore, run_call_log_flusher
+from smartfinance_ai.pipeline.call_log import run_call_log_flusher
 from smartfinance_ai.retrieval import Embedder
 from smartfinance_ai.runtime_config import follow_runtime_config
 from smartfinance_ai.server.app import Components, build_components, follow_dictionary
-from smartfinance_ai.storage import PostgresProcessedEvents
 from smartfinance_ai.workers.consumer import run_consumer
-from smartfinance_ai.workers.handlers import Handlers, InMemoryProcessedEvents, ProcessedEvents
+from smartfinance_ai.workers.handlers import Handlers, InMemoryProcessedEvents
+from smartfinance_ai.workers.outbox_relay import InMemoryOutbox
 
 logger = logging.getLogger(__name__)
 
@@ -32,34 +31,30 @@ def build_handlers(
     worker_settings = settings.model_copy(update={"level_timeout_s": settings.worker_timeout_s})
     components = build_components(worker_settings, gateway, embedder)
 
-    skeletons: SkeletonStore
-    processed: ProcessedEvents
-    dictionary: DictionaryStore
-    call_log: CallLogStore | None = None
-    if components.storage is not None:
-        call_log = components.storage.call_log
-        skeletons = components.storage.skeletons
-        dictionary = components.storage.dictionary
-        processed = PostgresProcessedEvents(components.storage.database)
+    storage = components.storage
+    if storage is None:
+        handlers = Handlers(
+            components.cascade,
+            components.aggregator,
+            InMemorySkeletonStore(),
+            InMemoryProcessedEvents(),
+            InMemoryOutbox(),
+            vote_retention_days=settings.vote_retention_days,
+            skeleton_retention_days=settings.skeleton_retention_days,
+        )
     else:
-        skeletons = InMemorySkeletonStore()
-        dictionary = components.dictionary
-        processed = InMemoryProcessedEvents()
-
-    inducer = TemplateInducer(
-        skeletons, components.gateway, min_cluster=settings.induction_min_cluster
-    )
-    handlers = Handlers(
-        components.cascade,
-        components.aggregator,
-        inducer,
-        dictionary,
-        processed,
-        vote_retention_days=settings.vote_retention_days,
-        skeleton_retention_days=settings.skeleton_retention_days,
-        call_log=call_log,
-        call_log_retention_days=settings.call_log_retention_days,
-    )
+        handlers = Handlers(
+            components.cascade,
+            components.aggregator,
+            storage.skeletons,
+            storage.processed,
+            storage.outbox,
+            transaction=storage.database.transaction,
+            vote_retention_days=settings.vote_retention_days,
+            skeleton_retention_days=settings.skeleton_retention_days,
+            call_log=storage.call_log,
+            call_log_retention_days=settings.call_log_retention_days,
+        )
     return handlers, components
 
 
