@@ -30,7 +30,7 @@ async def fit_levels(
 ) -> dict[str, PiecewiseLinearCalibrator]:
     expected = {case.item.item_id: case.expected for case in cases}
     samples: dict[str, list[tuple[float, bool]]] = defaultdict(list)
-    prepared = [cascade.prepare(case.item) for case in cases]
+    prepared = [item for case in cases if (item := cascade.prepare(case.item)) is not None]
 
     for level in cascade.levels:
         for start in range(0, len(prepared), batch_size):

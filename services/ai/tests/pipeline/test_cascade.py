@@ -6,6 +6,7 @@ import pytest
 
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.knowledge.taxonomy import parse_taxonomy
+from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.pipeline import (
     Candidate,
     Cascade,
@@ -14,6 +15,7 @@ from smartfinance_ai.pipeline import (
     InvalidBatchError,
     Item,
     Level,
+    Prediction,
     PreparedItem,
     Thresholds,
 )
@@ -23,9 +25,11 @@ from smartfinance_ai.pipeline.calibration import (
     load_calibration,
     save_calibration,
 )
+from smartfinance_ai.pipeline.call_log import CallLog, InMemoryCallLogStore
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
 
 THRESHOLDS = Thresholds(auto=0.9, suggest=0.5)
+CARD = "6037 9912 3456 7893"  # invented, with a valid check digit
 
 
 class FakeLevel:
@@ -191,14 +195,74 @@ async def test_slow_level_is_cut_off() -> None:
     assert prediction.decision is Decision.UNCATEGORIZED
 
 
-async def test_levels_only_see_redacted_text() -> None:
+async def test_an_item_with_personal_data_goes_no_further() -> None:
+    cache = LearningFake(Level.CACHE, {})
+    llm = FakeLevel(Level.LLM, {"leak": ("food.cafe", 0.99), "clean": ("food.cafe", 0.95)})
+    store = InMemoryCallLogStore()
+    log = CallLog(store)
+    cascade = Cascade([cache, llm], load_taxonomy(1), THRESHOLDS, call_log=log)
+
+    leak, clean = await cascade.classify([_item("leak", f"اسنپ {CARD}"), _item("clean")])
+
+    assert leak == Prediction(
+        "leak", MerchantKey(""), Decision.UNCATEGORIZED, Level.NONE, pii_gate_blocked=True
+    )
+    assert (clean.category_id, clean.pii_gate_blocked) == ("food.cafe", False)
+    assert [i.item_id for i in [*cache.seen, *llm.seen]] == ["clean", "clean"]
+    assert [p.item_id for p, _ in cache.lessons] == ["clean"]
+    assert log.flush() == 1
+    assert store.entries[0].merchant_key == "اسنپ"
+
+
+async def test_numbers_that_identify_nobody_are_taken_out() -> None:
     level = FakeLevel(Level.LLM, {})
 
-    await _cascade(level).classify([_item(text="انتقال 6037991234567893 اسنپ")])
+    await _cascade(level).classify([_item(text="پایانه 45128899 اسنپ")])
 
     [seen] = level.seen
-    assert seen.merchant_text == "انتقال <CARD> اسنپ"
-    assert seen.merchant_key == "انتقالاسنپ"
+    assert seen.merchant_text == "پایانه <NUM> اسنپ"
+    assert seen.merchant_key == "اسنپ"
+
+
+async def test_a_masked_name_is_no_merchant() -> None:
+    """Or everyone the scrubbers masked would share one key, and one answer."""
+    level = FakeLevel(Level.LLM, {})
+
+    await _cascade(level).classify([_item("a", "[redacted]"), _item("b", "انتقال به [redacted]")])
+
+    assert [i.merchant_key for i in level.seen] == ["", merchant_key("انتقال به")]
+
+
+async def test_a_key_stands_in_for_a_text_that_names_no_merchant() -> None:
+    level = FakeLevel(Level.LLM, {})
+
+    await _cascade(level).classify(
+        [
+            _item("no text", "", merchant_key="Snapp"),
+            _item("only a terminal", "پایانه 45128899", merchant_key="Snapp"),
+            _item("a text of its own", "کافه لمیز", merchant_key="Snapp"),
+        ]
+    )
+
+    # The text a level reads and the key its answer is kept under always belong together. A key
+    # that came with another merchant's text would put a wrong answer in everyone's cache.
+    assert [(i.merchant_text, i.merchant_key) for i in level.seen] == [
+        ("Snapp", "snapp"),
+        ("Snapp", "snapp"),
+        ("کافه لمیز", "کافهلمیز"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "key"), [("", CARD), (CARD, "snapp")], ids=["leak in the key", "leak in the text"]
+)
+async def test_a_key_does_not_lead_around_the_gate(text: str, key: str) -> None:
+    level = FakeLevel(Level.LLM, {})
+
+    [prediction] = await _cascade(level).classify([_item(text=text, merchant_key=key)])
+
+    assert prediction.pii_gate_blocked
+    assert level.seen == []
 
 
 async def test_learning_levels_get_confident_answers_from_later_levels() -> None:

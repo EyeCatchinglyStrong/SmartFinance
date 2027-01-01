@@ -87,8 +87,8 @@ the files are missing, the service logs a warning and runs without retrieval.
 
 `KnowledgeService.SemanticSearch` answers "which categories and merchants does this
 sentence mean?" (`کجا قهوه خوردم` → `food.cafe`). The ledger stays on the device: the app
-filters its own transactions by the result, so only the query crosses the network, and
-the query goes through the PII gate and is not logged or stored.
+filters its own transactions by the result, so only the query crosses the network. A query that
+holds personal data is refused (see [PII gate](#pii-gate)), and no query is logged or stored.
 
 Categories are ranked by hubness-corrected similarity (`retrieval/csls.py`) over the
 taxonomy labels and `knowledge/data/search_terms_v1.json`. Comparison with keyword search:
@@ -190,12 +190,36 @@ refused five times stays in the table as `failed`. Alert on `outbox_lag_seconds`
 `user.deleted` erases the votes of a contributor, and any vote of theirs that is still in a
 queue at that moment is refused when it arrives.
 
+## PII gate
+
+The device scrubs a text before it sends it, and core-api scrubs it again. `privacy/pii_gate.py`
+assumes both can be wrong (INV-2, FR-030). It **blocks and never repairs**, because a hit means a
+scrubber is broken and a quiet repair would hide that:
+
+| the text was for | when it holds personal data |
+|---|---|
+| `Classify`, `classify.job.requested` | the item comes back uncategorized with `pii_gate_blocked`; the rest of its batch is classified. Nothing is cached, learned, or logged |
+| `feedback.submitted` | the vote is ignored |
+| `SemanticSearch`, `Answer` | `INVALID_ARGUMENT`, which names the kinds found and never the text |
+| `ResolveVoiceLabel` | redacted, not refused: speech is transcribed here, so nobody could scrub it earlier |
+
+It finds card numbers, IBANs, phone and account numbers, e-mail addresses, any number of ten
+digits or more, and a name where the scrubbers mask one (`به نام …`, or a known given name after
+`انتقال به …`). Digits of every script count, whatever stands between them. Amounts, dates, and
+numbers of up to nine digits pass; `redact` then replaces those of six and more.
+
+Every hit counts in `pii_gate_hits_total{stage,kind}` and logs the kinds. Anything but 0 outside
+`stage="voice"` is a bug in a scrubber. `tests/data/pii_redteam.txt` lists the strings it has to
+stop, and `tests/integration/test_pii_storage.py` sends each one through every RPC and event and
+then looks for it in the tables, Redis, the prompts, and the log (SC-005).
+
 ## Classification call log
 
 `ai.classification_log` has one row per item classified by either role, kept for 30 days (§9.1):
 the input after the PII gate (`merchant_text`, `merchant_key`, direction, amount bucket, bank,
 type, channel, locale), and the answer with its provenance (`decision`, `level`, `category_id`,
-`confidence`, `model_id`, `prompt_version`). The retention purge in `ai-worker` deletes old rows.
+`confidence`, `model_id`, `prompt_version`). An item the gate blocked has no row. The retention
+purge in `ai-worker` deletes old rows.
 
 A row has no item, request, job, or trace id, and `logged_at` is cut to the hour, so rows
 cannot be joined back into one person's spending. That also leaves nothing for `user.deleted`
@@ -500,8 +524,8 @@ src/smartfinance_ai/
   workers/        ai-worker: RabbitMQ topology, event contract, retries, DLQ, idempotent handlers,
                   transactional outbox and its relay
   storage/        Postgres (schema `ai`, pgvector HNSW, call log) and Redis; SQL migrations
-  privacy/        PII gate: redacts cards, IBANs, phones, e-mails, digit runs (INV-2);
-                  masking of log lines and error reports
+  privacy/        PII gate that blocks texts with personal data (INV-2), redaction of the numbers
+                  it lets through, masking of log lines and error reports
 src/smartfinance/         generated from ../../proto (make proto), committed, never hand-edited
 tests/
 evals/            datasets, gates, and how to run evals (evals/README.md)

@@ -16,7 +16,7 @@ The cloud needs *some* signal to classify unknown merchants and to learn new SMS
    - Learning a format gets a **masked skeleton** (all values replaced by typed placeholders). It is sent only after the user previews it and consents **per sample**.
 2. The device extracts the user's own fields locally, with templates or the generic fallback parser. The cloud never extracts values from text.
 3. The scrubber is the **only constructor** of a `ScrubbedText` type, and outbound DTOs accept only `ScrubbedText`. The compiler enforces the boundary.
-4. The AI service runs a second, independent PII gate (defense in depth). A hit is redacted and alerted.
+4. The AI service runs a second, independent PII gate (defense in depth). A hit is redacted and alerted. *(Amended 2027-01-01, 007 FR-030: a hit is **blocked** and alerted. Repairing it hid a broken scrubber, and what one pattern repaired another could still have missed. Only speech, which is transcribed in the service itself, is redacted.)*
 5. Exact amounts are not sent for classification; only `floor(log10(amount))` is.
 
 ## Alternatives considered

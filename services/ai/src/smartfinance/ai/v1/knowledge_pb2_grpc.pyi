@@ -38,21 +38,21 @@ class KnowledgeServiceStub:
     GetDictionaryDelta: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.GetDictionaryDeltaRequest, _knowledge_pb2.GetDictionaryDeltaResponse]
     SemanticSearch: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.SemanticSearchRequest, _knowledge_pb2.SemanticSearchResponse]
     """What a natural-language query means in the catalog. The device filters its own
-    ledger by the result; transactions never reach the service. The query is scrubbed
-    by the PII gate and is not stored or logged.
+    ledger by the result; transactions never reach the service. The query is not stored or
+    logged.
 
     Errors:
-      INVALID_ARGUMENT     empty query
+      INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
     """
     Answer: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.AnswerRequest, _knowledge_pb2.AnswerResponse]
     """Answers a question about the app from its help articles, with citations. Refuses
     rather than guesses: answered is false when the articles do not cover the question.
-    No user data is involved, and the question goes through the PII gate.
+    No user data is involved.
 
     Errors:
-      INVALID_ARGUMENT  empty question
+      INVALID_ARGUMENT  empty question, or one that holds personal data (INV-2)
       UNAVAILABLE       the embedding model is not loaded on this replica
     """
 
@@ -66,21 +66,21 @@ class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
     GetDictionaryDelta: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.GetDictionaryDeltaRequest, _knowledge_pb2.GetDictionaryDeltaResponse]  # type: ignore[assignment]
     SemanticSearch: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.SemanticSearchRequest, _knowledge_pb2.SemanticSearchResponse]  # type: ignore[assignment]
     """What a natural-language query means in the catalog. The device filters its own
-    ledger by the result; transactions never reach the service. The query is scrubbed
-    by the PII gate and is not stored or logged.
+    ledger by the result; transactions never reach the service. The query is not stored or
+    logged.
 
     Errors:
-      INVALID_ARGUMENT     empty query
+      INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
     """
     Answer: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.AnswerRequest, _knowledge_pb2.AnswerResponse]  # type: ignore[assignment]
     """Answers a question about the app from its help articles, with citations. Refuses
     rather than guesses: answered is false when the articles do not cover the question.
-    No user data is involved, and the question goes through the PII gate.
+    No user data is involved.
 
     Errors:
-      INVALID_ARGUMENT  empty question
+      INVALID_ARGUMENT  empty question, or one that holds personal data (INV-2)
       UNAVAILABLE       the embedding model is not loaded on this replica
     """
 
@@ -103,11 +103,11 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
         context: _ServicerContext,
     ) -> _typing.Union[_knowledge_pb2.SemanticSearchResponse, _abc.Awaitable[_knowledge_pb2.SemanticSearchResponse]]:
         """What a natural-language query means in the catalog. The device filters its own
-        ledger by the result; transactions never reach the service. The query is scrubbed
-        by the PII gate and is not stored or logged.
+        ledger by the result; transactions never reach the service. The query is not stored or
+        logged.
 
         Errors:
-          INVALID_ARGUMENT     empty query
+          INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
           FAILED_PRECONDITION  taxonomy_version unknown to the service
           UNAVAILABLE          the embedding model is not loaded on this replica
         """
@@ -120,10 +120,10 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
     ) -> _typing.Union[_knowledge_pb2.AnswerResponse, _abc.Awaitable[_knowledge_pb2.AnswerResponse]]:
         """Answers a question about the app from its help articles, with citations. Refuses
         rather than guesses: answered is false when the articles do not cover the question.
-        No user data is involved, and the question goes through the PII gate.
+        No user data is involved.
 
         Errors:
-          INVALID_ARGUMENT  empty question
+          INVALID_ARGUMENT  empty question, or one that holds personal data (INV-2)
           UNAVAILABLE       the embedding model is not loaded on this replica
         """
 

@@ -719,7 +719,7 @@ flowchart LR
 | Component | Design |
 |-----------|--------|
 | **Normalizer** | Unify Arabic/Persian letters (ي→ی, ك→ک), normalize ZWNJ, convert Persian digits to ASCII, strip terminal and branch codes and trailing IDs, lowercase Latin. The output is the **merchant key**, the join key for every knowledge level. |
-| **PII gate** | Defense in depth for INV-2. Detects Luhn numbers, IBANs, phone numbers, and long digit runs. Matches are redacted, counted as a metric, and never logged in clear. |
+| **PII gate** | Defense in depth for INV-2. Detects card numbers, IBANs, phone numbers, account numbers, e-mail addresses, any number of ten digits or more, and names in the places where the scrubbers mask one. It **blocks and never repairs**: a hit means the device and core-api both missed something, so the text is not classified, stored, or sent on (`pii_gate_blocked` on the prediction, `INVALID_ARGUMENT` for a query). Hits are counted by stage and kind and never logged in clear. |
 | **Cascade orchestrator** | Chain of strategies. Each returns `(category_id, raw_score, evidence)`. The first level whose **calibrated** confidence ≥ `t_auto` wins. Otherwise the best suggestion is returned with `needs_review`. Thresholds live in config and are hot-reloadable. |
 | **Retriever (L4)** | Multilingual sentence-embedding model, small and CPU-friendly, self-hosted in the container. Nearest neighbors over labeled merchant keys in `pgvector` (HNSW). The score combines similarity and neighbor agreement. |
 | **LLM stage (L5)** | RAG prompt: taxonomy (ids + Persian/English labels), top-k neighbors as few-shot examples, scrubbed item. **Structured output constrained to an enum of category ids.** Temperature 0. Schema-validated; one retry, then fall back. SMS-derived text is treated strictly as data (prompt-injection posture, §11.4). |
@@ -1100,7 +1100,7 @@ flowchart TB
 | `llm_tokens_total`, `llm_cost_usd_total{provider,model}` | Spend | QA-4 |
 | `prediction_confidence` histogram, `review_rate`, `correction_rate` | Quality drift | QA-5 |
 | `parser_unparsed_total{bank,bundle_version}` | From opt-in, aggregated device counters (daily, no content) | QA-2 |
-| `pii_gate_hits_total` | Must stay ~0; any hit is investigated | QA-1 |
+| `pii_gate_hits_total{stage,kind}` | Must stay ~0; any hit is investigated. Except `stage="voice"`: speech cannot be scrubbed before it is transcribed, so there the service redacts | QA-1 |
 | Queue depth, DLQ depth, outbox lag | Async health | QA-3, QA-6 |
 | Node CPU, RAM, disk, network | Platform health | FS #38 |
 

@@ -8,8 +8,8 @@ with no citation is not shown. If the LLM is down or slow, the top article itsel
 answer if it is a close match, since no model is left to catch a question the retrieval
 threshold let through by mistake: less polished, still grounded (QA-6).
 
-The corpus is public product documentation. No user data is involved, and a question
-goes through the PII gate before it reaches the model or the LLM.
+The corpus is public product documentation. No user data is involved, and a question that
+holds personal data is refused before it reaches the model or the LLM.
 """
 
 import asyncio
@@ -21,8 +21,7 @@ from importlib import resources
 from typing import Any
 
 from smartfinance_ai.llm import CompletionRequest, LlmGateway, LlmUnavailableError, Message
-from smartfinance_ai.observability.metrics import PII_GATE_HITS
-from smartfinance_ai.privacy import redact
+from smartfinance_ai.privacy import Stage, pii_gate, redact
 from smartfinance_ai.prompts import Prompt, load_prompt
 from smartfinance_ai.retrieval import Embedder, embedding_text
 from smartfinance_ai.retrieval.csls import CslsScorer
@@ -122,17 +121,18 @@ class HelpAssistant:
         return [(a, float(s)) for a, s in ranked[: self._top_k] if s >= self._min_score]
 
     async def answer(self, question: str) -> Answer:
-        redacted = redact(question[:MAX_QUESTION_CHARS])
-        for kind, count in redacted.counts().items():
-            PII_GATE_HITS.labels(kind).inc(count)
+        """Raises ``PersonalDataError`` for a question that holds personal data."""
+        question = question[:MAX_QUESTION_CHARS]
+        pii_gate.require(question, Stage.HELP)
+        question = redact(question).text
 
-        found = await asyncio.to_thread(self.retrieve, redacted.text)
+        found = await asyncio.to_thread(self.retrieve, question)
         if not found:
             return NOT_ANSWERED
 
         try:
             async with asyncio.timeout(self._timeout_s):
-                result = await self._gateway.complete(self._build_request(redacted.text, found))
+                result = await self._gateway.complete(self._build_request(question, found))
         except (LlmUnavailableError, TimeoutError) as exc:
             reason = str(exc) or "deadline"
             logger.info("assistant answering without the llm", extra={"reason": reason})

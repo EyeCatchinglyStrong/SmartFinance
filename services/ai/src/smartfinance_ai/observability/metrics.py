@@ -29,8 +29,10 @@ LEVEL_FAILURES = Counter(
 )
 PII_GATE_HITS = Counter(
     "pii_gate_hits_total",
-    "PII that reached the AI service. Must stay near 0; any hit is investigated (QA-1).",
-    ["kind"],
+    "Texts that still held PII, by what they were for. Must stay near 0 and any hit is "
+    "investigated (QA-1). Except stage voice, where the PII is redacted: nobody could scrub "
+    "speech before it was transcribed here.",
+    ["stage", "kind"],
 )
 LLM_CALLS = Counter(
     "llm_calls_total",

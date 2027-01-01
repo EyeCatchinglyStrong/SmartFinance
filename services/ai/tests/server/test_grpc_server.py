@@ -86,6 +86,49 @@ async def test_second_request_is_served_from_cache(client: Client) -> None:
     assert response.predictions[0].level == types_pb2.LEVEL_CACHE
 
 
+async def test_personal_data_is_refused_and_not_repeated(client: Client) -> None:
+    leak = _item("leak", "SNAPP 6037 9912 3456 7893")
+
+    response = await client.classifier.Classify(
+        classifier_pb2.ClassifyRequest(items=[leak, _item("known", "SNAPP")])
+    )
+
+    blocked, known = response.predictions
+    assert blocked == classifier_pb2.Prediction(
+        item_id="leak",
+        decision=types_pb2.DECISION_UNCATEGORIZED,
+        level=types_pb2.LEVEL_NONE,
+        pii_gate_blocked=True,
+    )
+    assert known.category_id == "transport.ride_hailing"
+    assert not known.pii_gate_blocked
+
+
+async def test_a_key_answers_for_an_item_without_a_text(client: Client) -> None:
+    item = classifier_pb2.ClassifyItem(
+        item_id="a", merchant_key="snapp", direction=types_pb2.DIRECTION_DEBIT
+    )
+
+    response = await client.classifier.Classify(classifier_pb2.ClassifyRequest(items=[item]))
+
+    assert response.predictions[0].category_id == "transport.ride_hailing"
+
+
+@pytest.mark.parametrize(
+    ("allow_llm", "answered"),
+    [(None, True), (True, True), (False, False)],
+    ids=["a caller from before the field", "allowed", "budget spent"],
+)
+async def test_the_caller_decides_whether_the_llm_may_answer(
+    client: Client, allow_llm: bool | None, answered: bool
+) -> None:
+    request = classifier_pb2.ClassifyRequest(items=[_item("new", "کافه لمیز")], allow_llm=allow_llm)
+
+    response = await client.classifier.Classify(request)
+
+    assert (response.predictions[0].level == types_pb2.LEVEL_LLM) is answered
+
+
 async def test_invalid_batch_is_invalid_argument(client: Client) -> None:
     request = classifier_pb2.ClassifyRequest(items=[_item("dup", "a"), _item("dup", "b")])
 

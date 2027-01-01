@@ -12,7 +12,7 @@ comes from a real account. Brand names (اسنپ, دیجی‌کالا, …) are 
 | g057–g176 | 120 | one variant per curated seed merchant not already in the set, cycling through the ways a bank message mangles a name: plain, `شعبه N`, `خرید از …`, `پرداخت اینترنتی … ترمینال N`, the Latin alias, Arabic ي/ك, ZWNJ replaced by a space |
 | g177–g320 | 144 | hand-written generic merchants for every leaf category, including the 18 the first 56 rows never covered (`income.freelance`, `income.gift`, `transport.vehicle`, `shopping.home`, `housing.*`, `financial.lending`, `transfer.from_person`, …) |
 | g321–g324 | 4 | refunds: a credit from a merchant people pay |
-| g325–g330 | 6 | synthetic card numbers, an IBAN, a phone number, a `<CARD>` placeholder |
+| g325–g330 | 6 | a card number, an IBAN or a phone number that the device masked as `[redacted]`, and one `<CARD>` placeholder. Until 2027-01 these rows (and g056) held invented numbers in the clear; the PII gate now refuses such a text, so they show what arrives after scrubbing |
 | g331–g337 | 7 | deliberately ambiguous names |
 
 ## Tags
@@ -22,7 +22,7 @@ comes from a real account. Brand names (اسنپ, دیجی‌کالا, …) are 
 dictionary merchant. `unseen`: neither; retrieval or the LLM must answer. `hard`: the
 keyword points at another category (اشتراک فیلم is streaming, not subscriptions;
 ماهانه contains the airline ماهان), or the name is genuinely ambiguous. The rest
-(`noise`, `branch`, `latin`, `arabic-letters`, `zwnj`, `web`, `pii`, `placeholder`,
+(`noise`, `branch`, `latin`, `arabic-letters`, `zwnj`, `web`, `masked`, `placeholder`,
 `direction`) describe what was done to the text.
 
 ## Labeling rules

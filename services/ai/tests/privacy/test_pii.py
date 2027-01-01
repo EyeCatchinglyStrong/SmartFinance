@@ -135,6 +135,7 @@ def test_redaction_is_idempotent(text: str) -> None:
 
 def test_strip_placeholders() -> None:
     assert strip_placeholders("کافه <CARD> لمیز <NUM>") == "کافه لمیز"
+    assert strip_placeholders("کافه [redacted] لمیز") == "کافه لمیز"
     assert strip_placeholders("Card Shop") == "Card Shop"
 
 

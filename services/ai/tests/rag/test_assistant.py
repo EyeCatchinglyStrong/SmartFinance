@@ -17,6 +17,7 @@ from smartfinance_ai.llm import (
     ScriptedProvider,
     TokenBudget,
 )
+from smartfinance_ai.privacy import PersonalDataError
 from smartfinance_ai.rag import HelpArticle, HelpAssistant, load_articles
 from smartfinance_ai.server.app import build_components, build_server
 from tests.retrieval.fakes import TrigramEmbedder
@@ -148,14 +149,15 @@ class TestAnswer:
         assert not answer.answered
         assert answer.text == ""
 
-    async def test_pii_never_reaches_the_model_or_the_llm(self) -> None:
+    async def test_a_question_with_personal_data_is_refused_before_any_model(self) -> None:
         assistant, provider, embedder = _assistant(_answer())
+        calls = len(embedder.calls)
 
-        await assistant.answer("بودجه کارت 6037 9912 3456 7893 و ali@example.com")
+        with pytest.raises(PersonalDataError, match="card_number, email"):
+            await assistant.answer("بودجه کارت 6037 9912 3456 7893 و ali@example.com")
 
-        everything = provider.requests[0].messages[1].content + " ".join(embedder.calls[-1])
-        assert "6037" not in everything
-        assert "ali@" not in everything
+        assert provider.requests == []
+        assert len(embedder.calls) == calls
 
     async def test_question_goes_out_as_data(self) -> None:
         assistant, provider, _ = _assistant(_answer())
@@ -174,7 +176,7 @@ class TestAnswer:
 
         assert len(embedder.calls[-1][0]) <= 300
 
-    @pytest.mark.parametrize("question", ["", "   ", "6037 9912 3456 7893"])
+    @pytest.mark.parametrize("question", ["", "   ", "[redacted]", "45128899"])
     async def test_nothing_left_to_ask(self, question: str) -> None:
         assistant, provider, _ = _assistant(_answer())
 
@@ -243,6 +245,8 @@ class TestGrpc:
                 )
                 with pytest.raises(grpc.aio.AioRpcError) as empty:
                     await stub.Answer(knowledge_pb2.AnswerRequest(question="  "))
+                with pytest.raises(grpc.aio.AioRpcError) as personal:
+                    await stub.Answer(knowledge_pb2.AnswerRequest(question="کارت 6037991234567893"))
         finally:
             await server.stop(0)
 
@@ -251,3 +255,5 @@ class TestGrpc:
         assert response.citations[0].doc_id == "app-lock"
         assert (response.model_id, response.prompt_version) == ("model-x", "answer@1.0.0")
         assert empty.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        assert personal.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        assert personal.value.details() == "the text holds personal data: card_number"

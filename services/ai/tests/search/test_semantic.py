@@ -9,6 +9,7 @@ from smartfinance_ai.config import Settings
 from smartfinance_ai.evals.search import SearchCase, evaluate_search, load_search_cases
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.knowledge.taxonomy import TaxonomyError
+from smartfinance_ai.privacy import PersonalDataError
 from smartfinance_ai.retrieval import InMemoryVectorIndex, index_pairs
 from smartfinance_ai.search import SemanticSearch, keyword_categories, search_terms
 from smartfinance_ai.server.app import build_components, build_server
@@ -83,15 +84,17 @@ class TestSearch:
 
         assert all(m.text != "بنزین" for m in result.merchants)
 
-    def test_pii_in_the_query_never_reaches_the_model(self) -> None:
+    def test_a_query_with_personal_data_is_refused_before_the_model(self) -> None:
         embedder = TrigramEmbedder()
         search = SemanticSearch(embedder, TAXONOMY, InMemoryVectorIndex(embedder.dim))
+        calls = len(embedder.calls)
 
-        search.search("پرداخت به کارت 6037 9912 3456 7893 و 09121234567")
+        with pytest.raises(PersonalDataError, match="card_number, phone"):
+            search.search("پرداخت به کارت 6037 9912 3456 7893 و 09121234567")
 
-        assert not any("6037" in t or "0912" in t for call in embedder.calls for t in call)
+        assert len(embedder.calls) == calls
 
-    @pytest.mark.parametrize("query", ["", "   ", "6037 9912 3456 7893"])
+    @pytest.mark.parametrize("query", ["", "   ", "[redacted]", "45128899"])
     def test_query_with_nothing_left_is_empty_not_an_error(self, query: str) -> None:
         assert _search().search(query).categories == ()
 
@@ -161,6 +164,10 @@ class TestGrpc:
                     )
                 with pytest.raises(grpc.aio.AioRpcError) as empty:
                     await stub.SemanticSearch(knowledge_pb2.SemanticSearchRequest(query=" "))
+                with pytest.raises(grpc.aio.AioRpcError) as personal:
+                    await stub.SemanticSearch(
+                        knowledge_pb2.SemanticSearchRequest(query="کارت 6037 9912 3456 7893")
+                    )
         finally:
             await server.stop(0)
 
@@ -168,3 +175,5 @@ class TestGrpc:
         assert response.model_id == "fake/trigram@0"
         assert stale.value.code() == grpc.StatusCode.FAILED_PRECONDITION
         assert empty.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        assert personal.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        assert personal.value.details() == "the text holds personal data: card_number"

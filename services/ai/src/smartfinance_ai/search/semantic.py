@@ -5,7 +5,7 @@ a different question: "which categories and merchants does this sentence mean?".
 app sends "کجا قهوه خوردم", gets back ``food.cafe`` and nearby merchant keys, and filters
 its own transactions by them. The query crosses the network and the transactions don't.
 
-The query is scrubbed like any merchant text, and it is not logged or stored.
+A query that holds personal data is refused. No query is logged or stored.
 """
 
 import json
@@ -17,8 +17,7 @@ from importlib import resources
 from smartfinance_ai.knowledge import Taxonomy
 from smartfinance_ai.knowledge.taxonomy import FALLBACK_ID, TaxonomyError
 from smartfinance_ai.normalization import normalize_text
-from smartfinance_ai.observability.metrics import PII_GATE_HITS
-from smartfinance_ai.privacy import redact
+from smartfinance_ai.privacy import Stage, pii_gate, redact
 from smartfinance_ai.retrieval import Embedder, VectorIndex, Vectors, build_entries, embedding_text
 from smartfinance_ai.retrieval.csls import CslsScorer
 
@@ -102,11 +101,13 @@ class SemanticSearch:
         return self._embedder.model_id
 
     def search(self, query: str, limit: int = 5) -> SearchResult:
-        """Blocking: embeds and may hit the database. Run it off the event loop."""
-        redacted = redact(query[:MAX_QUERY_CHARS])
-        for kind, count in redacted.counts().items():
-            PII_GATE_HITS.labels(kind).inc(count)
-        text = embedding_text(redacted.text)
+        """Blocking: embeds and may hit the database. Run it off the event loop.
+
+        Raises ``PersonalDataError`` for a query that holds personal data.
+        """
+        query = query[:MAX_QUERY_CHARS]
+        pii_gate.require(query, Stage.SEARCH)
+        text = embedding_text(redact(query).text)
         if not text:
             return SearchResult(model_id=self.model_id)
 

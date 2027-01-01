@@ -36,7 +36,10 @@ type ClassifyItem struct {
 	TransactionType TransactionType `protobuf:"varint,6,opt,name=transaction_type,json=transactionType,proto3,enum=smartfinance.ai.v1.TransactionType" json:"transaction_type,omitempty"`
 	Channel         Channel         `protobuf:"varint,7,opt,name=channel,proto3,enum=smartfinance.ai.v1.Channel" json:"channel,omitempty"`
 	// BCP 47 tag of the merchant text, e.g. "fa-IR". Empty means unknown.
-	Locale        string `protobuf:"bytes,8,opt,name=locale,proto3" json:"locale,omitempty"`
+	Locale string `protobuf:"bytes,8,opt,name=locale,proto3" json:"locale,omitempty"`
+	// The caller's key for the merchant. Read only when merchant_text names no merchant (it is
+	// empty, or only a number or a mask), and then classified as if it were the text.
+	MerchantKey   string `protobuf:"bytes,9,opt,name=merchant_key,json=merchantKey,proto3" json:"merchant_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -127,6 +130,13 @@ func (x *ClassifyItem) GetLocale() string {
 	return ""
 }
 
+func (x *ClassifyItem) GetMerchantKey() string {
+	if x != nil {
+		return x.MerchantKey
+	}
+	return ""
+}
+
 type ClassifyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// At most 50 items.
@@ -134,7 +144,10 @@ type ClassifyRequest struct {
 	// Taxonomy version the caller can display. Predictions only use ids from it.
 	TaxonomyVersion int32 `protobuf:"varint,2,opt,name=taxonomy_version,json=taxonomyVersion,proto3" json:"taxonomy_version,omitempty"`
 	// Correlation id for logs and traces.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// False stops before the LLM: the caller's budget is spent. Absent means true, which is what
+	// callers from before this field get.
+	AllowLlm      *bool `protobuf:"varint,4,opt,name=allow_llm,json=allowLlm,proto3,oneof" json:"allow_llm,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -188,6 +201,13 @@ func (x *ClassifyRequest) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *ClassifyRequest) GetAllowLlm() bool {
+	if x != nil && x.AllowLlm != nil {
+		return *x.AllowLlm
+	}
+	return false
 }
 
 type Alternative struct {
@@ -259,9 +279,12 @@ type Prediction struct {
 	// Normalized merchant key the service used; lets the device cache the result.
 	MerchantKey string `protobuf:"bytes,8,opt,name=merchant_key,json=merchantKey,proto3" json:"merchant_key,omitempty"`
 	// Next-best categories, highest confidence first. At most 3.
-	Alternatives  []*Alternative `protobuf:"bytes,9,rep,name=alternatives,proto3" json:"alternatives,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Alternatives []*Alternative `protobuf:"bytes,9,rep,name=alternatives,proto3" json:"alternatives,omitempty"`
+	// The text still held personal data, so nothing looked at it (INV-2). A scrubber before this
+	// service missed something. LEVEL_NONE, with no category and no merchant_key.
+	PiiGateBlocked bool `protobuf:"varint,10,opt,name=pii_gate_blocked,json=piiGateBlocked,proto3" json:"pii_gate_blocked,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Prediction) Reset() {
@@ -357,6 +380,13 @@ func (x *Prediction) GetAlternatives() []*Alternative {
 	return nil
 }
 
+func (x *Prediction) GetPiiGateBlocked() bool {
+	if x != nil {
+		return x.PiiGateBlocked
+	}
+	return false
+}
+
 type ClassifyResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One prediction per request item, same order.
@@ -414,7 +444,7 @@ var File_smartfinance_ai_v1_classifier_proto protoreflect.FileDescriptor
 
 const file_smartfinance_ai_v1_classifier_proto_rawDesc = "" +
 	"\n" +
-	"#smartfinance/ai/v1/classifier.proto\x12\x12smartfinance.ai.v1\x1a\x1esmartfinance/ai/v1/types.proto\"\xfd\x02\n" +
+	"#smartfinance/ai/v1/classifier.proto\x12\x12smartfinance.ai.v1\x1a\x1esmartfinance/ai/v1/types.proto\"\xa0\x03\n" +
 	"\fClassifyItem\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12#\n" +
 	"\rmerchant_text\x18\x02 \x01(\tR\fmerchantText\x12;\n" +
@@ -423,19 +453,23 @@ const file_smartfinance_ai_v1_classifier_proto_rawDesc = "" +
 	"\abank_id\x18\x05 \x01(\tR\x06bankId\x12N\n" +
 	"\x10transaction_type\x18\x06 \x01(\x0e2#.smartfinance.ai.v1.TransactionTypeR\x0ftransactionType\x125\n" +
 	"\achannel\x18\a \x01(\x0e2\x1b.smartfinance.ai.v1.ChannelR\achannel\x12\x16\n" +
-	"\x06locale\x18\b \x01(\tR\x06localeB\x10\n" +
-	"\x0e_amount_bucket\"\x93\x01\n" +
+	"\x06locale\x18\b \x01(\tR\x06locale\x12!\n" +
+	"\fmerchant_key\x18\t \x01(\tR\vmerchantKeyB\x10\n" +
+	"\x0e_amount_bucket\"\xc3\x01\n" +
 	"\x0fClassifyRequest\x126\n" +
 	"\x05items\x18\x01 \x03(\v2 .smartfinance.ai.v1.ClassifyItemR\x05items\x12)\n" +
 	"\x10taxonomy_version\x18\x02 \x01(\x05R\x0ftaxonomyVersion\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"N\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12 \n" +
+	"\tallow_llm\x18\x04 \x01(\bH\x00R\ballowLlm\x88\x01\x01B\f\n" +
+	"\n" +
+	"_allow_llm\"N\n" +
 	"\vAlternative\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\tR\n" +
 	"categoryId\x12\x1e\n" +
 	"\n" +
 	"confidence\x18\x02 \x01(\x02R\n" +
-	"confidence\"\xfb\x02\n" +
+	"confidence\"\xa5\x03\n" +
 	"\n" +
 	"Prediction\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x1f\n" +
@@ -449,7 +483,9 @@ const file_smartfinance_ai_v1_classifier_proto_rawDesc = "" +
 	"\bmodel_id\x18\x06 \x01(\tR\amodelId\x12%\n" +
 	"\x0eprompt_version\x18\a \x01(\tR\rpromptVersion\x12!\n" +
 	"\fmerchant_key\x18\b \x01(\tR\vmerchantKey\x12C\n" +
-	"\falternatives\x18\t \x03(\v2\x1f.smartfinance.ai.v1.AlternativeR\falternatives\"\x7f\n" +
+	"\falternatives\x18\t \x03(\v2\x1f.smartfinance.ai.v1.AlternativeR\falternatives\x12(\n" +
+	"\x10pii_gate_blocked\x18\n" +
+	" \x01(\bR\x0epiiGateBlocked\"\x7f\n" +
 	"\x10ClassifyResponse\x12@\n" +
 	"\vpredictions\x18\x01 \x03(\v2\x1e.smartfinance.ai.v1.PredictionR\vpredictions\x12)\n" +
 	"\x10taxonomy_version\x18\x02 \x01(\x05R\x0ftaxonomyVersion2j\n" +
@@ -507,6 +543,7 @@ func file_smartfinance_ai_v1_classifier_proto_init() {
 	}
 	file_smartfinance_ai_v1_types_proto_init()
 	file_smartfinance_ai_v1_classifier_proto_msgTypes[0].OneofWrappers = []any{}
+	file_smartfinance_ai_v1_classifier_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

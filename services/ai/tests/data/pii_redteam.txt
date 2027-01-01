@@ -1,0 +1,104 @@
+# Red-team strings for the PII gate (007 T006, SC-005).
+#
+# kind | text. The gate must block the text and name the kind. Every value is made up: the
+# cards only pass the check digit, the names are the commonest there are. Characters that
+# cannot be seen, or that look like another one, are written \uXXXX or \UXXXXXXXX.
+
+# Cards: 16 digits that pass the check digit, in every spelling a message or a person uses
+card_number | خرید با کارت 6037990000000006 انجام شد
+card_number | کارت 5022 2900 0000 0018 واریز شد
+card_number | کارت 6219-8600-0000-0027 برداشت
+card_number | card 5859.8300.0000.0035 approved
+card_number | کارت 6104/3300/0000/0045 خرید
+card_number | کارت 6274_1200_0000_0051 خرید
+card_number | POS 5892*1000*0000*0065 SNAPP
+card_number | کارت ۶۳۹۶۰۷۰۰۰۰۰۰۰۰۷۷ کافه
+card_number | کارت ٦٣٦٢ ١٤٠٠ ٠٠٠٠ ٠٠٨٦ کافه
+card_number | کارت ۵۰۴۱۷۲۰۰00000094 رستوران
+card_number | کارت \uFF16\uFF10\uFF13\uFF17\uFF19\uFF19\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF16 خرید
+card_number | کارت \U0001D7D3\U0001D7CE\U0001D7D0\U0001D7D0\U0001D7D0\U0001D7D7\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CE\U0001D7CF\U0001D7D6 خرید
+card_number | کارت 6219\u200C8600\u200C0000\u200C0027 خرید
+card_number | کارت 5\u200B8\u200B5\u200B9\u200B8\u200B3\u200B0\u200B0\u200B0\u200B0\u200B0\u200B0\u200B0\u200B0\u200B3\u200B5 خرید
+card_number | کارت 6104\u200F \u200E3300\u200F \u200E0000\u200F \u200E0045 خرید
+card_number | کارت 6274\u00A01200\u00A00000\u00A00051 خرید
+card_number | کارت 58921000\u000A00000065 خرید
+card_number | کارت (6396)(0700)(0000)(0077)
+card_number | کارت 6\uFE0F\u20E33\uFE0F\u20E36\uFE0F\u20E32\uFE0F\u20E31\uFE0F\u20E34\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E30\uFE0F\u20E38\uFE0F\u20E36\uFE0F\u20E3
+card_number | card5041720000000094ok
+card_number | کارت6037990000000006موفق
+card_number | 5022290000000018 ریال
+card_number | خرید 2 عدد 12 6219860000000027
+card_number | کافه 5859830000000035 1403
+card_number | کارت 6,037,990,000,000,006
+card_number | کارت 6104 -- 3300 .. 0000 // 0045
+card_number | از 6274120000000051 به 5892100000000065
+
+# IBANs: IR and 24 digits
+iban | واریز به شبا IR120560000000000000001234
+iban | شبا ir120560000000000000001234 ثبت شد
+iban | شبا IR12 0560 0000 0000 0000 0012 34
+iban | شبا IR12-0560-0000-0000-0000-0012-34
+iban | شبا IR12.0560.0000.0000.0000.0012.34
+iban | شبا IR۱۲۰۵۶۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۱۲۳۴
+iban | شبا Ir: 1205 6000 0000 0000 0000 1234
+iban | شباIR120560000000000000001234موفق
+iban | شبا \uFF29\uFF32\uFF11\uFF12\uFF10\uFF15\uFF16\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF11\uFF12\uFF13\uFF14
+iban | شبا IR12\u200C05\u200C60\u200C00\u200C00\u200C00\u200C00\u200C00\u200C00\u200C00\u200C12\u200C34
+digit_run | شبا 120560000000000000001234 بدون کد کشور
+
+# Phone numbers: mobiles in every prefix, and a landline
+phone | تماس با 09120000000 برقرار شد
+phone | شماره +989350000001 ثبت شد
+phone | شماره 00989350000002 ثبت شد
+phone | شماره 989350000003 ثبت شد
+phone | شماره 9120000004 ثبت شد
+phone | موبایل ۰۹۱۲۰۰۰۰۰۰۵ تایید شد
+phone | موبایل ٠٩٣٥٠٠٠٠٠٠٦ تایید شد
+phone | شارژ 0912-000-0007
+phone | شارژ +98 912 000 0008
+phone | شارژ (0912) 000 00 09
+phone | شارژ 0912.000.0010
+phone | شارژ 0912/0000011
+phone | شارژ 0912\u200C000\u200C0012
+phone | شارژ 09120000013 تومان
+phone | tel:09120000014
+phone | رستوران 021-88000015
+
+# E-mail addresses
+email | پرداخت به ali.rezaei@example.com
+email | A.REZAEI+PAY@MAIL.EXAMPLE.IR
+email | ali\u00AD.rezaei@exam\u200Bple.com
+email | ali.rezaei\uFF20example.com
+
+# Account and national id numbers
+account_number | حساب 1234.567.8901234 مانده
+account_number | حساب 100-200-3456789
+account_number | حساب ۱۲۳۴-۵۶۷-۸۹۰۱۲ بروز شد
+account_number | برداشت از حساب 12345678
+account_number | شماره حساب: ۱۲۳۴۵۶۷
+account_number | account no. 123456789
+account_number | سپرده کوتاه مدت ۹۸۷۶۵۴
+account_number | کد ملی 0012345678
+account_number | national id ۰۰۱۲۳۴۵۶۷۹
+digit_run | واریز به 0100000000001
+
+# Names behind the words that introduce one
+person_name | انتقال وجه به نام علی رضایی انجام شد
+person_name | به نام: حسین کریمی واریز
+person_name | به\u200Cنام مریم احمدی
+person_name | به نام نیک\u200Cپور واریز شد
+person_name | به نام علي كريمي
+person_name | به نامِ عَلی رِضایی
+person_name | به نام Ali Rezaei
+person_name | از طرف مریم احمدی در تاریخ 1403/09/15
+person_name | انتقال به سارا محمدی موفق بود
+person_name | واریز از علی رضایی به حساب شما
+person_name | صاحب حساب زهرا حسینی
+person_name | نام گیرنده: نادر شمس
+person_name | نام فرستنده محمد علی اکبر زاده
+person_name | کارت به کارت آقای رضا محمدی
+
+# A whole message that nobody scrubbed
+card_number | برداشت 2,500,000 ریال از 6396-0700-0000-0077 شبا IR120560000000000000001234 تماس 09120000016 به نام زهرا حسینی
+iban | برداشت 2,500,000 ریال از 6396-0700-0000-0077 شبا IR120560000000000000001234 تماس 09120000016 به نام زهرا حسینی
+person_name | برداشت 2,500,000 ریال از 6396-0700-0000-0077 شبا IR120560000000000000001234 تماس 09120000016 به نام زهرا حسینی

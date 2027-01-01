@@ -53,7 +53,10 @@ class Decision(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Item:
-    """One transaction to classify, as received (already scrubbed by the device)."""
+    """One transaction to classify, as received (already scrubbed by the device).
+
+    ``merchant_key`` is the caller's own, for a text that names no merchant.
+    """
 
     item_id: str
     merchant_text: str
@@ -63,14 +66,15 @@ class Item:
     transaction_type: TransactionType = TransactionType.UNSPECIFIED
     channel: Channel = Channel.UNSPECIFIED
     locale: str = ""
+    merchant_key: str = ""
 
 
 @dataclass(frozen=True, slots=True)
 class PreparedItem:
-    """An item after the PII gate and normalization. This is all a level ever sees."""
+    """An item that passed the PII gate, normalized. This is all a level ever sees."""
 
     item: Item
-    merchant_text: str  # redacted
+    merchant_text: str  # without the numbers the gate lets through
     merchant_key: MerchantKey
 
     @property
@@ -121,3 +125,5 @@ class Prediction:
     model_id: str = ""
     prompt_version: str = ""
     alternatives: tuple[Alternative, ...] = field(default=())
+    # The text held personal data, so no level was asked.
+    pii_gate_blocked: bool = False
