@@ -97,7 +97,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 **Independent Test**: quickstart step 3.
 
 - [x] T032 [P] [US2] [front] Write tests, then implement `lib/ingestion/ledger/deduper.dart` (fingerprint current + adjacent bucket, merge rule per research R4; SMS+notification 2 min apart → 1; identical 5 min apart → 2) (FR-016, SC-004)
-- [ ] T033 [US2] [front] Implement `capture/FinanceNotificationListener.kt` (allow-listed packages, title + big text, skip group summaries/ongoing, content hash from key + postTime, append + enqueue), replacing 005's empty service; add a debug-only allow-list override for the test app (FR-002)
+- [x] T033 [US2] [front] Implement `capture/FinanceNotificationListener.kt` (allow-listed packages, title + big text, skip group summaries/ongoing, content hash from key + postTime, append + enqueue), replacing 005's empty service; add a debug-only allow-list override for the test app (FR-002)
 - [ ] T034 [US2] [front] Add patrol/instrumented test `integration_test/notification_dedupe_test.dart` using a debug helper app (`apps/mobile/tools/notify_helper/`) posting synthetic bank notifications, with and without a matching SMS (US2 AS1–AS4)
 
 ---

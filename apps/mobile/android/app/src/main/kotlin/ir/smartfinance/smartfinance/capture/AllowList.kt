@@ -1,6 +1,7 @@
 package ir.smartfinance.smartfinance.capture
 
 import android.content.Context
+import ir.smartfinance.smartfinance.BuildConfig
 import java.util.Locale
 
 internal class AllowList(context: Context) {
@@ -12,8 +13,16 @@ internal class AllowList(context: Context) {
     fun smsSenders(): Set<String> =
         preferences.getStringSet("senders", emptySet()).orEmpty().toSet()
 
-    fun allowsNotification(packageName: String): Boolean =
-        packageName in preferences.getStringSet("packages", emptySet()).orEmpty()
+    fun allowsNotification(packageName: String): Boolean {
+        // A saved debug allow-list can outlive an opt-in build.
+        if (
+            packageName == "ir.smartfinance.notifyhelper" &&
+            (BuildConfig.BUILD_TYPE != "debug" || !BuildConfig.SYNTHETIC_NOTIFICATION_CAPTURE)
+        ) {
+            return false
+        }
+        return packageName in preferences.getStringSet("packages", emptySet()).orEmpty()
+    }
 
     fun update(senders: List<String>, packages: List<String>) {
         preferences.edit()

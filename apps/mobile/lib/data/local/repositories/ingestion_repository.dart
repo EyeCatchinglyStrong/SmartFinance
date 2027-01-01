@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../../../features/privacy/domain/parse_stats.dart';
 import '../../../features/privacy/domain/skeleton_candidate.dart';
@@ -15,6 +16,11 @@ import 'account_repository.dart';
 import 'raw_message_repository.dart';
 import 'settings_repository.dart';
 import 'transaction_repository.dart';
+
+const _syntheticNotificationPackage = 'ir.smartfinance.notifyhelper';
+const _syntheticNotificationBankPackage = 'com.pmb.mobile';
+const _syntheticNotificationCapture =
+    kDebugMode && bool.fromEnvironment('SYNTHETIC_NOTIFICATION_CAPTURE');
 
 class IngestionRepository {
   IngestionRepository(this._db, Map<String, dynamic> catalog, this._classifier)
@@ -85,6 +91,8 @@ class IngestionRepository {
 
   List<String> get notificationPackages => [
     for (final bank in _banks) ...(bank['packages'] as List).cast<String>(),
+    if (_bank(_syntheticNotificationPackage, 'notification') != null)
+      _syntheticNotificationPackage,
   ];
 
   List<String> get smsSenders => [
@@ -106,12 +114,18 @@ class IngestionRepository {
       SettingsRepository(_db).setSmsHistoryCursor(id);
 
   String? _bank(String sender, String channel) {
+    var source = sender;
+    if (channel == 'notification' && sender == _syntheticNotificationPackage) {
+      if (!_syntheticNotificationCapture) return null;
+      // Resolve fixture notifications against the signed Mellat catalog entry.
+      source = _syntheticNotificationBankPackage;
+    }
     final field = channel == 'sms' ? 'senders' : 'packages';
     for (final bank in _banks) {
       if ((bank[field] as List).cast<String>().any(
         (entry) => channel == 'sms'
-            ? entry.trim().toLowerCase() == sender.trim().toLowerCase()
-            : entry == sender,
+            ? entry.trim().toLowerCase() == source.trim().toLowerCase()
+            : entry == source,
       )) {
         return bank['bank_id'] as String;
       }

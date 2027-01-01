@@ -26,6 +26,27 @@ then uses Patrol to verify the persisted transaction.
 6. **Bundles (US5)**: `go run ./cmd/api catalog publish --dir catalog/templates` → app start online → `template_bundles.version = 2` active. Serve a tampered bundle via the `make mock-catalog` proxy → rejected, v1 kept.
 7. **Soak (SC-002, SC-006)**: `scripts/dev/sms-soak.sh 1000` with random kills → inbox+raw counts equal; mitmproxy capture contains no fixture text.
 
+## Synthetic notification capture
+
+Build from `apps/mobile` and install on a disposable Android emulator.
+
+```bash
+flutter build apk --debug --dart-define=SYNTHETIC_NOTIFICATION_CAPTURE=true
+```
+
+The notification fixture app must use application ID `ir.smartfinance.notifyhelper`.
+Request notification access from SmartFinance so it publishes the current allow-list.
+Fixture notifications resolve against the signed Mellat catalog entry and
+retain the helper package as their source. Ordinary debug builds and all
+profile and release builds reject that package.
+
+Run this focused test from `apps/mobile` with and without the build flag.
+
+```bash
+flutter test test/ingestion/synthetic_notification_capture_test.dart
+flutter test --dart-define=SYNTHETIC_NOTIFICATION_CAPTURE=true test/ingestion/synthetic_notification_capture_test.dart
+```
+
 ## SC-005 backfill benchmark
 
 Use a disposable Android emulator with an empty inbox and a fresh app install.
