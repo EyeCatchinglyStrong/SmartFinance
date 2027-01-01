@@ -24,6 +24,7 @@ enum TxnStatus {
 /// Classification input contains the scrubbed merchant field only.
 class CapturedTxnDraft {
   const CapturedTxnDraft({
+    required this.direction,
     required this.type,
     required this.amountMinor,
     required this.merchantText,
@@ -31,6 +32,7 @@ class CapturedTxnDraft {
     this.categoryHint,
   });
 
+  final String direction;
   final String type;
   final int amountMinor;
   final String merchantText;

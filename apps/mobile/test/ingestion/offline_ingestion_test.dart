@@ -142,6 +142,7 @@ void main() {
       const TransactionClassifier classifier = TemplateHintClassifier();
       Future<Classification> classify(String? hint) => classifier.classify(
         CapturedTxnDraft(
+          direction: 'debit',
           type: 'purchase',
           amountMinor: 100,
           merchantText: '',
@@ -165,6 +166,41 @@ void main() {
       }
     },
   );
+  test('a known merchant settles only money that goes its way', () async {
+    final classifier = CascadeClassifier(RuleRepository(db), {
+      'دیجی کالا': 'shopping.online',
+      'سود سپرده': 'income.interest',
+      'کارت به کارت': 'transfer.to_person',
+    });
+    Future<Classification> classify(String merchant, String direction) =>
+        classifier.classify(
+          CapturedTxnDraft(
+            direction: direction,
+            type: 'other',
+            amountMinor: 100,
+            merchantText: merchant,
+            merchantKey: merchant,
+          ),
+        );
+
+    for (final (merchant, direction, category) in [
+      ('دیجی کالا', 'debit', 'shopping.online'),
+      ('سود سپرده', 'credit', 'income.interest'),
+      ('کارت به کارت', 'debit', 'transfer.to_person'),
+      ('کارت به کارت', 'credit', 'transfer.to_person'),
+    ]) {
+      expect((await classify(merchant, direction)).categoryId, category);
+    }
+    // Money back from a shop is no purchase. The server suggests a refund for it.
+    for (final (merchant, direction) in [
+      ('دیجی کالا', 'credit'),
+      ('سود سپرده', 'debit'),
+    ]) {
+      final miss = await classify(merchant, direction);
+      expect(miss.level, ClassLevel.none);
+      expect(miss.enqueueCloud, true);
+    }
+  });
   test('007/T030 signed purchase fixture uses offline seed, rule override and queued miss', () async {
     final catalog = jsonDecode(
       await rootBundle.loadString('assets/catalog/bundle.v1.json'),

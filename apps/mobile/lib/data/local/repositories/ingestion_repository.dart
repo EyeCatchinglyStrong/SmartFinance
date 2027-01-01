@@ -313,6 +313,7 @@ class IngestionRepository {
       final key = merchantKey(merchant);
       final result = await _classifier.classify(
         CapturedTxnDraft(
+          direction: direction,
           type: type,
           amountMinor: amount,
           merchantText: merchant,
