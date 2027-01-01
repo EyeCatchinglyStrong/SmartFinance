@@ -54,7 +54,7 @@ description: "Task list for 024-watch-app"
 
 ## Where the code is
 
-T005 to T014 are written, in a draft pull request of their own (branch `sprint4/feat/app-watch`). They get their ticks when it is merged, after T002 and T003.
+T005 to T014 are written, in a draft pull request of their own ([#1056](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1056)). They get their ticks when it is merged, after T002 and T003.
 
 Where the code differs from the mockups, for whoever does T002:
 

@@ -28,7 +28,7 @@ The app answers one question: how much has gone this month, and on what? On the 
 
 Today that is a small group. It grows when there is an iPhone app. The roadmap (§6) put a watch app in the backlog for the same reason: no rubric weight, and little reach. This spec is for the day when there is time for it, and it is kept small on purpose.
 
-**What the server lacks.** `GET /v1/dashboard/summary` is in the contract, and 016/T024 is ticked, but the running `core-api` has no such route, and cloud sync is not reachable either (TD-009 in `docs/planning/tech-debt.md`). Until that is done, the app can sign in and then only says that no numbers have arrived.
+**What the server lacks.** `GET /v1/dashboard/summary` is in the contract, and 016/T024 is ticked, but the running `core-api` has no such route, and cloud sync is not reachable either (TD-009 in `docs/planning/tech-debt.md`). Until that is done, the app can sign in and then only says that no numbers have arrived. Signing out on the server revokes nothing either (TD-010). The watch forgets its tokens before it tells the server, so they are gone from the watch in any case.
 
 ## Clarifications
 
