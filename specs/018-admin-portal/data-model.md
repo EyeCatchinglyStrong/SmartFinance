@@ -9,13 +9,20 @@
 | `template_proposals` | `id uuid PK`; `cluster_id text`; `bank_id text`; `base_template_id text NULL`; `current_pattern text NULL`; `proposed_pattern text`; `proposed_yaml text`; `cluster_devices int`; `provenance jsonb` (INV-6); `status text CHECK IN ('open','drafted','rejected')`; `reject_reason text`; `created_at` | Written by core-worker from `template.proposed` (idempotent via `processed_events`) |
 | `template_parse_stats` | `day date`; `bundle_version int`; `template_id text`; `contributor_hmac bytea`; `matched int`; `fallback int` | `PRIMARY KEY (day, template_id, contributor_hmac)`; 90-day retention; read only as aggregates with k ≥ 5 |
 
-## Server `ai` (AI service migration)
+## Server `ai` (AI service migration `0005_template_induction`)
 
 | Table | Columns |
 |---|---|
-| `template_skeletons` | `id uuid PK`, `bank_id`, `sender_id`, `skeleton_text`, `skeleton_hash UNIQUE`, `shape_key`, `contributor_hmac`, `bundle_version`, `created_at` (180-day retention, pseudonymous per existing AI retention rules) |
-| `skeleton_clusters` | `cluster_id PK`, `bank_id`, `shape_key`, `device_count`, `muted_until`, `last_proposal_id` |
-| `template_proposals_ai` | `id PK`, `cluster_id`, `proposed_yaml`, `provenance jsonb`, `status`, `created_at` + `ai.outbox_events` row per proposal |
+| `skeleton_clusters` | `cluster_id PK` (hash of bank and shape key), `bank_id`, `shape_key`, `muted_until`, `attempted_devices`, `leased_until`, `created_at` |
+| `template_skeletons` | `id uuid PK`, `cluster_id FK`, `sender_id`, `skeleton_text`, `skeleton_hash`, `contributor_hmac`, `bundle_version`, `created_at`; unique per cluster, contributor, and hash (90-day retention) |
+| `template_proposals_ai` | `id PK`, `cluster_id FK`, `proposed_pattern`, `proposed_yaml`, `provenance jsonb`, `status`, `reject_reason`, `created_at`, `closed_at` + `ai.outbox_events` row per proposal; one open proposal per cluster |
+
+Built differently from the plan, and why:
+
+- `skeleton_hash` is not unique on its own. The same skeleton from three devices is exactly what k = 3 counts, so a hash is unique per device.
+- `device_count` is not stored. Skeletons expire, and a stored number would not shrink with them.
+- Retention is 90 days, not 180. That is what architecture §9.1 and the data-model document say for masked skeletons, and the stricter of the two.
+- `bank_id` and `shape_key` are on the cluster only.
 
 ## Device (drift schema step)
 

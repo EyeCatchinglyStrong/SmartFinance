@@ -7,7 +7,6 @@ import pytest
 from pydantic import SecretStr
 
 from smartfinance_ai.config import Settings
-from smartfinance_ai.induction import TemplateInducer
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.knowledge.dictionary import EntrySource, MerchantDictionary
 from smartfinance_ai.learning import Feedback, FeedbackAggregator, Outcome
@@ -172,25 +171,6 @@ class TestLearning:
         storage.learning.record_vote(KEY, _who(2), "food.cafe", now)
 
         assert storage.learning.purge_votes_before(now - timedelta(days=180)) == 1
-
-
-class TestSkeletons:
-    async def test_induction_attempts_survive_on_postgres(self, storage: Storage) -> None:
-        provider = ScriptedProvider(
-            [{"is_transaction": True, "transaction_type": "purchase", "direction": "debit"}]
-        )
-        inducer = TemplateInducer(
-            storage.skeletons,
-            LlmGateway([provider], TokenBudget(10_000_000), backoff_s=0),
-            min_cluster=2,
-        )
-
-        assert await inducer.on_sample("BMI", "برداشت <AMOUNT> ریال", 1) is None
-        proposal = await inducer.on_sample("BMI", "برداشت <AMOUNT> ریال", 1)
-
-        assert proposal is not None
-        assert await inducer.on_sample("BMI", "برداشت <AMOUNT> ریال", 1) is None
-        assert len(provider.requests) == 1
 
 
 class TestVectorIndex:

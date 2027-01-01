@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from smartfinance.events.v1 import events_pb2
-from smartfinance_ai.induction import SkeletonStore
+from smartfinance_ai.induction.store import SkeletonStore
 from smartfinance_ai.learning import Feedback, FeedbackAggregator
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError, Item, Prediction
 from smartfinance_ai.pipeline.call_log import CallLogStore

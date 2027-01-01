@@ -173,7 +173,7 @@ A versioned global category taxonomy (v1: 15 top-level and 47 leaf categories, g
 
 **Server `ai` schema (Sprint 1)**
 
-- **FR-040**: The `ai` schema MUST follow data-model §4: the AI service's implemented tables (`dictionary_entries`, `merchant_embeddings` with `vector(384)` + HNSW, `votes`, `conflicts`, `promotion_log`, `classification_log`, `skeleton_samples`, `induction_attempts`, `processed_events`) plus an **`outbox_events`** table, which the AI service still has to add (architecture §10.3). Retention: call log 30 days, votes 180 days, skeletons 90 days. Migrations run as the owner role `sf_ai`; the service runs as `sf_ai_app`.
+- **FR-040**: The `ai` schema MUST follow data-model §4: the AI service's implemented tables (`dictionary_entries`, `merchant_embeddings` with `vector(384)` + HNSW, `votes`, `conflicts`, `promotion_log`, `classification_log`, `processed_events`; the tables of template induction belong to 018) plus an **`outbox_events`** table, which the AI service still has to add (architecture §10.3). Retention: call log 30 days, votes 180 days, skeletons 90 days. Migrations run as the owner role `sf_ai`; the service runs as `sf_ai_app`.
 - **FR-041**: `ai` tables MUST NOT contain any user ID, device ID, or phone value. Feedback contributors are identified only by HMAC (INV-4, architecture §7.7).
 
 **Taxonomy**

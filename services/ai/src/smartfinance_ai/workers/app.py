@@ -7,7 +7,6 @@ import signal
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.healthcheck import liveness_path
-from smartfinance_ai.induction import InMemorySkeletonStore
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.errors import setup_error_tracking
 from smartfinance_ai.observability.metrics import start_metrics_server
@@ -37,7 +36,7 @@ def build_handlers(
         handlers = Handlers(
             components.cascade,
             components.aggregator,
-            InMemorySkeletonStore(),
+            components.skeletons,
             InMemoryProcessedEvents(),
             InMemoryOutbox(),
             vote_retention_days=settings.vote_retention_days,
@@ -47,7 +46,7 @@ def build_handlers(
         handlers = Handlers(
             components.cascade,
             components.aggregator,
-            storage.skeletons,
+            components.skeletons,
             storage.processed,
             storage.outbox,
             transaction=storage.database.transaction,

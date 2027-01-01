@@ -439,6 +439,26 @@ erDiagram
     text merchant_key PK
     text contributor PK "HMAC hex"
   }
+  SKELETON_CLUSTERS ||--o{ TEMPLATE_SKELETONS : "cluster_id"
+  SKELETON_CLUSTERS ||--o{ TEMPLATE_PROPOSALS_AI : "cluster_id"
+  SKELETON_CLUSTERS {
+    text cluster_id PK
+    text bank_id
+    text shape_key
+    timestamptz muted_until
+  }
+  TEMPLATE_SKELETONS {
+    uuid id PK
+    text cluster_id FK
+    text skeleton_text "placeholders only"
+    text contributor_hmac "HMAC hex of the device"
+  }
+  TEMPLATE_PROPOSALS_AI {
+    uuid id PK
+    text cluster_id FK
+    jsonb provenance
+    text status
+  }
   CLASSIFICATION_LOG {
     timestamptz logged_at
     text merchant_text "scrubbed"
@@ -457,7 +477,9 @@ erDiagram
 | `conflicts` | merchants with ≥ k disagreeing votes, queued for admin review | Admin RPCs (`KnowledgeAdminService`) |
 | `promotion_log` | promotion/revert history per merchant | Audit of global knowledge changes, no user data |
 | `classification_log` | `logged_at`, scrubbed `merchant_text`, `merchant_key`, `direction`, `amount_bucket`, `bank_id`, `transaction_type`, `channel`, `locale`, `decision`, `level`, `category_id`, `confidence real`, `model_id`, `prompt_version` | 30-day retention. Scrubbed inputs are allowed here by architecture §9.1 ("Scrubbed classification inputs: … 30-day call log"); no user/device IDs |
-| `skeleton_samples`, `induction_attempts` | masked SMS skeletons and template-induction runs | Template induction (not in the Sprint 1 task list, built anyway); 90-day retention |
+| `skeleton_clusters` | `cluster_id text PK` (hash of the next two), `bank_id`, `shape_key`, `muted_until`, `attempted_devices int`, `leased_until`, `created_at`; `UNIQUE (bank_id, shape_key)` | One message format of one bank (018). Devices are counted from the rows below, not stored. Dropped once nothing refers to it |
+| `template_skeletons` | `id uuid PK`, `cluster_id FK`, `sender_id`, `skeleton_text` (CHECK: no digit), `skeleton_hash` (SHA-256 hex), `contributor_hmac` (HMAC hex of the device id), `bundle_version int`, `created_at`; `UNIQUE (cluster_id, contributor_hmac, skeleton_hash)` | Masked bank messages that passed the PII gate (018 FR-021). The same text from two devices is two rows, because k counts devices. 90-day retention |
+| `template_proposals_ai` | `id uuid PK`, `cluster_id FK`, `proposed_pattern`, `proposed_yaml`, `provenance jsonb`, `status` (`open`, `rejected`), `reject_reason`, `created_at`, `closed_at` | At most one open proposal per cluster. Written in one transaction with its `template.proposed` event |
 | `processed_events` | consumer idempotency | Also holds `erased:<contributor>` after a `user.deleted`, so a vote that was still queued is refused; 30-day retention |
 | `outbox_events` | same shape as `core.outbox_events`, plus `traceparent text` | Written in the transaction that holds the event's other effects and published by the relay in `ai-worker` (§10.3 of the architecture, 007 T025); published rows are kept 7 days |
 
@@ -465,7 +487,7 @@ Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cach
 
 **Roles**: migrations run on `SF_AI_MIGRATE_POSTGRES_DSN` (owner `sf_ai`); the service runs on `SF_AI_POSTGRES_DSN` (`sf_ai_app`, DML only) and refuses to start if that login can run DDL (`SF_AI_REQUIRE_DML_ONLY_ROLE`, default on), per §1 and research R4 of spec 003.
 
-The `ai` schema holds **no** user ID, device ID, phone, or exact amount (only scrubbed merchant text and an amount bucket).
+The `ai` schema holds **no** user ID, device ID, phone, or exact amount (only scrubbed merchant text and an amount bucket). `template_skeletons.contributor_hmac` is keyed by the device, which the AI service cannot connect to a user, so `user.deleted` does not reach those rows; they expire.
 
 ## 5. Normalization (3NF) and deliberate denormalization
 

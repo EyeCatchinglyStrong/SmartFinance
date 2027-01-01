@@ -22,7 +22,7 @@ mask («به نام …»), and known given names after words that may introduce
 import logging
 import re
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from enum import StrEnum
 
 from smartfinance_ai.normalization import normalize_text
@@ -48,6 +48,7 @@ class Stage(StrEnum):
     SEARCH = "search"
     HELP = "help"
     VOICE = "voice"
+    SKELETON = "skeleton"
 
 
 class PersonalDataError(ValueError):
@@ -60,16 +61,19 @@ class PersonalDataError(ValueError):
 
 def passes(text: str, stage: Stage) -> bool:
     """Whether ``text`` may be used. A hit is counted, and logged without the text."""
-    kinds = findings(text)
-    if not kinds:
-        return True
+    return not blocked(findings(text), stage)
+
+
+def blocked(kinds: Collection[str], stage: Stage) -> bool:
+    """Whether a gate found anything. Counts and logs the kinds if it did."""
     for kind in kinds:
         PII_GATE_HITS.labels(stage, kind).inc()
-    logger.warning(
-        "pii gate blocked a text",
-        extra={"stage": str(stage), "pii_kinds": [str(kind) for kind in kinds]},
-    )
-    return False
+    if kinds:
+        logger.warning(
+            "pii gate blocked a text",
+            extra={"stage": str(stage), "pii_kinds": [str(kind) for kind in kinds]},
+        )
+    return bool(kinds)
 
 
 def require(text: str, stage: Stage) -> None:

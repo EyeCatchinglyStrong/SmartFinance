@@ -22,6 +22,8 @@ from aio_pika.abc import AbstractChannel, AbstractQueue
 from grpc_health.v1 import health_pb2, health_pb2_grpc
 
 from smartfinance.ai.v1 import (
+    admin_pb2,
+    admin_pb2_grpc,
     classifier_pb2,
     classifier_pb2_grpc,
     knowledge_pb2,
@@ -392,6 +394,45 @@ def metric_checks() -> None:
     step("Prometheus metrics are served by both roles")
 
 
+async def induction_checks() -> None:
+    """Three devices send one unknown format, and only then an admin sees its structure."""
+    async with grpc.aio.insecure_channel(GRPC_TARGET) as channel:
+        induction = admin_pb2_grpc.TemplateInductionServiceStub(channel)
+        bank = "bank-" + "".join(chr(ord("a") + int(c, 16)) for c in uuid.uuid4().hex[:10])
+
+        def skeleton(device: int, merchant: str) -> admin_pb2.Skeleton:
+            text = f"برداشت <AMT> ریال\nفروشگاه {merchant}"
+            return admin_pb2.Skeleton(
+                bank_id=bank,
+                sender_id="E2E",
+                skeleton_text=text,
+                contributor_hmac=hashlib.sha256(f"{bank}{device}".encode()).digest(),
+                skeleton_hash=hashlib.sha256(text.encode()).hexdigest(),
+            )
+
+        async def submit(*skeletons: admin_pb2.Skeleton) -> admin_pb2.SubmitSkeletonsResponse:
+            return await induction.SubmitSkeletons(
+                admin_pb2.SubmitSkeletonsRequest(skeletons=skeletons)
+            )
+
+        cluster = hashlib.sha256(f"{bank}\nبرداشت <AMOUNT> | <TEXT>".encode()).hexdigest()[:32]
+        request = admin_pb2.ListClusterSamplesRequest(cluster_id=cluster)
+        first = await submit(skeleton(1, "لمیز"), skeleton(2, "ویونا"), skeleton(3, CARD))
+        check((first.accepted, first.rejected_pii) == (2, 1), f"two kept, one refused: {first}")
+        check((await submit(skeleton(1, "لمیز"))).duplicates == 1, "sent before")
+        try:
+            await induction.ListClusterSamples(request)
+        except grpc.aio.AioRpcError as exc:
+            check(exc.code() is grpc.StatusCode.NOT_FOUND, f"two devices: {exc.code()}")
+        else:
+            raise AssertionError("a cluster of two devices is visible")
+        await submit(skeleton(3, "رئال"))
+        (sample,) = (await induction.ListClusterSamples(request)).samples
+        check(sample.device_count == 3, f"three devices: {sample}")
+        check(sample.skeleton_text == "برداشت <AMOUNT> ریال\nفروشگاه <TEXT>", f"sample: {sample}")
+    step("skeletons are gated, clustered, and shown from the third device on")
+
+
 async def main() -> int:
     llm = "--llm" in sys.argv
     await service_checks(llm)
@@ -401,6 +442,7 @@ async def main() -> int:
     call_log_checks()
     await restart_keeps_what_was_learned(merchant)
     await admin_checks(merchant)
+    await induction_checks()
     print("\nall end-to-end checks passed")
     return 0
 

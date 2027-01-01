@@ -121,6 +121,7 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
 | `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `InterpretLedgerQuery`, `Answer` |
 | `smartfinance.ai.v1.KnowledgeAdminService` | `ListConflicts`, `ResolveConflict`, `RevertPromotion` |
+| `smartfinance.ai.v1.TemplateInductionService` | `SubmitSkeletons` (≤ 20), `ListClusterSamples`, `RejectProposal` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
 Server reflection is on everywhere but in production, so `grpcurl` can list and call these.
@@ -166,6 +167,32 @@ with no merchant text behind it (these two) drops the merchant from the retrieva
 it cannot be re-embedded. Its exact key still answers from the dictionary level, and spelling
 variants fall through to the later levels.
 
+## Unknown message formats
+
+A device that cannot read a bank message with any template may send its structure: the message
+with every value replaced by a placeholder (§7.5). core-api forwards these to
+`TemplateInductionService`, which decides what may be kept and which of them are one format.
+
+1. **Gate** (`induction/pii_gate_skeleton.py`). On top of the PII gate every text goes through,
+   a skeleton is refused for one digit in any script, for anything in brackets that is not a
+   known placeholder, for any given name of the lexicon wherever it stands, and for an unknown
+   word behind «آقای»/«خانم» or before «عزیز»/«گرامی». Refusals are counted in
+   `pii_gate_hits_total{stage="skeleton"}` and answered as `rejected_pii`, so one bad skeleton
+   does not cost a device the rest of its batch. The table itself refuses digits once more.
+2. **Cluster** (`induction/cluster.py`). Two messages are one format when they agree in the
+   bank's wording, in the meaning of each number, and in the line breaks. Merchants, notes,
+   spacing, the unit, and how many digits an amount had do not count. The meaning of a number
+   comes from the words in front of it: «مانده» makes it a balance, «کارت» a card.
+3. **k devices**. A cluster exists for an admin once `SF_AI_INDUCTION_MIN_DEVICES` devices have
+   sent it; below that the answer is the same as for a cluster that does not exist. In a sample
+   every word that fewer devices sent in that place is shown as `<TEXT>`. That covers the rare
+   name the lexicon does not have.
+
+A skeleton belongs to an HMAC of the device id, not of the user id, so `user.deleted` cannot
+find it. It expires after `SF_AI_SKELETON_RETENTION_DAYS`. A bank that greets its customers by
+name in every message never gets a skeleton through the gate, and needs its template written by
+hand.
+
 ## Events (`ai-worker`)
 
 RabbitMQ topic exchange `sf.events`, CloudEvents 1.0 in structured JSON (§10.3). `data` is
@@ -210,6 +237,8 @@ scrubber is broken and a quiet repair would hide that:
 | `feedback.submitted` | the vote is ignored |
 | `SemanticSearch`, `InterpretLedgerQuery`, `Answer` | `INVALID_ARGUMENT`, which names the kinds found and never the text |
 | `ResolveVoiceLabel` | redacted, not refused: speech is transcribed here, so nobody could scrub it earlier |
+| `SubmitSkeletons` | the skeleton is dropped and counted in `rejected_pii`; see [Unknown message formats](#unknown-message-formats) |
+| `RejectProposal` | the proposal is closed, and the reason is not kept |
 
 It finds card numbers, IBANs, phone and account numbers, e-mail addresses, any number of ten
 digits or more, and a name where the scrubbers mask one (`به نام …`, or a known given name after
@@ -217,7 +246,7 @@ digits or more, and a name where the scrubbers mask one (`به نام …`, or a
 numbers of up to nine digits pass; `redact` then replaces those of six and more.
 
 Every hit counts in `pii_gate_hits_total{stage,kind}` and logs the kinds. Anything but 0 outside
-`stage="voice"` is a bug in a scrubber. `tests/data/pii_redteam.txt` lists the strings it has to
+`stage="voice"` and `stage="skeleton"` is a bug in a scrubber. `tests/data/pii_redteam.txt` lists the strings it has to
 stop, and `tests/integration/test_pii_storage.py` sends each one through every RPC and event and
 then looks for it in the tables, Redis, the prompts, and the log (SC-005).
 
@@ -435,7 +464,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_WORKER_PREFETCH` | `8` | messages in flight per queue |
 | `SF_AI_WORKER_TIMEOUT_S` | `60` | per cascade level on backfill jobs |
 | `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
-| `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
+| `SF_AI_INDUCTION_MIN_DEVICES` | `3` | devices that have to send a message format before an admin sees samples of it; at least 3 |
 | `SF_AI_ASSISTANT_MIN_SCORE` | `0` | how close a question must be to an article to be in scope |
 | `SF_AI_ASSISTANT_TIMEOUT_S` | `4.0` | LLM time for one help answer, retries included; past it the closest article is the answer. Below core-api's 5 s |
 | `SF_AI_SEARCH_TIMEOUT_S` | `4.0` | LLM time for one question about the ledger, retries included; past it the closest categories are the answer. Below core-api's 5 s |
@@ -520,7 +549,8 @@ src/smartfinance_ai/
                   OpenTelemetry spans, Sentry reports, the request id of the current call
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
-  induction/      template proposals for unknown SMS formats: clustering, RE2-safe lint, validation (§7.5)
+  induction/      unknown SMS formats: gate for masked skeletons, clustering, template proposals
+                  with RE2-safe lint and validation (§7.5)
   learning/       user feedback: votes, k-anonymous promotion, demotion, revert (§7.4)
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
