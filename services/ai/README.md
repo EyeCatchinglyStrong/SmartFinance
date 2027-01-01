@@ -21,6 +21,7 @@ make check       # lint + typecheck + tests with coverage (what CI runs)
 make model       # fetch the pinned embedding model into .models/ (resumable, hash-checked)
 make eval        # offline eval on evals/datasets, fails if below evals/gates.offline.json
 make eval-search # semantic vs keyword search on labeled queries, gated
+make eval-ledger-search # a question about the ledger to its filter, gated
 make eval-rag    # help assistant retrieval on labeled questions, gated
 make fmt         # auto-format
 make test-integration  # tests against real Postgres, Redis, RabbitMQ (Docker)
@@ -95,6 +96,12 @@ taxonomy labels and the synonyms in `catalog/taxonomy/synonyms.fa.yaml`, the lis
 category picker uses too (`make generate-taxonomy` copies it). Comparison with keyword search:
 [`evals/README.md`](evals/README.md#semantic-search).
 
+`KnowledgeService.InterpretLedgerQuery` goes further and answers with a filter: «قهوه‌های ماه پیش
+بالای ۲۰۰ هزار تومان» → `food.cafe`, 1405-07-01 to 1405-07-30, at least 2,000,000 Rials. Rules read
+dates and amounts, the catalog reads the names it knows, and the LLM chooses among what retrieval
+found for the words that are left. How and how well:
+[`docs/ai/semantic-search.md`](../../docs/ai/semantic-search.md).
+
 ## Help assistant (RAG)
 
 `KnowledgeService.Answer` answers questions about the app from the help articles in
@@ -112,7 +119,7 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | Service | RPC |
 |---------|-----|
 | `smartfinance.ai.v1.ClassifierService` | `Classify` (≤ 50 items) |
-| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `Answer` |
+| `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `InterpretLedgerQuery`, `Answer` |
 | `smartfinance.ai.v1.KnowledgeAdminService` | `ListConflicts`, `ResolveConflict`, `RevertPromotion` |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
@@ -201,7 +208,7 @@ scrubber is broken and a quiet repair would hide that:
 |---|---|
 | `Classify`, `classify.job.requested` | the item comes back uncategorized with `pii_gate_blocked`; the rest of its batch is classified. Nothing is cached, learned, or logged |
 | `feedback.submitted` | the vote is ignored |
-| `SemanticSearch`, `Answer` | `INVALID_ARGUMENT`, which names the kinds found and never the text |
+| `SemanticSearch`, `InterpretLedgerQuery`, `Answer` | `INVALID_ARGUMENT`, which names the kinds found and never the text |
 | `ResolveVoiceLabel` | redacted, not refused: speech is transcribed here, so nobody could scrub it earlier |
 
 It finds card numbers, IBANs, phone and account numbers, e-mail addresses, any number of ten
@@ -431,6 +438,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_INDUCTION_MIN_CLUSTER` | `5` | skeletons of one format before asking the LLM for a template |
 | `SF_AI_ASSISTANT_MIN_SCORE` | `0` | how close a question must be to an article to be in scope |
 | `SF_AI_ASSISTANT_TIMEOUT_S` | `4.0` | LLM time for one help answer, retries included; past it the closest article is the answer. Below core-api's 5 s |
+| `SF_AI_SEARCH_TIMEOUT_S` | `4.0` | LLM time for one question about the ledger, retries included; past it the closest categories are the answer. Below core-api's 5 s |
 | `SF_AI_CALIBRATION_FILE` | unset | fitted calibrators from `calibrate`; unset uses conservative priors |
 | `SF_AI_LLM_FEW_SHOT_K` | `3` | labeled merchants shown per item as evidence (RAG); 0 turns it off |
 | `SF_AI_CACHE_NAMESPACE` | `v1` | bump to invalidate all cached predictions |
@@ -520,7 +528,8 @@ src/smartfinance_ai/
   quality/        what production actually answered, read back from the call log: rates
                   per window, drift between two windows, the next labeling batch
   rag/            help assistant: answers from product docs with citations, or refuses
-  search/         semantic search over the labeled catalog; never sees the ledger
+  search/         semantic search over the labeled catalog, questions about the ledger to filters;
+                  never sees the ledger
   server/         gRPC servicers, proto<->domain conversion, composition root
   workers/        ai-worker: RabbitMQ topology, event contract, retries, DLQ, idempotent handlers,
                   transactional outbox and its relay
@@ -541,7 +550,7 @@ changes to `services/ai/**` or `proto/**`:
 |-----|------|
 | check | ruff, mypy --strict, pytest, coverage >= 80%, deep property tests (normalizer, PII gate) |
 | contract | `buf lint`, `buf breaking` vs main, generated code up to date |
-| eval | classification vs `evals/gates.offline.json`, semantic search, help assistant retrieval |
+| eval | classification vs `evals/gates.offline.json`, semantic search, ledger search, help assistant retrieval |
 | integration | `tests/integration` against real Postgres + pgvector, Redis, RabbitMQ |
 | image | multi-stage build, runs as non-root (uid 10001) |
 

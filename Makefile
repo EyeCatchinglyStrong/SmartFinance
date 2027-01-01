@@ -1,4 +1,4 @@
-.PHONY: help setup print-generated-paths generate-taxonomy generate-wire generate-mobile openapi-lint format-check lint test test-integration verify ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down ai-migrate-up ai-migrate-down-all run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
+.PHONY: help setup print-generated-paths generate-taxonomy generate-wire generate-mobile openapi-lint format-check lint test test-integration verify ci-governance proto-lint generate-proto contracts-breaking core-format-check core-lint ai-format-check ai-lint ai-test ai-coverage ai-eval-search mobile-format-check mobile-lint mobile-test mobile-coverage docs-diagrams generate catalog-test check-generated core-test core-test-integration core-coverage migrate-up migrate-down ai-migrate-up ai-migrate-down-all run-core-api core-ping-ai dev-secrets stack-up stack-down stack-reset stack-logs stack-ps images images-push
 
 # Command used to run Go tests. CI overrides it to produce JUnit XML, for example:
 #   make core-test CORE_TEST_RUNNER='gotestsum --junitfile junit.xml --'
@@ -125,6 +125,9 @@ ai-test: ## Run pytest in services/ai
 
 ai-coverage: ## Run pytest with coverage reports in services/ai
 	@cd services/ai && uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml --junitxml=junit.xml
+
+ai-eval-search: ## Score natural-language search on the labeled queries (007 SC-007)
+	@$(MAKE) -C services/ai eval-search eval-ledger-search
 
 .PHONY: mobile-drift-schema
 mobile-drift-schema: ## Export the device schema and generate migration verification helpers
