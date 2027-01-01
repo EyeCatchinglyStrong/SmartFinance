@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from smartfinance.ai.v1 import admin_pb2, types_pb2
-from smartfinance_ai.induction.cluster import Member, parts, representative
+from smartfinance_ai.induction.cluster import Member, representative
 from smartfinance_ai.induction.draft import draft
 from smartfinance_ai.induction.pattern import (
     TYPES,
@@ -60,7 +60,7 @@ MAX_OPEN_PARTS = 12
 
 _CHOICES: Mapping[str, tuple[Meaning, ...]] = {
     TEXT: (Meaning.WORDING, Meaning.MERCHANT, Meaning.PERSON, Meaning.OTHER),
-    NUM: (Meaning.ACCOUNT, Meaning.REFERENCE, Meaning.OTHER),
+    NUM: (Meaning.ACCOUNT, Meaning.OTHER),
 }
 
 
@@ -72,12 +72,16 @@ class Question:
         places = open_places(self.rows)
         if len(places) > MAX_OPEN_PARTS:
             raise NoTemplateError("too many open parts")
-        self._keys = [cell.key for cell in agreeing(self.rows)[0].cells]
         self._numbers = {place: str(n) for n, place in enumerate(places, 1)}
-        shown = (self._show(sample.text) for sample in representative(members, k, MAX_SAMPLES))
-        self._samples = [text for text in shown if text]
-        if not self._samples:
-            raise NoTemplateError("no sample that may be shown")
+        self._keys = [cell.key for cell in agreeing(self.rows)[0].cells]
+        alike = [
+            member
+            for member, row in zip(members, self.rows, strict=True)
+            if [cell.key for cell in row.cells] == self._keys
+        ]
+        self._samples = [
+            sample.text for sample in representative(alike, k, MAX_SAMPLES, names=self._numbers)
+        ]
 
     def request(self, prompt: Prompt) -> CompletionRequest:
         samples = json.dumps(self._samples, ensure_ascii=False, indent=1)
@@ -93,7 +97,7 @@ class Question:
 
     def reading(self, answer: Mapping[str, Any]) -> Reading:
         """Takes nothing on trust, since not every provider keeps to the schema."""
-        if answer.get("is_transaction") is not True:
+        if answer.get("message") != "moved":
             raise NoTemplateError("not a transaction")
         kind, said = answer.get("type"), answer.get("parts")
         meanings = {}
@@ -107,20 +111,14 @@ class Question:
             meanings,
         )
 
-    def _show(self, text: str) -> str:
-        """A sample with its open parts numbered, if it has the same parts as the others."""
-        *found, end = parts(text)
-        if [part.key for part in found] != self._keys:
-            return ""
-        shown = ""
-        for place, part in enumerate(found):
-            number = self._numbers.get(place)
-            shown += part.before + (f"[{number}: {part.text}]" if number else part.text)
-        return shown + end.before
-
     def _schema(self) -> dict[str, Any]:
         properties: dict[str, Any] = {
-            "is_transaction": {"type": "boolean"},
+            # Not a yes or no: asked that way, the model takes a one-time password that names
+            # a shop and an amount for a purchase.
+            "message": {
+                "type": "string",
+                "enum": ["moved", "code", "failed", "planned", "other"],
+            },
             "type": {"type": "string", "enum": list(TYPES)},
             "direction": {"type": "string", "enum": ["debit", "credit", "unclear"]},
         }

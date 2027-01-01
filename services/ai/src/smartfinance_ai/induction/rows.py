@@ -18,6 +18,7 @@ from smartfinance_ai.induction.placeholders import (
     CARD,
     FEE,
     NUM,
+    TIME,
 )
 from smartfinance_ai.normalization import normalize_text
 
@@ -118,11 +119,18 @@ def _cells(text: str) -> tuple[Cell, ...]:
 
 
 def _goes_on(found: Sequence[Part], place: int) -> bool:
-    """Is this a piece of a number that is written with spaces: «1 250 000»? Nobody writes
-    commas as well, and the device takes the unit for the end of a number."""
+    """Is this a piece of a longer number? One is «1 250 000»: nobody writes commas as well, and
+    the device takes the unit for the end of a number. The other is «12:45,000», where it took
+    the start for a time."""
     pieces = found[max(place - 1, 0) : place + 2]
     return any(
-        one.written == NUM and other.written in {NUM, AMOUNT} and not other.before.strip()
+        (
+            one.written == NUM
+            and "*" not in one.before  # the last digits of a card
+            and other.written in {NUM, AMOUNT}
+            and not other.before.strip()
+        )
+        or (one.key == TIME and other.before in _COMMAS)
         for one, other in pairwise(pieces)
     )
 

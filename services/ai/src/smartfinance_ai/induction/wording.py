@@ -18,7 +18,8 @@ BALANCE_LABELS = frozenset({"مانده", "موجودی"})
 FEE_LABELS = frozenset({"کارمزد"})
 CARD_LABELS = frozenset({"کارت"})
 ACCOUNT_LABELS = frozenset({"حساب", "سپرده"})
-OTHER_LABELS = frozenset({"تاریخ", "ساعت", "زمان", "کد", "پیگیری", "ارجاع", "مرجع", "سند", "شبا"})
+REFERENCE_LABELS = frozenset({"پیگیری", "رهگیری", "ارجاع", "مرجع", "سند"})
+OTHER_LABELS = REFERENCE_LABELS | {"تاریخ", "ساعت", "زمان", "کد", "شبا"}
 VALUE_LABELS = (
     AMOUNT_LABELS | BALANCE_LABELS | FEE_LABELS | CARD_LABELS | ACCOUNT_LABELS | OTHER_LABELS
 )

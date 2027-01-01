@@ -219,7 +219,7 @@ async def test_feedback_promotes_durably_and_announces(rig: Rig) -> None:
 
 async def test_a_proposal_reaches_the_queue_of_core(rig: Rig) -> None:
     rig.storage.skeletons.submit([skeleton(n) for n in range(3)])
-    answer = {"is_transaction": True, "type": "other", "direction": "debit"}
+    answer = {"message": "moved", "type": "other", "direction": "debit"}
     llm = ScriptedProvider([answer], model_id="model-x")
     rig.components.gateway.reroute([llm], max_retries=0, prices={})
     proposer = build_proposer(rig.components, rig.handlers.outbox)

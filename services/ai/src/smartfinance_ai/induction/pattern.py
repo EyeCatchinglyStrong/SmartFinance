@@ -39,12 +39,16 @@ from smartfinance_ai.induction.rows import (
     marks_in,
 )
 from smartfinance_ai.induction.wording import (
+    ACCOUNT_LABELS,
+    CARD_LABELS,
     CONNECTORS,
     DIRECTIONS,
     MERCHANT_LABELS,
     MONEY_IN,
     MONEY_OUT,
+    REFERENCE_LABELS,
     RETURNED,
+    VALUE_LABELS,
     WORDING,
 )
 
@@ -92,7 +96,6 @@ class Meaning(StrEnum):
     MERCHANT = "merchant"
     PERSON = "person"
     ACCOUNT = "account"
-    REFERENCE = "reference"
     OTHER = "other"
 
 
@@ -122,7 +125,12 @@ def open_places(rows: Sequence[Row]) -> list[int]:
     found = agreeing(rows)
     if not found or _first(AMOUNT, found[0]) is None:
         raise NoTemplateError("no amount that an engine can read")
-    return [place for place, cell in enumerate(found[0].cells) if cell.key in {TEXT, NUM}]
+    keys = [cell.key for cell in found[0].cells]
+    return [
+        place
+        for place, key in enumerate(keys)
+        if key == TEXT or (key == NUM and _label(keys, place) not in VALUE_LABELS)
+    ]
 
 
 def build(rows: Sequence[Row], reading: Reading, k: int) -> "Template":
@@ -260,7 +268,11 @@ class Template:
             "merchant": self._meant(TEXT, Meaning.MERCHANT),
             "counterparty": self._meant(TEXT, Meaning.PERSON),
             "balance": [_first(BALANCE, row)],
-            "reference": self._meant(NUM, Meaning.REFERENCE),
+            "reference": [
+                place
+                for place, key in enumerate(self._keys)
+                if key == NUM and _label(self._keys, place) in REFERENCE_LABELS
+            ],
         }
         return {
             field: places[0] for field, places in found.items() if places and places[0] is not None
@@ -275,6 +287,7 @@ class Template:
             if found == key
             and self._reading.meanings.get(place) == meaning
             and self._columns[place][0].scale
+            and (key != TEXT or not self._is_wording(place) or self._is_introduced(place))
         ]
         return sorted(meant, key=self._is_wording)
 
@@ -282,6 +295,12 @@ class Template:
         """Did every message have the same words there, and none of them masked?"""
         said = {tuple(plain for _, _, plain in words(cell.text)) for cell in self._columns[place]}
         return len(said) == 1 and all(said.pop())
+
+    def _is_introduced(self, place: int) -> bool:
+        """Does something say that a name comes here: «خرید از …»? The call centre of a bank
+        under each of its messages is no merchant, whatever the LLM takes it for."""
+        first = next(words(self._columns[place][0].text))[2]
+        return first in _LEADS or _label(self._keys, place) in _LEADS | DIRECTIONS
 
     def _direction_place(self) -> int:
         amount = self._keys.index(AMOUNT)
@@ -291,8 +310,11 @@ class Template:
         if SIGN in self._keys[amount + 1 : amount + 2] and not any(self._befores(amount + 1)):
             return amount + 1
         # Money booked the wrong way is worse than no template, so nothing may contradict.
-        said = {self._spoken_direction(), self._reading.direction} & {"debit", "credit"}
-        if len(said) != 1:
+        spoken, told = self._spoken_direction(), self._reading.direction
+        meant = "" if spoken else TYPES.get(self._reading.type, "")
+        if told not in {"debit", "credit"}:
+            told = meant = ""
+        if len({spoken, told, meant} - {""}) != 1:
             raise NoTemplateError("no clear direction")
         for vocabulary in (MONEY_OUT | MONEY_IN, DIRECTIONS, WORDING):
             for place, key in enumerate(self._keys):
@@ -302,9 +324,25 @@ class Template:
 
     def _spoken_direction(self) -> str:
         """What the wording says, if all of it says the same."""
-        said = {"debit" for key in self._keys if key in MONEY_OUT}
-        said |= {"credit" for key in self._keys if key in MONEY_IN}
-        return said.pop() if len(said) == 1 and RETURNED not in self._keys else ""
+        said = {
+            {"از": "debit", "به": "credit"}[key]
+            for place, key in enumerate(self._keys)
+            if key in {"از", "به"} and self._is_users_own(place + 1)
+        }
+        if RETURNED not in self._keys:
+            said |= {"debit" for key in self._keys if key in MONEY_OUT}
+            said |= {"credit" for key in self._keys if key in MONEY_IN}
+        return said.pop() if len(said) == 1 else ""
+
+    def _is_users_own(self, place: int) -> bool:
+        """«حساب شما», «کارت ****1234 شما»"""
+        keys = [*self._keys, "", ""]
+        owner = place + 1 + (keys[place + 1] in {CARD, ACCOUNT, NUM})
+        return (
+            keys[place] in CARD_LABELS | ACCOUNT_LABELS
+            and keys[owner] == TEXT
+            and {next(words(cell.text))[2] for cell in self._columns[owner]} == {"شما"}
+        )
 
     def _directions(self, place: int) -> dict[str, str]:
         forms = sorted({cell.text for cell in self._columns[place]})
@@ -422,6 +460,12 @@ def _first(key: str, row: Row) -> int | None:
     places = (place for place, cell in enumerate(row.cells) if cell.key == key)
     first = next(places, None)
     return first if first is not None and row.cells[first].scale else None
+
+
+def _label(keys: Sequence[str], place: int) -> str:
+    """The word in front of a place, and of the colon that may be there."""
+    before = [key for key in keys[max(place - 2, 0) : place] if key != COLON]
+    return before[-1] if before else ""
 
 
 def _common_start(texts: Sequence[str]) -> str:

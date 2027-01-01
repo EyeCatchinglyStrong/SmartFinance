@@ -30,7 +30,7 @@ from tests.induction.device import ascii_digits, device_skeleton
 
 K = 3
 WORDING, MERCHANT, PERSON = Meaning.WORDING, Meaning.MERCHANT, Meaning.PERSON
-ACCOUNT, REFERENCE, OTHER = Meaning.ACCOUNT, Meaning.REFERENCE, Meaning.OTHER
+ACCOUNT, OTHER = Meaning.ACCOUNT, Meaning.OTHER
 
 POS = (
     "بانک ملت\nبرداشت از حساب ****4567\nمبلغ: 2,840,000 ریال\n"
@@ -135,11 +135,34 @@ def test_it_reads_the_messages_behind_todays_templates(name: str) -> None:
             expected["last4"] = sample.expect["last4"]
         assert {field: found.get(field) for field in expected} == expected
         if MERCHANT in _ANSWERS[sample.template_id]:
-            # «از حساب پس انداز» is no merchant, but the template written by hand says so.
-            assert found["merchant"] == _merchant(sample).removeprefix("حساب ")
+            merchant = _merchant(sample)
+            # The template written by hand takes «از حساب پس انداز» for one.
+            assert found.get("merchant", "حساب پس انداز") == merchant
 
 
 class TestPattern:
+    def test_what_stands_under_every_message_is_no_merchant(self) -> None:
+        """Said by the LLM of a bank's call centre, in two of four runs."""
+        message = "{} 5,000 ریال\nمانده: 9,000 ریال\nمرکز آوای نوین:02100000"
+
+        for before in ("برداشت", "همراه بانک برداشت"):
+            meanings = [MERCHANT] * (1 + (before != "برداشت"))
+            template = _template([message.format(before)] * 3, *meanings, OTHER)
+
+            assert "merchant" not in template.fields
+
+    @pytest.mark.parametrize(
+        "message",
+        ["برداشت 5,000 ریال از {}", "خرید {} مبلغ 5,000 ریال", "خرید 5,000 ریال\nپذیرنده: {}"],
+    )
+    def test_three_phones_that_bought_at_the_same_shop(self, message: str) -> None:
+        template = _template([message.format("اسنپ فود")] * 3, MERCHANT)
+
+        found = _read(template, message.format("کافه لمیز"))
+
+        assert found is not None
+        assert found["merchant"] == "کافه لمیز"
+
     def test_wording_stays_and_values_become_groups(self) -> None:
         template = _template(
             [POS.format(shop) for shop in ("اسنپ فود", "کافه لمیز", "ایرانسل")], WORDING, MERCHANT
@@ -280,7 +303,7 @@ class TestPattern:
     def test_a_number_the_llm_recognizes(self) -> None:
         messages = [f"00100112{n}45678\nمبلغ:5,000+\nکد رهگیری: 7788{n}" for n in range(3)]
 
-        template = _template(messages, ACCOUNT, WORDING, REFERENCE)
+        template = _template(messages, ACCOUNT)
 
         found = _read(template, "00200299884567\nمبلغ:9,000-\nکد رهگیری: 123456")
         assert found == {
@@ -338,7 +361,7 @@ class TestPattern:
         places = open_places(rows)
 
         with pytest.raises(NoTemplateError, match="free text"):
-            build(rows, Reading("other", "debit", {places[-1]: MERCHANT}), K)
+            build(rows, Reading("other", "debit", {places[4]: MERCHANT}), K)
 
 
 class TestAmounts:
@@ -427,6 +450,10 @@ class TestAmounts:
             with pytest.raises(NoTemplateError, match="amount"):
                 _template([message] * 3, *([WORDING] if message.endswith("شد") else []))
 
+    def test_an_amount_with_its_start_masked_as_a_time(self) -> None:
+        with pytest.raises(NoTemplateError, match="amount"):
+            _template(["برداشت از **12:45،500 ريال"] * 3)
+
     @pytest.mark.parametrize("unit", ["ریال", ""])  # the phone takes the first one away
     def test_two_numbers_with_nothing_but_a_space_between_them(self, unit: str) -> None:
         message = f"مانده: 9,000,000{unit} 5,000+{unit}"
@@ -445,6 +472,18 @@ class TestAmounts:
     def test_a_message_without_an_amount_is_not_worth_asking_about(self) -> None:
         with pytest.raises(NoTemplateError, match="amount"):
             open_places(rows_of(_members(["رمز پویا شما 553917 است"] * 3)))
+
+
+class TestBalance:
+    @pytest.mark.parametrize("between", [" ", ": ", " شما "])
+    def test_behind_the_account_it_is_of(self, between: str) -> None:
+        """Not 4567, which has the same label in front of it."""
+        message = f"برداشت 5,000 ریال\nمانده حساب ****4567{between}9,000 ریال"
+        meanings = [WORDING] * (between == " شما ")
+
+        found = _read(_template([message] * 3, *meanings, kind="other"), message)
+
+        assert found == {"amount": 5000, "direction": "debit", "last4": "4567", "balance": 9000}
 
 
 class TestDirection:
@@ -495,10 +534,41 @@ class TestDirection:
                 assert found == {"amount": 1000, "direction": direction}
                 assert template.type == kind
 
+    def test_the_llm_contradicts_itself(self) -> None:
+        """It read «دریافت وجه از خودپرداز» as cash from a machine, and as money in."""
+        with pytest.raises(NoTemplateError, match="direction"):
+            _template(["دریافت 5,000 ریال"] * 3, kind="atm", direction="credit")
+
     def test_a_refund_is_money_in_although_it_says_purchase(self) -> None:
         template = _template(["برگشت خرید 5,000 ریال"] * 3, kind="refund", direction="credit")
 
         assert _read(template, "برگشت خرید 1,000 ریال") == {"amount": 1000, "direction": "credit"}
+
+    @pytest.mark.parametrize(
+        ("message", "right", "wrong"),
+        [
+            ("مبلغ 5,000 ریال از حساب شما وصول شد", "debit", "credit"),
+            ("مبلغ 5,000 ریال از کارت ****1234 شما کم شد", "debit", "credit"),
+            ("مبلغ 5,000 ریال به حساب شما منظور شد", "credit", "debit"),
+            ("برگشت خرید 5,000 ریال به کارت شما", "credit", "debit"),
+        ],
+    )
+    def test_whose_account_it_was(self, message: str, right: str, wrong: str) -> None:
+        """Of a cheque that was cashed from the account, the LLM said four times «credit»."""
+        meanings = [WORDING] * len(open_places(rows_of(_members([message] * 3))))
+
+        found = _read(_template([message] * 3, *meanings, direction="unclear"), message)
+
+        assert found is not None
+        assert found["direction"] == right
+        with pytest.raises(NoTemplateError, match="direction"):
+            _template([message] * 3, *meanings, direction=wrong)
+
+    def test_from_one_account_of_the_user_to_another(self) -> None:
+        message = "انتقال 5,000 ریال از حساب شما به کارت شما"
+
+        with pytest.raises(NoTemplateError, match="direction"):
+            _template([message] * 3, WORDING, WORDING, direction="unclear")
 
     def test_nothing_says_which_way(self) -> None:
         with pytest.raises(NoTemplateError, match="direction"):

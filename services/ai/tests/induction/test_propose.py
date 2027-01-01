@@ -16,15 +16,20 @@ from google.protobuf.json_format import ParseDict
 from prometheus_client import REGISTRY
 
 from smartfinance.ai.v1 import admin_pb2, types_pb2
-from smartfinance_ai.induction.cluster import shape_key
+from smartfinance_ai.induction.cluster import Member, shape_key
+from smartfinance_ai.induction.pattern import open_places
 from smartfinance_ai.induction.pii_gate_skeleton import admit
-from smartfinance_ai.induction.propose import LEASE, TemplateProposer, run_proposer
+from smartfinance_ai.induction.propose import LEASE, Question, TemplateProposer, run_proposer
+from smartfinance_ai.induction.rows import rows_of
 from smartfinance_ai.induction.store import Claim, InMemorySkeletonStore, Skeleton
 from smartfinance_ai.llm import LlmGateway, ProviderError, ScriptedProvider, TokenBudget
+from smartfinance_ai.prompts import load_prompt
 from smartfinance_ai.workers.outbox_relay import InMemoryOutbox
+from tests.induction.catalog_messages import CatalogMessage, catalog_messages
 from tests.induction.device import ascii_digits, device_skeleton
 
 K = 3
+ADMITTED = [sample for sample in catalog_messages() if admit(sample.skeleton)]
 NOW = datetime(2027, 1, 1, 12, tzinfo=UTC)
 POS = (
     "بانک نمونه\nبرداشت از حساب ****4567\nمبلغ: 2,840,000 ریال\n"
@@ -32,14 +37,14 @@ POS = (
 )
 SHOPS = ("کافه لمیز", "شهر کتاب (ونک)", "رستوران شماره 24", "نان سحر", "پوشاک پارسه", "گل‌فروشی یاس")
 ANSWER: dict[str, Any] = {
-    "is_transaction": True,
+    "message": "moved",
     "type": "purchase",
     "direction": "debit",
     "parts": {"1": "wording", "2": "merchant"},
 }
 TRANSFER = "انتقال وجه {} به مبلغ 5,000,000 ریال انجام شد"
 TRANSFER_ANSWER = {
-    "is_transaction": True,
+    "message": "moved",
     "type": "transfer_out",
     "direction": "debit",
     "parts": {"1": "wording", "2": "wording"},
@@ -186,6 +191,16 @@ class TestProposal:
 
 
 class TestQuestion:
+    @pytest.mark.parametrize("sample", ADMITTED, ids=lambda sample: sample.template_id)
+    def test_every_format_can_be_asked_about(self, sample: CatalogMessage) -> None:
+        text = admit(sample.skeleton) or ""
+        members = [Member(text, str(n)) for n in range(K)]
+
+        (_, asked) = Question(members, K).request(load_prompt("template_induction")).messages
+
+        numbered = re.findall(r"\[([0-9]+): ", asked.content)
+        assert numbered == [str(n) for n in range(1, len(open_places(rows_of(members))) + 1)]
+
     async def test_the_open_parts_are_numbered(self) -> None:
         rig = Rig(ANSWER)
         rig.send(*_pos("کافه لمیز", "کافه لمیز", "کافه لمیز", *SHOPS[1:3]))
@@ -206,28 +221,28 @@ class TestQuestion:
             for number in ("1", "2")
         }
 
-    async def test_what_a_number_can_be(self) -> None:
-        answer = {"is_transaction": True, "type": "transfer_in", "direction": "credit"}
-        rig = Rig({**answer, "parts": {"1": "reference"}})
-        rig.send(*["واریز 5,000,000 ریال\nکد پیگیری: 123456"] * 3)
+    async def test_a_number_without_a_label_is_asked_about(self) -> None:
+        answer = {"message": "moved", "type": "transfer_in", "direction": "credit"}
+        rig = Rig({**answer, "parts": {"1": "account"}})
+        rig.send(*["1234567890\nواریز 5,000,000 ریال\nکد پیگیری: 123456"] * 3)
 
         assert await rig.proposer.run_once(NOW) == 1
 
         (request,) = rig.provider.requests
         assert request.json_schema["properties"]["parts"]["properties"] == {
-            "1": {"type": "string", "enum": ["account", "reference", "other"]}
+            "1": {"type": "string", "enum": ["account", "other"]}
         }
         fixture = yaml.safe_load(rig.proposed()[0].proposed_yaml)["fixtures"][0]
-        assert fixture["expect"]["reference_code"]
+        assert {"last4", "reference_code"} < set(fixture["expect"])
 
     async def test_nothing_open_nothing_asked_about_it(self) -> None:
-        rig = Rig({"is_transaction": True, "type": "other", "direction": "debit"})
+        rig = Rig({"message": "moved", "type": "other", "direction": "debit"})
         rig.send(*["برداشت از حساب ****4567 مبلغ 5,000 ریال"] * 3)
 
         assert await rig.proposer.run_once(NOW) == 1
 
         (request,) = rig.provider.requests
-        assert set(request.json_schema["properties"]) == {"is_transaction", "type", "direction"}
+        assert set(request.json_schema["properties"]) == {"message", "type", "direction"}
 
     async def test_what_few_phones_sent_goes_nowhere(self) -> None:
         """The words of one or two people are for nobody to see, the LLM included."""
@@ -268,8 +283,9 @@ class TestNoProposal:
 
         await self._refused(rig)
 
-    async def test_a_message_about_no_money_that_moved(self) -> None:
-        rig = Rig({**ANSWER, "is_transaction": False})
+    @pytest.mark.parametrize("message", ["code", "failed", "planned", "other"])
+    async def test_a_message_about_no_money_that_moved(self, message: str) -> None:
+        rig = Rig({**ANSWER, "message": message})
         rig.send(*_pos(*SHOPS[:3]))
 
         await self._refused(rig)
@@ -310,11 +326,11 @@ class TestNoProposal:
         "nonsense",
         [
             {},
-            {"is_transaction": "yes"},
+            {"message": "yes"},
             {**ANSWER, "type": ["purchase"], "direction": {"a": 1}, "parts": None},
             {**ANSWER, "parts": ["wording", "merchant"]},
             {**ANSWER, "parts": {"1": ["merchant"], "2": {}, "3": "merchant"}},
-            {**ANSWER, "parts": {"1": "account", "2": "reference"}},
+            {**ANSWER, "parts": {"1": "account", "2": "account"}},
             {**ANSWER, "type": "crypto", "parts": {}},
         ],
     )

@@ -45,6 +45,7 @@ class Format:
     word: str
     amount_label: str
     shop_label: str
+    balance_label: str
     persian_digits: bool
 
     def message(self, rng: random.Random, shop: str) -> tuple[str, Mapping[str, int | str]]:
@@ -66,7 +67,7 @@ class Format:
             "card": f"کارت{self.colon}{rng.choice(('****', '**'))}{last4}",
             "account": f"حساب{self.colon}{rng.randint(1000, 10**8)}{last4}",
             "shop": self.shop_label + shop,
-            "balance": f"مانده{self.colon}{balance}{self.unit}",
+            "balance": f"{self.balance_label}{self.colon}{balance}{self.unit}".replace("N", last4),
             "date": f"1405/{rng.randint(1, 12):02d}/{rng.randint(1, 29):02d}",
             "time": f"{rng.randint(1, 12)}/{rng.randint(1, 29)}-{rng.randint(10, 23)}:15",
             "note": "با تشکر از شما",
@@ -78,6 +79,7 @@ class Format:
             values["last4"] = last4
         if "balance" in self.order:
             values["balance"] = money[1] * rials
+            values |= {"last4": last4} if "N" in self.balance_label else {}
         text = self.between.join(pieces[name] for name in self.order)
         return (text.translate(_PERSIAN) if self.persian_digits else text), values
 
@@ -91,13 +93,17 @@ def formats(draw: st.DrawFn) -> Format:
     if comma:  # Without one some messages can be read in two ways:
         units.append("")  # «پذیرنده: مرکز خرید 24000»
         words += [""] if sign else []  # «کارت: 1234 24000-»
+    colon = draw(st.sampled_from([": ", ":", " : ", " "]))
+    balance_labels = ["مانده", "مانده حساب", "موجودی کارت ****N"]
+    if ":" in colon:  # «12345 9,000 ریال» could be one number, so it is not read.
+        balance_labels.append("مانده حساب 12345N")
     chosen = draw(st.sets(st.sampled_from(["shop", "balance", "note"])))
     chosen |= {"amount", *draw(st.sampled_from([(), ("card",), ("account",)]))}
     chosen |= set(draw(st.sampled_from([(), ("date",), ("time",)])))
     return Format(
         order=("bank", *draw(st.permutations(sorted(chosen)))),
         between=draw(st.sampled_from(["\n", " ", "، ", " - "])),
-        colon=draw(st.sampled_from([": ", ":", " : ", " "])),
+        colon=colon,
         comma=comma,
         # Not «5,000تومان»: the phone takes that unit away, see TestAmounts.
         unit=draw(st.sampled_from(units)),
@@ -105,6 +111,7 @@ def formats(draw: st.DrawFn) -> Format:
         word=draw(st.sampled_from(words)),
         amount_label=draw(st.sampled_from(["", "مبلغ: ", "مبلغ "])),
         shop_label=draw(st.sampled_from(["پذیرنده: ", "پذیرنده ", "فروشگاه ", "در ", "از "])),
+        balance_label=draw(st.sampled_from(balance_labels)),
         persian_digits=draw(st.booleans()),
     )
 

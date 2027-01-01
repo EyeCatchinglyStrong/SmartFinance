@@ -13,7 +13,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import groupby
+from itertools import groupby, pairwise
 from operator import itemgetter
 from typing import NamedTuple
 
@@ -61,7 +61,8 @@ _NUMBER = re.compile(
     rf"(?P<amount>(?:<NUM>[.,٬،/']){{0,5}}(?:<AMOUNT>|<NUM>(?=\s*{_UNIT}))"
     r"|(?:<NUM>[,٬،])+<NUM>)"
     r"|(?P<date><NUM>(?:/<NUM>){1,2}|<NUM>(?=-(?:<TIME>|<NUM>:<NUM>)))"  # also «0915-10:27»
-    r"|(?P<time><NUM>(?::<NUM>){1,2})"
+    # Not «****1234:9,000», where a colon stands between an account and its balance.
+    rf"|(?P<time>(?<!\*)<NUM>(?::<NUM>){{1,2}}(?![,٬،]<|\s*{_UNIT}))"
     r"|(?P<card><NUM>[*xX#•]{2,}<NUM>)"
     r"|(?P<dotted><NUM>\.<NUM>\.<NUM>(?![.-]<NUM>(?!:)))"
     r"|(?P<grouped><NUM>(?:[.-]<NUM>(?!:))+)"
@@ -75,6 +76,9 @@ _NUMBERS = {
     "dotted": _DOTTED,
     "grouped": _GROUPED,
 }
+
+# The phone looks for times without minding what touches them: in «1234:56,000» it finds «34:56».
+_TORN = re.compile(r"<NUM><TIME>(?:<NUM>|(<AMOUNT>))?|<TIME>(?:<NUM>|(<AMOUNT>))")
 
 # Marks and invisible characters stay with the letter they follow.
 _MARKS = (
@@ -142,8 +146,11 @@ def parts(text: str) -> list[Part]:
     return _join_text(found, is_text)
 
 
-def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample]:
-    """The cluster as it may be shown: most common first, other people's words hidden."""
+def representative(
+    members: Iterable[Member], k: int, limit: int, *, names: Mapping[int, str] | None = None
+) -> list[Sample]:
+    """The cluster as it may be shown: most common first, other people's words hidden. A place
+    in ``names`` is shown as «[name: what is there]»."""
     layouts = [(parts(member.text), member.contributor) for member in members]
     senders: defaultdict[tuple[int, str], set[str]] = defaultdict(set)
     for layout, contributor in layouts:
@@ -159,7 +166,8 @@ def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample
         shown = closing = ""
         for place, part in enumerate(layout):
             text = _hide(part.text, place, common) if part.key == TEXT else part.text
-            shown += _SPACES.sub(" ", part.before).removeprefix(closing) + text
+            named = f"[{names[place]}: {text}]" if names and place in names else text
+            shown += _SPACES.sub(" ", part.before).removeprefix(closing) + named
             closing = _left_open(part.text) if text.endswith(TEXT) else ""
         devices[shown.strip()].add(contributor)
     samples = [Sample(shown, len(contributors)) for shown, contributors in devices.items()]
@@ -174,7 +182,8 @@ def _tokens(text: str) -> list[Part]:
         numbers.append(number.group())
         return _NUMBERS[number.lastgroup] if number.lastgroup else number.group()
 
-    text = _NUMBER.sub(fold, text.strip())
+    text = _TORN.sub(lambda torn: f"<NUM>:{torn[1] or torn[2] or NUM}", text.strip())
+    text = _NUMBER.sub(fold, text)
     values = iter(numbers)
     found: list[Part] = []
     before = ""
@@ -211,11 +220,43 @@ def _labels(found: Sequence[Part]) -> dict[int, list[str]]:
             label = []
         elif part.key in WORDING:
             label.append(part.key)
-        elif (part.key.startswith("<") and part.key != SIGN) or (
-            part.key == LINE and place and found[place - 1].key != COLON
-        ):
+        elif (part.key.startswith("<") and part.key != SIGN) or _starts_over(found, place):
             label = []
+
+    _share(labels, found)
     return labels
+
+
+def _share(labels: dict[int, list[str]], found: Sequence[Part]) -> None:
+    """«مانده حساب 1234567: 9,000 ریال» is one label for two numbers. Taken for the balance, the
+    number of the account would be a fortune."""
+    for place, following in pairwise([*labels, len(found) - 1]):
+        label = [word for word in labels[place] if word not in CONNECTORS]
+        account = [word for word in label[-1:] if word in CARD_LABELS | ACCOUNT_LABELS]
+        is_masked = "*" in found[place].before
+        if found[place].key == AMOUNT:
+            continue
+        if is_masked:
+            labels[place] = account
+        if BALANCE_LABELS.isdisjoint(label):
+            continue
+
+        goes_on = {*labels.get(following, [END])} <= AMOUNT_LABELS | CONNECTORS and not any(
+            _starts_over(found, between) or _SEPARATOR.search(found[between].before)
+            for between in range(place + 1, following + 1)
+        )
+        is_account = is_masked or bool(account)
+        if goes_on and (
+            found[following - 1].key == COLON or (is_account and found[following].key == AMOUNT)
+        ):
+            labels[place], labels[following] = account, label
+        elif goes_on and account and not is_masked:
+            labels[place] = []  # the account or the balance, nobody knows
+
+
+def _starts_over(found: Sequence[Part], place: int) -> bool:
+    """A new line, unless it is the one between a label and its value."""
+    return found[place].key == LINE and place > 0 and found[place - 1].key != COLON
 
 
 def _signed(found: Sequence[Part], place: int) -> bool:

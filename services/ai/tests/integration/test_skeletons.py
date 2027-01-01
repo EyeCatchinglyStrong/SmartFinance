@@ -102,7 +102,7 @@ class TestPostgresStore(StoreContract):
 class TestProposer:
     """One transaction: what it writes is there together or not at all (INV-6, ADR-0007)."""
 
-    ANSWER: ClassVar = {"is_transaction": True, "type": "other", "direction": "debit"}
+    ANSWER: ClassVar = {"message": "moved", "type": "other", "direction": "debit"}
 
     def _proposer(self, storage: Storage, outbox: PostgresOutbox) -> TemplateProposer:
         gateway = LlmGateway([ScriptedProvider([self.ANSWER] * 2)], TokenBudget(10_000_000))

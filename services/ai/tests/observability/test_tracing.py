@@ -354,7 +354,7 @@ class TestInduction:
     ) -> None:
         store, outbox = InMemorySkeletonStore(), InMemoryOutbox()
         store.submit([skeleton(n) for n in range(3)])
-        answer = {"is_transaction": True, "type": "other", "direction": "debit"}
+        answer = {"message": "moved", "type": "other", "direction": "debit"}
         gateway = LlmGateway([ScriptedProvider([answer])], TokenBudget(1_000_000), backoff_s=0)
 
         assert await TemplateProposer(store, outbox, gateway, k=3).run_once() == 1
