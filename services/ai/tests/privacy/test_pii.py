@@ -1,5 +1,4 @@
 import re
-import time
 
 import pytest
 from hypothesis import given
@@ -8,6 +7,7 @@ from hypothesis import strategies as st
 from smartfinance_ai.normalization import normalize_digits
 from smartfinance_ai.privacy import PiiKind, redact, strip_placeholders
 from smartfinance_ai.privacy.pii import MIN_DIGIT_RUN
+from tests.timing import assert_linear
 
 
 def _luhn_complete(prefix15: str) -> str:
@@ -141,9 +141,7 @@ def test_strip_placeholders() -> None:
 
 def test_redaction_time_grows_linearly_with_input() -> None:
     # Was quadratic: 40,000 word characters took ~6 s in the e-mail pattern.
-    started = time.monotonic()
-    redact("ا" * 1_000_000)
-    assert time.monotonic() - started < 1.0
+    assert_linear(redact, "ا")
 
 
 def test_email_inside_longer_text_is_still_found() -> None:

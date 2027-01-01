@@ -6,7 +6,6 @@ same values the same way. Every number in here is invented.
 
 import json
 import re
-import time
 from pathlib import Path
 
 import pytest
@@ -15,6 +14,7 @@ from hypothesis import strategies as st
 
 from smartfinance_ai.normalization import normalize_digits
 from smartfinance_ai.privacy import luhn_valid, mask, mask_fields
+from tests.timing import assert_linear
 
 _VECTORS = json.loads(
     (Path(__file__).parents[4] / "testdata" / "pii-redaction-vectors.json").read_text("utf-8")
@@ -107,11 +107,7 @@ def test_card_next_to_another_number() -> None:
     ["7", "1 ", "IR", "IR 1", "eyJ-", "eyJaaaaaa.", "bc1q", "0912-", "x://a", "Bearer ", "3A"],
 )
 def test_crafted_text_takes_linear_time(unit: str) -> None:
-    started = time.perf_counter()
-
-    mask(unit * (200_000 // len(unit)))
-
-    assert time.perf_counter() - started < 5
+    assert_linear(mask, unit)
 
 
 @pytest.mark.parametrize(
