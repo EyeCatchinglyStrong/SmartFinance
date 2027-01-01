@@ -42,14 +42,26 @@ description: "Task list for 024-watch-app"
 
 ## Phase 4: Views (blocked by T002)
 
-- [ ] T013 [US1] [US2] [US3] [front] The views of W01–W03, with a test that renders each state, and one that renders a covered screen with two different months and expects the same picture (FR-007, SC-005)
+- [ ] T013 [US1] [US2] [US3] [front] The views of W01–W03, and a test that nothing with a number is built while the screen is dimmed or covered (FR-007, SC-005)
 - [ ] T014 [front] The watchOS target, compiled for the watch and the simulator
 
 ## Phase 5: Afterwards
 
 - [ ] T015 [devops] A CI job on macOS for changes under `apps/watch/`: `swift test` and a build of the app
-- [ ] T016 [front] Run it on a watch or a simulator: keychain, dimmed display, crown, VoiceOver, time of the captcha, SC-002 and SC-003
+- [ ] T016 [front] Run it on a watch or a simulator: keychain, dimmed display, crown, title and clock in right-to-left, VoiceOver, large text, time of the captcha, a renewal while the wrist goes down, SC-002 and SC-003
 - [ ] T017 [US4] [front] What is left of the budget, once the second contract proposal is accepted
+- [ ] T018 [design] Draw the app icon for the watch (1024 × 1024). Until then the app has none
+
+## Where the code is
+
+T005 to T014 are written, in a draft pull request of their own (branch `sprint4/feat/app-watch`). They get their ticks when it is merged, after T002 and T003.
+
+Where the code differs from the mockups, for whoever does T002:
+
+- the delete key shows the usual symbol for it, not a chevron;
+- when the waiting time is over, W02 says «حالا دوباره امتحان کن» and offers «ادامه»;
+- when the countdown under the code is over, «ارسال دوباره» is a button;
+- on a 40 mm watch, the second button of «از حساب خارج می‌شوی؟» needs a turn of the crown.
 
 ## Dependencies
 

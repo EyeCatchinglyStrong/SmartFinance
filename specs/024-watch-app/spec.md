@@ -6,7 +6,7 @@
 
 **Status**: Draft. Three decisions are open, and each belongs to a person: the scope (a watch is not in `docs/features-and-scope.md`), the design of W01–W03, and one new value in the sealed contract.
 
-**Input**: "Build the watchOS app, if there is time." (Roham, 2027-01-02)
+**Input**: User description: build the watchOS app, if there is time (Roham, 2027-01-02)
 
 ## Design Readiness *(required for user-facing work)*
 
@@ -38,7 +38,7 @@ Today that is a small group. It grows when there is an iPhone app. The roadmap (
 - Q: What does the watch show? → A: The month's spending, its three largest categories and the rest, all categories with their amounts, and the month's income. No single transaction, no merchant, no balance, no account.
 - Q: Which numbers? → A: The same as on the phone: main categories, the three largest and «بقیه», and percentages that add up to 100 (largest remainder). Amounts are shown in Toman.
 - Q: Can it change anything? → A: No. The phone's database is the system of record (INV-3). The watch only reads.
-- Q: What is stored on the watch? → A: The last month it received, the key that identifies the device, and the session tokens. Signing out removes the month and the tokens.
+- Q: What is stored on the watch? → A: The last month it received, the session tokens, and the masked phone number. Signing out removes all of them. The key that registers the watch is used once and not kept: the server takes a key once and never asks for it again.
 - Q: Which month is "this month"? → A: The Jalali month in Tehran, whatever the watch's own time zone and calendar are.
 - Q: Is a second sign-in on the watch acceptable? → A: Yes. There is nothing to copy the session from. It is needed once, and again only if the session ends.
 - Q: Which watches? → A: watchOS 10 and later (Series 4 and newer, SE, Ultra), without an iPhone app.
@@ -119,7 +119,7 @@ Under the total they see «۷۵٪ بودجه مصرف شده». The summary has 
 - **FR-001**: The app MUST show the spending of the current Jalali month in Tehran, from `GET /v1/dashboard/summary`, in Toman with Persian digits.
 - **FR-002**: It MUST group categories by their main category, show the three largest and the rest, and round percentages by largest remainder, as the phone's dashboard does.
 - **FR-003**: It MUST show the last stored month at once and refresh it when it is older than 15 minutes or on request. It MUST show the time of the numbers when they are older than an hour or the refresh failed.
-- **FR-004**: It MUST register itself as a device of its own, with an Ed25519 key that never leaves the watch.
+- **FR-004**: It MUST register itself as a device of its own, with a new Ed25519 key each time. The private key MUST NOT leave the watch.
 - **FR-005**: It MUST sign in with a mobile number and a five-digit code, on a keypad of its own, and handle a wrong code, an expired code, too many requests and no connection with the messages in W02.
 - **FR-006**: It MUST renew an expired access token once per request, one renewal at a time, and store the new tokens before using them.
 - **FR-007**: It MUST show no amount, category or percentage while the display is dimmed, and MUST offer a setting that covers them until a tap.
@@ -130,8 +130,8 @@ Under the total they see «۷۵٪ بودجه مصرف شده». The summary has 
 ### Key Entities
 
 - **Month summary**: a Jalali month, income, spending, and the spending of each category, as the server sent it, with the time it was received.
-- **Device**: the key pair of this watch and the id the server gave it.
-- **Session**: the access token, its expiry and the renewal token, for a guest or for a user.
+- **Device**: this watch as the server knows it. Its id is inside the tokens.
+- **Session**: the access token, its expiry and the renewal token, for a guest or for a user, and the masked number of the user.
 
 ## Success Criteria *(mandatory)*
 

@@ -8,10 +8,9 @@
 |---|---|
 | `POST /v1/devices/challenge`, `POST /v1/devices/register` | The watch becomes a device of its own. It sends its Ed25519 public key as base64url SPKI DER and a signature over the characters of the nonce |
 | `GET /v1/auth/captcha` | ALTCHA challenge, solved on the watch |
-| `POST /v1/auth/otp/send`, `POST /v1/auth/otp/verify` | The code by SMS, and the user session |
+| `POST /v1/auth/otp/send`, `POST /v1/auth/otp/verify` | The code by SMS, and the user session. The second answer also carries the masked number for the settings |
 | `POST /v1/auth/token/refresh` | New tokens. The old renewal token must not be used again |
 | `POST /v1/auth/logout` | End of the session |
-| `GET /v1/me` | The masked number in the settings |
 | `GET /v1/dashboard/summary?month=yyyymm` | The month. 404 means that the server has no spending data of this user |
 
 `GET /v1/dashboard/summary` is in the contract but `core-api` does not serve it yet (TD-009, 016/T024).

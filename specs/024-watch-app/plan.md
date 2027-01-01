@@ -12,7 +12,7 @@ A standalone watchOS app shows the month's spending from `GET /v1/dashboard/summ
 
 **Primary Dependencies**: Foundation, CryptoKit, Security, SwiftUI. No third-party code.
 
-**Storage**: the keychain for the device key and the tokens (`AfterFirstUnlockThisDeviceOnly`, so they are in no backup), one protected file for the last month.
+**Storage**: the keychain for the tokens (`AfterFirstUnlockThisDeviceOnly`, so they are in no backup), one protected file in the caches folder for the last month.
 
 **Testing**: Swift Testing, with the shared cases in `testdata/` (`money-format-vectors.json`, `jalali-vectors.json`) and the taxonomy of the phone app. A fake transport stands in for the server. Views are rendered with `ImageRenderer`.
 
@@ -55,8 +55,10 @@ apps/watch/
 2. **Percentages of both pages agree.** The first page apportions 100 among the three largest categories and the rest. The second page splits the share of the rest among the remaining categories. Apportioning both pages separately could show 24% on one and 25% on the other.
 3. **One renewal at a time.** The server revokes the whole session when a renewal token is used twice. An actor owns the tokens, and everyone who needs a new one waits for the same renewal.
 4. **Guest first.** `core-api` gives the captcha and the code only to a registered device, so the watch registers as a guest when the user asks for a code, not at the first start.
-5. **The cover replaces the numbers, it does not lie over them.** A dimmed or covered screen is built without the amounts. The test renders it with two different months and expects the same picture.
+5. **The cover replaces the numbers, it does not lie over them.** While the screen is dimmed or covered, the views with the numbers are not built at all. A test proves that. Comparing pictures did not work: two pictures of the same screen can differ when the computer is busy.
 6. **A fresh start after a new installation.** The keychain outlives the app. At the first start after an installation the app removes what it finds there.
+7. **A renewal survives a wrist that goes down.** The watch may suspend the app at any moment. If that happened between the server replacing a token and the watch storing it, the session would be lost. So the app asks the system for a little more time during a renewal.
+8. **An answer that contradicts itself is refused.** Another month, another currency, or a total that is not the sum of its categories: the last numbers stay, with their time.
 
 ## Risks
 
