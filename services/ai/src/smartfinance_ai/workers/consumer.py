@@ -24,6 +24,7 @@ import asyncio
 import logging
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ from opentelemetry import trace
 from opentelemetry.trace import SpanKind
 
 from smartfinance_ai.healthcheck import run_liveness_heartbeat
-from smartfinance_ai.observability.metrics import WORKER_EVENTS
+from smartfinance_ai.observability.metrics import CONSUMER_LAG, WORKER_EVENTS
 from smartfinance_ai.observability.tracing import extract_context, mark_failed, span
 from smartfinance_ai.workers.events import (
     CLASSIFY_JOB_COMPLETED,
@@ -183,6 +184,8 @@ class Consumer:
         }
         if isinstance(event, CloudEvent):
             attributes |= {"cloudevents.event_type": event.type, "cloudevents.event_id": event.id}
+            if not failures:
+                _measure_lag(queue, event)
         with span(
             "worker.event",
             kind=SpanKind.CONSUMER,
@@ -237,6 +240,14 @@ class Consumer:
             headers={**(message.headers or {}), ATTEMPT_HEADER: failures},
         )
         await self._channel.default_exchange.publish(copy, routing_key=queue)
+
+
+def _measure_lag(queue: WorkQueue, event: CloudEvent) -> None:
+    try:
+        waited = datetime.now(UTC) - datetime.fromisoformat(event.time)
+    except (ValueError, TypeError):  # no time, or one without a time zone
+        return
+    CONSUMER_LAG.labels(queue.routing_key).observe(max(waited.total_seconds(), 0.0))
 
 
 def _failures(message: AbstractIncomingMessage) -> int:

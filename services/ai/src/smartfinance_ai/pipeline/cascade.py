@@ -26,6 +26,7 @@ from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.observability.metrics import (
     CASCADE_THRESHOLD,
     CLASSIFY_PREDICTIONS,
+    LEVEL_DURATION,
     LEVEL_FAILURES,
     PREDICTION_CONFIDENCE,
 )
@@ -191,10 +192,13 @@ class Cascade:
     async def _ask(
         self, level: ClassificationLevel, items: Sequence[PreparedItem]
     ) -> Mapping[str, Candidate]:
-        with span(
-            "cascade.level",
-            attributes={"cascade.level": str(level.level), "cascade.items": len(items)},
-        ) as current:
+        with (
+            span(
+                "cascade.level",
+                attributes={"cascade.level": str(level.level), "cascade.items": len(items)},
+            ) as current,
+            LEVEL_DURATION.labels(level.level).time(),
+        ):
             try:
                 answers = await asyncio.wait_for(level.classify(items), self._level_timeout_s)
             except TimeoutError:
