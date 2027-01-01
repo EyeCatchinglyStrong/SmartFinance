@@ -18,6 +18,7 @@ from grpc_reflection.v1alpha.reflection import SERVICE_NAME as REFLECTION_NAME
 from grpc_reflection.v1alpha.reflection import enable_server_reflection
 
 from smartfinance.ai.v1 import (
+    admin_pb2_grpc,
     classifier_pb2_grpc,
     diagnostics_pb2_grpc,
     knowledge_pb2_grpc,
@@ -25,6 +26,8 @@ from smartfinance.ai.v1 import (
 )
 from smartfinance_ai.config import Settings
 from smartfinance_ai.health_http import HealthServer, database_check
+from smartfinance_ai.induction.servicer import TemplateInductionService
+from smartfinance_ai.induction.store import InMemorySkeletonStore, SkeletonStore
 from smartfinance_ai.knowledge import Taxonomy, load_taxonomy
 from smartfinance_ai.knowledge.dictionary import (
     DictionaryStore,
@@ -108,6 +111,7 @@ SERVICE_NAMES = (
     "smartfinance.ai.v1.KnowledgeService",
     "smartfinance.ai.v1.KnowledgeAdminService",
     "smartfinance.ai.v1.VoiceLabelService",
+    "smartfinance.ai.v1.TemplateInductionService",
 )
 
 
@@ -117,6 +121,8 @@ class Components:
     dictionary: MerchantDictionary
     gateway: LlmGateway
     aggregator: FeedbackAggregator
+    skeletons: SkeletonStore
+    induction_min_devices: int
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
     search: SemanticSearch | None = None
@@ -301,6 +307,8 @@ def build_components(
         dictionary=dictionary,
         gateway=gateway,
         aggregator=_build_aggregator(settings, dictionary, storage, retrieval),
+        skeletons=storage.skeletons if storage is not None else InMemorySkeletonStore(),
+        induction_min_devices=settings.induction_min_devices,
         retrieval=retrieval,
         storage=storage,
         search=search,
@@ -423,6 +431,12 @@ def build_server(
     )
     voice_pb2_grpc.add_VoiceLabelServiceServicer_to_server(
         VoiceLabelService(components.voice, components.dictionary), server
+    )
+    admin_pb2_grpc.add_TemplateInductionServiceServicer_to_server(
+        TemplateInductionService(
+            components.skeletons, min_devices=components.induction_min_devices
+        ),
+        server,
     )
     health_servicer = health.HealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)

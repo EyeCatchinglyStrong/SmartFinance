@@ -76,8 +76,9 @@ class Settings(BaseSettings):
     # A backfill has no client waiting, so a level may take far longer than on a request.
     worker_timeout_s: float = Field(default=60.0, gt=0.0)
     skeleton_retention_days: int = Field(default=90, ge=1)
-    # Masked skeletons of one format needed before the LLM is asked for a template.
-    induction_min_cluster: int = Field(default=5, ge=2)
+    # Devices that have to send a message format before an admin may see samples of it or the
+    # LLM is asked for a template. Three is the contract's k: fewer could point at a person.
+    induction_min_devices: int = Field(default=3, ge=3)
 
     # Log of classification calls (§9.1). Needs Postgres. Turning it off stops writing;
     # what was written is still purged by the worker.

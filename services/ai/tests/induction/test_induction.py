@@ -6,19 +6,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from smartfinance_ai.induction import (
-    InMemorySkeletonStore,
-    PatternRejectedError,
-    TemplateInducer,
-    cluster,
-    instantiate,
-    lint_pattern,
-)
+from smartfinance_ai.induction.inducer import InMemorySkeletonStore, TemplateInducer
+from smartfinance_ai.induction.lint import PatternRejectedError, lint_pattern
 from smartfinance_ai.induction.skeleton import (
     SYNTHETIC_VALUES,
     BuiltPattern,
     build_pattern,
+    cluster,
     has_values,
+    instantiate,
 )
 from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
 

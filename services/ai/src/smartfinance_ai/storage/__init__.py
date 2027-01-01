@@ -20,11 +20,11 @@ from smartfinance_ai.storage.postgres import (
     PostgresLearningStore,
     PostgresOutbox,
     PostgresProcessedEvents,
-    PostgresSkeletonStore,
     Storage,
     open_storage,
 )
 from smartfinance_ai.storage.redis_cache import RedisPredictionCache
+from smartfinance_ai.storage.skeletons import PostgresSkeletonStore
 
 __all__ = [
     "Database",

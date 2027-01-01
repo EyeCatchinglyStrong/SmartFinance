@@ -31,7 +31,7 @@ PII_GATE_HITS = Counter(
     "pii_gate_hits_total",
     "Texts that still held PII, by what they were for. Must stay near 0 and any hit is "
     "investigated (QA-1). Except stage voice, where the PII is redacted: nobody could scrub "
-    "speech before it was transcribed here.",
+    "speech before it was transcribed here. And stage skeleton: names are left to this gate.",
     ["stage", "kind"],
 )
 LLM_CALLS = Counter(

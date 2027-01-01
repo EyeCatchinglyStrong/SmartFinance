@@ -6,6 +6,7 @@ Builds the two logins the way ``scripts/db/bootstrap.sql`` does: an owner that h
 
 import uuid
 from collections.abc import Iterator
+from datetime import timedelta
 
 import psycopg
 import pytest
@@ -14,6 +15,7 @@ from psycopg.conninfo import make_conninfo
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.storage import Database, RuntimeRoleError, assert_dml_only, open_storage
 from smartfinance_ai.storage.database import read_privileges
+from tests.induction.store_contract import NOW, skeleton
 
 pytestmark = pytest.mark.integration
 
@@ -59,6 +61,9 @@ def test_the_service_opens_storage_on_the_app_login(app_dsn: str) -> None:
     storage = open_storage(app_dsn, load_taxonomy(1), require_dml_only=True)
     try:
         storage.dictionary.seed()  # DML works
+        # Here it also takes row locks, which need UPDATE on top of SELECT.
+        assert storage.skeletons.submit([skeleton(1)]) == 1
+        assert storage.skeletons.purge_before(NOW + timedelta(days=1)) == 1
     finally:
         storage.close()
 

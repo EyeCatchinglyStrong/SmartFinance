@@ -1,4 +1,4 @@
-"""Postgres implementations of the dictionary, learning, skeleton, and vector stores."""
+"""Postgres implementations of the dictionary, learning, and vector stores."""
 
 import logging
 from collections.abc import Mapping, Sequence
@@ -24,6 +24,7 @@ from smartfinance_ai.observability.metrics import OUTBOX_LAG
 from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate, Tally
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
 from smartfinance_ai.storage.database import Database, assert_dml_only
+from smartfinance_ai.storage.skeletons import PostgresSkeletonStore
 from smartfinance_ai.workers.events import EXCHANGE, SOURCE, CloudEvent
 from smartfinance_ai.workers.outbox_relay import (
     MAX_PUBLISH_ATTEMPTS,
@@ -274,59 +275,6 @@ class PostgresLearningStore:
                 (key,),
             ).fetchone()
         return PromotionRecord(MerchantKey(row[0]), *row[1:]) if row else None
-
-
-class PostgresSkeletonStore:
-    def __init__(self, database: Database) -> None:
-        self._db = database
-
-    def add(self, sender_id: str, skeleton: str, at: datetime) -> None:
-        with self._db.connection() as conn:
-            conn.execute(
-                "INSERT INTO ai.skeleton_samples (sender_id, skeleton, received_at) "
-                "VALUES (%s, %s, %s)",
-                (sender_id, skeleton, at),
-            )
-
-    def samples(self, sender_id: str, limit: int) -> Sequence[str]:
-        with self._db.connection() as conn:
-            rows = conn.execute(
-                "SELECT skeleton FROM ai.skeleton_samples "
-                "WHERE sender_id = %s ORDER BY id LIMIT %s",
-                (sender_id, limit),
-            ).fetchall()
-        return [row[0] for row in rows]
-
-    def attempted_size(self, signature: str) -> int:
-        with self._db.connection() as conn:
-            row = conn.execute(
-                "SELECT size FROM ai.induction_attempts WHERE signature = %s", (signature,)
-            ).fetchone()
-        return int(row[0]) if row else 0
-
-    def record_attempt(self, signature: str, size: int, *, proposed: bool) -> None:
-        with self._db.connection() as conn:
-            conn.execute(
-                """INSERT INTO ai.induction_attempts (signature, size, proposed)
-                   VALUES (%s, %s, %s)
-                   ON CONFLICT (signature) DO UPDATE SET
-                       size = EXCLUDED.size,
-                       proposed = ai.induction_attempts.proposed OR EXCLUDED.proposed""",
-                (signature, size, proposed),
-            )
-
-    def was_proposed(self, signature: str) -> bool:
-        with self._db.connection() as conn:
-            row = conn.execute(
-                "SELECT proposed FROM ai.induction_attempts WHERE signature = %s", (signature,)
-            ).fetchone()
-        return bool(row and row[0])
-
-    def purge_before(self, cutoff: datetime) -> int:
-        with self._db.connection() as conn:
-            return conn.execute(
-                "DELETE FROM ai.skeleton_samples WHERE received_at < %s", (cutoff,)
-            ).rowcount
 
 
 class PostgresProcessedEvents:

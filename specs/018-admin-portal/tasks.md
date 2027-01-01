@@ -37,7 +37,7 @@ description: "Task list for 018-admin-portal"
 - [x] T004 [P] [back] Write `testdata/skeleton-vectors.json` (≥ 80 cases: synthetic messages → expected skeleton or `drop`; red-team cases with leftover digits, IBAN shapes, names) shared by Dart, Go, and Python tests (SC-003)
 - [x] T005 [ai] **Do first: core T016/T021/T022/T024 and ai T018–T023 build on this contract.** Review and move `contracts/admin.proto.draft` to `proto/smartfinance/ai/v1/admin.proto` (AI owner sign-off), add `TemplateProposed` to the events proto, `buf lint` + `buf breaking` green, generate Python and Go stubs
 - [x] T006 [back] Write migration test, then add `0000NN_core_admin` (admin_credentials with role trigger, template_drafts, template_proposals, template_parse_stats + retention index); update `docs/architecture/data-model.md` §3
-- [ ] T007 [P] [ai] Add AI migration for `template_skeletons`, `skeleton_clusters`, `template_proposals_ai` (owner role `sf_ai`, retention job registration); update data-model §4
+- [x] T007 [P] [ai] Add AI migration for `template_skeletons`, `skeleton_clusters`, `template_proposals_ai` (owner role `sf_ai`, retention job registration); update data-model §4
 
 ---
 
@@ -63,8 +63,8 @@ description: "Task list for 018-admin-portal"
 
 - [x] T016 [US3] [back] Write integration tests (device token required; > 20 items → 422; 21st item/day/device → 429; core PII gate drops by vectors; AI down → 503 and nothing stored in core), then implement `catalog/skeletons.go` + `POST /v1/catalog/skeletons` forwarding via `ai_admin_client.go` with contributor HMAC (FR-020, research R6)
 - [x] T017 [P] [US3] [back] Write tests (day ≤ today, duplicate day per device → 409, counts only), then implement `catalog/parse_stats.go` + `POST /v1/catalog/parse-stats`
-- [ ] T018 [US3] [ai] Write tests (vectors + hypothesis red-team: only allowed placeholders, no digit runs, lexicon names rejected; metric `pii_gate_hits_total{stage="skeleton"}`), then implement `induction/pii_gate_skeleton.py` reusing 007's `pii_gate.py` (FR-021, SC-003)
-- [ ] T019 [US3] [ai] Write tests (dedupe by hash, shape key normalization, distinct-device count, muted clusters ignored), then implement `induction/cluster.py` and `SubmitSkeletons` / `ListClusterSamples` / `RejectProposal` in `induction/servicer.py` (research R7)
+- [x] T018 [US3] [ai] Write tests (vectors + hypothesis red-team: only allowed placeholders, no digit runs, lexicon names rejected; metric `pii_gate_hits_total{stage="skeleton"}`), then implement `induction/pii_gate_skeleton.py` reusing 007's `pii_gate.py` (FR-021, SC-003)
+- [x] T019 [US3] [ai] Write tests (dedupe by hash, shape key normalization, distinct-device count, muted clusters ignored), then implement `induction/cluster.py` and `SubmitSkeletons` / `ListClusterSamples` / `RejectProposal` in `induction/servicer.py` (research R7)
 - [ ] T020 [US3] [ai] Write tests with the deterministic fake LLM (valid YAML parsed; non-RE2 or failing proposals discarded; provenance `{level, model_id, prompt_version, calibrated_confidence}` recorded), then implement `induction/propose.py` + versioned prompt `prompts/template_induction_v1.md`, triggered at k = 3, writing `template_proposals_ai` + `ai.outbox_events` in one transaction (INV-6)
 - [x] T021 [US3] [back] Write tests (idempotent on redelivery via `processed_events`; malformed message → DLQ), then implement `cmd/worker/template_proposed_consumer.go` storing `template_proposals` (FR-022)
 - [x] T022 [US3] [back] Implement `proposals.go` + `GET /admin/v1/proposals`, `GET …/samples` (AI proxy), `POST …:reject` (AI `RejectProposal` + status update) with integration tests
