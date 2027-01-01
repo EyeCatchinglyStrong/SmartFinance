@@ -121,12 +121,25 @@ async def test_skips_empty_keys_and_embeds_each_text_once() -> None:
     assert embedder.calls == [["cafe"]]
 
 
-async def test_empty_index_answers_nothing_without_embedding() -> None:
+async def test_looking_for_examples_does_not_embed_again() -> None:
+    """The LLM level asks for them right after this one has looked at the same merchants."""
+    names = ["کافه", "کافه لمیز", "کافه نادری"]
+    level, embedder = _level({name: unit(1) for name in names}, {"کافه": "food.cafe"})
+    items = [_prepared("کافه لمیز", "a"), _prepared("کافه نادری", "b")]
+
+    await level.classify(items)
+    examples = await level.examples(items, 3)
+    await level.classify([_prepared("کافه نادری", "c"), _prepared("سینما", "d")])
+
+    assert embedder.calls == [["کافه لمیز", "کافه نادری"], ["سینما"]]
+    assert set(examples) == {"a", "b"}
+
+
+async def test_empty_index_answers_nothing() -> None:
     embedder = TrigramEmbedder()
     level = RetrievalLevel(embedder, InMemoryVectorIndex(embedder.dim), TAXONOMY)
 
     assert await level.classify([_prepared("کافه")]) == {}
-    assert embedder.calls == []
 
 
 async def test_neighbours_with_retired_categories_are_ignored() -> None:

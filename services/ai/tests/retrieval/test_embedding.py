@@ -2,6 +2,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.retrieval import (
@@ -11,6 +13,8 @@ from smartfinance_ai.retrieval import (
     embedding_text,
     missing_files,
 )
+from smartfinance_ai.retrieval.embedding import RememberingEmbedder
+from tests.retrieval.fakes import TrigramEmbedder
 
 MODEL_DIR = Settings(_env_file=None).embedding_model_dir
 needs_model = pytest.mark.skipif(
@@ -27,6 +31,24 @@ def test_embedding_text_drops_placeholders_and_normalizes() -> None:
 def test_missing_model_files_fail_loudly(tmp_path: Path) -> None:
     with pytest.raises(ModelFileError, match="missing"):
         OnnxEmbedder(MULTILINGUAL_E5_SMALL, tmp_path)
+
+
+@given(st.lists(st.lists(st.sampled_from("abcdef"), max_size=5), max_size=8))
+def test_remembered_vectors_are_those_of_the_model(batches: list[list[str]]) -> None:
+    model, embedder = TrigramEmbedder(), RememberingEmbedder(TrigramEmbedder(), size=3)
+
+    for batch in batches:
+        np.testing.assert_array_equal(embedder.embed(batch), model.embed(batch))
+
+
+def test_the_text_not_asked_for_longest_is_forgotten() -> None:
+    model = TrigramEmbedder()
+    embedder = RememberingEmbedder(model, size=2)
+
+    for batch in (["a", "b"], ["a", "c"], ["a", "b"]):
+        embedder.embed(batch)
+
+    assert model.calls == [["a", "b"], ["c"], ["b"]]
 
 
 @pytest.fixture(scope="module")

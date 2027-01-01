@@ -26,7 +26,7 @@ flowchart TD
         direction LR
         gate[PII gate] --> dict[Dictionary]
         dict -- "below 0.90" --> cache[Cache]
-        cache -- "below 0.90" --> retrieval[Retrieval]
+        cache -- "not asked before" --> retrieval[Retrieval]
         retrieval -- "below 0.90" --> llm[LLM]
     end
     ai -- "best answer has 0.80 or more" --> done
@@ -39,7 +39,7 @@ flowchart TD
 | Template | phone | the format of the message: a withdrawal at a cash machine, a bank fee. No template carries such a hint yet | none |
 | Bundled brands | phone | 27 brands that ship with the app | none |
 | Dictionary | AI service | 371 curated merchants, and those that enough users agreed on | nothing worth counting |
-| Cache | AI service | an earlier sure answer for the same merchant, from any user | one lookup in Redis |
+| Cache | AI service | what came out for the same merchant the last time, for any user | one lookup in Redis |
 | Retrieval | AI service | the nearest labeled merchants, by the meaning of the name | a few ms of CPU per merchant |
 | LLM | AI service | a language model that has to pick one of our categories, and sees the nearest merchants as evidence | 1 to 3 s, about 0.03 US cents per merchant |
 
@@ -55,18 +55,18 @@ Each level reports a confidence between 0 and 1. Three limits use it:
 
 | Limit | Default | Setting | Meaning |
 |---|---|---|---|
-| stop | 0.90 | `SF_AI_T_AUTO` | the cascade does not ask the next level |
+| stop | 0.90 | `SF_AI_T_AUTO` | the cascade does not ask the next level. An answer from the cache that the LLM has already had its say on stops it as well |
 | suggest | 0.55 | `SF_AI_T_SUGGEST` | below it there is no category, only alternatives |
 | accept | 0.80 | `PredictionApplier` in the app | the phone takes it without asking the user |
 
 The limit to stop is higher than the one to accept, because at that point a better level can still be
-asked. What the limits are worth, on the 337 labeled transactions with the LLM (five runs):
+asked. What the limits are worth, on the 337 labeled transactions with the LLM (seven runs):
 
 | Accept from | Accepted without asking | Right among them |
 |---|---|---|
 | 0.90 | 69% to 71% | 100% |
 | 0.85 | 90% to 91% | 99.7% |
-| **0.80** | **94% to 95%** | **99.1% to 99.4%** |
+| **0.80** | **94% to 95%** | **98.7% to 99.4%** |
 | 0.70 | 97% to 98% | 97.3% to 98.2% |
 | 0.55 | 100% | 96.7% to 97.9% |
 
@@ -91,11 +91,11 @@ How honest the hand-set curves are:
 | The cascade says | Mean confidence | Right | Rows per run |
 |---|---|---|---|
 | 0.90 or more | 0.96 | 100% | 232 to 238 |
-| 0.80 to 0.90 | 0.88 | 96% to 98% | 81 to 88 |
-| 0.70 to 0.80 | 0.77 | 40% to 60% | 9 to 10 |
+| 0.80 to 0.90 | 0.88 | 95% to 98% | 81 to 88 |
+| 0.70 to 0.80 | 0.77 | 40% to 67% | 9 to 12 |
 | 0.55 to 0.70 | 0.61 | 50% to 89% | 8 to 10 |
 
-The expected calibration error is 0.06 to 0.07 (007 allows 0.08). From 0.80 up the cascade is better
+The expected calibration error is 0.05 to 0.07 (007 allows 0.08). From 0.80 up the cascade is better
 than it says. Just below, it is worse, and that is the side where it does no harm: those answers go to
 the review queue, so the user sees them anyway.
 
@@ -103,7 +103,7 @@ the review queue, so the user sees them anyway.
 
 Measured on 2027-01-01 and 02 on
 [`golden_v1.jsonl`](../../services/ai/evals/datasets/golden_v1.jsonl), 337 synthetic transactions in 46
-of 47 categories. Ten runs with `gpt-5.4-mini`:
+of 47 categories. Twelve runs with `gpt-5.4-mini`:
 
 | | Target | Without the LLM | With the LLM |
 |---|---|---|---|
@@ -160,8 +160,10 @@ tables, Redis, the prompts and the log.
 The 337 transactions took 17 LLM calls, 41,700 tokens and 4 US cents (`gpt-5.4-mini`, 0.75 and 4.50 USD
 per million tokens in and out).
 
-- **Most questions never reach the LLM.** The phone answers first, then the dictionary. An answer of
-  0.90 or more stays in the cache for 7 days, for all users.
+- **Most questions never reach the LLM.** The phone answers first, then the dictionary.
+- **A merchant is asked about once in 7 days.** What came out stays in the cache that long, for all
+  users and with its own confidence, also when it was not a sure one. Only an answer that had to do
+  without the LLM is not kept, unless it has 0.90 or more.
 - **Ten merchants share one call**, because the instructions and the 62 categories are needed only once
   per call. A merchant is asked about once per request, however often it was visited.
 - **The same question at the same time is asked once** (single flight).
@@ -197,7 +199,5 @@ admin takes it back. Five, so that nobody can be recognized by it or change alon
 - The phone does not fetch the dictionary yet, so a merchant learned from users is found on the server
   and not on the phone. Before it can, both have to build the merchant key the same way: the phone
   keeps spaces and words like «فروشگاه», the service drops them.
-- About two in three LLM answers are between 0.80 and 0.90: sure enough for the phone, not for the
-  cache. The next user with the same merchant costs a call again.
 - The LLM may answer with a parent category («قبوض») instead of the right leaf.
 - The phone's 0.80 is a constant in the app. Changing it needs a release.

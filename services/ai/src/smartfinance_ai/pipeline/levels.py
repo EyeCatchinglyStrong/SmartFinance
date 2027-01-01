@@ -24,7 +24,8 @@ class ClassificationLevel(Protocol):
 
 @runtime_checkable
 class LearningLevel(Protocol):
-    """A level that learns from confident answers produced by later levels.
+    """A level that learns answers worth keeping from the levels after it: the confident ones,
+    and whatever came out once the LLM was asked.
 
     Example: the cache records what the LLM decided so the next identical merchant
     never reaches the LLM.

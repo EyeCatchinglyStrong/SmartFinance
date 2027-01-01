@@ -1,5 +1,7 @@
 # Performance Hardening Report (Feature 020)
 
+This page is about core-api. The AI service has [its own](ai-service.md).
+
 ## Summary of Optimizations
 | Optimization | Implementation | Target |
 |---|---|---|

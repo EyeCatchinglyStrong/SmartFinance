@@ -1,4 +1,7 @@
+import asyncio
 import json
+import time
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -55,6 +58,38 @@ async def test_sends_structured_output_request_and_parses_answer() -> None:
     assert result.data == {"category_id": "transport.ride_hailing"}
     assert result.model_id == "m-1-2026"
     assert (result.input_tokens, result.output_tokens) == (120, 9)
+
+
+async def test_a_connection_survives_a_quiet_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new one costs a TCP and a TLS handshake, which can take as long as the answer."""
+    quiet = 0.0
+    clock = SimpleNamespace(monotonic=lambda: time.monotonic() + quiet)
+    monkeypatch.setattr("httpcore._async.http11.time", clock)
+    connections = 0
+    answer = _ok('{"category_id": "food.cafe"}').content
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal connections
+        connections += 1
+        while not reader.at_eof() and (head := await reader.readuntil(b"\r\n\r\n")):
+            fields = dict(line.lower().split(b": ", 1) for line in head.split(b"\r\n")[1:-2])
+            await reader.readexactly(int(fields[b"content-length"]))
+            writer.write(b"HTTP/1.1 200 OK\r\ncontent-length: %d\r\n\r\n" % len(answer) + answer)
+
+    server = await asyncio.start_server(serve, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    provider = OpenAICompatibleProvider(
+        name="p", base_url=f"http://127.0.0.1:{port}", model="m-1", api_key=None, timeout_s=5
+    )
+    try:
+        await provider.complete(REQUEST)
+        quiet = 50.0
+        await provider.complete(REQUEST)
+    finally:
+        await provider.aclose()
+        server.close()
+
+    assert connections == 1
 
 
 @pytest.mark.parametrize(("status", "retryable"), [(429, True), (503, True), (400, False)])

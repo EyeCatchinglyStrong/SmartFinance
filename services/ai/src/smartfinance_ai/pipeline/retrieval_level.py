@@ -33,12 +33,16 @@ from smartfinance_ai.pipeline.calibration import RETRIEVAL_PRIOR, Calibrator
 from smartfinance_ai.pipeline.cascade import ALLOWED_KINDS
 from smartfinance_ai.pipeline.types import Alternative, Candidate, Example, Level, PreparedItem
 from smartfinance_ai.retrieval import Embedder, Neighbour, VectorIndex, embedding_text
+from smartfinance_ai.retrieval.embedding import RememberingEmbedder
 
 MAX_ALTERNATIVES = 3
 
 # Below this an E5 neighbour is unrelated text (see calibration.RETRIEVAL_PRIOR), and
 # showing it to the LLM as a similar merchant would mislead rather than help.
 MIN_EXAMPLE_SIMILARITY = 0.80
+
+# Merchants whose vector is kept, 1.5 KB each.
+REMEMBERED_MERCHANTS = 4096
 
 
 class RetrievalLevel:
@@ -57,6 +61,7 @@ class RetrievalLevel:
         if temperature <= 0.0:
             raise ValueError("temperature must be positive")
         self._embedder = embedder
+        self._merchants = RememberingEmbedder(embedder, REMEMBERED_MERCHANTS)
         self._index = index
         self._taxonomy = taxonomy
         self._k = k
@@ -117,10 +122,8 @@ class RetrievalLevel:
         texts = list(dict.fromkeys(embedding_text(item.merchant_text) for item in items))
 
         def embed_and_search() -> list[list[Neighbour]]:
-            if len(self._index) == 0:
-                return [[] for _ in texts]
             # Extra neighbours so k remain after the direction filter.
-            return self._index.search(self._embedder.embed(texts), self._k * 2)
+            return self._index.search(self._merchants.embed(texts), self._k * 2)
 
         return dict(zip(texts, await asyncio.to_thread(embed_and_search), strict=True))
 

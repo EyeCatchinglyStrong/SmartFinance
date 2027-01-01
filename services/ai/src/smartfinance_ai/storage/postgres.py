@@ -566,24 +566,26 @@ class PgVectorIndex:
             )
 
     def search(self, queries: Vectors, k: int) -> list[list[Neighbour]]:
-        if k <= 0:
-            return [[] for _ in range(len(queries))]
-        results: list[list[Neighbour]] = []
-        with self._db.connection() as conn:
-            for query in np.asarray(queries):
-                vector = _vector(query)
-                rows = conn.execute(
-                    """SELECT merchant_key, text, category_id, 1 - (embedding <=> %s::vector)
+        results: list[list[Neighbour]] = [[] for _ in range(len(queries))]
+        if k <= 0 or not results:
+            return results
+        # The cast belongs to the array: next to the operator it would run for every row.
+        with self._db.read() as conn:
+            rows = conn.execute(
+                """SELECT q.n, e.merchant_key, e.text, e.category_id, e.similarity
+                   FROM unnest(%s::text[]::vector[]) WITH ORDINALITY AS q (vector, n)
+                   CROSS JOIN LATERAL (
+                       SELECT merchant_key, text, category_id,
+                              1 - (embedding <=> q.vector) AS similarity
                        FROM ai.merchant_embeddings
-                       ORDER BY embedding <=> %s::vector LIMIT %s""",
-                    (vector, vector, k),
-                ).fetchall()
-                results.append(
-                    [
-                        Neighbour(IndexEntry(MerchantKey(r[0]), r[1], r[2]), float(r[3]))
-                        for r in rows
-                    ]
-                )
+                       ORDER BY embedding <=> q.vector LIMIT %s
+                   ) AS e
+                   ORDER BY q.n, e.similarity DESC""",
+                ([_vector(query) for query in np.asarray(queries)], k),
+            ).fetchall()
+        for n, key, text, category_id, similarity in rows:
+            entry = IndexEntry(MerchantKey(key), text, category_id)
+            results[n - 1].append(Neighbour(entry, float(similarity)))
         return results
 
 

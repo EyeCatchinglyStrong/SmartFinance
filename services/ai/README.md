@@ -51,13 +51,14 @@ uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 
 Cheapest first; an item stops at the first level whose calibrated confidence
 reaches `SF_AI_T_AUTO` (ADR-0005). What it is for, how sure is sure enough, and how
-well it works: [`docs/ai/cascade.md`](../../docs/ai/cascade.md).
+well it works: [`docs/ai/cascade.md`](../../docs/ai/cascade.md). How fast it is under load:
+[`docs/performance/ai-service.md`](../../docs/performance/ai-service.md).
 
 | Level | Answers from | Cost |
 |-------|--------------|------|
 | dictionary | exact merchant key in the curated / promoted dictionary; a credit from a known expense merchant is suggested as a refund | dict lookup |
-| cache | earlier confident retrieval or LLM answers for the same merchant key, across users | dict lookup |
-| retrieval | nearest labeled merchants by sentence embedding | ~5 ms CPU per batch |
+| cache | what came out the last time the same merchant got as far as the LLM, or a confident retrieval answer, across users | Redis lookup |
+| retrieval | nearest labeled merchants by sentence embedding | ~3 ms CPU per merchant |
 | LLM | enum-constrained LLM call | network, tokens |
 
 ### Retrieval (L4)
