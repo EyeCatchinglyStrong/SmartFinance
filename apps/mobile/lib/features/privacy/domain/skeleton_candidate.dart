@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../data/local/repositories/settings_repository.dart';
 import '../../../ingestion/parse/fallback_parser.dart';
+import '../../../ingestion/privacy/scrubber.dart';
 import 'skeleton_builder.dart';
 
 /// Scrubbed, digit-free SMS format candidate queued on-device (N-11).
@@ -73,7 +74,7 @@ class SkeletonCandidate {
 
 /// Detects bank-like SMS from unknown senders using [FallbackParser] +
 /// [SkeletonBuilder] while dropping OTPs, promos, personal mobile senders,
-/// and any residual digits.
+/// and any residual digits. [SmsScrubber] masks the names.
 class SkeletonCandidateDetector {
   const SkeletonCandidateDetector._();
 
@@ -103,6 +104,7 @@ class SkeletonCandidateDetector {
     required String senderId,
     required String body,
     required int bundleVersion,
+    required SmsScrubber scrubber,
     String bankId = 'unknown',
     List<RegExp> ignorePatterns = const [],
   }) {
@@ -113,11 +115,15 @@ class SkeletonCandidateDetector {
 
     final skeleton = SkeletonBuilder.build(body);
     if (skeleton == null) return null;
+    // Numbers have their placeholders by now, so all the scrubber can find is names.
+    final skeletonText = scrubber
+        .scrub(skeleton)
+        .replaceAll(SmsScrubber.masked, '<NAME>');
 
     return SkeletonCandidate.fromText(
       bankId: bankId.trim().isEmpty ? 'unknown' : bankId.trim(),
       senderId: senderId.trim().isEmpty ? 'unknown' : senderId.trim(),
-      skeletonText: skeleton,
+      skeletonText: skeletonText,
       bundleVersion: bundleVersion,
     );
   }

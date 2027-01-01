@@ -29,5 +29,30 @@ void main() {
         }
       }
     });
+
+    for (final (script, zero) in const [
+      ('Persian', 0x06F0),
+      ('Arabic', 0x0660),
+    ]) {
+      test('reads $script digits like ASCII ones', () {
+        final file = File('../../testdata/skeleton-vectors.json');
+        final decoded =
+            jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        for (final v in decoded['vectors'] as List<dynamic>) {
+          final input = (v['input'] as String).replaceAllMapped(
+            RegExp('[0-9]'),
+            (m) => String.fromCharCode(zero + int.parse(m[0]!)),
+          );
+          final expected = v['expected'] == 'drop' ? null : v['expected'];
+          expect(SkeletonBuilder.build(input), expected, reason: '${v['id']}');
+        }
+      });
+    }
+
+    test('drops a message with any other kind of number', () {
+      for (final number in const ['２５０', '²', '½', '④']) {
+        expect(SkeletonBuilder.build('برداشت $number ریال'), isNull, reason: number);
+      }
+    });
   });
 }
