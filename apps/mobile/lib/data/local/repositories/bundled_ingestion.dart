@@ -243,12 +243,13 @@ Future<IngestionRepository> _openBundledIngestion(
     catalog,
     catalog['bundle_version'] == 0
         ? const TemplateHintClassifier()
-        : _CascadeClassifier(RuleRepository(db), categories),
+        : CascadeClassifier(RuleRepository(db), categories),
   );
 }
 
-class _CascadeClassifier implements TransactionClassifier {
-  _CascadeClassifier(this.rules, this.categories);
+@visibleForTesting
+class CascadeClassifier implements TransactionClassifier {
+  CascadeClassifier(this.rules, this.categories);
 
   final RuleRepository rules;
   final Map<String, String> categories;
@@ -270,7 +271,11 @@ class _CascadeClassifier implements TransactionClassifier {
     }
     final hint = await const TemplateHintClassifier().classify(draft);
     final category = categories[key];
-    if (!hint.enqueueCloud || category == null) return hint;
+    if (!hint.enqueueCloud ||
+        category == null ||
+        !_fits(category, draft.direction)) {
+      return hint;
+    }
     return Classification(
       categoryId: category,
       level: ClassLevel.dictionary,
@@ -281,4 +286,10 @@ class _CascadeClassifier implements TransactionClassifier {
       enqueueCloud: false,
     );
   }
+
+  /// Money from a shop that we pay is money back, and not a purchase there. The
+  /// server drops such an answer as well, and suggests a refund.
+  static bool _fits(String category, String direction) =>
+      category.startsWith('transfer') ||
+      category.startsWith('income') == (direction == 'credit');
 }
