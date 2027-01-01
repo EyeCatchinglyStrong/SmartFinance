@@ -4,10 +4,14 @@ Only words that tell two formats apart or say what a number is. Everything else 
 the bank's own name included, counts as text until enough devices sent the same.
 """
 
-MONEY_OUT = frozenset({"برداشت", "خرید", "پرداخت", "کسر", "پرید"})
-MONEY_IN = frozenset({"واریز", "دریافت", "برگشت", "حقوق", "سود", "نشست"})
-TRANSFER = frozenset({"انتقال", "حواله"})  # in or out, by the word that follows
-DIRECTIONS = MONEY_OUT | MONEY_IN | TRANSFER
+MONEY_OUT = frozenset({"برداشت", "خرید", "کسر", "پرید"})
+MONEY_IN = frozenset({"واریز", "حقوق", "سود", "نشست"})
+RETURNED = "برگشت"  # the other way round: «برگشت خرید»
+# In or out, by what follows: bills are paid, and so are subsidies.
+EITHER_WAY = frozenset({"انتقال", "حواله", "پرداخت", "دریافت", RETURNED})
+DIRECTIONS = MONEY_OUT | MONEY_IN | EITHER_WAY
+# The others can be in a name: «مرکز خرید پالادیوم», «پرداخت الکترونیک پارس».
+NEVER_IN_A_NAME = frozenset({"برداشت", "واریز"})
 
 AMOUNT_LABELS = frozenset({"مبلغ"})
 BALANCE_LABELS = frozenset({"مانده", "موجودی"})

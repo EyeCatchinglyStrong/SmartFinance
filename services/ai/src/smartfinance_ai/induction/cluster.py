@@ -39,6 +39,7 @@ from smartfinance_ai.induction.wording import (
     DIRECTIONS,
     FEE_LABELS,
     MERCHANT_LABELS,
+    NEVER_IN_A_NAME,
     UNITS,
     VALUE_LABELS,
     WORDING,
@@ -55,15 +56,25 @@ _DOTTED = "<DOTTED>"  # three groups with dots: a date, or an account
 _GROUPED = "<GROUPED>"
 
 # The device masks every run of digits by itself, so a formatted number arrives in pieces.
-_FOLDS = (
-    (re.compile(r"<NUM>(?:[,٬،]<NUM>)+"), AMOUNT),
-    (re.compile(r"<NUM>(?:/<NUM>){1,2}"), DATE),
-    (re.compile(r"<NUM>(?::<NUM>){1,2}"), TIME),
-    (re.compile(r"<NUM>[*xX#•]{2,}<NUM>"), CARD),
-    (re.compile(r"<NUM>(?=-<TIME>)"), DATE),  # «0915-10:27»
-    (re.compile(r"<NUM>\.<NUM>\.<NUM>(?![.-]<NUM>)"), _DOTTED),
-    (re.compile(r"<NUM>(?:[.-]<NUM>)+"), _GROUPED),
+_UNIT = r"(?:ر[یي]ال|تومان|IRR)"
+_NUMBER = re.compile(
+    rf"(?P<amount>(?:<NUM>[.,٬،/']){{0,5}}(?:<AMOUNT>|<NUM>(?=\s*{_UNIT}))"
+    r"|(?:<NUM>[,٬،])+<NUM>)"
+    r"|(?P<date><NUM>(?:/<NUM>){1,2}|<NUM>(?=-(?:<TIME>|<NUM>:<NUM>)))"  # also «0915-10:27»
+    r"|(?P<time><NUM>(?::<NUM>){1,2})"
+    r"|(?P<card><NUM>[*xX#•]{2,}<NUM>)"
+    r"|(?P<dotted><NUM>\.<NUM>\.<NUM>(?![.-]<NUM>(?!:)))"
+    r"|(?P<grouped><NUM>(?:[.-]<NUM>(?!:))+)"
+    r"|<[A-Z]+>"
 )
+_NUMBERS = {
+    "amount": AMOUNT,
+    "date": DATE,
+    "time": TIME,
+    "card": CARD,
+    "dotted": _DOTTED,
+    "grouped": _GROUPED,
+}
 
 # Marks and invisible characters stay with the letter they follow.
 _MARKS = (
@@ -77,21 +88,24 @@ _TOKEN = re.compile(
     rf"|(?P<colon>:)"
     # A sign touches the number on one side and nothing on the other.
     rf"|(?P<sign>(?<![^\s:])[+\-−](?=<(?:AMOUNT|NUM|BALANCE)>)"
-    rf"|(?:(?<=<AMOUNT>)|(?<=<NUM>)|(?<=<BALANCE>))[+\-−](?!\S))"
+    rf"|(?:(?<=<AMOUNT>)|(?<=<NUM>)|(?<=<BALANCE>))[+\-−](?={_UNIT}|[^<\w]|\Z))"
     rf"|(?P<other>.)",
     re.DOTALL,
 )
+_SEPARATOR = re.compile(r"[،,؛;|]|\s[-–—]\s")
 _LINE_BREAK = re.compile(r"[\r\n\v\f\x85\u2028\u2029]")
 _SPACES = re.compile(r"\s+")
 
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    """One piece of a message. ``before`` is what the key ignores: spaces, commas, the unit."""
+    """One piece of a message. ``before`` is what the key ignores: spaces, commas, the unit.
+    ``written`` is a value the way it came: «<NUM>/<NUM>» where ``text`` says <DATE>."""
 
     key: str
     text: str
     before: str = ""
+    written: str = ""
 
 
 class Member(NamedTuple):
@@ -135,7 +149,7 @@ def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample
     for layout, contributor in layouts:
         for place, part in enumerate(layout):
             if part.key == TEXT:
-                for _, _, plain in _words(part.text):
+                for _, _, plain in words(part.text):
                     if plain:
                         senders[place, plain].add(contributor)
     common = {seen for seen, contributors in senders.items() if len(contributors) >= k}
@@ -154,16 +168,22 @@ def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample
 
 def _tokens(text: str) -> list[Part]:
     """Values, words, colons, signs, and line breaks. The key of a word is its plain form."""
-    for pattern, placeholder in _FOLDS:
-        text = pattern.sub(placeholder, text)
+    numbers: list[str] = []
+
+    def fold(number: re.Match[str]) -> str:
+        numbers.append(number.group())
+        return _NUMBERS[number.lastgroup] if number.lastgroup else number.group()
+
+    text = _NUMBER.sub(fold, text.strip())
+    values = iter(numbers)
     found: list[Part] = []
     before = ""
-    for token in _TOKEN.finditer(text.strip()):
+    for token in _TOKEN.finditer(text):
         written = token.group()
-        key = ""
+        key = value = ""
         match token.lastgroup:
             case "value":
-                key = written
+                key, value = written, next(values)
             case "word":
                 key = normalize_text(written)
             case "colon":
@@ -175,7 +195,7 @@ def _tokens(text: str) -> list[Part]:
         if not key or key in UNITS:
             before += written
         else:
-            found.append(Part(key, written, before))
+            found.append(Part(key, written, before, value))
             before = ""
     found.append(Part(END, "", before))
     return found
@@ -222,17 +242,14 @@ def _is_text(found: Sequence[Part], labels: Mapping[int, Sequence[str]]) -> list
     text = [_is_word(part) and part.key not in WORDING for part in found]
 
     # Behind «پذیرنده» comes a name, whatever words it is made of: «مرکز خرید …».
-    naming = after_colon = False
+    naming = False
     for place, part in enumerate(found):
         if part.key == COLON:
-            naming = after_colon = place > 0 and found[place - 1].key in MERCHANT_LABELS
+            naming = place > 0 and found[place - 1].key in MERCHANT_LABELS
         elif part.key in VALUE_LABELS or not (_is_word(part) or part.key == NUM):
-            naming = after_colon = False
+            naming = False
         elif naming and _is_word(part):
-            if part.key in DIRECTIONS and not (after_colon or text[place - 1]):
-                naming = False
-            else:
-                text[place] = True
+            naming = text[place] = not _states(part, found[place + 1])
         elif part.key in MERCHANT_LABELS:
             naming = True
 
@@ -252,6 +269,15 @@ def _is_text(found: Sequence[Part], labels: Mapping[int, Sequence[str]]) -> list
     return text
 
 
+def _states(part: Part, following: Part) -> bool:
+    """Does a new statement begin here: «پذیرنده: دیجی کالا برداشت مبلغ …»?"""
+    return part.key in DIRECTIONS and bool(
+        part.key in NEVER_IN_A_NAME
+        or following.key in {AMOUNT} | AMOUNT_LABELS
+        or _SEPARATOR.search(part.before)
+    )
+
+
 def _is_word(part: Part) -> bool:
     return part.key in {NAME, MERCHANT, TEXT} or part.key[:1].isalnum()
 
@@ -268,7 +294,7 @@ def _join_text(found: Sequence[Part], text: Sequence[bool]) -> list[Part]:
     return joined
 
 
-def _words(text: str) -> Iterator[tuple[str, str, str]]:
+def words(text: str) -> Iterator[tuple[str, str, str]]:
     """What stands before each word of a text, the word, and its plain form, which is empty
     for a placeholder."""
     end = 0
@@ -283,7 +309,7 @@ def _hide(text: str, place: int, common: set[tuple[int, str]]) -> str:
     """``text`` with one placeholder for each run of words that few devices sent."""
     shown = ""
     hidden = False
-    for before, word, plain in _words(text):
+    for before, word, plain in words(text):
         gap = _SPACES.sub(" ", before)
         if (place, plain) in common:
             # A bracket that closes here was opened by what is hidden.
