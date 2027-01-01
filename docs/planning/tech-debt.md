@@ -19,6 +19,7 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 | **TD-007** | M-5 | Implement `scripts/ci/check-branch-name.sh` so `scripts/ci/tests/check-branch-name_test.sh` passes | P2 | Already tracked as `002/T009` | Mohammad Yavari | Tracked (`002/T009`) |
 | **TD-008** | Golden-set run 2026-12-09 | The AI gave a hosted LLM 2.5 s and core gave the AI 3 s, so almost no LLM answer arrived | P0 | Both limits raised together | Roham + Sadra | Closed |
 | **TD-009** | Probe of the running server 2027-01-02 | The real `core-api` serves 28 of the 67 operations in `openapi.yaml`; shared spaces, cloud sync, account deletion and the admin login answer 404 | P0 | The missing controllers are built in `wire` and a test compares the routes with the contract | Back-end lane | Open |
+| **TD-010** | Probe of the running server 2027-01-02 | `POST /v1/auth/logout` answers 204 but the old refresh token keeps working, and `GET /v1/me` answers 404 for a signed-in user | P1 | Before the app gets a button for signing out (005/T037) | Back-end lane | Open |
 
 ---
 
