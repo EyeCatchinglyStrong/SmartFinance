@@ -45,6 +45,7 @@ func TestMainQueuesAreBoundAndRetryQueuesAreNot(t *testing.T) {
 		"ai.user_deleted":         "user.deleted",
 		"core.classify.results":   "classify.job.completed",
 		"core.dictionary.updated": "dictionary.updated",
+		"core.template.proposed":  "template.proposed",
 	}
 	for queue, key := range cases {
 		q, ok := byName[queue]
