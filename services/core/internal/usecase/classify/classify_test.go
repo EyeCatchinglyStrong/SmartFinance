@@ -22,16 +22,14 @@ type fakeAI struct {
 	gotVer  int
 	answer  []ports.ClassifyPrediction
 	err     error
-	block   bool // wait for the context instead of answering
+
+	hadDeadline bool
 }
 
 func (f *fakeAI) Classify(ctx context.Context, ver int, items []ports.ClassifyItem) ([]ports.ClassifyPrediction, error) {
 	f.calls++
 	f.gotVer, f.gotItem = ver, items
-	if f.block {
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
+	_, f.hadDeadline = ctx.Deadline()
 	return f.answer, f.err
 }
 
@@ -185,10 +183,7 @@ func TestExecute_AIUnavailableAnswersLevelNone(t *testing.T) {
 	cases := map[string]func(*rig){
 		"service error": func(r *rig) { r.ai.err = errors.New("unavailable") },
 		"circuit open":  func(r *rig) { r.ai.err = errCircuitOpen },
-		"timeout": func(r *rig) {
-			r.ai.block = true
-			r.uc.deadline = 20 * time.Millisecond
-		},
+		"timeout":       func(r *rig) { r.ai.err = context.DeadlineExceeded },
 	}
 	for name, set := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -214,6 +209,20 @@ func TestExecute_AIUnavailableAnswersLevelNone(t *testing.T) {
 				t.Error("a degraded answer must not be stored, so a retry can succeed")
 			}
 		})
+	}
+}
+
+// The client of the AI service bounds the call with CLASSIFY_TIMEOUT. A shorter limit here cut off
+// every batch that needed the LLM for longer than 3 s, and lost the answers of the other levels too.
+func TestExecute_LeavesTheTimeLimitToTheAIClient(t *testing.T) {
+	r := newRig()
+
+	if _, err := r.uc.Execute(context.Background(), device, request("k1", "a1")); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if r.ai.hadDeadline {
+		t.Error("the use case set a deadline of its own")
 	}
 }
 

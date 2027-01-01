@@ -459,7 +459,7 @@ type Clock interface {
 For interactive categorization requests (when mobile requests cloud assistance for review), `core-api` invokes the Python `smartfinance-ai` service via unary gRPC (`ClassifierService.Classify`).
 
 #### Guardrails & Resiliency:
-1. **Strict 3-Second Deadline**: `core-api` sets `context.WithTimeout(ctx, 3*time.Second)`. If the AI service stalls or is under heavy load, the client call times out promptly.
+1. **Deadline**: the gRPC client ends the call after `CLASSIFY_TIMEOUT` (default 8 s). That is above the AI service's 6 s per cascade level, so a slow LLM costs only its own answers and not those of the levels before it.
 2. **Sony/gobreaker Circuit Breaker**: If the AI service experiences consecutive failures, the circuit opens, immediately returning the local L2 suggestion without waiting or exhausting worker threads.
 3. **Defense-in-Depth PII Redaction**: Before `core-api` serializes merchant strings into the protobuf payload, a local scrubber checks for any accidental PII leaks.
 
