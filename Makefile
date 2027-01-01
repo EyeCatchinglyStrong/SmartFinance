@@ -57,9 +57,10 @@ GENERATED_PATHS = catalog \
 	services/core/internal/infrastructure/grpc/gen \
 	services/core/wire/wire_gen.go \
 	services/ai/src/smartfinance \
-	services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json \
+	services/ai/src/smartfinance_ai/catalog \
 	services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json \
 	apps/mobile/assets/catalog/taxonomy.v1.json \
+	apps/mobile/assets/catalog/category_synonyms.fa.json \
 	':(glob)apps/mobile/lib/**/*.g.dart'
 DART ?= dart
 

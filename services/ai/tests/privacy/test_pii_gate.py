@@ -34,6 +34,7 @@ from tests.privacy.redteam import RedTeamCase, red_team
 AI = Path(__file__).parents[2]
 TESTDATA = AI.parents[1] / "testdata"
 DATA = AI / "src/smartfinance_ai/knowledge/data"
+SYNONYMS = AI / "src/smartfinance_ai/catalog/synonyms_v1.json"
 
 SCRUBBER = json.loads((TESTDATA / "scrubber-vectors.json").read_text("utf-8"))
 LOG_MASKING = json.loads((TESTDATA / "pii-redaction-vectors.json").read_text("utf-8"))
@@ -99,7 +100,7 @@ def _texts(name: str, field: str) -> list[str]:
 def test_everyday_text_passes() -> None:
     """Every labelled merchant, question, and query, and all the catalog's own text."""
     seed = json.loads((DATA / "merchant_seed_v1.json").read_text("utf-8"))
-    terms = json.loads((DATA / "search_terms_v1.json").read_text("utf-8"))
+    synonyms = json.loads(SYNONYMS.read_text("utf-8"))["synonyms"]
     help_rows = (DATA / "help_v1.jsonl").read_text("utf-8").splitlines()
     golden = load_dataset(GOLDEN, load_taxonomy(1))
     texts = [
@@ -107,7 +108,7 @@ def test_everyday_text_passes() -> None:
         *_texts("search_v1.jsonl", "query"),
         *_texts("help_questions_v1.jsonl", "question"),
         *_texts("voice_v1.jsonl", "said"),
-        *(phrase for phrases in terms["terms"].values() for phrase in phrases),
+        *(phrase for phrases in synonyms.values() for phrase in phrases),
         *(json.loads(row)["text"] for row in help_rows if row.strip()),
         *_strings(seed),
     ]

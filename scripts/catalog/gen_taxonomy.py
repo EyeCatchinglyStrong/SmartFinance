@@ -2,7 +2,8 @@
 """
 Taxonomy Seed Generator (gen_taxonomy.py)
 Generates the core SQL migration, mobile assets JSON, and AI service JSON from
-catalog/taxonomy/v1.yaml per ADR-0009, FR-050, FR-051, and research R6.
+catalog/taxonomy/v1.yaml per ADR-0009, FR-050, FR-051, and research R6, and the
+category synonyms of both from catalog/taxonomy/synonyms.fa.yaml (007 T003).
 """
 
 from __future__ import annotations
@@ -15,6 +16,10 @@ from typing import Any, Dict, List, Optional
 import yaml
 
 ID_PATTERN = re.compile(r"^[a-z]+(\.[a-z_]+)?$")
+
+MIN_SYNONYMS = 3
+# Spellings the searches on both sides treat as the same letter.
+SAME_LETTER = str.maketrans({"ي": "ی", "ى": "ی", "ك": "ک", "\u200c": " "})
 
 RECEIPT_COLOR_TOKENS = {
     "stamp-green",
@@ -156,6 +161,36 @@ def validate_taxonomy(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def validate_synonyms(data: dict[str, Any], taxonomy: dict[str, Any]) -> dict[str, list[str]]:
+    """Every leaf has enough phrases, and a phrase means one category."""
+    if data.get("taxonomy_version") != taxonomy["taxonomy_version"]:
+        raise TaxonomyValidationError(
+            f"Synonyms are for taxonomy version {data.get('taxonomy_version')}, "
+            f"not {taxonomy['taxonomy_version']}"
+        )
+    synonyms = data["synonyms"]
+    leaves = {leaf["id"] for root in taxonomy["roots"] for leaf in root.get("leaves", [])}
+    if set(synonyms) != leaves:
+        raise TaxonomyValidationError(
+            f"Synonyms must name every leaf and nothing else, check: {sorted(set(synonyms) ^ leaves)}"
+        )
+
+    owner: dict[str, str] = {}
+    for leaf_id, phrases in synonyms.items():
+        if len(phrases) < MIN_SYNONYMS:
+            raise TaxonomyValidationError(f"'{leaf_id}' needs at least {MIN_SYNONYMS} synonyms")
+        for phrase in phrases:
+            folded = " ".join(phrase.translate(SAME_LETTER).casefold().split())
+            if not folded:
+                raise TaxonomyValidationError(f"'{leaf_id}' has an empty synonym")
+            if folded in owner:
+                raise TaxonomyValidationError(
+                    f"Synonym '{phrase}' of '{leaf_id}' is already one of '{owner[folded]}'"
+                )
+            owner[folded] = leaf_id
+    return synonyms
+
+
 def escape_sql_string(val: Optional[str]) -> str:
     if val is None:
         return "NULL"
@@ -270,9 +305,13 @@ def generate(
     mobile_json_path: str = "apps/mobile/assets/catalog/taxonomy.v1.json",
     ai_knowledge_json_path: str = "services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json",
     ai_catalog_json_path: str = "services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json",
+    synonyms_yaml: str = "catalog/taxonomy/synonyms.fa.yaml",
+    mobile_synonyms_path: str = "apps/mobile/assets/catalog/category_synonyms.fa.json",
+    ai_synonyms_path: str = "services/ai/src/smartfinance_ai/catalog/synonyms_v1.json",
 ) -> None:
     data = load_taxonomy(source_yaml)
     validated = validate_taxonomy(data)
+    synonyms = validate_synonyms(load_taxonomy(synonyms_yaml), validated)
     version = validated["taxonomy_version"]
 
     roots, leaves = flatten_categories(validated)
@@ -320,6 +359,18 @@ def generate(
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(ai_data, f, ensure_ascii=False, indent=2, sort_keys=True)
+            f.write("\n")
+
+    # 4. Synonyms, the same file for the category picker and the AI search
+    for path in [mobile_synonyms_path, ai_synonyms_path]:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(
+                {"synonyms": synonyms, "version": version},
+                f,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
             f.write("\n")
 
 

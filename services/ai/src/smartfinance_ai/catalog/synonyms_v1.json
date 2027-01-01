@@ -1,0 +1,310 @@
+{
+  "synonyms": {
+    "bills.internet": [
+      "اینترنت خانگی",
+      "قبض اینترنت",
+      "مودم",
+      "home internet bill"
+    ],
+    "bills.mobile": [
+      "شارژ گوشی",
+      "بسته اینترنت موبایل",
+      "قبض همراه اول",
+      "phone top up"
+    ],
+    "bills.subscriptions": [
+      "اشتراک ماهانه",
+      "حق عضویت",
+      "monthly subscription"
+    ],
+    "bills.utilities": [
+      "قبض برق",
+      "قبض گاز",
+      "قبض آب",
+      "electricity bill",
+      "gas and water bill"
+    ],
+    "cash.atm": [
+      "پول نقد گرفتن",
+      "عابر بانک",
+      "cash withdrawal"
+    ],
+    "education.books_courses": [
+      "کتاب خریدن",
+      "کتابفروشی",
+      "دوره آنلاین",
+      "کلاس زبان",
+      "books",
+      "online course"
+    ],
+    "education.tuition": [
+      "شهریه دانشگاه",
+      "شهریه مدرسه",
+      "university tuition"
+    ],
+    "entertainment.events": [
+      "سینما رفتن",
+      "کنسرت",
+      "تئاتر",
+      "movie theater",
+      "concert tickets"
+    ],
+    "entertainment.games": [
+      "بازی کامپیوتری",
+      "گیم",
+      "video games"
+    ],
+    "entertainment.streaming": [
+      "سریال و فیلم",
+      "فیلیمو و نماوا",
+      "موسیقی آنلاین",
+      "netflix",
+      "movie streaming"
+    ],
+    "financial.bank_fees": [
+      "کارمزد",
+      "هزینه کارت به کارت",
+      "bank charge"
+    ],
+    "financial.investment": [
+      "خرید طلا",
+      "صندوق سرمایه گذاری",
+      "خرید سهام",
+      "gold and stocks"
+    ],
+    "financial.lending": [
+      "قرض دادن",
+      "پس گرفتن طلب",
+      "بدهی به دوستم",
+      "money I lent"
+    ],
+    "financial.loan_payment": [
+      "قسط",
+      "قسط ماشین",
+      "بازپرداخت وام",
+      "loan installment"
+    ],
+    "financial.taxes": [
+      "مالیات",
+      "عوارض شهرداری",
+      "tax payment"
+    ],
+    "food.cafe": [
+      "قهوه",
+      "کافی شاپ",
+      "چای و کیک بیرون",
+      "coffee",
+      "coffee shop"
+    ],
+    "food.delivery": [
+      "غذا سفارش دادن",
+      "پیک غذا",
+      "سفارش غذا با موبایل",
+      "ordering food online"
+    ],
+    "food.groceries": [
+      "خرید مواد غذایی",
+      "میوه و سبزی",
+      "نان و شیر",
+      "خرید خانه از سوپرمارکت",
+      "grocery shopping",
+      "supermarket"
+    ],
+    "food.restaurant": [
+      "شام بیرون",
+      "ناهار بیرون",
+      "غذا خوردن بیرون",
+      "چلوکباب",
+      "پیتزا و فست فود",
+      "eating out",
+      "dinner at a restaurant"
+    ],
+    "health.insurance": [
+      "حق بیمه",
+      "بیمه درمان",
+      "بیمه ماشین",
+      "insurance premium"
+    ],
+    "health.medical": [
+      "دکتر",
+      "مطب",
+      "بیمارستان",
+      "آزمایشگاه",
+      "دندانپزشک",
+      "doctor visit",
+      "hospital"
+    ],
+    "health.pharmacy": [
+      "دارو",
+      "نسخه پزشک",
+      "قرص و دارو",
+      "medicine",
+      "drugstore"
+    ],
+    "housing.maintenance": [
+      "لوله کشی",
+      "نقاشی خانه",
+      "تعمیر خانه",
+      "plumber",
+      "house repairs"
+    ],
+    "housing.rent": [
+      "کرایه خانه",
+      "اجاره ماهانه",
+      "پول پیش",
+      "house rent"
+    ],
+    "income.freelance": [
+      "پروژه فریلنسری",
+      "درآمد پروژه‌ای",
+      "کار آزاد",
+      "freelance project payment"
+    ],
+    "income.gift": [
+      "پول هدیه",
+      "کادوی نقدی",
+      "پول توجیبی",
+      "gift money"
+    ],
+    "income.interest": [
+      "سود بانکی",
+      "سود حساب پس انداز",
+      "bank interest"
+    ],
+    "income.other": [
+      "درآمد متفرقه",
+      "جایزه نقدی",
+      "فروش وسایل دست دوم",
+      "side income"
+    ],
+    "income.refund": [
+      "پول برگشتی",
+      "مرجوعی کالا",
+      "برگشت پول خرید",
+      "refund from a store"
+    ],
+    "income.salary": [
+      "حقوق ماهانه",
+      "واریز حقوق",
+      "دستمزد",
+      "فیش حقوقی",
+      "عیدی و پاداش",
+      "monthly salary",
+      "paycheck"
+    ],
+    "other.uncategorized": [
+      "متفرقه",
+      "نامشخص",
+      "بدون دسته",
+      "uncategorized spending"
+    ],
+    "personal.care": [
+      "آرایشگاه",
+      "سلمانی",
+      "لوازم آرایشی",
+      "شامپو",
+      "haircut",
+      "cosmetics"
+    ],
+    "personal.gifts_donations": [
+      "کادو",
+      "هدیه تولد",
+      "کمک به خیریه",
+      "birthday gift",
+      "charity donation"
+    ],
+    "shopping.clothing": [
+      "لباس",
+      "کفش",
+      "مانتو و شلوار",
+      "کیف و کفش",
+      "clothes",
+      "shoes"
+    ],
+    "shopping.electronics": [
+      "موبایل و لپ تاپ",
+      "گوشی جدید",
+      "هدفون",
+      "laptop",
+      "new phone"
+    ],
+    "shopping.home": [
+      "مبلمان",
+      "ظرف و ظروف",
+      "وسایل خانه",
+      "furniture",
+      "kitchen supplies"
+    ],
+    "shopping.online": [
+      "خرید اینترنتی",
+      "خرید آنلاین",
+      "سفارش از دیجی کالا",
+      "online order"
+    ],
+    "transfer.from_person": [
+      "پولی که دوستم فرستاد",
+      "دریافت کارت به کارت",
+      "money from a friend"
+    ],
+    "transfer.internal": [
+      "انتقال به حساب خودم",
+      "جابجایی بین کارت هام",
+      "moving money between my accounts"
+    ],
+    "transfer.to_person": [
+      "کارت به کارت به دوستم",
+      "پول فرستادن",
+      "sent money to a friend"
+    ],
+    "transport.fuel": [
+      "بنزین",
+      "پمپ بنزین",
+      "زدن بنزین",
+      "گازوئیل",
+      "gas station",
+      "petrol"
+    ],
+    "transport.parking_tolls": [
+      "پارک کردن ماشین",
+      "عوارض آزادراه",
+      "toll road",
+      "parking fee"
+    ],
+    "transport.public": [
+      "مترو",
+      "اتوبوس",
+      "بلیط مترو",
+      "شارژ بلیط اتوبوس",
+      "bus and subway"
+    ],
+    "transport.ride_hailing": [
+      "تاکسی گرفتن",
+      "اسنپ گرفتن",
+      "رفت و آمد با تاکسی",
+      "taxi ride",
+      "ride to work"
+    ],
+    "transport.vehicle": [
+      "تعمیرگاه ماشین",
+      "تعویض روغن",
+      "مکانیکی",
+      "لاستیک ماشین",
+      "car repair",
+      "oil change"
+    ],
+    "travel.lodging": [
+      "هتل",
+      "رزرو اقامتگاه",
+      "ویلا در شمال",
+      "hotel booking"
+    ],
+    "travel.tickets": [
+      "بلیط هواپیما",
+      "بلیط قطار",
+      "پرواز",
+      "flight ticket",
+      "train ticket"
+    ]
+  },
+  "version": 1
+}

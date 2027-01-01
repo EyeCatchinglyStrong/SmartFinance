@@ -168,20 +168,24 @@ g323 is in two groups, so the four add up to 21.
 `make eval-search` runs `datasets/search_v1.jsonl`: 52 labeled queries (direct, and
 paraphrases that avoid the words of the phrases being searched) and 20 out-of-scope
 queries. A pass is the expected category among the top 3. Thresholds were picked on the
-`tune` split; these numbers are the `holdout` split, measured on 2026-11-04:
+`tune` split; these numbers are the `holdout` split, measured on 2027-01-01:
 
 | metric | keyword (old) | semantic (new) |
 |---|---|---|
-| right category first | 69.2% | 92.3% |
-| right category in top 3 | 73.1% | 96.2% |
-| same, paraphrases only | 60.0% | 100.0% |
+| right category first | 61.5% | 88.5% |
+| right category in top 3 | 76.9% | 92.3% |
+| same, paraphrases only | 70.0% | 90.0% |
 | out-of-scope query gets a result | 30.0% | 60.0% |
-| in-scope query gets no result | - | 0.0% |
+| in-scope query gets no result | - | 3.8% |
+
+One query less than in November (92.3%, 96.2%, 100%). The shared taxonomy of #487 changed the
+labels that are embedded, and «latte and cappuccino» no longer comes close enough to one. With
+the old labels the old numbers come back.
 
 Read these with care:
 
 - 36 held-out queries. One query is 3.8 points; one out-of-scope query is 10.
-- The same author wrote the queries and `search_terms_v1.json`, and the keyword baseline
+- The same author wrote the queries and `synonyms.fa.yaml`, and the keyword baseline
   searches those phrases too. Real queries from users will score lower on both.
 - Out-of-scope leakage is the known weakness. On the tune split it was 20%, on holdout
   60%, so treat it as unsolved: similarities of unrelated Persian sentences overlap real
