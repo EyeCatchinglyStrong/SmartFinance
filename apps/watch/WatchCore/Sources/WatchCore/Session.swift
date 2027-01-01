@@ -36,9 +36,9 @@ public actor Session {
     }
 
     /// The number of whoever is signed in, as «0912***6789».
-    public var maskedPhone: String? { tokens?.maskedPhone }
+    var maskedPhone: String? { tokens?.maskedPhone }
 
-    public func requestCode(for phone: PhoneNumber) async throws -> CodeSent {
+    func requestCode(for phone: PhoneNumber) async throws -> CodeSent {
         if tokens == nil { try await registerAsGuest() }
         do {
             return try await sendCode(to: phone)
@@ -48,18 +48,18 @@ public actor Session {
         }
     }
 
-    public func signIn(_ phone: PhoneNumber, code: String) async throws {
+    func signIn(_ phone: PhoneNumber, code: String) async throws {
         let answer = try await authorized { [api] in try await api.checkCode(code, phone: phone, token: $0) }
         keep(answer.tokens, maskedPhone: answer.user.maskedPhone)
     }
 
-    public func month(_ month: JalaliMonth) async throws -> Data {
+    func month(_ month: JalaliMonth) async throws -> Data {
         guard maskedPhone != nil else { throw ServerError.signedOut }
         return try await authorized { [api] in try await api.month(month, token: $0) }
     }
 
     /// Forgets the tokens first, and then tells the server if it can be reached.
-    public func signOut() async {
+    func signOut() async {
         let access = tokens?.access
         forget()
         if let access { try? await api.signOut(token: access) }

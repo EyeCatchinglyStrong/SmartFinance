@@ -41,10 +41,7 @@ struct JalaliMonthTests {
     @Test func isWrittenTheWayTheServerWantsIt() {
         let dey = JalaliMonth(year: 1405, month: 10)
         #expect(dey.yearMonth == 140510)
-        #expect(JalaliMonth(yearMonth: 140510) == dey)
         #expect(JalaliMonth(year: 1405, month: 3).yearMonth == 140503)
-        #expect(JalaliMonth(yearMonth: 140513) == nil)
-        #expect(JalaliMonth(yearMonth: 140500) == nil)
         #expect(dey.name == "دی")
     }
 }

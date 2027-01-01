@@ -2,21 +2,21 @@ import CryptoKit
 import Foundation
 
 /// An Iranian mobile number, typed as 0912….
-public struct PhoneNumber: Equatable, Sendable {
+struct PhoneNumber: Equatable, Sendable {
     let national: String
     /// The form the contract wants: +98912….
     var international: String { "+98" + national.dropFirst() }
 
-    public init?(_ digits: String) {
+    init?(_ digits: String) {
         guard digits.wholeMatch(of: /09[0-9]{9}/) != nil else { return nil }
         national = digits
     }
 }
 
 /// How long a code is valid, and when another one may be sent, both in seconds.
-public struct CodeSent: Decodable, Sendable {
-    public let expiresIn: Int
-    public let resendAfter: Int
+struct CodeSent: Decodable, Sendable {
+    let expiresIn: Int
+    let resendAfter: Int
 }
 
 /// ALTCHA: a number has to be found by trial. That costs a watch a moment, and a program that

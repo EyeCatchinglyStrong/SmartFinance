@@ -5,13 +5,9 @@ public struct MonthSummary: Equatable, Sendable {
     public let month: JalaliMonth
     public let income: Rials
     public let spending: Breakdown
+}
 
-    public init(month: JalaliMonth, income: Rials, spending: Breakdown) {
-        self.month = month
-        self.income = income
-        self.spending = spending
-    }
-
+extension MonthSummary {
     /// Reads the contract's `DashboardSummary`. An answer that contradicts itself is refused,
     /// because no number is better than a wrong one.
     init(answer: Data, for month: JalaliMonth) throws {

@@ -1,16 +1,14 @@
 /// The server sent something the contract does not allow, or a number that does not fit.
-public struct BadAnswer: Error, Equatable {
-    public init() {}
-}
+struct BadAnswer: Error, Equatable {}
 
 /// An amount in Rials, the minor unit of the Iranian currency. Whole numbers only (INV-7).
 public struct Rials: Hashable, Comparable, Sendable {
-    public let minor: Int64
+    let minor: Int64
 
-    public init(_ minor: Int64) { self.minor = minor }
+    init(_ minor: Int64) { self.minor = minor }
 
     /// Reads the contract's `MinorUnits`: an optional minus sign and ASCII digits, within 64 bits.
-    public init(wire text: String) throws {
+    init(wire text: String) throws {
         let digits = text.hasPrefix("-") ? text.dropFirst() : text[...]
         guard !digits.isEmpty, digits.utf8.allSatisfy({ (48...57).contains($0) }), let minor = Int64(text) else {
             throw BadAnswer()
@@ -18,7 +16,7 @@ public struct Rials: Hashable, Comparable, Sendable {
         self.minor = minor
     }
 
-    public func adding(_ other: Rials) throws -> Rials {
+    func adding(_ other: Rials) throws -> Rials {
         let (sum, overflow) = minor.addingReportingOverflow(other.minor)
         if overflow { throw BadAnswer() }
         return Rials(sum)

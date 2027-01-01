@@ -49,8 +49,10 @@ public final class MonthStore {
     }
 
     private func load(force: Bool) async {
-        maskedPhone = await session.maskedPhone
-        if maskedPhone == nil { return forget() }
+        let phone = await session.maskedPhone
+        if Task.isCancelled { return }  // signed out meanwhile, here and below
+        maskedPhone = phone
+        if phone == nil { return forget() }
         showStoredMonth()
         if case .month(_, let receivedAt, _) = screen, !force,
             (0..<15 * 60).contains(now().timeIntervalSince(receivedAt))
@@ -61,19 +63,20 @@ public final class MonthStore {
         do {
             let answer = try await session.month(month)
             let summary = try MonthSummary(answer: answer, for: month)
-            if Task.isCancelled { return }  // signed out meanwhile
+            if Task.isCancelled { return }
             vault.write(try? JSONEncoder().encode(Stored(receivedAt: now(), answer: answer)))
             screen = .month(summary, receivedAt: now(), isOld: false)
-        } catch ServerError.signedOut {
-            forget()
-        } catch ServerError.noData {
-            vault.write(nil)
-            screen = .problem(.noData)
         } catch {
             if Task.isCancelled { return }
-            if case .month(let summary, let receivedAt, _) = screen {
+            switch (error, screen) {
+            case (ServerError.signedOut, _):
+                forget()
+            case (ServerError.noData, _):
+                vault.write(nil)
+                screen = .problem(.noData)
+            case (_, .month(let summary, let receivedAt, _)):
                 screen = .month(summary, receivedAt: receivedAt, isOld: true)
-            } else {
+            default:
                 screen = .problem(error as? ServerError ?? .unavailable)
             }
         }

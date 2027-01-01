@@ -1,12 +1,7 @@
 /// What one category of the taxonomy cost in a month, as the server counted it.
-public struct CategoryTotal: Equatable, Sendable {
-    public let id: String
-    public let spent: Rials
-
-    public init(id: String, spent: Rials) {
-        self.id = id
-        self.spent = spent
-    }
+struct CategoryTotal {
+    let id: String
+    let spent: Rials
 }
 
 /// A month's spending by main category, with the phone dashboard's rules: the three largest
@@ -25,7 +20,7 @@ public struct Breakdown: Equatable, Sendable {
     public let all: [Share]
     public let total: Rials
 
-    public init(_ categories: [CategoryTotal]) throws {
+    init(_ categories: [CategoryTotal]) throws {
         var sums: [String: Rials] = [:]
         for category in categories where category.spent > Rials(0) {
             let root = category.id.prefix { $0 != "." }.description
