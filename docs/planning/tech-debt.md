@@ -89,3 +89,18 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 - **Sync needs more than a route**: the contract and the app send `records` with `fields`, ask with `cursor` and read `records` and `next_cursor`. The handler reads `items` with `payload` and `after_seq`, and answers with `changes` and `next_seq`. A change also holds no field of the record, so a second phone could not restore anything from it.
 - **What people see**: cloud sync, turning it off together with the server copy, and shared spaces fail in the app, and the admin portal cannot log in. The worst case is «حذف فوری حساب و دستگاه» (`privacy_shredding_page.dart`): the request for the server account answers 404, the app reports that the server was not reachable, and by then it has thrown its token away. The account stays on the server and that phone can no longer ask to delete it.
 - **Target Resolution**: build the controllers in `wire` and hand them to the router, bring the sync handlers in line with the contract, add the two missing handlers. Then add a test that starts the real object graph and compares its list of routes with the operations in `openapi.yaml`, so that a ticked task without a route fails the build.
+
+### TD-010 — Signing Out Revokes Nothing, and `GET /v1/me` Finds Nobody
+- **Source**: `core-api` from `main@cf874f3` with Postgres and Redis, one user signed in with a test code, 2027-01-02.
+- **Locations**: `services/core/internal/usecase/auth/captcha_logout.go` (`GetMe`, `Logout`), `services/core/internal/usecase/auth/otp.go` (`persistVerifiedUser`), `services/core/internal/infrastructure/tokens/refresh_redis/store.go` (`RevokeFamily`)
+- **What happens**:
+
+  | Request | Answer | The contract and 005 say |
+  | :--- | :--- | :--- |
+  | `POST /v1/auth/logout`, then a renewal with the old refresh token | 204, then **200 with new tokens** | The refresh family of the device and the current access token are revoked (FR-033) |
+  | `GET /v1/me` of a signed-in user | **404** | 200 with the masked number, the role and the number of devices (FR-034) |
+
+- **Why**: both read `OTPService.users`, a map in memory that is filled only when the service runs without a database. With one, `persistVerifiedUser` writes the user to Postgres and the map stays empty. Signing out also has no way to the refresh tokens. The auth service can only issue them, and nothing remembers which family belongs to a device. Nothing checks the `jti` of an access token against a list of revoked ones either.
+- **Why no test noticed**: the unit tests and `TestAuthFlow_EndToEnd` run the service without a database, and the end-to-end test stops at the 204. It never tries the old token.
+- **What people see**: nothing yet, because nothing in the app calls the two routes (005/T037 is open). It matters with the first button for signing out: whoever holds a copy of the old refresh token stays signed in, and every renewal adds another 30 days.
+- **Target Resolution**: remember the refresh family of each device in Redis for as long as its tokens live, revoke it on signing out, and refuse the `jti` of the access token until it expires. Read `/v1/me` from Postgres: the number is encrypted there, so it has to be decrypted before it is masked. Tests first, with a real database: signing out and renewing with the old token gives 401, and `/v1/me` gives 200. 005/T014, T019 and T020 are ticked, but their issues ([#273](https://github.com/EyeCatchinglyStrong/SmartFinance/issues/273), [#278](https://github.com/EyeCatchinglyStrong/SmartFinance/issues/278), [#279](https://github.com/EyeCatchinglyStrong/SmartFinance/issues/279)) are still open.
