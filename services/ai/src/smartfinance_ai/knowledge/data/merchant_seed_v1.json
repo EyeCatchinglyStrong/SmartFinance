@@ -185,6 +185,82 @@
     },
     {
       "names": [
+        "دیجی کالا جت",
+        "digikala jet"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "اسنپ اکسپرس",
+        "snapp express"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "وین مارکت",
+        "win market"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "فروشگاه امیران",
+        "هایپر امیران"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "آجیل تواضع",
+        "تواضع"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "کاله",
+        "kalleh"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "شیر پگاه",
+        "صنایع شیر پگاه"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "نان سحر"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "بازار روز کوثر"
+      ],
+      "category_id": "food.groceries"
+    },
+    {
+      "names": [
+        "میدان میوه و تره بار",
+        "میادین میوه و تره بار"
+      ],
+      "category_id": "food.groceries",
+      "generic": true
+    },
+    {
+      "names": [
+        "تعاونی مصرف"
+      ],
+      "category_id": "food.groceries",
+      "generic": true
+    },
+    {
+      "names": [
         "رستوران"
       ],
       "category_id": "food.restaurant",
@@ -329,6 +405,209 @@
     },
     {
       "names": [
+        "پیتزا شیلا",
+        "فست فود شیلا"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پدیده شاندیز",
+        "رستوران پدیده شاندیز"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران مسلم",
+        "چلوکبابی مسلم"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "چلوکبابی رفتاری",
+        "رستوران رفتاری"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران هانی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "نان داغ کباب داغ"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "عطاویچ",
+        "atawich"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پرپروک",
+        "پیتزا پرپروک",
+        "perperook"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "بوف",
+        "رستوران بوف",
+        "فست فود بوف",
+        "boof"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "برگر زغالی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "فری کثیف",
+        "پیتزا فری کثیف",
+        "ساندویچ فری کثیف"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران گیلانه",
+        "گیلانه"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "چلوکبابی البرز",
+        "رستوران البرز"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران دیوان"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پیتزا داوود"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پیتزا پنتری",
+        "pizza pantry"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "هایدا",
+        "ساندویچ هایدا",
+        "hayda"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "دیزی سرای آذری"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران خوانسالار"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران نارنجستان"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران ارکیده"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران بره سفید"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "اکبر جوجه",
+        "رستوران اکبر جوجه"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "چلوکبابی شرف الاسلامی",
+        "رستوران شرف الاسلامی"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "شاطر عباس",
+        "رستوران شاطر عباس"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران عالی قاپو"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "رستوران شهرزاد"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "بریانی اعظم"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "پسران کریم",
+        "رستوران پسران کریم"
+      ],
+      "category_id": "food.restaurant"
+    },
+    {
+      "names": [
+        "تهیه غذا",
+        "کترینگ"
+      ],
+      "category_id": "food.restaurant",
+      "generic": true
+    },
+    {
+      "names": [
         "کافه ویونا",
         "ویونا"
       ],
@@ -411,6 +690,82 @@
     },
     {
       "names": [
+        "سام کافه",
+        "sam cafe"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "آیس پک",
+        "icepack"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "بستنی اکبر مشتی",
+        "اکبر مشتی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شیرینی لادن",
+        "قنادی لادن"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شیرینی بی بی",
+        "قنادی بی بی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شیرینی دانمارکی",
+        "قنادی دانمارکی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "قنادی فرانسه",
+        "شیرینی فرانسه"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "شیرینی ناتالی",
+        "قنادی ناتالی"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "بستنی نعمت",
+        "آبمیوه بستنی نعمت"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "بستنی منصور"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
+        "حاج خلیفه رهبر",
+        "شیرینی حاج خلیفه رهبر"
+      ],
+      "category_id": "food.cafe"
+    },
+    {
+      "names": [
         "اسنپ فود",
         "snappfood",
         "snapp food"
@@ -462,6 +817,20 @@
       "names": [
         "باسکت",
         "basket"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "تپسی فود",
+        "tapsi food"
+      ],
+      "category_id": "food.delivery"
+    },
+    {
+      "names": [
+        "مامان پز",
+        "mamanpaz"
       ],
       "category_id": "food.delivery"
     },
@@ -521,6 +890,28 @@
         "miare"
       ],
       "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "اسنپ باکس",
+        "snappbox"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "تینکست",
+        "tinext"
+      ],
+      "category_id": "transport.ride_hailing"
+    },
+    {
+      "names": [
+        "تاکسی بی سیم",
+        "تاکسی فرودگاه"
+      ],
+      "category_id": "transport.ride_hailing",
+      "generic": true
     },
     {
       "names": [
@@ -669,6 +1060,26 @@
     },
     {
       "names": [
+        "آنی رو",
+        "aniro"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "تهران من",
+        "my tehran"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
+        "آزادراه تهران شمال"
+      ],
+      "category_id": "transport.parking_tolls"
+    },
+    {
+      "names": [
         "ایران خودرو",
         "irankhodro"
       ],
@@ -759,6 +1170,201 @@
     },
     {
       "names": [
+        "کارنامه",
+        "karnameh"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "خودرو45",
+        "khodro45"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "همراه مکانیک",
+        "hamrah mechanic"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "سایپا یدک",
+        "saipa yadak"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "ایساکو",
+        "isaco"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "مدیران خودرو",
+        "mvm"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "کرمان موتور",
+        "kerman motor"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "بهمن موتور",
+        "bahman motor"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "لاستیک بارز",
+        "بارز",
+        "barez"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "کویر تایر",
+        "kavir tire"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "ایران تایر",
+        "iran tire"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "باما",
+        "bama"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "ایرانول",
+        "iranol"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "نفت بهران",
+        "روغن بهران",
+        "behran oil"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "پارس خودرو",
+        "pars khodro"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "صبا باتری",
+        "saba battery"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "آذر باتری",
+        "azar battery"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "امداد خودرو ایران"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "امداد خودرو سایپا"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "فردا موتورز",
+        "farda motors"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "آسان موتور",
+        "asan motor"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "دیناپارت",
+        "dinapart"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "نفت سپاهان",
+        "روغن موتور سپاهان"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "آرین موتور",
+        "arian motor"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "ایران خودرو دیزل"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "ایران یاسا",
+        "iran yasa"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "گلدستون",
+        "لاستیک گلدستون"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
+        "لاستیک دنا",
+        "dena tire"
+      ],
+      "category_id": "transport.vehicle"
+    },
+    {
+      "names": [
         "دیجی کالا",
         "digikala"
       ],
@@ -837,6 +1443,76 @@
       "names": [
         "زنبیل",
         "zanbil"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "روژاشاپ",
+        "rojashop"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "کمدا",
+        "komodaa"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "شیکسون",
+        "shixon"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "دیجی استایل",
+        "digistyle"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "پیندو",
+        "pindo"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "ایسام",
+        "esam"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "اسنپ شاپ",
+        "snappshop"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "تخفیفان",
+        "takhfifan"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "نت برگ",
+        "netbarg"
+      ],
+      "category_id": "shopping.online"
+    },
+    {
+      "names": [
+        "تیمچه",
+        "timcheh"
       ],
       "category_id": "shopping.online"
     },
@@ -937,6 +1613,117 @@
     },
     {
       "names": [
+        "کوتون",
+        "koton"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "جین وست",
+        "jeanswest"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "سالیان",
+        "salian"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "زاگرس پوش",
+        "zagros poosh"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "پوشاک گراد",
+        "گراد"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "ال سی من",
+        "lc man"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "نوین چرم",
+        "novin charm"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "کفش شیما"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "تن تاک",
+        "کفش تن تاک",
+        "tantak"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "مل اند موژ",
+        "mel and moj"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "بنتون",
+        "benetton"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "ماوی",
+        "mavi"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "دفکتو",
+        "defacto"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "پاما",
+        "کفش پاما"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "جواهری مظفریان"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
+        "اسکچرز",
+        "skechers"
+      ],
+      "category_id": "shopping.clothing"
+    },
+    {
+      "names": [
         "تکنولایف",
         "technolife"
       ],
@@ -1002,6 +1789,139 @@
     {
       "names": [
         "ایران رایانه"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "ایکس ویژن",
+        "xvision"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "لیون کامپیوتر",
+        "lion computer"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "مادیران",
+        "maadiran"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "موبایل140",
+        "mobile140"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "گوشی شاپ",
+        "gooshishop"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "آی تی بازار",
+        "itbazar"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "سازگار ارقام",
+        "sazgar"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "آواژنگ",
+        "avajang"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "شیائومی",
+        "xiaomi"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "هواوی",
+        "huawei"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "سونی",
+        "sony"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "ایسوس",
+        "asus"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "لنوو",
+        "lenovo"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "کانن",
+        "canon"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "نیکون",
+        "nikon"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "تسکو",
+        "tsco"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "فراسو",
+        "farassoo"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "بازار پایتخت",
+        "پاساژ پایتخت"
+      ],
+      "category_id": "shopping.electronics"
+    },
+    {
+      "names": [
+        "پاساژ علاءالدین",
+        "بازار موبایل علاءالدین"
       ],
       "category_id": "shopping.electronics"
     },
@@ -1092,6 +2012,295 @@
     },
     {
       "names": [
+        "جی پلاس",
+        "gplus"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "دوو",
+        "daewoo"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "هیمالیا",
+        "himalia"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "دونار",
+        "دونار خزر",
+        "donar"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "پارس خزر",
+        "pars khazar"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "مایدیا",
+        "midea"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "بوش",
+        "bosch"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "تفال",
+        "tefal"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فلر",
+        "feller"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "صنایع اخوان",
+        "گاز اخوان"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "آلتون",
+        "alton"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "بیمکس",
+        "bimax"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ایکیا",
+        "ikea"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "لایکو",
+        "laico"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "تشک رویا",
+        "کالای خواب رویا"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "شهر فرش"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فرش مشهد"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فرش ستاره کویر یزد",
+        "فرش ستاره کویر"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فرش سلیمان"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "فرش زمرد مشهد"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "چینی زرین",
+        "zarin iran"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "چینی مقصود"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "یخساران",
+        "yakhsaran"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ارج",
+        "arj"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "دلمونتی",
+        "delmonti"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "بلانتون",
+        "blanton"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "بوتان",
+        "butane"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ایران رادیاتور",
+        "iran radiator"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "لورچ",
+        "lorch"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "خوشخواب",
+        "تشک خوشخواب"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "نیلپر",
+        "nilper"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "حایر",
+        "haier"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "سرای ایرانی"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "رونیکس",
+        "ronix"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "گلدیران",
+        "goldiran"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "مبلیران",
+        "mobliran"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "هارداستون",
+        "hardstone"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "مولینکس",
+        "moulinex"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "ناب استیل",
+        "nab steel"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "کرکماز",
+        "korkmaz"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "استیل البرز",
+        "steel alborz"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
+        "داتیس",
+        "datees"
+      ],
+      "category_id": "shopping.home"
+    },
+    {
+      "names": [
         "همراه اول",
         "mci"
       ],
@@ -1139,6 +2348,41 @@
       ],
       "category_id": "bills.mobile",
       "generic": true
+    },
+    {
+      "names": [
+        "آپتل",
+        "aptel"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "آریانتل",
+        "ariantel"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "لوتوس تل",
+        "lotustel"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "تالیا",
+        "taliya"
+      ],
+      "category_id": "bills.mobile"
+    },
+    {
+      "names": [
+        "انارستان",
+        "anarestan"
+      ],
+      "category_id": "bills.mobile"
     },
     {
       "names": [
@@ -1219,6 +2463,63 @@
     },
     {
       "names": [
+        "زیتل",
+        "zitel"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "پیشگامان",
+        "پیشگامان کویر یزد",
+        "pishgaman"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "رسپینا",
+        "respina"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "افرانت",
+        "afranet"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "آذر آنلاین",
+        "azaronline"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "اینترنت سپنتا",
+        "sepanta"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "لایزر",
+        "layzer"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
+        "ایرانیان نت",
+        "iranian net"
+      ],
+      "category_id": "bills.internet"
+    },
+    {
+      "names": [
         "آبفا",
         "شرکت آب و فاضلاب"
       ],
@@ -1270,6 +2571,32 @@
     },
     {
       "names": [
+        "آب و فاضلاب تهران",
+        "آبفای تهران"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "توزیع برق تهران بزرگ",
+        "توزیع نیروی برق تهران بزرگ"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "شرکت گاز استان تهران"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
+        "سامانه برق من"
+      ],
+      "category_id": "bills.utilities"
+    },
+    {
+      "names": [
         "اشتراک",
         "تمدید اشتراک"
       ],
@@ -1310,6 +2637,119 @@
       "names": [
         "پارس پک",
         "parspack"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "ایران سرور",
+        "iranserver"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "میهن وب هاست",
+        "mihanwebhost"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "هاست ایران",
+        "hostiran"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "نت افراز",
+        "netafraz"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "ایرنیک",
+        "irnic"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "چابکان",
+        "chabokan"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "همروش",
+        "hamravesh"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "مبین هاست",
+        "mobinhost"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "دیجی پلاس",
+        "دیجی کالا پلاس",
+        "digiplus"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "اسنپ پرو",
+        "snapp pro"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "فراپیامک",
+        "farapayamak"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "ملی پیامک",
+        "melipayamak"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "کاوه نگار",
+        "kavenegar"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "پورسلاین",
+        "porsline"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "میزیتو",
+        "mizito"
+      ],
+      "category_id": "bills.subscriptions"
+    },
+    {
+      "names": [
+        "تسکولو",
+        "taskulu"
       ],
       "category_id": "bills.subscriptions"
     },
@@ -1371,6 +2811,55 @@
     },
     {
       "names": [
+        "فیلم نت",
+        "filmnet"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "تلوبیون",
+        "telewebion"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "آیو",
+        "aio"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "بیپ تونز",
+        "beeptunes"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "ملودیفای",
+        "melodify"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "گپ فیلم",
+        "gapfilm"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
+        "فیلمگردی",
+        "filmgardi"
+      ],
+      "category_id": "entertainment.streaming"
+    },
+    {
+      "names": [
         "گیم نت"
       ],
       "category_id": "entertainment.games",
@@ -1421,6 +2910,27 @@
       "names": [
         "ایکس باکس",
         "xbox"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "سیبچه",
+        "sibche"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "سیب اپ",
+        "sibapp"
+      ],
+      "category_id": "entertainment.games"
+    },
+    {
+      "names": [
+        "سیب ایرانی",
+        "sibirani"
       ],
       "category_id": "entertainment.games"
     },
@@ -1501,6 +3011,212 @@
       ],
       "category_id": "entertainment.events",
       "generic": true
+    },
+    {
+      "names": [
+        "ایوند",
+        "evand"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "گیشه7",
+        "gisheh7"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما فرهنگ"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما استقلال"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پردیس سینمایی ملت",
+        "سینما ملت"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پردیس چارسو",
+        "سینما چارسو"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما فلسطین"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما بهمن"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما سپیده"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما هویزه"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سینما آفریقا"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "هنر تیکت",
+        "honarticket"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سرزمین عجایب"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "کاخ سعدآباد",
+        "مجموعه سعدآباد"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "کاخ گلستان"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "کاخ نیاوران"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پارک ارم",
+        "شهربازی ارم"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "باغ وحش ارم",
+        "باغ وحش تهران"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "تماشاخانه ایرانشهر"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "تالار وحدت"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "فرهنگسرای نیاوران"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "موزه ملی ایران"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "موزه سینما"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "باغ پرندگان"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "مجموعه ورزشی انقلاب"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "ورزشگاه آزادی",
+        "مجموعه ورزشی آزادی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "توچال",
+        "تله کابین توچال"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پیست دیزین",
+        "دیزین"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "پیست شمشک"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "نمک آبرود",
+        "تله کابین نمک آبرود"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "سرزمین موج های آبی",
+        "موج های آبی"
+      ],
+      "category_id": "entertainment.events"
+    },
+    {
+      "names": [
+        "اوپارک",
+        "opark"
+      ],
+      "category_id": "entertainment.events"
     },
     {
       "names": [
@@ -1617,6 +3333,282 @@
     },
     {
       "names": [
+        "ایران ایرتور",
+        "iran airtour"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی معراج",
+        "معراج",
+        "meraj air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی کاسپین",
+        "کاسپین",
+        "caspian airlines"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی آتا",
+        "آتا ایر",
+        "ata airlines"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "پویا ایر",
+        "pouya air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی سپهران",
+        "سپهران",
+        "sepehran"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی چابهار",
+        "چابهار ایر"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی کارون",
+        "کارون ایر",
+        "karun airlines"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "فلای پرشیا",
+        "fly persia"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "هواپیمایی ساها",
+        "ساها ایر",
+        "saha airlines"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "آوا ایر",
+        "ava airlines"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "پارس ایر",
+        "pars air"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "یزد ایر",
+        "yazd airways"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "فلایتیو",
+        "flightio"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "سفرمارکت",
+        "safarmarket"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "الی گشت",
+        "eligasht"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "لحظه آخر",
+        "lahzeakhar"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "چارتر724",
+        "charter724"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "مارکوپولو",
+        "آژانس مارکوپولو"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "دلتابان",
+        "deltaban"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "لست سکند",
+        "lastsecond"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "سفربازی",
+        "safarbazi"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "همسفر چابکسواران"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "رویال سفر ایرانیان",
+        "رویال سفر"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "ایران پیما"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "ترابر بی تا"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "لوان نور"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "پیک صبا"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "گیتی پیما"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "تی بی تی",
+        "tbt"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "جوان سیر ایثار"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "میهن نور"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "آسیا سفر"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "قطار فدک",
+        "ریلی فدک"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "نورالرضا",
+        "قطار نورالرضا"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "قطار جوپار"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "بن ریل",
+        "قطار بن ریل"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "ریل سیر کوثر"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "قطار زندگی"
+      ],
+      "category_id": "travel.tickets"
+    },
+    {
+      "names": [
+        "آژانس هواپیمایی",
+        "آژانس مسافرتی",
+        "خدمات مسافرتی"
+      ],
+      "category_id": "travel.tickets",
+      "generic": true
+    },
+    {
+      "names": [
         "اسنپ تریپ",
         "snapptrip"
       ],
@@ -1687,6 +3679,216 @@
     },
     {
       "names": [
+        "اتاقک",
+        "otaghak"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "سایت شب",
+        "shab.ir"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "ایران هتل آنلاین",
+        "iranhotelonline"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل یار",
+        "hotelyar"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "جاجیگا",
+        "jajiga"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "اقامت24",
+        "eghamat24"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هومسا",
+        "homsa"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "مهمانشو",
+        "mihmansho"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "پینتاپین",
+        "pintapin"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل آزادی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل استقلال"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل لاله"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل درویشی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل قصر طلایی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل داریوش"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل عباسی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل زندیه"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل کوثر"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل شایان"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل ترنج"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل مدینه الرضا"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل نووتل",
+        "novotel"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل ایبیس",
+        "ibis"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل اوین"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل سیمرغ"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل ویستریا",
+        "wisteria"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل انقلاب"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل فردوسی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل هویزه"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل شهریار"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل ائل گلی"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل چمران"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
+        "هتل میثاق"
+      ],
+      "category_id": "travel.lodging"
+    },
+    {
+      "names": [
         "اجاره",
         "اجاره بها"
       ],
@@ -1722,6 +3924,20 @@
       ],
       "category_id": "housing.rent",
       "generic": true
+    },
+    {
+      "names": [
+        "کیلید",
+        "kilid"
+      ],
+      "category_id": "housing.rent"
+    },
+    {
+      "names": [
+        "املاک دلتا",
+        "دلتا مشاور املاک"
+      ],
+      "category_id": "housing.rent"
     },
     {
       "names": [
@@ -1785,6 +4001,49 @@
     },
     {
       "names": [
+        "سنجاق",
+        "sanjagh"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "استادکار",
+        "ostadkar"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "خدمت از ما",
+        "khedmatazma"
+      ],
+      "category_id": "housing.maintenance"
+    },
+    {
+      "names": [
+        "نظافت منزل",
+        "خدمات نظافتی"
+      ],
+      "category_id": "housing.maintenance",
+      "generic": true
+    },
+    {
+      "names": [
+        "شیشه بری"
+      ],
+      "category_id": "housing.maintenance",
+      "generic": true
+    },
+    {
+      "names": [
+        "نجاری"
+      ],
+      "category_id": "housing.maintenance",
+      "generic": true
+    },
+    {
+      "names": [
         "داروخانه"
       ],
       "category_id": "health.pharmacy",
@@ -1831,6 +4090,31 @@
       ],
       "category_id": "health.pharmacy",
       "generic": true
+    },
+    {
+      "names": [
+        "داروخانه سیزده آبان"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "داروخانه بیست و نه فروردین"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "داروخانه رامین"
+      ],
+      "category_id": "health.pharmacy"
+    },
+    {
+      "names": [
+        "مثبت سبز",
+        "mosbatesabz"
+      ],
+      "category_id": "health.pharmacy"
     },
     {
       "names": [
@@ -1912,6 +4196,208 @@
       ],
       "category_id": "health.medical",
       "generic": true
+    },
+    {
+      "names": [
+        "اسنپ دکتر",
+        "snapp doctor"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "نوبت دات آی آر",
+        "nobat.ir"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "دکتر نکست",
+        "drnext"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان میلاد"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان آتیه"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان پارسیان"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان دی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان امام خمینی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان کسری"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان عرفان"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان لاله"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان مهر"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان بهمن"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان نیکان"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان مسیح دانشوری"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان شریعتی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "مرکز قلب تهران",
+        "بیمارستان قلب تهران"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان محب مهر"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان خاتم الانبیا"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان سینا"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان طالقانی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان لقمان"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان فارابی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان شهدای تجریش"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان جم"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان ایرانمهر"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان نمازی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان رضوی"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "بیمارستان الزهرا"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "آزمایشگاه مسعود"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "آزمایشگاه نیلو"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "آزمایشگاه پیوند"
+      ],
+      "category_id": "health.medical"
+    },
+    {
+      "names": [
+        "آزمایشگاه دنا"
+      ],
+      "category_id": "health.medical"
     },
     {
       "names": [
@@ -2006,6 +4492,130 @@
     },
     {
       "names": [
+        "بیمه دانا"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه کارآفرین"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه سینا"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه نوین"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه میهن"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه آرمان"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه تعاون"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه سرمد"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه حکمت صبا"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه خاورمیانه"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه امید"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه آسماری"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه حافظ"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه بازار",
+        "bimebazar"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "ازکی",
+        "azki"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمیتو",
+        "bimito"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "بیمه دات کام",
+        "bimeh.com"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "خدمات درمانی نیروهای مسلح"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "آتیه سازان حافظ"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
+        "کمک رسان ایران"
+      ],
+      "category_id": "health.insurance"
+    },
+    {
+      "names": [
         "دانشگاه"
       ],
       "category_id": "education.tuition",
@@ -2054,6 +4664,123 @@
     {
       "names": [
         "پیام نور"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه تهران"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه صنعتی شریف",
+        "دانشگاه شریف"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه امیرکبیر",
+        "دانشگاه صنعتی امیرکبیر"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علم و صنعت"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه شهید بهشتی"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه تربیت مدرس"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه فردوسی مشهد"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه اصفهان"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه شیراز"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه تبریز"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علمی کاربردی",
+        "دانشگاه جامع علمی کاربردی"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه فنی و حرفه ای"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه الزهرا"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه خوارزمی"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علامه طباطبایی"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه خواجه نصیر"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علوم پزشکی تهران"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علوم پزشکی ایران"
+      ],
+      "category_id": "education.tuition"
+    },
+    {
+      "names": [
+        "دانشگاه علوم پزشکی شهید بهشتی"
       ],
       "category_id": "education.tuition"
     },
@@ -2127,6 +4854,285 @@
       ],
       "category_id": "education.books_courses",
       "generic": true
+    },
+    {
+      "names": [
+        "باغ کتاب",
+        "باغ کتاب تهران"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "سی بوک",
+        "30book"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "ایران کتاب",
+        "iranketab"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر چشمه"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر ثالث"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر نی"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر مرکز"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر افق"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات امیرکبیر"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "گاج",
+        "انتشارات گاج",
+        "gaj"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "خیلی سبز",
+        "انتشارات خیلی سبز"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "قلم چی",
+        "کانون فرهنگی آموزش"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کلاسینو",
+        "classino"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "آلاء",
+        "alaa"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر الگو"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات مهر و ماه"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات مبتکران"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "سبزلرن",
+        "sabzlearn"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کوئرا",
+        "quera"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "مکتب شریف",
+        "maktabsharif"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "فرانش",
+        "faranesh"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "تاپ لرن",
+        "toplearn"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "سون لرن",
+        "7learn"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کانون زبان ایران"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "موسسه زبان سفیر",
+        "سفیر گفتمان"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "زبانشناس",
+        "zabanshenas"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر قطره"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات نگاه"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات سخن"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات هرمس",
+        "نشر هرمس"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات علمی و فرهنگی"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات سمت"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر ماهی"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "به نشر"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نوار",
+        "navar"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "فیلیمو مدرسه",
+        "filimo school"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "کانون پرورش فکری",
+        "کانون پرورش فکری کودکان و نوجوانان"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات ققنوس"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "نشر روزنه"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "انتشارات مدرسه"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "مجتمع فنی تهران"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "مدرسان شریف"
+      ],
+      "category_id": "education.books_courses"
+    },
+    {
+      "names": [
+        "گزینه دو"
+      ],
+      "category_id": "education.books_courses"
     },
     {
       "names": [
@@ -2214,6 +5220,69 @@
     },
     {
       "names": [
+        "موتن رو",
+        "mootanroo"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "عطرافشان",
+        "atrafshan"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "سینره",
+        "cinere"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "لافارر",
+        "lafarrerr"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "هیدرودرم",
+        "hydroderm"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "نئودرم",
+        "neuderm"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "آردن",
+        "ardene"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "کامان",
+        "comeon"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
+        "بیول",
+        "biol"
+      ],
+      "category_id": "personal.care"
+    },
+    {
+      "names": [
         "کمیته امداد"
       ],
       "category_id": "personal.gifts_donations"
@@ -2233,15 +5302,15 @@
     },
     {
       "names": [
-        "خیریه"
+        "خیریه",
+        "موسسه خیریه"
       ],
       "category_id": "personal.gifts_donations",
       "generic": true
     },
     {
       "names": [
-        "نیکوکاری",
-        "موسسه خیریه"
+        "نیکوکاری"
       ],
       "category_id": "personal.gifts_donations",
       "generic": true
@@ -2281,6 +5350,126 @@
       ],
       "category_id": "personal.gifts_donations",
       "generic": true
+    },
+    {
+      "names": [
+        "آسایشگاه کهریزک",
+        "خیریه کهریزک"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "موسسه رعد",
+        "مجتمع رعد"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "بنیاد کودک"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "ستاد دیه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "آستان قدس رضوی"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "سازمان اوقاف",
+        "اوقاف و امور خیریه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "بنیاد بیماری های خاص",
+        "بنیاد امور بیماری های خاص"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "زنجیره امید"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "انجمن اوتیسم ایران"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "موسسه همدم"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "بنیاد نیکوکاری جمیلی"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "موسسه خیریه مهر طه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "خیرین مدرسه ساز",
+        "مجمع خیرین مدرسه ساز"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "آستان مقدس حضرت معصومه",
+        "آستان مقدس قم"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "انجمن ام اس ایران"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "کانون هموفیلی ایران"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "انجمن تالاسمی ایران"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "شیرخوارگاه آمنه"
+      ],
+      "category_id": "personal.gifts_donations"
+    },
+    {
+      "names": [
+        "رعد الغدیر"
+      ],
+      "category_id": "personal.gifts_donations"
     },
     {
       "names": [
@@ -2378,6 +5567,73 @@
     },
     {
       "names": [
+        "اسنپ پی",
+        "snapppay"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "دیجی پی",
+        "digipay"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "ازکی وام",
+        "azkivam"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "لندو",
+        "lendo"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "قسطا",
+        "ghesta"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "ترب پی",
+        "torobpay"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "رایان سایپا",
+        "لیزینگ رایان سایپا"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "لیزینگ خودروکار"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "لیزینگ پارسیان"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
+        "لیزینگ ایرانیان"
+      ],
+      "category_id": "financial.loan_payment"
+    },
+    {
+      "names": [
         "سازمان امور مالیاتی",
         "مالیات"
       ],
@@ -2427,6 +5683,53 @@
       ],
       "category_id": "financial.taxes",
       "generic": true
+    },
+    {
+      "names": [
+        "پیشخوان دولت",
+        "دفتر پیشخوان دولت"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "پلیس به علاوه ده",
+        "دفتر پلیس به علاوه ده"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "ثبت احوال",
+        "سازمان ثبت احوال"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "قوه قضاییه",
+        "دادگستری"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "اداره گذرنامه"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "سازمان ثبت اسناد و املاک"
+      ],
+      "category_id": "financial.taxes"
+    },
+    {
+      "names": [
+        "نظام وظیفه",
+        "سازمان وظیفه عمومی"
+      ],
+      "category_id": "financial.taxes"
     },
     {
       "names": [
@@ -2521,6 +5824,222 @@
       ],
       "category_id": "financial.investment",
       "generic": true
+    },
+    {
+      "names": [
+        "آبان تتر",
+        "abantether"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "تترلند",
+        "tetherland"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "او ام پی فینکس",
+        "ompfinex"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "بیت24",
+        "bit24"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "ارزینجا",
+        "arzinja"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "سرمایکس",
+        "sarmayex"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "ارز پلاس",
+        "arzplus"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "بیت برگ",
+        "bitbarg"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "پول نو",
+        "pooleno"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری فارابی"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری اقتصاد بیدار"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری حافظ"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری نهایت نگر"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری کاریزما",
+        "کاریزما"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری فیروزه آسیا",
+        "گروه مالی فیروزه"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "میلی گلد",
+        "milli gold"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "طلاسی",
+        "talasea"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "وال گلد",
+        "wallgold"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "گلدیکا",
+        "goldika"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک ملی",
+        "کارگزاری بانک ملی ایران"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک صادرات"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک تجارت"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک کشاورزی"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک مسکن"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک پاسارگاد"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری بانک سامان"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری پارسیان"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "ایزی تریدر",
+        "easytrader"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری خبرگان",
+        "کارگزاری خبرگان سهام"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری مبین سرمایه"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری سهم آشنا"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "کارگزاری صبا تامین"
+      ],
+      "category_id": "financial.investment"
+    },
+    {
+      "names": [
+        "گروه مالی کیان"
+      ],
+      "category_id": "financial.investment"
     },
     {
       "names": [

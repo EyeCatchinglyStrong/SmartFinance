@@ -7,6 +7,7 @@ here rather than rehearsed.
 """
 
 import json
+from collections import Counter
 from importlib import resources
 
 import pytest
@@ -20,8 +21,8 @@ from smartfinance_ai.knowledge.dictionary import (
 )
 from smartfinance_ai.normalization import merchant_key
 
-# Spec floor for the L2 level (007 T004); the slide deck quotes the same order.
-MINIMUM_NAMES = 500
+# Spec floor for the L2 level (007 FR-037): businesses, and not kinds of business or spellings.
+MINIMUM_BUSINESSES = 500
 
 
 def _entries() -> list[dict[str, str]]:
@@ -39,9 +40,21 @@ def _dictionary() -> MerchantDictionary:
 
 
 def test_seed_holds_at_least_the_spec_floor() -> None:
-    pairs = seed_pairs(load_taxonomy(1).version)
+    businesses = [merchant for merchant in seed_entries(1) if not merchant.is_generic]
 
-    assert len(pairs) >= MINIMUM_NAMES
+    assert len(businesses) >= MINIMUM_BUSINESSES
+
+
+def test_no_business_is_listed_twice() -> None:
+    keys = [key for m in seed_entries(1) for key in {merchant_key(name) for name in m.names}]
+
+    assert [key for key, count in Counter(keys).items() if count > 1] == []
+
+
+@pytest.mark.parametrize("words", ["شب", "دی", "امید", "حافظ", "برق من", "بیمه ما", "سیر و سفر"])
+def test_what_people_say_in_a_question_is_no_name(words: str) -> None:
+    """«قبض برق من» is about the bill. The search would look for the app of that name."""
+    assert _dictionary().lookup(merchant_key(words)) is None
 
 
 def test_every_seed_category_is_a_taxonomy_leaf() -> None:
@@ -101,6 +114,9 @@ def test_no_key_is_claimed_by_two_categories() -> None:
         ("بیمه ایران", "health.insurance"),
         ("داروخانه", "health.pharmacy"),
         ("نوبیتکس", "financial.investment"),
+        ("دیجی‌کالا جت", "food.groceries"),
+        ("بیمارستان میلاد شعبه 2", "health.medical"),
+        ("پرداخت اینترنتی فلایتیو", "travel.tickets"),
     ],
 )
 def test_demo_merchants_resolve_at_the_dictionary_level(merchant: str, category_id: str) -> None:

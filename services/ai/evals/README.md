@@ -55,6 +55,11 @@ harder on purpose (84 `unseen`, 83 `keyword`, 26 `hard`). Measured level distrib
 to 0.84 with the set: 86.9% locally left a margin of three rows, and the CI runner's int8
 model is known to score borderline rows differently (see Gates).
 
+In 2027-01 the curated list grew from 189 to 709 businesses. None of the new ones is in this set, so
+the set says little about them: 86.6% without the LLM (one row less), 96.7% and 97.6% with it. Asked
+about the 520 new ones, the service got 39.6% right before it knew them, and 83.8% with the LLM, which
+it had to call for nine out of ten.
+
 With retrieval the offline run needs the embedding model (`make eval` runs
 `make model` first). Indexing only the merchant seed, without the taxonomy-label
 anchors (`SF_AI_RETRIEVAL_LABEL_ANCHORS=false`), gives 64.3% and one wrong

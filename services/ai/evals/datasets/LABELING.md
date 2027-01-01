@@ -15,6 +15,9 @@ comes from a real account. Brand names (اسنپ, دیجی‌کالا, …) are 
 | g325–g330 | 6 | a card number, an IBAN or a phone number that the device masked as `[redacted]`, and one `<CARD>` placeholder. Until 2027-01 these rows (and g056) held invented numbers in the clear; the PII gate now refuses such a text, so they show what arrives after scrubbing |
 | g331–g337 | 7 | deliberately ambiguous names |
 
+The curated list got 520 more businesses in 2027-01. None of them is in this set, on purpose: a row
+that the dictionary answers tests nothing but the dictionary, and `unseen` has to stay true.
+
 ## Tags
 
 `seed`: the text is a curated dictionary merchant (or a mangled form of one).
