@@ -41,11 +41,12 @@ const (
 // before anything is written.
 type VoiceLabelServiceClient interface {
 	// Errors:
-	//   INVALID_ARGUMENT     no audio and no transcript, audio over the size limit,
-	//                        more than 25 candidates, duplicate row_id, or a
-	//                        candidate amount that is not positive
-	//   FAILED_PRECONDITION  taxonomy_version unknown to the service
-	//   UNAVAILABLE          speech recognition is not configured or is unreachable
+	//
+	//	INVALID_ARGUMENT     no audio and no transcript, audio over the size limit,
+	//	                     more than 25 candidates, duplicate row_id, or a
+	//	                     candidate amount that is not positive
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          speech recognition is not configured or is unreachable
 	//
 	// Degradation is not an error: when the LLM is down or over budget, the response
 	// comes back from the deterministic matcher with LEVEL_NONE or LEVEL_DICTIONARY.
@@ -89,11 +90,12 @@ func (c *voiceLabelServiceClient) ResolveVoiceLabel(ctx context.Context, in *Res
 // before anything is written.
 type VoiceLabelServiceServer interface {
 	// Errors:
-	//   INVALID_ARGUMENT     no audio and no transcript, audio over the size limit,
-	//                        more than 25 candidates, duplicate row_id, or a
-	//                        candidate amount that is not positive
-	//   FAILED_PRECONDITION  taxonomy_version unknown to the service
-	//   UNAVAILABLE          speech recognition is not configured or is unreachable
+	//
+	//	INVALID_ARGUMENT     no audio and no transcript, audio over the size limit,
+	//	                     more than 25 candidates, duplicate row_id, or a
+	//	                     candidate amount that is not positive
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          speech recognition is not configured or is unreachable
 	//
 	// Degradation is not an error: when the LLM is down or over budget, the response
 	// comes back from the deterministic matcher with LEVEL_NONE or LEVEL_DICTIONARY.
