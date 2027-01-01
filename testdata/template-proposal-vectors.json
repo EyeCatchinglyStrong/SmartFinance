@@ -1,0 +1,492 @@
+{
+  "vectors": [
+    {
+      "name": "one field on each line",
+      "yaml": "id: \"bank-mellat.other_nhfaml.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه\\\\s+(?P<dir>خرید)\\\\s+مبلغ\\\\s*:\\\\s*(?P<amount>[0-9,]+)\\\\s*(?:ريال|ریال)\\\\s+کارت\\\\s*:\\\\s*[\\\\s*]+[0-9]*(?P<card_last>[0-9]{4})\\\\s+پذیرنده\\\\s*:\\\\s*(?P<merchant>[^\\\\n]+?)\\\\s+مانده\\\\s*:\\\\s*(?P<balance>[0-9,]+)\\\\s*(?:ريال|ریال)\"\nfields:\n  amount: {group: amount, normalize: [strip_separators]}\n  direction: {group: dir, map: {\"خرید\": debit}}\n  last4: {group: card_last}\n  merchant: {group: merchant, normalize: [trim]}\n  balance: {group: balance, normalize: [strip_separators]}\ntype: other\nfixtures:\n  - input: \"بانک نمونه\\nخرید مبلغ: 1,250,000 ریال\\nکارت: **1234\\nپذیرنده: کافه نمونه\\nمانده: 18,400,000 ریال\\n1405/10/11\"\n    expect: {direction: debit, amount_minor: 1250000, last4: \"1234\", merchant_text: \"کافه نمونه\", balance_after_minor: 18400000}\n  - input: \"بانک نمونه\\nخرید مبلغ: 480,000 ریال\\nکارت: ****000005678\\nپذیرنده: سوپرمارکت نمونه\\nمانده: 7,920,000 ریال\\n1405/10/11\"\n    expect: {direction: debit, amount_minor: 480000, last4: \"5678\", merchant_text: \"سوپرمارکت نمونه\", balance_after_minor: 7920000}\n  - input: \"بانک نمونه\\nخرید مبلغ: 36,700,000 ریال\\nکارت: **00000000009012\\nپذیرنده: داروخانه نمونه\\nمانده: 152,600,000 ریال\\n1405/10/11\"\n    expect: {direction: debit, amount_minor: 36700000, last4: \"9012\", merchant_text: \"داروخانه نمونه\", balance_after_minor: 152600000}\n",
+      "template": {
+        "id": "bank-mellat.other_nhfaml.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه\\s+(?P<dir>خرید)\\s+مبلغ\\s*:\\s*(?P<amount>[0-9,]+)\\s*(?:ريال|ریال)\\s+کارت\\s*:\\s*[\\s*]+[0-9]*(?P<card_last>[0-9]{4})\\s+پذیرنده\\s*:\\s*(?P<merchant>[^\\n]+?)\\s+مانده\\s*:\\s*(?P<balance>[0-9,]+)\\s*(?:ريال|ریال)",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "خرید": "debit"
+            }
+          },
+          "last4": {
+            "group": "card_last"
+          },
+          "merchant": {
+            "group": "merchant",
+            "normalize": [
+              "trim"
+            ]
+          },
+          "balance": {
+            "group": "balance",
+            "normalize": [
+              "strip_separators"
+            ]
+          }
+        },
+        "type": "other"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه\nخرید مبلغ: 878,000 ریال\nکارت: **7305\nپذیرنده: شهر کتاب (ونک)\nمانده: 8,608,000 ریال\n1405/11/04",
+          "expect": {
+            "amount_minor": 878000,
+            "direction": "debit",
+            "merchant_text": "شهر کتاب (ونک)",
+            "last4": "7305",
+            "balance_after_minor": 8608000
+          }
+        },
+        {
+          "input": "بانک نمونه\nخرید مبلغ: 359,000 ریال\nکارت: ****7722\nپذیرنده: Snapp\nمانده: 96,706,000 ریال\n1405/12/12",
+          "expect": {
+            "amount_minor": 359000,
+            "direction": "debit",
+            "merchant_text": "Snapp",
+            "last4": "7722",
+            "balance_after_minor": 96706000
+          }
+        },
+        {
+          "input": "بانک نمونه\nخرید مبلغ: 1,000 ریال\nکارت: **4472\nپذیرنده: کافه-رستوران سنتی\nمانده: 279,764,000 ریال\n1405/03/17",
+          "expect": {
+            "amount_minor": 1000,
+            "direction": "debit",
+            "merchant_text": "کافه-رستوران سنتی",
+            "last4": "4472",
+            "balance_after_minor": 279764000
+          }
+        },
+        {
+          "input": "بانک نمونه\nخرید مبلغ: 30,049,000 ریال\nکارت: **7816\nپذیرنده: رستوران شماره 24\nمانده: 3,498,000 ریال\n1405/08/25",
+          "expect": {
+            "amount_minor": 30049000,
+            "direction": "debit",
+            "merchant_text": "رستوران شماره 24",
+            "last4": "7816",
+            "balance_after_minor": 3498000
+          }
+        },
+        {
+          "input": "بانک نمونه\nخرید مبلغ: 974,121,000 ریال\nکارت: **4892\nپذیرنده: «دیجی کالا»\nمانده: 4,973,000 ریال\n1405/05/19",
+          "expect": {
+            "amount_minor": 974121000,
+            "direction": "debit",
+            "merchant_text": "«دیجی کالا»",
+            "last4": "4892",
+            "balance_after_minor": 4973000
+          }
+        }
+      ]
+    },
+    {
+      "name": "one line in Persian digits",
+      "yaml": "id: \"bank-mellat.other_pimedd.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه\\\\s+حساب\\\\s*:\\\\s*[0-9]*(?P<card_last>[0-9]{4})\\\\s+(?P<dir>واریز)\\\\s+(?P<amount>[0-9,٬]+)\\\\s+مانده\\\\s*:\\\\s*(?P<balance>[0-9,٬]+)\"\nfields:\n  amount: {group: amount, normalize: [strip_separators]}\n  direction: {group: dir, map: {\"واریز\": credit}}\n  last4: {group: card_last}\n  balance: {group: balance, normalize: [strip_separators]}\ntype: other\nfixtures:\n  - input: \"بانک نمونه حساب:1234 واریز 1٬250٬000 مانده:18٬400٬000 10/10-10:15\"\n    expect: {last4: \"1234\", direction: credit, amount_minor: 1250000, balance_after_minor: 18400000}\n  - input: \"بانک نمونه حساب:000005678 واریز 480٬000 مانده:7٬920٬000 10/10-10:15\"\n    expect: {last4: \"5678\", direction: credit, amount_minor: 480000, balance_after_minor: 7920000}\n  - input: \"بانک نمونه حساب:00000000009012 واریز 36٬700٬000 مانده:152٬600٬000 10/10-10:15\"\n    expect: {last4: \"9012\", direction: credit, amount_minor: 36700000, balance_after_minor: 152600000}\n",
+      "template": {
+        "id": "bank-mellat.other_pimedd.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه\\s+حساب\\s*:\\s*[0-9]*(?P<card_last>[0-9]{4})\\s+(?P<dir>واریز)\\s+(?P<amount>[0-9,٬]+)\\s+مانده\\s*:\\s*(?P<balance>[0-9,٬]+)",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "واریز": "credit"
+            }
+          },
+          "last4": {
+            "group": "card_last"
+          },
+          "balance": {
+            "group": "balance",
+            "normalize": [
+              "strip_separators"
+            ]
+          }
+        },
+        "type": "other"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه حساب:۳۰۰۱۵۳۴۵۷۰۴۶ واریز ۵۱٬۶۶۹٬۰۰۰ مانده:۱۶۵٬۰۷۹٬۰۰۰ ۲/۲۸-۱۹:۱۵",
+          "expect": {
+            "amount_minor": 51669000,
+            "direction": "credit",
+            "last4": "7046",
+            "balance_after_minor": 165079000
+          }
+        },
+        {
+          "input": "بانک نمونه حساب:۶۴۴۲۳۵۶۸۳۶۶۷ واریز ۲۷۶٬۰۱۷٬۰۰۰ مانده:۲۷۲٬۰۰۰ ۹/۲۸-۱۵:۱۵",
+          "expect": {
+            "amount_minor": 276017000,
+            "direction": "credit",
+            "last4": "3667",
+            "balance_after_minor": 272000
+          }
+        },
+        {
+          "input": "بانک نمونه حساب:۳۱۴۱۱۱۵۵۱۴۸۴ واریز ۵۰٬۹۲۳٬۰۰۰ مانده:۲۴٬۰۰۰ ۵/۵-۱۷:۱۵",
+          "expect": {
+            "amount_minor": 50923000,
+            "direction": "credit",
+            "last4": "1484",
+            "balance_after_minor": 24000
+          }
+        },
+        {
+          "input": "بانک نمونه حساب:۸۵۳۴۵۳۷۱۰۲۹۸ واریز ۹٬۰۰۰ مانده:۸٬۶۰۷٬۰۰۰ ۱/۱۲-۱۶:۱۵",
+          "expect": {
+            "amount_minor": 9000,
+            "direction": "credit",
+            "last4": "0298",
+            "balance_after_minor": 8607000
+          }
+        },
+        {
+          "input": "بانک نمونه حساب:۸۲۹۴۰۲۵۶۰۸۸۵ واریز ۳۰٬۹۰۶٬۰۰۰ مانده:۹۴۷٬۰۰۰ ۱۰/۱۳-۱۱:۱۵",
+          "expect": {
+            "amount_minor": 30906000,
+            "direction": "credit",
+            "last4": "0885",
+            "balance_after_minor": 947000
+          }
+        }
+      ]
+    },
+    {
+      "name": "only a sign tells the direction",
+      "yaml": "id: \"bank-mellat.account_kmhfja.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه\\\\s+کارت\\\\s*:\\\\s*[\\\\s*]+[0-9]*(?P<card_last>[0-9]{4})\\\\s+(?P<amount>[0-9,]+)\\\\s*(?P<dir>[+-])\\\\s+موجودی\\\\s+کارت\\\\s+\\\\*+[0-9]+\\\\s*:\\\\s*(?P<balance>[0-9,]+)\"\nfields:\n  amount: {group: amount, normalize: [strip_separators]}\n  direction: {group: dir, map: {\"+\": credit, \"-\": debit}}\n  last4: {group: card_last}\n  balance: {group: balance, normalize: [strip_separators]}\ntype: from_direction\nfixtures:\n  - input: \"بانک نمونه\\nکارت:**1234\\n1,250,000-\\nموجودی کارت ****1234:18,400,000\\n10/10-10:15\"\n    expect: {last4: \"1234\", amount_minor: 1250000, direction: debit, balance_after_minor: 18400000}\n  - input: \"بانک نمونه\\nکارت:****000005678\\n480,000+\\nموجودی کارت ****000005678:7,920,000\\n10/10-10:15\"\n    expect: {last4: \"5678\", amount_minor: 480000, direction: credit, balance_after_minor: 7920000}\n  - input: \"بانک نمونه\\nکارت:**00000000009012\\n36,700,000-\\nموجودی کارت ****00000000009012:152,600,000\\n10/10-10:15\"\n    expect: {last4: \"9012\", amount_minor: 36700000, direction: debit, balance_after_minor: 152600000}\n",
+      "template": {
+        "id": "bank-mellat.account_kmhfja.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه\\s+کارت\\s*:\\s*[\\s*]+[0-9]*(?P<card_last>[0-9]{4})\\s+(?P<amount>[0-9,]+)\\s*(?P<dir>[+-])\\s+موجودی\\s+کارت\\s+\\*+[0-9]+\\s*:\\s*(?P<balance>[0-9,]+)",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "+": "credit",
+              "-": "debit"
+            }
+          },
+          "last4": {
+            "group": "card_last"
+          },
+          "balance": {
+            "group": "balance",
+            "normalize": [
+              "strip_separators"
+            ]
+          }
+        },
+        "type": "from_direction"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه\nکارت:**9663\n1,592,000-\nموجودی کارت ****9663:37,000\n8/28-21:15",
+          "expect": {
+            "amount_minor": 1592000,
+            "direction": "debit",
+            "last4": "9663",
+            "balance_after_minor": 37000
+          }
+        },
+        {
+          "input": "بانک نمونه\nکارت:**6149\n4,255,000-\nموجودی کارت ****6149:5,000\n6/24-11:15",
+          "expect": {
+            "amount_minor": 4255000,
+            "direction": "debit",
+            "last4": "6149",
+            "balance_after_minor": 5000
+          }
+        },
+        {
+          "input": "بانک نمونه\nکارت:****0604\n1,287,000+\nموجودی کارت ****0604:4,000\n3/9-22:15",
+          "expect": {
+            "amount_minor": 1287000,
+            "direction": "credit",
+            "last4": "0604",
+            "balance_after_minor": 4000
+          }
+        },
+        {
+          "input": "بانک نمونه\nکارت:**7248\n615,610,000+\nموجودی کارت ****7248:19,000\n1/20-21:15",
+          "expect": {
+            "amount_minor": 615610000,
+            "direction": "credit",
+            "last4": "7248",
+            "balance_after_minor": 19000
+          }
+        },
+        {
+          "input": "بانک نمونه\nکارت:****8242\n10,000+\nموجودی کارت ****8242:6,516,000\n10/6-16:15",
+          "expect": {
+            "amount_minor": 10000,
+            "direction": "credit",
+            "last4": "8242",
+            "balance_after_minor": 6516000
+          }
+        }
+      ]
+    },
+    {
+      "name": "toman without separators",
+      "yaml": "id: \"bank-mellat.other_ofepkf.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه،\\\\s+از\\\\s+(?P<merchant>[^\\\\n]+?)،\\\\s+(?P<dir>برداشت)\\\\s+(?P<amount>[0-9,]+)\\\\s*تومان\"\nfields:\n  amount: {group: amount, normalize: [strip_separators, toman_to_rial]}\n  direction: {group: dir, map: {\"برداشت\": debit}}\n  merchant: {group: merchant, normalize: [trim]}\ntype: other\nfixtures:\n  - input: \"بانک نمونه، از کافه نمونه، برداشت 1,250,000 تومان، 1405/10/11\"\n    expect: {merchant_text: \"کافه نمونه\", direction: debit, amount_minor: 12500000}\n  - input: \"بانک نمونه، از سوپرمارکت نمونه، برداشت 480,000 تومان، 1405/10/11\"\n    expect: {merchant_text: \"سوپرمارکت نمونه\", direction: debit, amount_minor: 4800000}\n  - input: \"بانک نمونه، از داروخانه نمونه، برداشت 36,700,000 تومان، 1405/10/11\"\n    expect: {merchant_text: \"داروخانه نمونه\", direction: debit, amount_minor: 367000000}\n",
+      "template": {
+        "id": "bank-mellat.other_ofepkf.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه،\\s+از\\s+(?P<merchant>[^\\n]+?)،\\s+(?P<dir>برداشت)\\s+(?P<amount>[0-9,]+)\\s*تومان",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators",
+              "toman_to_rial"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "برداشت": "debit"
+            }
+          },
+          "merchant": {
+            "group": "merchant",
+            "normalize": [
+              "trim"
+            ]
+          }
+        },
+        "type": "other"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه، از کافه لمیز، برداشت ۱۴۰۰۰ تومان، ۱۴۰۵/۰۳/۱۷",
+          "expect": {
+            "amount_minor": 140000,
+            "direction": "debit",
+            "merchant_text": "کافه لمیز"
+          }
+        },
+        {
+          "input": "بانک نمونه، از کافه-رستوران سنتی، برداشت ۷۰۰۰ تومان، ۱۴۰۵/۰۹/۱۷",
+          "expect": {
+            "amount_minor": 70000,
+            "direction": "debit",
+            "merchant_text": "کافه-رستوران سنتی"
+          }
+        },
+        {
+          "input": "بانک نمونه، از Snapp، برداشت ۴۴۰۶۱۸۰۰۰ تومان، ۱۴۰۵/۱۰/۱۳",
+          "expect": {
+            "amount_minor": 4406180000,
+            "direction": "debit",
+            "merchant_text": "Snapp"
+          }
+        },
+        {
+          "input": "بانک نمونه، از «دیجی کالا»، برداشت ۶۹۰۰۰ تومان، ۱۴۰۵/۰۳/۰۱",
+          "expect": {
+            "amount_minor": 690000,
+            "direction": "debit",
+            "merchant_text": "«دیجی کالا»"
+          }
+        },
+        {
+          "input": "بانک نمونه، از شهر کتاب (ونک)، برداشت ۱۸۰۹۰۰۰ تومان، ۱۴۰۵/۰۶/۰۳",
+          "expect": {
+            "amount_minor": 18090000,
+            "direction": "debit",
+            "merchant_text": "شهر کتاب (ونک)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a balance behind its account",
+      "yaml": "id: \"bank-mellat.other_hnonff.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه\\\\s+-\\\\s+واریز\\\\s+مبلغ\\\\s+(?P<dir>[+-])\\\\s*(?P<amount>[0-9,،]+)\\\\s*(?:ريال|ریال)\\\\s+-\\\\s+با\\\\s+تشکر\\\\s+از\\\\s+شما\\\\s+-\\\\s+مانده\\\\s+حساب\\\\s+[0-9]*(?P<card_last>[0-9]{4})\\\\s*:\\\\s*(?P<balance>[0-9,،]+)\\\\s*(?:ريال|ریال)\"\nfields:\n  amount: {group: amount, normalize: [strip_separators]}\n  direction: {group: dir, map: {\"+\": credit, \"-\": debit}}\n  last4: {group: card_last}\n  balance: {group: balance, normalize: [strip_separators]}\ntype: other\nfixtures:\n  - input: \"بانک نمونه - واریز مبلغ +1،250،000 ريال - با تشکر از شما - مانده حساب 1234 : 18،400،000 ريال\"\n    expect: {direction: credit, amount_minor: 1250000, last4: \"1234\", balance_after_minor: 18400000}\n  - input: \"بانک نمونه - واریز مبلغ +480،000 ريال - با تشکر از شما - مانده حساب 000005678 : 7،920،000 ريال\"\n    expect: {direction: credit, amount_minor: 480000, last4: \"5678\", balance_after_minor: 7920000}\n  - input: \"بانک نمونه - واریز مبلغ +36،700،000 ريال - با تشکر از شما - مانده حساب 00000000009012 : 152،600،000 ريال\"\n    expect: {direction: credit, amount_minor: 36700000, last4: \"9012\", balance_after_minor: 152600000}\n",
+      "template": {
+        "id": "bank-mellat.other_hnonff.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه\\s+-\\s+واریز\\s+مبلغ\\s+(?P<dir>[+-])\\s*(?P<amount>[0-9,،]+)\\s*(?:ريال|ریال)\\s+-\\s+با\\s+تشکر\\s+از\\s+شما\\s+-\\s+مانده\\s+حساب\\s+[0-9]*(?P<card_last>[0-9]{4})\\s*:\\s*(?P<balance>[0-9,،]+)\\s*(?:ريال|ریال)",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "+": "credit",
+              "-": "debit"
+            }
+          },
+          "last4": {
+            "group": "card_last"
+          },
+          "balance": {
+            "group": "balance",
+            "normalize": [
+              "strip_separators"
+            ]
+          }
+        },
+        "type": "other"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه - واریز مبلغ +907،000 ريال - با تشکر از شما - مانده حساب 123450669 : 96،000 ريال",
+          "expect": {
+            "amount_minor": 907000,
+            "direction": "credit",
+            "balance_after_minor": 96000,
+            "last4": "0669"
+          }
+        },
+        {
+          "input": "بانک نمونه - واریز مبلغ +3،000 ريال - با تشکر از شما - مانده حساب 123458513 : 41،000 ريال",
+          "expect": {
+            "amount_minor": 3000,
+            "direction": "credit",
+            "balance_after_minor": 41000,
+            "last4": "8513"
+          }
+        },
+        {
+          "input": "بانک نمونه - واریز مبلغ +77،000 ريال - با تشکر از شما - مانده حساب 123455779 : 919،721،000 ريال",
+          "expect": {
+            "amount_minor": 77000,
+            "direction": "credit",
+            "balance_after_minor": 919721000,
+            "last4": "5779"
+          }
+        },
+        {
+          "input": "بانک نمونه - واریز مبلغ +10،000 ريال - با تشکر از شما - مانده حساب 123452209 : 32،643،000 ريال",
+          "expect": {
+            "amount_minor": 10000,
+            "direction": "credit",
+            "balance_after_minor": 32643000,
+            "last4": "2209"
+          }
+        },
+        {
+          "input": "بانک نمونه - واریز مبلغ +742،031،000 ريال - با تشکر از شما - مانده حساب 123456999 : 4،000 ريال",
+          "expect": {
+            "amount_minor": 742031000,
+            "direction": "credit",
+            "balance_after_minor": 4000,
+            "last4": "6999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a transfer",
+      "yaml": "id: \"bank-mellat.account_lmlnag.v1\"\nbank_id: \"bank-mellat\"\nchannel: any\npriority: 200\npattern: \"بانک\\\\s+نمونه\\\\s+انتقال\\\\s+(?P<dir>[+-])\\\\s*(?P<amount>[0-9,]+)\\\\s*(?:ريال|ریال)\\\\s+حساب\\\\s+[0-9]*(?P<card_last>[0-9]{4})\"\nfields:\n  amount: {group: amount, normalize: [strip_separators]}\n  direction: {group: dir, map: {\"+\": credit, \"-\": debit}}\n  last4: {group: card_last}\ntype: from_direction\nfixtures:\n  - input: \"بانک نمونه\\nانتقال -1,250,000 ریال\\nحساب 1234\\n1405/10/11\"\n    expect: {direction: debit, amount_minor: 1250000, last4: \"1234\"}\n  - input: \"بانک نمونه\\nانتقال +480,000 ریال\\nحساب 000005678\\n1405/10/11\"\n    expect: {direction: credit, amount_minor: 480000, last4: \"5678\"}\n  - input: \"بانک نمونه\\nانتقال -36,700,000 ریال\\nحساب 00000000009012\\n1405/10/11\"\n    expect: {direction: debit, amount_minor: 36700000, last4: \"9012\"}\n",
+      "template": {
+        "id": "bank-mellat.account_lmlnag.v1",
+        "bank_id": "bank-mellat",
+        "channel": "any",
+        "priority": 200,
+        "pattern": "بانک\\s+نمونه\\s+انتقال\\s+(?P<dir>[+-])\\s*(?P<amount>[0-9,]+)\\s*(?:ريال|ریال)\\s+حساب\\s+[0-9]*(?P<card_last>[0-9]{4})",
+        "fields": {
+          "amount": {
+            "group": "amount",
+            "normalize": [
+              "strip_separators"
+            ]
+          },
+          "direction": {
+            "group": "dir",
+            "map": {
+              "+": "credit",
+              "-": "debit"
+            }
+          },
+          "last4": {
+            "group": "card_last"
+          }
+        },
+        "type": "from_direction"
+      },
+      "messages": [
+        {
+          "input": "بانک نمونه\nانتقال +۳,۴۷۳,۰۰۰ ریال\nحساب ۸۵۸۷۸۳۰۹۸۶۳۶\n۱۴۰۵/۰۲/۰۵",
+          "expect": {
+            "amount_minor": 3473000,
+            "direction": "credit",
+            "last4": "8636"
+          }
+        },
+        {
+          "input": "بانک نمونه\nانتقال -۱۶۱,۰۰۰ ریال\nحساب ۷۵۸۸۴۱۳۴۴۵۲۹\n۱۴۰۵/۰۹/۲۲",
+          "expect": {
+            "amount_minor": 161000,
+            "direction": "debit",
+            "last4": "4529"
+          }
+        },
+        {
+          "input": "بانک نمونه\nانتقال -۲,۰۰۰ ریال\nحساب ۸۱۹۴۱۰۱۱۷۵۲\n۱۴۰۵/۱۱/۰۳",
+          "expect": {
+            "amount_minor": 2000,
+            "direction": "debit",
+            "last4": "1752"
+          }
+        },
+        {
+          "input": "بانک نمونه\nانتقال -۴,۷۵۵,۰۰۰ ریال\nحساب ۷۷۹۷۲۲۱۴۴۴۵۴\n۱۴۰۵/۰۳/۲۱",
+          "expect": {
+            "amount_minor": 4755000,
+            "direction": "debit",
+            "last4": "4454"
+          }
+        },
+        {
+          "input": "بانک نمونه\nانتقال -۴۱,۰۰۰ ریال\nحساب ۱۷۸۴۹۷۳۹۵۸۲\n۱۴۰۵/۰۸/۲۷",
+          "expect": {
+            "amount_minor": 41000,
+            "direction": "debit",
+            "last4": "9582"
+          }
+        }
+      ]
+    }
+  ]
+}
