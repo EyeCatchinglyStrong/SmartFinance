@@ -1,10 +1,11 @@
 import 'dart:convert';
 
-import 'package:cryptography/cryptography.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../../../core/catalog/fallback_catalog.dart';
+import '../../../core/catalog/pinned_keys.dart';
 import '../../../ingestion/classify/template_hint_classifier.dart';
 import '../../../ingestion/classify/transaction_classifier.dart';
 import '../../../ingestion/privacy/merchant_key.dart';
@@ -16,17 +17,10 @@ import 'notification_repository.dart';
 import '../app_database.dart';
 import 'ingestion_repository.dart';
 
-const _catalogPublicKey = 'WSufVRO8OQYZnVVxajfEnZCS8UeZUBRrjylctH6h87U';
-
 Future<IngestionRepository> openBundledIngestion(
   Future<AppDatabase> database, [
   CoreApiClient? api,
-]) => _openBundledIngestion(
-  database,
-  api,
-  const String.fromEnvironment('CATALOG_UPDATE_PUBLIC_KEY'),
-  const String.fromEnvironment('CATALOG_UPDATE_KEY_ID'),
-);
+]) => _openBundledIngestion(database, api, const PinnedKeys(), rootBundle);
 
 @visibleForTesting
 Future<IngestionRepository> openBundledIngestionForTesting(
@@ -34,34 +28,70 @@ Future<IngestionRepository> openBundledIngestionForTesting(
   CoreApiClient? api, {
   required String updatePublicKey,
   required String updateKeyId,
-}) => _openBundledIngestion(database, api, updatePublicKey, updateKeyId);
+  AssetBundle? baselineAssets,
+  bool debugBuild = false,
+}) => _openBundledIngestion(
+  database,
+  api,
+  PinnedKeys(
+    currentKey: updatePublicKey,
+    currentId: updateKeyId,
+    debugBuild: debugBuild,
+  ),
+  baselineAssets ?? rootBundle,
+);
+
+Future<Map<String, dynamic>> _localCatalog(
+  AppDatabase db,
+  PinnedKeys keys,
+  AssetBundle assets,
+) async {
+  final cached = await (db.select(
+    db.templateBundles,
+  )..where((row) => row.isActive.equals(1))).getSingleOrNull();
+  if (cached != null) {
+    try {
+      await verifyCatalog(
+        utf8.encode(cached.bundleJson),
+        cached.signature,
+        keys.lookup(cached.keyId),
+      );
+      final catalog = jsonDecode(cached.bundleJson) as Map<String, dynamic>;
+      if (catalog['bundle_version'] == cached.version &&
+          catalog['taxonomy_version'] == cached.taxonomyVersion) {
+        return catalog;
+      }
+    } on Object {
+      // A damaged cache or a retired key must not hide a valid baseline.
+    }
+    // Keep the version row for raw messages that reference it.
+    await (db.update(db.templateBundles)..where(
+          (row) =>
+              row.version.equals(cached.version) &
+              row.verifiedAt.equals(cached.verifiedAt),
+        ))
+        .write(const TemplateBundlesCompanion(isActive: Value(0)));
+  }
+  try {
+    final loaded = await assets.load('assets/catalog/bundle.v1.json');
+    final bytes = loaded.buffer.asUint8List(
+      loaded.offsetInBytes,
+      loaded.lengthInBytes,
+    );
+    final signature = await assets.loadString('assets/catalog/bundle.v1.sig');
+    await verifyCatalog(bytes, signature, baselinePublicKey);
+    return jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+  } on Object {
+    return fallbackCatalog;
+  }
+}
 
 Future<IngestionRepository> _openBundledIngestion(
   Future<AppDatabase> database,
   CoreApiClient? api,
-  String updatePublicKey,
-  String updateKeyId,
+  PinnedKeys keys,
+  AssetBundle assets,
 ) async {
-  final loaded = await rootBundle.load('assets/catalog/bundle.v1.json');
-  final bytes = loaded.buffer.asUint8List(
-    loaded.offsetInBytes,
-    loaded.lengthInBytes,
-  );
-  final encodedSignature = await rootBundle.loadString(
-    'assets/catalog/bundle.v1.sig',
-  );
-  final verified = await Ed25519().verify(
-    bytes,
-    signature: Signature(
-      base64Url.decode(base64Url.normalize(encodedSignature.trim())),
-      publicKey: SimplePublicKey(
-        base64Url.decode(base64Url.normalize(_catalogPublicKey)),
-        type: KeyPairType.ed25519,
-      ),
-    ),
-  );
-  if (!verified)
-    throw const FormatException('Bundled catalog signature mismatch.');
   final db = await database;
   final dictionary = jsonDecode(
     await rootBundle.loadString('assets/catalog/merchant_seed_v1.json'),
@@ -71,40 +101,26 @@ Future<IngestionRepository> _openBundledIngestion(
       for (final name in entry['names'] as List)
         merchantKey(name as String): entry['category_id'] as String,
   };
-  var catalog = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-  final cached = await (db.select(
-    db.templateBundles,
-  )..where((row) => row.isActive.equals(1))).getSingleOrNull();
-  if (cached != null)
-    catalog = jsonDecode(cached.bundleJson) as Map<String, dynamic>;
+  var catalog = await _localCatalog(db, keys, assets);
   final settings = SettingsRepository(db);
   final now = DateTime.now().millisecondsSinceEpoch;
   final lastCheck = await settings.lastTemplateCheckAt();
   if (api != null &&
-      (lastCheck == null ||
+      (catalog['bundle_version'] == 0 ||
+          lastCheck == null ||
           now - lastCheck >= const Duration(hours: 6).inMilliseconds)) {
     try {
       final current = catalog['bundle_version'] as int;
-      final update = await api.getTemplateBundle(since: current);
+      final update = await api.getTemplateBundle(
+        since: current == 0 ? null : current,
+      );
+      // Rejected responses count toward the polling limit too. Without a
+      // usable catalog the next launch must always get a chance to recover.
+      if (current > 0) await settings.setLastTemplateCheckAt(now);
       if (update != null && update.bundleVersion > current) {
-        final key = updatePublicKey;
-        final keyId = updateKeyId;
-        if (key.isEmpty || keyId.isEmpty || update.keyId != keyId) {
-          throw const FormatException('Unknown catalog signing key');
-        }
+        final key = keys.lookup(update.keyId);
         final raw = base64Url.decode(base64Url.normalize(update.bundle));
-        if (!await Ed25519().verify(
-          raw,
-          signature: Signature(
-            base64Url.decode(base64Url.normalize(update.signature)),
-            publicKey: SimplePublicKey(
-              base64Url.decode(base64Url.normalize(key)),
-              type: KeyPairType.ed25519,
-            ),
-          ),
-        )) {
-          throw const FormatException('Invalid catalog signature');
-        }
+        await verifyCatalog(raw, update.signature, key);
         final json = utf8.decode(raw);
         final next = jsonDecode(json) as Map<String, dynamic>;
         if (next['bundle_version'] != update.bundleVersion ||
@@ -198,7 +214,7 @@ Future<IngestionRepository> _openBundledIngestion(
           );
           await db
               .into(db.templateBundles)
-              .insert(
+              .insertOnConflictUpdate(
                 TemplateBundlesCompanion.insert(
                   version: Value(update.bundleVersion),
                   taxonomyVersion: update.taxonomyVersion,
@@ -215,7 +231,9 @@ Future<IngestionRepository> _openBundledIngestion(
         });
         catalog = jsonDecode(committedBundleJson) as Map<String, dynamic>;
       }
-      await settings.setLastTemplateCheckAt(now);
+      if (current == 0 && catalog['bundle_version'] != 0) {
+        await settings.setLastTemplateCheckAt(now);
+      }
     } catch (_) {
       // Continue parsing offline with the last verified catalog.
     }
@@ -223,7 +241,9 @@ Future<IngestionRepository> _openBundledIngestion(
   return IngestionRepository(
     db,
     catalog,
-    _CascadeClassifier(RuleRepository(db), categories),
+    catalog['bundle_version'] == 0
+        ? const TemplateHintClassifier()
+        : _CascadeClassifier(RuleRepository(db), categories),
   );
 }
 

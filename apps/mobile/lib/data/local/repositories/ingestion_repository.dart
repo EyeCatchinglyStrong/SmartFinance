@@ -44,6 +44,8 @@ class IngestionRepository {
   final TransactionClassifier _classifier;
   final int _bundleVersion;
 
+  bool get fallbackOnly => _bundleVersion == 0;
+
   // Short-lived in-memory merchant hints extracted from dynamic-OTP ("رمز پویا")
   // SMS messages (keyed by amountMinor, 10 min TTL). OTP codes are never read
   // or stored, and the raw OTP body is still purged by ignore rules.
@@ -278,7 +280,7 @@ class IngestionRepository {
         );
       } else {
         await stats.record(day: day, templateId: resolvedBank, fallback: 1);
-        if (await settings.skeletonUploadConsent()) {
+        if (!fallbackOnly && await settings.skeletonUploadConsent()) {
           final candidate = SkeletonCandidateDetector.detect(
             senderId: sender,
             body: body,
