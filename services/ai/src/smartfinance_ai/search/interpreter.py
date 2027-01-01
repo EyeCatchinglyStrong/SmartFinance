@@ -10,8 +10,11 @@ Cheapest first, like the classification cascade (ADR-0005):
 
 Without the LLM the closest categories are the answer, with a lower confidence.
 
+A name the catalog does not know, of a shop or a person, is searched as text: the user wants
+that one, and not every row of its kind.
+
 A row has to pass every part of the filter, so a part that is wrong or that repeats another one
-hides rows the user asked for. That is why words the filter covers are not searched as text.
+hides rows the user asked for. That is why a filter has names, or categories, and never both.
 
 A query that holds personal data is refused. No query is logged or stored.
 """
@@ -20,7 +23,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 from smartfinance_ai.knowledge.dictionary import MerchantDictionary, seed_entries
@@ -31,7 +34,7 @@ from smartfinance_ai.privacy import Stage, pii_gate, redact, strip_placeholders
 from smartfinance_ai.prompts import Prompt, load_prompt
 from smartfinance_ai.search.jalali_ranges import DateRange, JalaliDate, describe_dates, find_dates
 from smartfinance_ai.search.money_phrases import AmountRange, describe_amounts, find_amounts
-from smartfinance_ai.search.query_words import is_noise, stated_direction, stem
+from smartfinance_ai.search.query_words import is_noise, is_someone, stated_direction, stem
 from smartfinance_ai.search.semantic import (
     MAX_QUERY_CHARS,
     MerchantMatch,
@@ -117,12 +120,12 @@ class _Reading:
     # Words that nothing accounts for.
     left: tuple[str, ...]
 
-    def is_complete(self, *, is_list: bool) -> bool:
+    def is_complete(self, things: int) -> bool:
         """Whether the words need no model: all are known, and they belong together."""
         if self.left:
             return False
         meanings = {*self.category_ids, *(m.category_id for m in self.merchants)}
-        return is_list or len(meanings) <= 1 or not self.category_ids
+        return things > 1 or len(meanings) <= 1 or not self.category_ids
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,13 +180,13 @@ class LedgerQueryInterpreter:
 
         reading = self._look_up(rest)
         ruled = LedgerFilter(direction=stated_direction(rest), dates=dates, amounts=amounts)
-        is_list = not _JOINERS.isdisjoint(rest)
+        things = 1 + sum(word in _JOINERS for word in rest)  # «اسنپ و رستوران» is two
         # «هزینه عیدی»: the catalog knows it as income, but this one was given.
         fits = self._direction(reading.category_ids) in ("", ruled.direction) or not ruled.direction
-        if fits and reading.is_complete(is_list=is_list):
+        if fits and reading.is_complete(things):
             choice = _Choice(reading.category_ids, reading.merchants)
             known = (*reading.category_ids, *_keys(reading.merchants))
-            chosen = _one_kind(choice, is_list=is_list)
+            chosen = _one_kind(choice, things)
             return self._result(ruled, chosen, RULES_CONFIDENCE, RULES, "", known)
 
         used = date_words | amount_words
@@ -208,7 +211,7 @@ class LedgerQueryInterpreter:
                 provenance = (answer.model_id, self._prompt.ref, retrieved)
                 if not answer.data.get("about_transactions"):
                     return Interpretation(LedgerFilter(), "", 0.0, *provenance)
-                chosen = _one_kind(_checked(answer.data, offered, text), is_list=is_list)
+                chosen = _one_kind(self._checked(answer.data, offered, text), things)
                 return self._result(ruled, chosen, LLM_CONFIDENCE, *provenance)
 
         closest = self._closest(reading, found)
@@ -286,6 +289,40 @@ class LedgerQueryInterpreter:
         )
         return f"{label_fa} ({label_en})"
 
+    def _checked(self, answer: dict[str, Any], offered: _Choice, text: str) -> _Choice:
+        """The LLM's choice without anything that was not offered or not in the query."""
+        categories, merchants = answer.get("category_ids", []), answer.get("merchants", [])
+        names = []
+        for name in map(str, answer.get("names", [])):
+            if category := self._terms.get(merchant_key(name)):
+                categories = [*categories, category]
+            elif found := self._name_in(text, name):
+                names.append(found)
+        direction = answer.get("direction")
+        return _Choice(
+            category_ids=tuple(c for c in offered.category_ids if c in categories),
+            merchants=tuple(
+                m
+                for m in offered.merchants
+                if m.name in merchants and not any(_is_part(m.name, of=name) for name in names)
+            ),
+            direction=direction if direction in (DEBIT, CREDIT) else "",
+            text_terms=tuple(dict.fromkeys(names))[:_MAX_TEXT_TERMS],
+        )
+
+    def _name_in(self, text: str, name: str) -> str:
+        """``name`` the way ``text`` writes it, without its kind («کافه»), or empty."""
+        words, wanted = split_words(text), split_words(name).texts
+        if all(is_noise(word) or is_someone(word) for word in wanted):
+            return ""
+        for start in range(len(words.texts) - len(wanted) + 1):
+            if words.texts[start : start + len(wanted)] == wanted:
+                end = start + len(wanted)
+                while start < end - 1 and merchant_key(words.texts[start]) in self._terms:
+                    start += 1
+                return words.without(set(range(len(words.texts))) - set(range(start, end)))
+        return ""
+
     def _closest(self, reading: _Reading, found: SearchResult) -> _Choice:
         """The answer without the LLM: the most certain evidence there is, and only that."""
         if reading.merchants:
@@ -340,26 +377,34 @@ class LedgerQueryInterpreter:
         return "، ".join(parts)
 
 
-def _one_kind(choice: _Choice, *, is_list: bool) -> _Choice:
-    """Merchants, or categories, or words to search for: a row would have to pass all of them.
+def _one_kind(choice: _Choice, things: int) -> _Choice:
+    """Names, or categories: a row would have to pass both.
 
-    Too many rows can be narrowed down. No rows look like a broken search.
+    ``things`` is how many the query lists. Too many rows can be narrowed down. No rows look like
+    a broken search.
     """
-    categories = dict.fromkeys(choice.category_ids)
-    own = dict.fromkeys(m.category_id for m in choice.merchants)
-    if own and is_list and not categories.keys() <= own.keys():
+    own = [m.category_id for m in choice.merchants]
+    named = len(choice.merchants) + len(choice.text_terms)
+    if choice.category_ids and named < things:
         # «اسنپ و رستوران»: every ride is more than asked, but it hides nothing.
-        return _Choice(category_ids=(*categories, *own), direction=choice.direction)
-    if own:  # the other words describe it: «اشتراک فیلیمو»
-        return _Choice(merchants=choice.merchants, direction=choice.direction)
-    if categories:
-        return replace(choice, text_terms=())
-    return choice
+        categories = tuple(dict.fromkeys([*choice.category_ids, *own]))
+        return _Choice(category_ids=categories, direction=choice.direction)
+    if choice.text_terms:
+        # One of them is enough for a row. A merchant too many only looked like the name.
+        merchants = choice.merchants if named <= things else ()
+        spellings = [name for m in merchants for name in m.names]
+        return _Choice(text_terms=(*choice.text_terms, *spellings), direction=choice.direction)
+    # The other words describe the merchant: «اشتراک فیلیمو».
+    return _Choice(merchants=choice.merchants, direction=choice.direction)
 
 
 def _clean(text: str) -> str:
     """Without long numbers: an order or a tracking number means nothing to a model."""
     return normalize_text(strip_placeholders(redact(text).text))
+
+
+def _is_part(name: str, *, of: str) -> bool:
+    return f" {' '.join(split_words(name).texts)} " in f" {' '.join(split_words(of).texts)} "
 
 
 def _keys(merchants: Iterable[_Merchant]) -> list[str]:
@@ -374,7 +419,7 @@ def _output_schema(offered: _Choice) -> dict[str, Any]:
         "about_transactions": {"type": "boolean"},
         "category_ids": some_of(offered.category_ids),
         "direction": {"type": "string", "enum": [DEBIT, CREDIT, "any"]},
-        "text_terms": {"type": "array", "items": {"type": "string"}},
+        "names": {"type": "array", "items": {"type": "string"}},
     }
     if offered.merchants:  # an empty enum is not valid
         properties["merchants"] = some_of([m.name for m in offered.merchants])
@@ -384,21 +429,3 @@ def _output_schema(offered: _Choice) -> dict[str, Any]:
         "required": list(properties),
         "additionalProperties": False,
     }
-
-
-def _checked(answer: dict[str, Any], offered: _Choice, text: str) -> _Choice:
-    """The LLM's choice without anything that was not offered or not in the query."""
-    categories, merchants = answer.get("category_ids", []), answer.get("merchants", [])
-    asked = f" {' '.join(split_words(text).texts)} "
-    terms = []
-    for term in answer.get("text_terms", []):
-        words = split_words(str(term)).texts
-        if f" {' '.join(words)} " in asked and not all(map(is_noise, words)):
-            terms.append(" ".join(words))
-    direction = answer.get("direction")
-    return _Choice(
-        category_ids=tuple(c for c in offered.category_ids if c in categories),
-        merchants=tuple(m for m in offered.merchants if m.name in merchants),
-        direction=direction if direction in (DEBIT, CREDIT) else "",
-        text_terms=tuple(dict.fromkeys(terms))[:_MAX_TEXT_TERMS],
-    )

@@ -38,6 +38,13 @@ _FILLER = frozenset(
         *("ها", "های", "هایی", "هایم", "هام", "هامو", "ای", "ام", "م", "ی"),
     }
 )
+_RELATIVES = frozenset(
+    {
+        *("مامان", "مادر", "بابا", "پدر", "خواهر", "برادر", "همسر", "شوهر", "زن", "خانم", "آقا"),
+        *("دوست", "رفیق", "بچه", "پسر", "دختر", "فامیل", "خانواده", "همکار"),
+        *("mom", "dad", "friend", "friends", "wife", "husband", "brother", "sister", "family"),
+    }
+)
 _NOISE = _DEBIT | _CREDIT | _FILLER | CURRENCY_WORDS
 # Written without a space: «خریدها», «خریدهای», «خریدام».
 _ENDINGS = ("هایی", "هایم", "هام", "های", "ها", "ای", "ام")
@@ -54,6 +61,11 @@ def stem(word: str) -> str:
 
 def is_noise(word: str) -> bool:
     return any(w in _NOISE for w in (word, stem(word)))
+
+
+def is_someone(word: str) -> bool:
+    """«مامان», «دوستم»: a person, but not by name."""
+    return any(w in _RELATIVES for w in (word, word.removesuffix("م"), stem(word)))
 
 
 def stated_direction(words: Iterable[str]) -> str:

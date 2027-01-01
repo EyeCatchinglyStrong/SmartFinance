@@ -63,6 +63,20 @@ async def test_each_part_is_scored_on_its_own(tmp_path: Path) -> None:
     assert "| right dates | 75.0% |" in report.to_markdown()
 
 
+async def test_the_old_keyword_search_is_scored_on_the_same_queries(tmp_path: Path) -> None:
+    coffee = {"category_ids": ["food.cafe"], "direction": "debit"}
+    cases = _cases(
+        tmp_path,
+        {"id": "same word", "query": "قهوه", **coffee},
+        {"id": "other words", "query": "لاته صبح‌ها", **coffee},
+    )
+
+    report = await evaluate_ledger_search(_interpreter(), cases, TAXONOMY, allow_llm=False)
+
+    assert report.keyword_categories == 0.5
+    assert "| right categories, keyword search | 50.0% |" in report.to_markdown()
+
+
 async def test_a_merchant_counts_with_any_of_its_spellings(tmp_path: Path) -> None:
     cases = _cases(
         tmp_path,

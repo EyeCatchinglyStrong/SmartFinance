@@ -77,7 +77,7 @@ def _answer(**fields: Any) -> dict[str, Any]:
         "category_ids": [],
         "merchants": [],
         "direction": "any",
-        "text_terms": [],
+        "names": [],
         **fields,
     }
 
@@ -288,7 +288,7 @@ class TestLlm:
             "category_ids",
             "merchants",
             "direction",
-            "text_terms",
+            "names",
         }
 
     async def test_a_query_about_something_else_gives_an_empty_filter(self) -> None:
@@ -302,7 +302,7 @@ class TestLlm:
         assert result.model_id == "model-x"
 
     async def test_names_it_does_not_know_are_searched_as_text(self) -> None:
-        setup = _setup(_answer(direction="debit", text_terms=["نادری", "خریدهای", "استانبول"]))
+        setup = _setup(_answer(direction="debit", names=["نادری", "خریدهای", "استانبول"]))
 
         result = await setup.read("خریدهای نادری")
 
@@ -310,6 +310,83 @@ class TestLlm:
         assert result.filter.text_terms == ("نادری",)
         assert result.filter.direction == "debit"
         assert result.explanation_fa == "«نادری»"
+
+    async def test_a_name_is_more_than_its_category(self) -> None:
+        """One café was asked for. All of them would bury it."""
+        setup = _setup(_answer(names=["کافه شیدا"], category_ids=["food.cafe"]))
+
+        result = await setup.read("پرداخت به کافه شیدا")
+
+        # Its row may say "coffee shop", so only the name itself is searched.
+        assert result.filter.text_terms == ("شیدا",)
+        assert result.filter.category_ids == ()
+        assert result.filter.direction == "debit"
+
+    async def test_a_name_keeps_the_way_it_was_written(self) -> None:
+        setup = _setup(_answer(names=["نارین مارکت"]))
+
+        result = await setup.read("خرید از نارین‌مارکت")
+
+        assert result.filter.text_terms == ("نارین‌مارکت",)
+
+    async def test_a_name_of_catalog_words_only_stays_whole(self) -> None:
+        setup = _setup(_answer(names=["خانه قهوه"]))
+
+        result = await setup.read("از خانه قهوه با بچه‌ها")
+
+        assert result.filter.text_terms == ("خانه قهوه",)
+
+    async def test_a_word_of_the_catalog_is_not_an_unknown_name(self) -> None:
+        setup = _setup(_answer(names=["نمایشگاه"]))
+
+        result = await setup.read("ورودی نمایشگاه")
+
+        assert result.filter.category_ids == ("entertainment.events",)
+        assert result.filter.text_terms == ()
+
+    @pytest.mark.parametrize("someone", ["مامان", "مامانم", "دوستام", "mom"])
+    async def test_family_and_friends_are_not_names(self, someone: str) -> None:
+        """No bank message says "mom", so searching for it finds nothing."""
+        setup = _setup(_answer(names=[someone], category_ids=["personal.gifts_donations"]))
+
+        result = await setup.read(f"کادو برای تولد {someone}")
+
+        assert result.filter.category_ids == ("personal.gifts_donations",)
+        assert result.filter.text_terms == ()
+
+    async def test_a_merchant_inside_a_longer_name_is_not_meant(self) -> None:
+        """«هفت» is a chain of stores, and not the one in «هفت‌برگ»."""
+        setup = _setup(_answer(names=["هفت‌برگ"], merchants=["هفت"]))
+
+        result = await setup.read("خرید از هفت‌برگ")
+
+        assert result.filter.text_terms == ("هفت‌برگ",)
+        assert result.filter.merchants == ()
+
+    async def test_a_name_beats_a_merchant_that_only_looks_like_it(self) -> None:
+        setup = _setup(_answer(names=["نوری"], merchants=["اسنپ"]))
+
+        result = await setup.read("حساب نوری اسنپ")
+
+        assert result.filter.text_terms == ("نوری",)
+
+    async def test_a_known_and_an_unknown_name_are_alternatives(self) -> None:
+        """A row needs one of the words to search for, but every part of the filter."""
+        setup = _setup(_answer(names=["شیدا"], merchants=["اسنپ"]))
+
+        result = await setup.read("اسنپ و کافه شیدا")
+
+        assert result.filter.merchants == ()
+        assert result.filter.text_terms == ("شیدا", "اسنپ", "snapp")
+        assert result.explanation_fa == "«شیدا»، «اسنپ»، «snapp»"
+
+    async def test_a_name_and_a_kind_of_thing_become_the_kinds(self) -> None:
+        setup = _setup(_answer(names=["شیدا"], category_ids=["food.cafe", "transport.fuel"]))
+
+        result = await setup.read("کافه شیدا و بنزین")
+
+        assert result.filter.category_ids == ("food.cafe", "transport.fuel")
+        assert result.filter.text_terms == ()
 
     async def test_a_merchant_needs_no_category_of_its_own(self) -> None:
         setup = _setup(_answer(merchants=["فیلیمو"], category_ids=["entertainment.streaming"]))
@@ -376,15 +453,6 @@ class TestLlm:
         assert "merchants" not in schema["properties"]
         assert "merchants" not in schema["required"]
 
-    async def test_a_word_is_not_searched_when_something_else_fits(self) -> None:
-        """Too many rows can be narrowed down; no rows look like a broken search."""
-        setup = _setup(_answer(category_ids=["personal.gifts_donations"], text_terms=["مامان"]))
-
-        result = await setup.read("کادو برای تولد مامان")
-
-        assert result.filter.category_ids == ("personal.gifts_donations",)
-        assert result.filter.text_terms == ()
-
     async def test_a_merchant_or_a_category_becomes_categories(self) -> None:
         """A row has to pass both parts, so "Snapp or restaurants" cannot be one of each."""
         setup = _setup(_answer(merchants=["اسنپ"], category_ids=["food.restaurant"]))
@@ -417,7 +485,7 @@ class TestLlm:
         assert result.filter.direction == "credit"
 
     async def test_the_answer_may_say_the_direction_when_no_word_does(self) -> None:
-        setup = _setup(_answer(direction="credit", text_terms=["نادری"]))
+        setup = _setup(_answer(direction="credit", names=["نادری"]))
 
         result = await setup.read("نادری ریخت")
 

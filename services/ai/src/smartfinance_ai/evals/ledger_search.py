@@ -17,6 +17,7 @@ import numpy as np
 from smartfinance_ai.knowledge import Taxonomy
 from smartfinance_ai.search import Interpretation, JalaliDate, LedgerQueryInterpreter, parse_jalali
 from smartfinance_ai.search.interpreter import RULES
+from smartfinance_ai.search.semantic import keyword_categories, search_terms
 
 # Every query is asked on this day, a Friday.
 TODAY = JalaliDate(1405, 8, 15)
@@ -42,6 +43,8 @@ class LedgerQueryCase:
 @dataclass(frozen=True, slots=True)
 class LedgerSearchReport:
     n: int
+    # What the keyword search this replaces finds for the same queries.
+    keyword_categories: float
     categories: float
     merchants: float
     dates: float
@@ -60,6 +63,7 @@ class LedgerSearchReport:
 
     def to_markdown(self) -> str:
         shares = {
+            "right categories, keyword search": self.keyword_categories,
             "right categories": self.categories,
             "right merchants": self.merchants,
             "right dates": self.dates,
@@ -123,8 +127,12 @@ async def evaluate_ledger_search(
     allow_llm: bool = True,
 ) -> LedgerSearchReport:
     wrong: dict[str, tuple[str, ...]] = {}
-    by_rules, latencies = 0, []
+    by_rules, by_keyword, latencies = 0, 0, []
+    terms = search_terms(taxonomy)
     for case in cases:
+        hits = keyword_categories(case.query, terms)
+        most = [c for c, shared in hits.items() if shared == max(hits.values())]
+        by_keyword += _right_categories(case, most, taxonomy)
         started = time.perf_counter()
         result = await interpreter.interpret(case.query, TODAY, allow_llm=allow_llm)
         latencies.append((time.perf_counter() - started) * 1000)
@@ -135,6 +143,7 @@ async def evaluate_ledger_search(
     right = {part: 1 - sum(part in parts for parts in wrong.values()) / total for part in PARTS}
     return LedgerSearchReport(
         n=len(cases),
+        keyword_categories=by_keyword / total,
         **right,
         whole_filter=sum(not parts for parts in wrong.values()) / total,
         by_rules_alone=by_rules / total,
@@ -149,9 +158,7 @@ def _wrong_parts(
 ) -> Iterable[str]:
     got, dates, amounts = result.filter, result.filter.dates, result.filter.amounts
 
-    wanted = _leaves(case.category_ids, taxonomy)
-    chosen = _leaves(got.category_ids, taxonomy)
-    if not wanted <= chosen <= wanted | _leaves(case.category_ids_ok, taxonomy):
+    if not _right_categories(case, got.category_ids, taxonomy):
         yield "categories"
     # A merchant comes with every spelling of its name, all in the same category.
     keys = {m.merchant_key for m in got.merchants}
@@ -167,6 +174,17 @@ def _wrong_parts(
         yield "direction"
     if set(got.text_terms) != set(case.text_terms):
         yield "text_terms"
+
+
+def _right_categories(
+    case: LedgerQueryCase, category_ids: Iterable[str], taxonomy: Taxonomy
+) -> bool:
+    wanted = _leaves(case.category_ids, taxonomy)
+    return (
+        wanted
+        <= _leaves(category_ids, taxonomy)
+        <= wanted | _leaves(case.category_ids_ok, taxonomy)
+    )
 
 
 def _leaves(category_ids: Iterable[str], taxonomy: Taxonomy) -> set[str]:
