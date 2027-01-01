@@ -18,10 +18,12 @@ import '../../features/ledger/presentation/trash_page.dart';
 import '../../features/lock/lock_page.dart';
 import '../../features/onboarding/onboarding_controller.dart';
 import '../../features/onboarding/sms_rationale_sheet.dart';
+import '../../features/onboarding/sms_rationale_sheet_v2.dart';
 import '../../features/privacy/privacy_shredding_page.dart';
 import '../../features/review/review_queue_page.dart';
 import '../../features/transaction/presentation/manual_entry_screen.dart';
 import '../../features/transaction/presentation/transaction_detail_screen.dart';
+import '../../ingestion/demo_sms.dart';
 import '../../ui/receipt/receipt.dart';
 import '../theme/app_design_system.dart';
 import '../theme/calm_tokens.dart';
@@ -60,6 +62,8 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         name: 'smsRationale',
         pageBuilder: (context, state) => ModalBottomSheetPage<void>(
           key: state.pageKey,
+          backgroundColor: context.isCalmV2 ? Colors.transparent : null,
+          barrierColor: context.isCalmV2 ? CalmTokens.scrim : null,
           builder: (sheetContext) => const _SmsRationaleRouteSheet(),
         ),
       ),
@@ -407,6 +411,14 @@ class _SmsRationaleRouteSheetState
       if (mounted) {
         await Navigator.of(context).maybePop();
       }
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('بررسی دسترسی پیامک انجام نشد. دوباره تلاش کنید.'),
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -414,25 +426,40 @@ class _SmsRationaleRouteSheetState
     }
   }
 
+  void _grant() => _runAction(
+    () => ref
+        .read(onboardingControllerProvider.notifier)
+        .requestPermissionsAndComplete(),
+  );
+
   @override
-  Widget build(BuildContext context) => ReceiptSheet(
-    title: 'مجوز دسترسی پیامک بانکی',
-    subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
-    onClose: () => Navigator.of(context).maybePop(),
-    body: ReceiptSlip(
-      edge: ReceiptEdge.none,
-      child: SmsRationaleSheet(
-        onGrantPermissions: () => _runAction(
-          () => ref
-              .read(onboardingControllerProvider.notifier)
-              .requestPermissionsAndComplete(),
-        ),
-        onContinueManual: () => _runAction(
-          () => ref.read(onboardingControllerProvider.notifier).skipToManual(),
+  Widget build(BuildContext context) {
+    if (context.isCalmV2) {
+      final catalog = supportsDemoSms
+          ? ref.watch(demoIngestionProvider).valueOrNull
+          : null;
+      return SmsRationaleSheetV2(
+        examples: catalog?.bankExamples ?? const [],
+        onGrant: _busy ? null : _grant,
+        onClose: () => Navigator.of(context).maybePop(),
+      );
+    }
+    return ReceiptSheet(
+      title: 'مجوز دسترسی پیامک بانکی',
+      subtitle: 'توضیح دسترسی پیامک‌های بانکی (M03)',
+      onClose: () => Navigator.of(context).maybePop(),
+      body: ReceiptSlip(
+        edge: ReceiptEdge.none,
+        child: SmsRationaleSheet(
+          onGrantPermissions: _grant,
+          onContinueManual: () => _runAction(
+            () =>
+                ref.read(onboardingControllerProvider.notifier).skipToManual(),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _KitPlaceholderSheet extends StatelessWidget {

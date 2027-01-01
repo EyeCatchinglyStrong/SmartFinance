@@ -8,6 +8,9 @@ import 'core/sync/sync_status_impl.dart';
 import 'core/sync/sync_status_provider.dart';
 import 'core/theme/app_design_system.dart';
 import 'data/local/maintenance.dart';
+import 'features/onboarding/onboarding_controller.dart';
+import 'ingestion/demo_sms.dart';
+import 'ingestion/native_capture.dart';
 
 export 'ingestion/ingest_main.dart' show ingestMain;
 
@@ -16,6 +19,10 @@ void main() {
   runApp(
     ProviderScope(
       overrides: [
+        if (supportsDemoSms)
+          permissionGatewayProvider.overrideWith(
+            (ref) => ref.watch(nativeCaptureProvider),
+          ),
         syncStatusProvider.overrideWith(createSyncStatus),
         designVersionProvider.overrideWith((ref) => AppDesignVersion.calmV2),
       ],

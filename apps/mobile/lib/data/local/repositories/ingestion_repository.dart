@@ -91,6 +91,15 @@ class IngestionRepository {
     for (final bank in _banks) ...(bank['senders'] as List).cast<String>(),
   ];
 
+  List<({String label, String sender})> get bankExamples => [
+    for (final bank in _banks)
+      if ((bank['senders'] as List).isNotEmpty)
+        (
+          label: (bank['label_fa'] ?? bank['bank_id']) as String,
+          sender: (bank['senders'] as List).cast<String>().last,
+        ),
+  ];
+
   Future<int> historyCursor() => SettingsRepository(_db).smsHistoryCursor();
 
   Future<void> saveHistoryCursor(int id) =>
@@ -103,8 +112,9 @@ class IngestionRepository {
         (entry) => channel == 'sms'
             ? entry.trim().toLowerCase() == sender.trim().toLowerCase()
             : entry == sender,
-      ))
+      )) {
         return bank['bank_id'] as String;
+      }
     }
     return null;
   }

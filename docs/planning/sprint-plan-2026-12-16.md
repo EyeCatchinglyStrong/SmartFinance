@@ -338,11 +338,10 @@ Everything not listed here can start on day 1 of its period and finish without w
 
 ### Verification follow-up for 006 and 007
 
-Seven of the 23 verification tasks passed. The [offline ingestion tests](../../apps/mobile/test/ingestion/offline_ingestion_test.dart), [category search tests](../../apps/mobile/test/features/category_picker/category_search_test.dart) and [feedback consent test](../../apps/mobile/test/features/review/feedback_consent_test.dart) cover those completions. The remaining 16 tasks need the following work.
+Nine of the 23 verification tasks passed. The [catalog tests](../../apps/mobile/test/core/catalog/bundle_service_test.dart), [native capture tests](../../apps/mobile/test/ingestion/catalog_capture_test.dart), [offline ingestion tests](../../apps/mobile/test/ingestion/offline_ingestion_test.dart), [category search tests](../../apps/mobile/test/features/category_picker/category_search_test.dart) and [feedback consent test](../../apps/mobile/test/features/review/feedback_consent_test.dart) cover those completions. The remaining 14 tasks need the following work.
 
 | Tasks | Remaining work |
 |---|---|
-| 006/T010, T011 | Complete the signed bundle rejection and fallback-only tests. Handle a missing valid baseline and refresh the native allow-list when a downloaded bundle activates. |
 | 006/T027 | Exercise the inbox bridge under failure, including rollback, the five-retry limit and acknowledgment after commit. |
 | 006/T033, T034 | Verify the debug notification sender override and exercise notification-only and matching-SMS cases on Android. |
 | 006/T038 | Produce backfill summaries, coalesced review alerts and salary notifications from ingestion. The dashboard already renders notification types. |
@@ -371,7 +370,7 @@ Seven of the 23 verification tasks passed. The [offline ingestion tests](../../a
 | Task | What | h | Depends on / needed by |
 |---|---|--:|---|
 | 006/T010 | **Done** · Signed catalog rejection and fallback recovery tests | 0.2 |  |
-| 006/T011 | Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online an… *(verify and tick)* | 0.2 |  |
+| 006/T011 | **Done** · Refresh the Android allow-list from the active signed catalog | 0.2 |  |
 | 006/T021 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research… *(verify and tick)* | 0.2 |  |
 | 006/T022 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest… *(verify and tick)* | 0.2 |  |
 | 006/T024 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (… *(verify and tick)* | 0.2 |  |
