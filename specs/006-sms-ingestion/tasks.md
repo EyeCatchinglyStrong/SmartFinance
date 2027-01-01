@@ -77,7 +77,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [x] T024 [P] [US1] [front] Write tests against `testdata/merchant-key-vectors.json`, then implement `lib/ingestion/privacy/merchant_key.dart` (`mk1`) (FR-015)
 - [x] T025 [P] [US1] [front] Write tests, then implement `lib/ingestion/ledger/account_discovery.dart` (upsert by bank/kind/last4, bank from template, newer-message-only balance update) (FR-018)
 - [x] T026 [P] [US1] [front] Write tests, then implement `lib/ingestion/classify/template_hint_classifier.dart` (L1: `type` + `category_hint` → `deterministic` level, confidence 1.0 when a hint exists; otherwise `none` + `needs_review` + `enqueueCloud`) and the `TransactionClassifier` port per contracts (FR-019)
-- [ ] T027 [US1] [front] Write tests with a fake inbox bridge, then implement `lib/ingestion/pipeline.dart` (drain → insertIfNew → parse/fallback/ignore → scrub → classify → insertCaptured (+ dedupe/matcher hooks) → ack, one DB transaction per item, failure → `failed` with retry ≤ 5, no body in logs) and `lib/ingestion/ingest_main.dart` (`@pragma('vm:entry-point')` headless entry) (FR-010, FR-041)
+- [x] T027 [US1] [front] Write tests with a fake inbox bridge, then implement `lib/ingestion/pipeline.dart` (drain → insertIfNew → parse/fallback/ignore → scrub → classify → insertCaptured (+ dedupe/matcher hooks) → ack, one DB transaction per item, failure → `failed` with retry ≤ 5, no body in logs) and `lib/ingestion/ingest_main.dart` (`@pragma('vm:entry-point')` headless entry) (FR-010, FR-041)
 
 ### Kotlin capture
 
@@ -168,4 +168,4 @@ Task: "T023 scrubber"          Task: "T024 merchant key" Task: "T025 account dis
 
 ## Phase 9: Convergence
 
-- [ ] T047 [front] Exercise NativeCapture.drain with a fake inbox and an injected database failure. Verify that rollback leaves the item unacknowledged, retries stop at five, and a successful replay commits once before ack per T027 and FR-010 (partial)
+- [x] T047 [front] Exercise NativeCapture.drain with a fake inbox and an injected database failure. Verify that rollback leaves the item unacknowledged, retries stop at five, and a successful replay commits once before ack per T027 and FR-010

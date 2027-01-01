@@ -376,7 +376,7 @@ Nine of the 23 verification tasks passed. The [catalog tests](../../apps/mobile/
 | 006/T024 | **Done** ([PR #998](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/998)) · Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (… *(verify and tick)* | 0.2 |  |
 | 006/T025 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template… *(verify and tick)* | 0.2 |  |
 | 006/T026 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → determini… *(verify and tick)* | 0.2 |  |
-| 006/T027 | Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback… *(verify and tick)* | 0.2 |  |
+| 006/T027 | **Done** · Retry failed inbox messages and acknowledge committed items | 0.2 |  |
 | 006/T033 | Implement capture/FinanceNotificationListener.kt (allow-listed packages, title + big text, skip group summaries/ongoin… *(verify and tick)* | 0.2 |  |
 | 006/T034 | Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tool… *(verify and tick)* | 0.2 |  |
 | 006/T038 | Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → i… *(verify and tick)* | 0.2 |  |

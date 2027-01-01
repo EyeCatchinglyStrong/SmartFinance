@@ -119,6 +119,83 @@ class IngestionRepository {
     return null;
   }
 
+  /// A true result means the native copy can be acknowledged after commit.
+  Future<bool> processInboxItem({
+    required String id,
+    required String channel,
+    required String sender,
+    required String body,
+    required int receivedAt,
+  }) async {
+    final settings = SettingsRepository(_db);
+    final retryKey = 'inbox_retries:$id';
+    try {
+      await _db.transaction(() async {
+        final retry = await settings.readSetting(retryKey);
+        final existing = await (_db.select(
+          _db.rawMessages,
+        )..where((row) => row.id.equals(id))).getSingleOrNull();
+        // An ack can be interrupted after a successful or terminal commit.
+        if (existing != null &&
+            existing.parseStatus != 'pending' &&
+            retry == null) {
+          return;
+        }
+        await ingest(
+          id: id,
+          channel: channel,
+          sender: sender,
+          body: body,
+          receivedAt: receivedAt,
+        );
+        if (retry != null) await settings.writeSetting(retryKey, null);
+      });
+      return true;
+    } on Object {
+      // Record the failure only after rollback, including a failed COMMIT.
+      // Keep database errors (which may contain bound values) out of logs.
+      return _db.transaction(() async {
+        final raw = RawMessageRepository(_db);
+        final rawId = await raw.insertIfNew(
+          channel,
+          sender,
+          body,
+          receivedAt,
+          id: id,
+        );
+        final row = await (_db.select(
+          _db.rawMessages,
+        )..where((row) => row.id.equals(rawId))).getSingle();
+        final retries = int.parse(await settings.readSetting(retryKey) ?? '0');
+        // A foreground drain and the background worker can race on the same item.
+        if (row.parseStatus != 'pending' &&
+            !(row.parseStatus == 'failed' && retries > 0)) {
+          return true;
+        }
+        await raw.markParsed(rawId, status: 'failed');
+        final normalized = normalizeDigits(body);
+        if (_ignores.any(
+          (rule) => rule.purge && rule.pattern.hasMatch(normalized),
+        )) {
+          await (_db.update(
+            _db.rawMessages,
+          )..where((row) => row.id.equals(rawId))).write(
+            RawMessagesCompanion(
+              body: const Value(null),
+              purgedAt: Value(receivedAt),
+            ),
+          );
+        }
+        final exhausted = retries >= 5;
+        await settings.writeSetting(
+          retryKey,
+          exhausted ? null : '${retries + 1}',
+        );
+        return exhausted;
+      });
+    }
+  }
+
   /// Stores raw input locally and commits classification and ledger changes together.
   Future<String?> ingest({
     required String id,

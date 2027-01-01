@@ -227,7 +227,7 @@ Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T022,verify,front,0.25,"Write t
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T024,verify,front,0.25,"Write tests against testdata/merchant-key-vectors.json, then implement lib/ingestion/privacy/merchant_key.dart (mk1) (…",Done in PR #998
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T025,verify,front,0.25,"Write tests, then implement lib/ingestion/ledger/account_discovery.dart (upsert by bank/kind/last4, bank from template…",Done (verified in Flutter tests)
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T026,verify,front,0.25,"Write tests, then implement lib/ingestion/classify/template_hint_classifier.dart (L1: type + category_hint → determini…",Done (verified in Flutter tests)
-Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T027,verify,front,0.25,"Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback…",
+Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T027,verify,front,0.25,"Write tests with a fake inbox bridge, then implement lib/ingestion/pipeline.dart (drain → insertIfNew → parse/fallback…",Done (verified rollback and five retries with a fake inbox)
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T033,verify,front,0.25,"Implement capture/FinanceNotificationListener.kt (allow-listed packages, title + big text, skip group summaries/ongoin…",
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T034,verify,front,0.25,Add patrol/instrumented test integration_test/notification_dedupe_test.dart using a debug helper app (apps/mobile/tool…,
 Period 2,Sat 19 – Tue 22 Dec,Mohammad Amin,006/T038,verify,front,0.25,Implement coalesced M05 notifications (backfill summary; review_needed at most once per 10 min; salary-type credit → i…,

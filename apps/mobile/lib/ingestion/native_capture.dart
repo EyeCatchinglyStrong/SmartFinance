@@ -134,20 +134,35 @@ class NativeCapture implements PermissionGateway {
         });
         if (batch == null || batch.isEmpty) break;
         final ingestion = await _ingestion();
+        var retryNeeded = false;
         for (final record in batch) {
           final item = (record as Map).cast<String, Object?>();
           final hash = item['contentHash']! as String;
-          await ingestion.ingest(
-            id: hash,
-            sender: item['sender']! as String,
-            body: item['body']! as String,
-            receivedAt: item['receivedAt']! as int,
-            channel: item['channel']! as String,
-          );
+          final committed = await ingestion
+              .processInboxItem(
+                id: hash,
+                sender: item['sender']! as String,
+                body: item['body']! as String,
+                receivedAt: item['receivedAt']! as int,
+                channel: item['channel']! as String,
+              )
+              // If even failure bookkeeping rolls back, keep the native copy.
+              // SQLite exception text may include the bound SMS body.
+              .onError<Object>((_, _) => false);
+          if (!committed) {
+            retryNeeded = true;
+            continue;
+          }
           await _methods.invokeMethod<void>('ack', {
             'contentHashes': [hash],
           });
           processed = true;
+        }
+        // A fresh drain would immediately return the same unacknowledged
+        // messages. Let WorkManager back off before trying them again.
+        if (retryNeeded) {
+          if (processed) await _sync();
+          throw StateError('Inbox processing requires a retry.');
         }
       }
     } while (_runAgain);
