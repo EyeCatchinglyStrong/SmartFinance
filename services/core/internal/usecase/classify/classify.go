@@ -20,7 +20,6 @@ const (
 	MaxItems         = 50
 	UserDailyQuota   = 300
 	GuestDailyQuota  = 150
-	AIDeadline       = 3 * time.Second
 	IdempotencyTTL   = 24 * time.Hour
 	maxIdempotencyID = 64
 	maxTextLen       = 128
@@ -132,7 +131,6 @@ type UseCase struct {
 	taxonomy TaxonomyVersions
 	log      *slog.Logger
 	now      func() time.Time
-	deadline time.Duration
 }
 
 // New builds the use case. A nil logger discards logs.
@@ -140,7 +138,7 @@ func New(ai ports.AIClassifier, scrub ports.Scrubber, quota ports.QuotaStore, id
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &UseCase{ai: ai, scrub: scrub, quota: quota, idem: idem, taxonomy: taxonomy, log: log, now: time.Now, deadline: AIDeadline}
+	return &UseCase{ai: ai, scrub: scrub, quota: quota, idem: idem, taxonomy: taxonomy, log: log, now: time.Now}
 }
 
 // WithMetrics sets where the use case reports metrics and returns u. Only
@@ -169,10 +167,10 @@ func (u *UseCase) record(start time.Time, resp Response) {
 //
 // Order: validate; replay a stored response for the same key (a different
 // request under the same key is a conflict); check the taxonomy version;
-// take quota; scrub; call the AI service with a 3 s deadline. If the AI
-// service fails for any reason (down, timeout, circuit open) every item gets
-// level "none", the quota is given back, and the response is not stored, so a
-// retry with the same key can still succeed.
+// take quota; scrub; call the AI service. Its client sets the time limit
+// (CLASSIFY_TIMEOUT). If the AI service fails for any reason (down, timeout,
+// circuit open) every item gets level "none", the quota is given back, and the
+// response is not stored, so a retry with the same key can still succeed.
 func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Result, error) {
 	start := time.Now()
 	if err := validate(req); err != nil {
@@ -241,9 +239,7 @@ func (u *UseCase) Execute(ctx context.Context, caller Caller, req Request) (*Res
 		}
 	}
 
-	aiCtx, cancel := context.WithTimeout(ctx, u.deadline)
-	defer cancel()
-	preds, aiErr := u.ai.Classify(aiCtx, req.TaxonomyVersion, items)
+	preds, aiErr := u.ai.Classify(ctx, req.TaxonomyVersion, items)
 	if aiErr != nil {
 		u.log.Warn("classification unavailable; answering level none", "error", aiErr, "items", n)
 		relCtx, relCancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
