@@ -11,7 +11,7 @@ TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:5543
 	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
 	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
-.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-voice eval-rag test-stt e2e e2e-down docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-ledger-search eval-voice eval-rag test-stt e2e e2e-down docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -48,6 +48,9 @@ eval: model    ## offline eval on the golden set, gated (QA-10)
 
 eval-search: model   ## semantic vs keyword search on labeled queries, held-out split, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
+
+eval-ledger-search: model  ## a question about the ledger to its filter, held-out split, gated (SC-007)
+	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-ledger-search --min-categories 0.8 --min-dates 0.9
 
 eval-voice:          ## voice labelling: which row a loose Persian phrase picks, gated
 	SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-voice --min-accuracy 0.9

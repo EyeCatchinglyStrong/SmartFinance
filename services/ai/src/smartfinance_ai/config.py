@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     # For the LLM, retries and failover included. Past it the closest article is the answer.
     # Below core-api's 5 s KnowledgeTimeout.
     assistant_timeout_s: float = Field(default=4.0, gt=0.0)
+    # The same for a query about the ledger. Past it the closest categories are the answer.
+    search_timeout_s: float = Field(default=4.0, gt=0.0)
 
     # Fitted calibrators from `smartfinance-ai calibrate`. Unset = conservative priors.
     calibration_file: Path | None = None

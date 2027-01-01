@@ -46,6 +46,11 @@ class KnowledgeServiceStub:
                 request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.SerializeToString,
                 response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.FromString,
                 _registered_method=True)
+        self.InterpretLedgerQuery = channel.unary_unary(
+                '/smartfinance.ai.v1.KnowledgeService/InterpretLedgerQuery',
+                request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryRequest.SerializeToString,
+                response_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryResponse.FromString,
+                _registered_method=True)
         self.Answer = channel.unary_unary(
                 '/smartfinance.ai.v1.KnowledgeService/Answer',
                 request_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.AnswerRequest.SerializeToString,
@@ -78,6 +83,25 @@ class KnowledgeServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def InterpretLedgerQuery(self, request, context):
+        """Turns a natural-language query about the ledger into a filter that the device applies to
+        its own rows (007 US5). Transactions never reach the service. The query is not stored or
+        logged.
+
+        Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+        categories and merchants that retrieval found. Without it the closest ones are the answer
+        and the confidence is lower; that is not an error.
+
+        Errors:
+        INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+        today_jalali that is not a date
+        FAILED_PRECONDITION  taxonomy_version unknown to the service
+        UNAVAILABLE          the embedding model is not loaded on this replica
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Answer(self, request, context):
         """Answers a question about the app from its help articles, with citations. Refuses
         rather than guesses: answered is false when the articles do not cover the question.
@@ -103,6 +127,11 @@ def add_KnowledgeServiceServicer_to_server(servicer, server):
                     servicer.SemanticSearch,
                     request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.FromString,
                     response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.SerializeToString,
+            ),
+            'InterpretLedgerQuery': grpc.unary_unary_rpc_method_handler(
+                    servicer.InterpretLedgerQuery,
+                    request_deserializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryRequest.FromString,
+                    response_serializer=smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryResponse.SerializeToString,
             ),
             'Answer': grpc.unary_unary_rpc_method_handler(
                     servicer.Answer,
@@ -166,6 +195,33 @@ class KnowledgeService:
             '/smartfinance.ai.v1.KnowledgeService/SemanticSearch',
             smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchRequest.SerializeToString,
             smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.SemanticSearchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def InterpretLedgerQuery(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/smartfinance.ai.v1.KnowledgeService/InterpretLedgerQuery',
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryRequest.SerializeToString,
+            smartfinance_dot_ai_dot_v1_dot_knowledge__pb2.InterpretLedgerQueryResponse.FromString,
             options,
             channel_credentials,
             insecure,

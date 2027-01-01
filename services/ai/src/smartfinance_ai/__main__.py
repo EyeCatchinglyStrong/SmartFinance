@@ -218,6 +218,41 @@ def _cmd_eval_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval_ledger_search(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from smartfinance_ai.evals.ledger_search import evaluate_ledger_search, load_ledger_queries
+    from smartfinance_ai.server.app import build_components
+
+    settings = get_settings()
+    configure_logging(settings)
+    components = build_components(settings)
+    if components.interpreter is None:
+        print("ledger search needs the embedding model: run download-model", file=sys.stderr)
+        return 1
+    taxonomy = components.cascade.taxonomy
+    cases = [c for c in load_ledger_queries(args.dataset, taxonomy) if c.split == args.split]
+    report = asyncio.run(
+        evaluate_ledger_search(
+            components.interpreter, cases, taxonomy, allow_llm=components.gateway.enabled
+        )
+    )
+    print(report.to_markdown())
+    for case_id, parts in report.misses.items():
+        print(f"miss {case_id}: {', '.join(parts)}")
+    failed = [
+        f"{name} {value:.3f} is below {minimum}"
+        for name, value, minimum in (
+            ("categories", report.categories, args.min_categories),
+            ("dates", report.dates, args.min_dates),
+        )
+        if value < minimum
+    ]
+    for failure in failed:
+        print(f"GATE FAILED: {failure}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def _cmd_eval_voice(args: argparse.Namespace) -> int:
     """Voice labelling on loose Persian phrases. Transcripts, not audio: this measures
     which row gets picked, not speech recognition."""
@@ -502,6 +537,13 @@ def build_parser() -> argparse.ArgumentParser:
     es.add_argument("--split", choices=("tune", "holdout"), default="holdout")
     es.add_argument("--min-hit-at-3", type=float, default=0.0, help="exit 1 if below")
     es.set_defaults(func=_cmd_eval_search)
+
+    el = sub.add_parser("eval-ledger-search", help="queries about the ledger to filters")
+    el.add_argument("--dataset", type=Path, default=Path("evals/datasets/search_golden_v1.jsonl"))
+    el.add_argument("--split", choices=("tune", "holdout"), default="holdout")
+    el.add_argument("--min-categories", type=float, default=0.0, help="exit 1 if below")
+    el.add_argument("--min-dates", type=float, default=0.0, help="exit 1 if below")
+    el.set_defaults(func=_cmd_eval_ledger_search)
 
     er = sub.add_parser("eval-rag", help="help assistant retrieval on labeled questions")
     er.add_argument("--dataset", type=Path, default=Path("evals/datasets/help_questions_v1.jsonl"))

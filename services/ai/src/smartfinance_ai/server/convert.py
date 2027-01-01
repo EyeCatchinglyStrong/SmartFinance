@@ -14,7 +14,7 @@ from smartfinance_ai.learning import ConflictQueue, DictionaryChange, Resolution
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
 from smartfinance_ai.rag import Answer
-from smartfinance_ai.search import SearchResult
+from smartfinance_ai.search import Interpretation, MerchantMatch, SearchResult
 from smartfinance_ai.voice.types import Candidate as VoiceCandidate
 from smartfinance_ai.voice.types import Direction as VoiceDirection
 from smartfinance_ai.voice.types import LabelSource, VoiceLabelResult, VoiceOutcome
@@ -105,16 +105,38 @@ def search_to_proto(result: SearchResult) -> knowledge_pb2.SemanticSearchRespons
             knowledge_pb2.CategoryMatch(category_id=c.category_id, score=c.score)
             for c in result.categories
         ],
-        merchants=[
-            knowledge_pb2.MerchantMatch(
-                merchant_key=m.merchant_key,
-                text=m.text,
-                category_id=m.category_id,
-                score=m.score,
-            )
-            for m in result.merchants
-        ],
+        merchants=[_merchant_to_proto(m) for m in result.merchants],
         model_id=result.model_id,
+    )
+
+
+def _merchant_to_proto(merchant: MerchantMatch) -> knowledge_pb2.MerchantMatch:
+    return knowledge_pb2.MerchantMatch(
+        merchant_key=merchant.merchant_key,
+        text=merchant.text,
+        category_id=merchant.category_id,
+        score=merchant.score,
+    )
+
+
+def interpretation_to_proto(result: Interpretation) -> knowledge_pb2.InterpretLedgerQueryResponse:
+    found, dates, amounts = result.filter, result.filter.dates, result.filter.amounts
+    return knowledge_pb2.InterpretLedgerQueryResponse(
+        filter=knowledge_pb2.LedgerFilter(
+            category_ids=found.category_ids,
+            merchants=[_merchant_to_proto(m) for m in found.merchants],
+            direction=found.direction,
+            jalali_from=str(dates.first) if dates and dates.first else "",
+            jalali_to=str(dates.last) if dates else "",
+            amount_min_minor=amounts.min_minor if amounts else 0,
+            amount_max_minor=amounts.max_minor if amounts else 0,
+            text_terms=found.text_terms,
+        ),
+        explanation_fa=result.explanation_fa,
+        confidence=result.confidence,
+        model_id=result.model_id,
+        prompt_version=result.prompt_version,
+        retrieved_ids=result.retrieved_ids,
     )
 
 

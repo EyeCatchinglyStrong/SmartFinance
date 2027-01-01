@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	KnowledgeService_GetDictionaryDelta_FullMethodName = "/smartfinance.ai.v1.KnowledgeService/GetDictionaryDelta"
-	KnowledgeService_SemanticSearch_FullMethodName     = "/smartfinance.ai.v1.KnowledgeService/SemanticSearch"
-	KnowledgeService_Answer_FullMethodName             = "/smartfinance.ai.v1.KnowledgeService/Answer"
+	KnowledgeService_GetDictionaryDelta_FullMethodName   = "/smartfinance.ai.v1.KnowledgeService/GetDictionaryDelta"
+	KnowledgeService_SemanticSearch_FullMethodName       = "/smartfinance.ai.v1.KnowledgeService/SemanticSearch"
+	KnowledgeService_InterpretLedgerQuery_FullMethodName = "/smartfinance.ai.v1.KnowledgeService/InterpretLedgerQuery"
+	KnowledgeService_Answer_FullMethodName               = "/smartfinance.ai.v1.KnowledgeService/Answer"
 )
 
 // KnowledgeServiceClient is the client API for KnowledgeService service.
@@ -42,6 +43,21 @@ type KnowledgeServiceClient interface {
 	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
 	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(ctx context.Context, in *SemanticSearchRequest, opts ...grpc.CallOption) (*SemanticSearchResponse, error)
+	// Turns a natural-language query about the ledger into a filter that the device applies to
+	// its own rows (007 US5). Transactions never reach the service. The query is not stored or
+	// logged.
+	//
+	// Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+	// categories and merchants that retrieval found. Without it the closest ones are the answer
+	// and the confidence is lower; that is not an error.
+	//
+	// Errors:
+	//
+	//	INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+	//	                     today_jalali that is not a date
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          the embedding model is not loaded on this replica
+	InterpretLedgerQuery(ctx context.Context, in *InterpretLedgerQueryRequest, opts ...grpc.CallOption) (*InterpretLedgerQueryResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
 	// No user data is involved.
@@ -81,6 +97,16 @@ func (c *knowledgeServiceClient) SemanticSearch(ctx context.Context, in *Semanti
 	return out, nil
 }
 
+func (c *knowledgeServiceClient) InterpretLedgerQuery(ctx context.Context, in *InterpretLedgerQueryRequest, opts ...grpc.CallOption) (*InterpretLedgerQueryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InterpretLedgerQueryResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_InterpretLedgerQuery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *knowledgeServiceClient) Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*AnswerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AnswerResponse)
@@ -109,6 +135,21 @@ type KnowledgeServiceServer interface {
 	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
 	//	UNAVAILABLE          the embedding model is not loaded on this replica
 	SemanticSearch(context.Context, *SemanticSearchRequest) (*SemanticSearchResponse, error)
+	// Turns a natural-language query about the ledger into a filter that the device applies to
+	// its own rows (007 US5). Transactions never reach the service. The query is not stored or
+	// logged.
+	//
+	// Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+	// categories and merchants that retrieval found. Without it the closest ones are the answer
+	// and the confidence is lower; that is not an error.
+	//
+	// Errors:
+	//
+	//	INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+	//	                     today_jalali that is not a date
+	//	FAILED_PRECONDITION  taxonomy_version unknown to the service
+	//	UNAVAILABLE          the embedding model is not loaded on this replica
+	InterpretLedgerQuery(context.Context, *InterpretLedgerQueryRequest) (*InterpretLedgerQueryResponse, error)
 	// Answers a question about the app from its help articles, with citations. Refuses
 	// rather than guesses: answered is false when the articles do not cover the question.
 	// No user data is involved.
@@ -133,6 +174,9 @@ func (UnimplementedKnowledgeServiceServer) GetDictionaryDelta(context.Context, *
 }
 func (UnimplementedKnowledgeServiceServer) SemanticSearch(context.Context, *SemanticSearchRequest) (*SemanticSearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SemanticSearch not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) InterpretLedgerQuery(context.Context, *InterpretLedgerQueryRequest) (*InterpretLedgerQueryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InterpretLedgerQuery not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) Answer(context.Context, *AnswerRequest) (*AnswerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Answer not implemented")
@@ -194,6 +238,24 @@ func _KnowledgeService_SemanticSearch_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _KnowledgeService_InterpretLedgerQuery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InterpretLedgerQueryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).InterpretLedgerQuery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_InterpretLedgerQuery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).InterpretLedgerQuery(ctx, req.(*InterpretLedgerQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _KnowledgeService_Answer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AnswerRequest)
 	if err := dec(in); err != nil {
@@ -226,6 +288,10 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SemanticSearch",
 			Handler:    _KnowledgeService_SemanticSearch_Handler,
+		},
+		{
+			MethodName: "InterpretLedgerQuery",
+			Handler:    _KnowledgeService_InterpretLedgerQuery_Handler,
 		},
 		{
 			MethodName: "Answer",

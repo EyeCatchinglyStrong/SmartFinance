@@ -130,6 +130,7 @@ jobs:
       - run: make model
       - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval --gates evals/gates.offline.json --report eval-report.json
       - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-search --min-hit-at-3 0.9
+      - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-ledger-search --min-categories 0.8 --min-dates 0.9
       - run: SF_AI_LOG_LEVEL=ERROR uv run smartfinance-ai eval-rag --min-hit-at-3 0.8
       - uses: actions/upload-artifact@v4
         if: always()

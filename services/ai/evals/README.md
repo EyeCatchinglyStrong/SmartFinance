@@ -193,6 +193,36 @@ Read these with care:
   What the user sees is a category chip that filters nothing relevant, not a wrong answer.
   Plain cosine with a threshold had to give up about a quarter of recall to do the same.
 
+## Ledger search
+
+`make eval-ledger-search` runs `datasets/search_golden_v1.jsonl`: 48 questions about the ledger and
+the filter each one should give, 11 for tuning and 37 held out. All are asked on 1405-08-15, a
+Friday. Each part of the filter counts on its own, over every query, because a part that should be
+empty and is not hides rows too. Held-out split, 2027-01-01:
+
+| metric | no LLM | `gpt-5.4-mini`, three runs |
+|---|---|---|
+| right categories, keyword search (old) | 51.4% | 51.4% |
+| right categories | 86.5% | 97.3% |
+| right merchants | 100.0% | 97.3% |
+| right dates, right amounts | 100.0% | 100.0% |
+| right direction | 94.6% | 100.0% |
+| right words to search for | 94.6% | 100.0% |
+| whole filter right | 83.8% | 97.3% |
+| answered by rules and catalog alone | 62.2% | 62.2% |
+
+One query is 2.7 points. How it works, what the LLM-worded queries add to these numbers, and how to
+read them: [`docs/ai/semantic-search.md`](../../../docs/ai/semantic-search.md).
+
+A line of the set holds only the parts that are not empty. `category_ids_ok` and `direction_ok` are
+answers that are right as well:
+
+```json
+{"id": "q01", "query": "قهوه‌های ماه پیش بالای ۲۰۰ هزار تومان", "split": "tune",
+ "category_ids": ["food.cafe"], "direction": "debit",
+ "jalali_from": "1405-07-01", "jalali_to": "1405-07-30", "amount_min_minor": 2000000}
+```
+
 ## Help assistant
 
 `make eval-rag` runs `datasets/help_questions_v1.jsonl`, retrieval only, no LLM. Holdout

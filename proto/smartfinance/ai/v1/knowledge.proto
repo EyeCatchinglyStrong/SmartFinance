@@ -21,6 +21,21 @@ service KnowledgeService {
   //   UNAVAILABLE          the embedding model is not loaded on this replica
   rpc SemanticSearch(SemanticSearchRequest) returns (SemanticSearchResponse);
 
+  // Turns a natural-language query about the ledger into a filter that the device applies to
+  // its own rows (007 US5). Transactions never reach the service. The query is not stored or
+  // logged.
+  //
+  // Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+  // categories and merchants that retrieval found. Without it the closest ones are the answer
+  // and the confidence is lower; that is not an error.
+  //
+  // Errors:
+  //   INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+  //                        today_jalali that is not a date
+  //   FAILED_PRECONDITION  taxonomy_version unknown to the service
+  //   UNAVAILABLE          the embedding model is not loaded on this replica
+  rpc InterpretLedgerQuery(InterpretLedgerQueryRequest) returns (InterpretLedgerQueryResponse);
+
   // Answers a question about the app from its help articles, with citations. Refuses
   // rather than guesses: answered is false when the articles do not cover the question.
   // No user data is involved.
@@ -112,6 +127,58 @@ message SemanticSearchResponse {
   repeated MerchantMatch merchants = 2;
   // Embedding model with its revision (INV-6).
   string model_id = 3;
+}
+
+message InterpretLedgerQueryRequest {
+  // Free text in Persian or English. At most 200 characters are used.
+  string query = 1;
+  string locale = 2;
+  // The user's day as YYYY-MM-DD in the Jalali calendar, for phrases such as "last month".
+  string today_jalali = 3;
+  // Taxonomy version the caller can display.
+  int32 taxonomy_version = 4;
+  // Correlation id for logs and traces.
+  string request_id = 5;
+  // False answers from retrieval and rules alone, for a caller whose LLM budget is spent.
+  // Absent means yes, as in ClassifyRequest.
+  optional bool allow_llm = 6;
+}
+
+// A transaction matches when it passes every part that is set. Within a list one entry is
+// enough.
+message LedgerFilter {
+  // A parent id such as "food" stands for all its leaves.
+  repeated string category_ids = 1;
+  // Merchants the query names. Their category is not repeated in category_ids, because the
+  // user may have filed the merchant elsewhere.
+  repeated MerchantMatch merchants = 2;
+  // "debit", "credit", or empty for both.
+  string direction = 3;
+  // First and last day, both included, as YYYY-MM-DD in the Jalali calendar. Empty: no limit.
+  string jalali_from = 4;
+  string jalali_to = 5;
+  // Rials (INV-7), both included. 0: no limit.
+  int64 amount_min_minor = 6;
+  int64 amount_max_minor = 7;
+  // Words to look for in a row's text. Only what no other part covers: the row of a café
+  // seldom says "coffee".
+  repeated string text_terms = 8;
+}
+
+message InterpretLedgerQueryResponse {
+  // Empty when the query does not say which transactions it means.
+  LedgerFilter filter = 1;
+  // The filter in Persian words, built from it and not by the LLM: «کافه و کافی‌شاپ، مهر ۱۴۰۵».
+  string explanation_fa = 2;
+  // 0 to 1. How far to trust the filter as a whole.
+  float confidence = 3;
+  // Provenance (INV-6): the LLM, the embedding model when the LLM did not answer, or "rules"
+  // when dates, amounts, and words from the catalog were all there was to read.
+  string model_id = 4;
+  // Empty when the LLM did not answer.
+  string prompt_version = 5;
+  // The category ids and merchant keys the choice was made from.
+  repeated string retrieved_ids = 6;
 }
 
 message AnswerRequest {
