@@ -2,6 +2,10 @@
 IMAGE ?= smartfinance-ai:dev
 PYTHON_IMAGE ?= python:3.12-slim
 COV_MIN ?= 80
+# Each of these has to reach COV_MIN on its own (007 FR-042): a good average can hide one bad
+# package. storage/ and workers/ need real services, README.md#test-coverage says more.
+COV_PACKAGES ?= evals induction knowledge learning llm normalization observability pipeline \
+	privacy quality rag retrieval search server voice
 
 PROTO_ROOT := ../../proto
 PROTO_FILES := $(shell find $(PROTO_ROOT) -name '*.proto')
@@ -11,7 +15,7 @@ TEST_ENV := SF_AI_TEST_POSTGRES_DSN=postgresql://sf_ai:sf_ai_test@127.0.0.1:5543
 	SF_AI_TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
 	SF_AI_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:55672/
 
-.PHONY: sync fmt lint typecheck test test-integration check model eval eval-search eval-ledger-search eval-voice eval-rag test-stt e2e e2e-down docker-build proto proto-check
+.PHONY: sync fmt lint typecheck test cov-packages test-integration check model eval eval-search eval-ledger-search eval-voice eval-rag test-stt e2e e2e-down docker-build proto proto-check
 
 sync:          ## install locked deps (incl. dev) into .venv
 	uv sync --frozen
@@ -30,6 +34,14 @@ typecheck:
 test:          ## unit tests + coverage: term, htmlcov/, coverage.xml; fails under $(COV_MIN)%
 	uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml \
 		--cov-fail-under=$(COV_MIN)
+	@$(MAKE) --no-print-directory cov-packages
+
+cov-packages:  ## after a run with --cov: fails if one of COV_PACKAGES is under $(COV_MIN)%
+	@failed=0; for package in $(COV_PACKAGES); do \
+		printf '%-14s ' $$package; \
+		uv run coverage report --include="src/smartfinance_ai/$$package/*" --format=total \
+			--fail-under=$(COV_MIN) || failed=1; \
+	done; exit $$failed
 
 test-integration:   ## tests against real Postgres, Redis, RabbitMQ (needs Docker; containers stay up)
 	$(COMPOSE_TEST) up -d --wait

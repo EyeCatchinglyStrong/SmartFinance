@@ -57,7 +57,7 @@ description: "Task list for 007-classification-cascade"
 - [x] T013 [US1] [ai] Write tests (in-process grpc.aio + bufconn-style channel), then implement `servicers/classifier.py` and `servicers/knowledge.py` (paged dictionary delta with tombstones), registered next to 001's DiagnosticsService; first extend the AI service proto (non-breaking, `buf breaking` must pass): add `allow_llm` (bool) to `ClassifyRequest`, `merchant_key` (string) to `ClassifyItem`, and an `InterpretLedgerQuery` RPC with `InterpretLedgerQueryRequest/Response` (fields as in `specs/007-classification-cascade/contracts/README.md` §LedgerFilter) to `KnowledgeService`; readiness requires the model loaded and the DB reachable (FR-030)
 - [x] T014 [US1] [ai] Implement the eval harness `evals/{runner.py,metrics.py}` (accuracy per level, coverage@t, precision@t, ECE 15-bin, LLM share, p95), run with the fake provider, fit calibration (T009) on the fit split, and commit `evals/baseline.json` + an HTML report template; add `make ai-eval` (FR-040, SC-001, SC-002)
 - [ ] T015 [US1] [devops] Wire the 002 `ai-eval` CI job to run `make ai-eval` (fake LLM) and fail on > 2-point accuracy drop or ECE > 0.08; add a nightly job running the real provider when `LLM_API_KEY` exists, uploading the report artifact (FR-041)
-- [ ] T016 [P] [US1] [ai] Add `pytest-cov` gates for `cascade/`, `privacy/`, `search/`, `servicers/` ≥ 80% with HTML output in CI artifacts (FR-042, rubric #52)
+- [x] T016 [P] [US1] [ai] Add `pytest-cov` gates for `cascade/`, `privacy/`, `search/`, `servicers/` ≥ 80% with HTML output in CI artifacts (FR-042, rubric #52)
 
 ### core (Go)
 

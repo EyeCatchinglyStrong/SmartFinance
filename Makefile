@@ -123,8 +123,8 @@ ai-lint: ## Run ruff lint and mypy in services/ai
 ai-test: ## Run pytest in services/ai
 	@cd services/ai && uv run pytest -q --junitxml=junit.xml
 
-ai-coverage: ## Run pytest with coverage reports in services/ai
-	@cd services/ai && uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml --junitxml=junit.xml
+ai-coverage: ## Run pytest with coverage reports and gates in services/ai
+	@PYTEST_ADDOPTS=--junitxml=junit.xml $(MAKE) -C services/ai test
 
 ai-eval-search: ## Score natural-language search on the labeled queries (007 SC-007)
 	@$(MAKE) -C services/ai eval-search eval-ledger-search
