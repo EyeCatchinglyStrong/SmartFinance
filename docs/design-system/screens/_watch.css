@@ -1,0 +1,52 @@
+/* Watch frames for the W screens, on top of _v2.css. Tokens only, no colors of its own. */
+.sheet-w{width:420px;padding:16px 6px 22px;background:var(--bg)}
+.sheet-w h1{font-size:15px;font-weight:700;text-align:center;margin-bottom:12px}
+.frames{display:grid;grid-template-columns:198px 198px;gap:16px 12px;justify-content:center}
+.frames figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.5}
+/* 45 mm watch: 198 x 242 points */
+.w{width:198px;height:242px;border-radius:38px;background:var(--dark);color:#fff;position:relative;overflow:hidden;padding:30px 12px 10px}
+.w .bar{position:absolute;inset-inline:20px;top:9px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;line-height:16px}
+.w .bar .clock{font-variant-numeric:tabular-nums}
+.w .bar .ttl{opacity:.8}
+.w .sum{display:flex;align-items:baseline;gap:5px;line-height:1.25}
+.w .sum b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.w .sum small{font-size:11px;opacity:.7}
+.w .stackbar{margin:6px 0 7px}
+.w .lg{display:flex;align-items:center;gap:7px;font-size:14px;line-height:24px}
+.w .lg i{width:8px;height:8px;border-radius:50%;flex:none}
+.w .lg span{flex:1}
+.w .lg b{font-weight:600;font-variant-numeric:tabular-nums}
+.w .foot{display:flex;justify-content:space-between;font-size:12.5px;margin-top:5px;padding-top:5px;line-height:20px;border-top:1px solid rgba(255,255,255,.14)}
+.w .foot span{opacity:.75}
+.w .foot b{font-weight:600;font-variant-numeric:tabular-nums}
+.w .tile{background:rgba(255,255,255,.14);border-radius:12px;padding:6px 10px;margin-bottom:5px;line-height:1.35}
+.w .tile .k{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.w .tile .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.w .mid{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;height:100%;gap:7px;font-size:13px;line-height:1.5}
+.w .mid b{font-size:15px;font-weight:700}
+.w .mid small{font-size:11.5px;opacity:.75;line-height:1.5}
+.w .mid .ic{width:42px;height:42px}
+.w .pill{display:flex;align-items:center;justify-content:center;width:100%;height:38px;border-radius:var(--r-pill);background:rgba(255,255,255,.14);font-size:13px;font-weight:700}
+.w .pill.primary{background:var(--primary)}
+.w .pill.danger{background:var(--red)}
+.w .entry{direction:ltr;text-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px;height:30px;line-height:30px}
+.w .entry i{font-style:normal;opacity:.3}
+.w .code{direction:ltr;display:flex;gap:5px;justify-content:center;height:30px}
+.w .code span{width:25px;height:29px;border-radius:8px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:16px;font-weight:700}
+.w .code span.cur{box-shadow:0 0 0 1.5px var(--primary-l)}
+.w .code.bad span{box-shadow:0 0 0 1.5px var(--red)}
+.w .note{font-size:10.5px;text-align:center;line-height:16px;height:16px;opacity:.8;margin:2px 0}
+.w .note.bad{color:#fff;opacity:1}
+.w .pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.w .pad span{height:35px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:17px;font-weight:600}
+.w .pad span.ok{background:var(--primary)}
+.w .pad span.off{opacity:.4}
+.w .pad i{width:17px;height:17px}
+.w.dim>*{opacity:.5}
+.w .setrow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:13px;line-height:1.4}
+.w .setrow small{display:block;font-size:11px;opacity:.7}
+.w .old{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--amber);line-height:20px}
+.w .old em{font-style:normal}
+.w .old i{width:12px;height:12px}
+.w .tight .pad span{height:31px}
+.w .tight .pad{gap:3px}

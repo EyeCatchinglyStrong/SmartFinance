@@ -24,5 +24,6 @@ We record every architecturally significant decision as an ADR (format based on 
 | [0014](0014-thin-native-capture-dart-owns-logic.md) | Thin Kotlin capture, Dart owns all logic | Proposed | Testability, reliability |
 | [0016](0016-calm-money-v2-design-system.md) | Adopt Calm money (v2) alongside Receipt (v1) | Accepted | Modifiability, UX |
 | [0017](0017-server-side-persian-stt.md) | Server-side Persian speech-to-text, and an LLM that picks the transaction | Proposed | Usability, privacy |
+| [0018](0018-watch-app-reads-from-core-api.md) | The Apple Watch app is a client of its own that reads the month from core-api | Proposed | Privacy, scope |
 
 New ADR: copy [`template.md`](template.md), take the next number, open a PR, and get at least one reviewer from every affected team.
