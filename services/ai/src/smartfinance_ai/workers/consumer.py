@@ -50,6 +50,7 @@ from smartfinance_ai.workers.events import (
     DICTIONARY_UPDATED,
     EXCHANGE,
     FEEDBACK_SUBMITTED,
+    TEMPLATE_PROPOSED,
     USER_DELETED,
     CloudEvent,
     InvalidEventError,
@@ -102,6 +103,7 @@ CONSUMED = (
 PRODUCED = (
     WorkQueue("core.classify.results", CLASSIFY_JOB_COMPLETED),
     WorkQueue("core.dictionary.updated", DICTIONARY_UPDATED),
+    WorkQueue("core.template.proposed", TEMPLATE_PROPOSED),
 )
 
 # Until December 2026 this worker read one queue of its own, which core did not know.

@@ -26,6 +26,7 @@ CLASSIFY_JOB_REQUESTED = "classify.job.requested"
 CLASSIFY_JOB_COMPLETED = "classify.job.completed"
 FEEDBACK_SUBMITTED = "feedback.submitted"
 DICTIONARY_UPDATED = "dictionary.updated"
+TEMPLATE_PROPOSED = "template.proposed"
 USER_DELETED = "user.deleted"
 
 

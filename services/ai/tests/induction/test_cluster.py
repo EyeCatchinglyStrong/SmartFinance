@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 from smartfinance_ai.induction.cluster import (
     Member,
     cluster_id,
+    parts,
     representative,
     shape_key,
 )
@@ -74,8 +75,27 @@ class TestOneFormatOneKey:
 
         assert _key(sent.format(amount, amount)) == _key(sent.format("1,250,000", "47,189,000"))
 
+    @pytest.mark.parametrize("comma", ["٬", "،"])
+    def test_whatever_separates_the_thousands(self, comma: str) -> None:
+        # The device knows only the ASCII comma, and takes the last group with the unit.
+        sent = "واریز: {} ریال\nمانده: {} ریال"
+        amounts = ("1,250,000", "47,189,000")
+
+        assert _key(sent.format(*(a.replace(",", comma) for a in amounts))) == _key(
+            sent.format(*amounts)
+        )
+
     def test_money_in_and_out_when_only_the_sign_tells(self) -> None:
         assert _key("مبلغ:5,000,000+\nمانده:47,189,000") == _key("مبلغ:800,000-\nمانده:9,000")
+
+    def test_a_sign_between_the_number_and_its_unit(self) -> None:
+        assert (
+            _key("مبلغ: 5,000,000+ریال") == _key("مبلغ: 800,000- ریال") == "مبلغ : <AMOUNT> <SIGN>"
+        )
+
+    def test_a_sign_in_front_of_a_comma(self) -> None:
+        assert _key("مبلغ: 5,000,000+، مانده 1,000") == "مبلغ : <AMOUNT> <SIGN> مانده <BALANCE>"
+        assert "<SIGN>" not in _key("مبلغ: 5,000-10:27")
 
     def test_spacing_and_the_form_of_a_letter(self) -> None:
         written = "واریز پول\nمبلغ: <AMOUNT> ریال\nمانده: <BALANCE>"
@@ -101,6 +121,7 @@ class TestOneFormatOneKey:
         assert all(len(templates) == 1 for templates in owners.values())
         # «خرید» and «برداشت» for one purchase: invented to cover both words, two real formats.
         assert {t for t, found in keys.items() if len(found) > 1} == {
+            ("bank-pasargad.wepod_notification.v1", "debit"),
             ("bank-saderat.purchase.v1", "debit"),
             ("bank-tejarat.purchase.v1", "debit"),
         }
@@ -113,6 +134,18 @@ class TestWhatTellsFormatsApart:
     def test_a_direction_word_is_never_taken_for_text(self) -> None:
         assert "برداشت" in _key("بلو برداشت پول 5,000 ریال")
         assert "واریز" in _key("نوع عملیات: واریز نقدی شعبه ونک 5,000 ریال")
+
+    @pytest.mark.parametrize(
+        "name", ["دیجی کالا", "مرکز خرید پالادیوم", "رستوران شماره 24", "پرداخت الکترونیک پارس"]
+    )
+    def test_a_statement_behind_a_name(self, name: str) -> None:
+        for colon in (":", ""):
+            said = f"پذیرنده{colon} {name} "
+            key = f"پذیرنده {colon} <TEXT> ".replace("  ", " ")
+            assert _key(said + "برداشت 5,000 ریال") == key + "برداشت <AMOUNT>"
+            assert _key(said + "واریز از حساب 1234") == key + "واریز از حساب <ACCOUNT>"
+            assert _key(said + "خرید 5,000 ریال") == key + "خرید <AMOUNT>"
+            assert _key(said + "- انتقال مبلغ 5,000 ریال") == key + "انتقال مبلغ <AMOUNT>"
 
     def test_the_bank(self) -> None:
         key = _key(_purchase())
@@ -132,13 +165,62 @@ class TestWhatTellsFormatsApart:
             ("حساب: 1234.567.890 واریز: 5,000 ریال", "<ACCOUNT> <AMOUNT>"),
             ("واریز: 0100-112-345678-1 مبلغ 5,000 ریال", "<NUM> <AMOUNT>"),
             ("کارت 6037****1234 خرید 5,000 ریال", "<CARD> <AMOUNT>"),
+            ("پذیرنده کافه 24 مبلغ 500 ريال", "<TEXT> <AMOUNT>"),
+            ("1.250.000 ريال واریز شد", "<AMOUNT> <TEXT>"),
+            ("همراه بانک 99000- ریال", "<TEXT> <AMOUNT> <SIGN>"),
+            ("همراه بانک +99000", "<TEXT> <SIGN> <AMOUNT>"),
+            ("رستوران شماره 24 -5,000 ریال", "<TEXT> <SIGN> <AMOUNT>"),
             ("حساب کوتاه مدت 4567 برداشت 5,000 ریال", "<TEXT> <ACCOUNT> <AMOUNT>"),
+            ("خرید 5,000 مانده حساب ****1234: 9,000 ریال", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            ("خرید 5,000 مانده حساب 1234567 9,000 ریال", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            ("خرید 5,000 مانده حساب ****1234:9,000", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            ("خرید 5,000 مانده حساب 1234567:9,000", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            # The phone masks «34:56» and «67:56» as a time.
+            ("خرید 5,000 مانده حساب ****1234:56,000 ریال", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            ("خرید 5,000 مانده حساب 1234567:56،000", "<AMOUNT> <ACCOUNT> <BALANCE>"),
+            ("خرید 5,000 مانده حساب ****1234", "<AMOUNT> <ACCOUNT>"),
+            ("خرید 5,000 ریال 12:30:45", "<AMOUNT> <TIME>"),
+            ("خرید 5,000 مانده حساب 1234\n9,000 ریال", "<AMOUNT> <BALANCE> <AMOUNT>"),
+            ("موجودی کارت ****1234 شما 9,000 ریال است", "<CARD> <TEXT> <BALANCE> <TEXT>"),
+            ("کارمزد کارت ****1234: 9,000 ریال", "<CARD> <AMOUNT>"),
+            ("برداشت ****1234 مبلغ 5,000 ریال", "<NUM> <AMOUNT>"),
+            ("مانده حساب: 880000", "<BALANCE>"),
+            ("مانده حساب 880000 کد پیگیری 123456", "<BALANCE> <NUM>"),
+            ("مانده حساب 880000 - مبلغ 5,000 ریال", "<BALANCE> <AMOUNT>"),
+            ("مانده حساب 1234567: 880000 برداشت 5000 ریال", "<ACCOUNT> <BALANCE> <AMOUNT>"),
+            ("مانده حساب شماره 1234567: 9,000", "<ACCOUNT> <BALANCE>"),
+            ("مانده حساب 1234567 مبلغ 9,000 ریال است", "<ACCOUNT> <BALANCE> <TEXT>"),
+            ("مانده حساب 1234567 به مبلغ 9,000", "<ACCOUNT> <BALANCE>"),
+            ("مانده 1234567: 9,000", "<NUM> <BALANCE>"),
+            # The first number can be either.
+            ("مانده حساب 1234567 مبلغ 880000", "<NUM> <AMOUNT>"),
         ],
     )
     def test_what_a_number_is(self, message: str, numbers: str) -> None:
         found = [word for word in _key(message).split() if word.startswith("<")]
 
         assert " ".join(found) == numbers
+
+
+@pytest.mark.parametrize(
+    ("message", "written"),
+    [
+        ("مبلغ:5,000,000+", ["<NUM>,<NUM>,<NUM>"]),
+        ("مبلغ: 5٬000 ریال", ["<NUM>٬<AMOUNT>"]),
+        ("واریز: 100-200-1234567-1", ["<NUM>-<NUM>-<NUM>-<NUM>"]),
+        ("حساب: 201.8000.12345678", ["<NUM>.<NUM>.<NUM>"]),
+        ("4/20-9:56", ["<NUM>/<NUM>", "<NUM>:<NUM>"]),
+        ("1405.10.11-9:56", ["<NUM>.<NUM>.<NUM>", "<NUM>:<NUM>"]),
+        ("0915-10:27", ["<NUM>", "<TIME>"]),
+        ("کارت 603799******1234", ["<NUM>******<NUM>"]),
+        ("کارت ****1234", ["<NUM>"]),
+    ],
+)
+def test_a_part_remembers_how_its_number_was_written(message: str, written: list[str]) -> None:
+    """The key does not care, but a pattern has to match the separators."""
+    found = parts(_skeleton(message))
+
+    assert [part.written for part in found if part.written] == written
 
 
 _PIECES = st.one_of(
@@ -156,7 +238,9 @@ def test_a_key_holds_wording_and_nothing_a_person_wrote(text: str) -> None:
         assert not letters or word.startswith("<") or word in WORDING
 
 
-@pytest.mark.parametrize("unit", ["ا", "ا ", "<NUM>", "<NUM>,", "<NUM>-", "*", "a:", "خرید ", "ا-"])
+@pytest.mark.parametrize(
+    "unit", ["ا", "ا ", "<NUM>", "<NUM>,", "<NUM>-", "<NUM>/", "*", "a:", "خرید ", "ا-"]
+)
 def test_crafted_text_takes_linear_time(unit: str) -> None:
     assert_linear(shape_key, unit)
 
@@ -192,6 +276,17 @@ class TestWhatAnAdminSees:
         (sample,) = representative(members, k=3, limit=5)
 
         assert sample.text == "خرید <AMOUNT> ریال از <TEXT> انجام شد"
+
+    def test_a_bracket_is_hidden_with_what_it_holds(self) -> None:
+        """Otherwise one format looks like many, and its samples push out the others."""
+        members = self._members("شهر کتاب (ونک)", "کافه لمیز", "«نان سحر»", "رفاه (غرب) «ولیعصر»")
+
+        samples = representative(members, k=3, limit=5)
+
+        assert [(s.text.splitlines()[3], s.device_count) for s in samples] == [
+            ("خرید پایانه فروش: <TEXT>", 3),
+            ("خرید پایانه فروش: «<TEXT>»", 1),
+        ]
 
     def test_one_device_cannot_make_a_word_common(self) -> None:
         skeleton = _skeleton(_purchase("آرایشگاه راستگو"))

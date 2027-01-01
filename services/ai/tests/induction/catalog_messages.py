@@ -20,20 +20,29 @@ class CatalogMessage(NamedTuple):
 
 
 @cache
+def templates() -> dict[str, dict[str, Any]]:
+    """The templates written by hand, by id."""
+    return {
+        template["id"]: template
+        for path in sorted(TEMPLATES.glob("*.yaml"))
+        for template in yaml.safe_load(path.read_text("utf-8")).get("templates") or ()
+    }
+
+
+@cache
 def catalog_messages() -> tuple[CatalogMessage, ...]:
     found = []
-    for path in sorted(TEMPLATES.glob("*.yaml")):
-        for template in yaml.safe_load(path.read_text("utf-8")).get("templates") or ():
-            for fixture in template["fixtures"]:
-                skeleton = device_skeleton(fixture["input"])
-                if skeleton is not None:
-                    found.append(
-                        CatalogMessage(
-                            template["id"],
-                            template["bank_id"],
-                            fixture["input"],
-                            skeleton,
-                            fixture["expect"],
-                        )
+    for template in templates().values():
+        for fixture in template["fixtures"]:
+            skeleton = device_skeleton(fixture["input"])
+            if skeleton is not None:
+                found.append(
+                    CatalogMessage(
+                        template["id"],
+                        template["bank_id"],
+                        fixture["input"],
+                        skeleton,
+                        fixture["expect"],
                     )
+                )
     return tuple(found)

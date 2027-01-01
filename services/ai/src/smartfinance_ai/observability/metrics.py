@@ -31,7 +31,7 @@ PII_GATE_HITS = Counter(
     "pii_gate_hits_total",
     "Texts that still held PII, by what they were for. Must stay near 0 and any hit is "
     "investigated (QA-1). Except stage voice, where the PII is redacted: nobody could scrub "
-    "speech before it was transcribed here. And stage skeleton: names are left to this gate.",
+    "speech before it was transcribed here. And stage skeleton: most names are left to this gate.",
     ["stage", "kind"],
 )
 LLM_CALLS = Counter(
@@ -81,6 +81,12 @@ WORKER_EVENTS = Counter(
     "worker_events_total",
     "Events handled by ai-worker.",
     ["type", "outcome"],
+)
+TEMPLATE_PROPOSALS = Counter(
+    "template_proposals_total",
+    "Unknown message formats that were tried for a template, by what came of it. Refused is "
+    "normal, unavailable means that the LLM was.",
+    ["outcome"],
 )
 OUTBOX_LAG = Gauge(
     "outbox_lag_seconds",

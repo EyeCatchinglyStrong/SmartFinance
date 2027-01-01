@@ -4,17 +4,22 @@ Only words that tell two formats apart or say what a number is. Everything else 
 the bank's own name included, counts as text until enough devices sent the same.
 """
 
-MONEY_OUT = frozenset({"برداشت", "خرید", "پرداخت", "کسر", "پرید"})
-MONEY_IN = frozenset({"واریز", "دریافت", "برگشت", "حقوق", "سود", "نشست"})
-TRANSFER = frozenset({"انتقال", "حواله"})  # in or out, by the word that follows
-DIRECTIONS = MONEY_OUT | MONEY_IN | TRANSFER
+MONEY_OUT = frozenset({"برداشت", "خرید", "کسر", "پرید"})
+MONEY_IN = frozenset({"واریز", "حقوق", "سود", "نشست"})
+RETURNED = "برگشت"  # the other way round: «برگشت خرید»
+# In or out, by what follows: bills are paid, and so are subsidies.
+EITHER_WAY = frozenset({"انتقال", "حواله", "پرداخت", "دریافت", RETURNED})
+DIRECTIONS = MONEY_OUT | MONEY_IN | EITHER_WAY
+# The others can be in a name: «مرکز خرید پالادیوم», «پرداخت الکترونیک پارس».
+NEVER_IN_A_NAME = frozenset({"برداشت", "واریز"})
 
 AMOUNT_LABELS = frozenset({"مبلغ"})
 BALANCE_LABELS = frozenset({"مانده", "موجودی"})
 FEE_LABELS = frozenset({"کارمزد"})
 CARD_LABELS = frozenset({"کارت"})
 ACCOUNT_LABELS = frozenset({"حساب", "سپرده"})
-OTHER_LABELS = frozenset({"تاریخ", "ساعت", "زمان", "کد", "پیگیری", "ارجاع", "مرجع", "سند", "شبا"})
+REFERENCE_LABELS = frozenset({"پیگیری", "رهگیری", "ارجاع", "مرجع", "سند"})
+OTHER_LABELS = REFERENCE_LABELS | {"تاریخ", "ساعت", "زمان", "کد", "شبا"}
 VALUE_LABELS = (
     AMOUNT_LABELS | BALANCE_LABELS | FEE_LABELS | CARD_LABELS | ACCOUNT_LABELS | OTHER_LABELS
 )

@@ -1,4 +1,4 @@
-"""Skeletons, clusters, and template proposals in Postgres (018 T007).
+"""Skeletons, clusters, and template proposals in Postgres (018 T007, T020).
 
 Whoever needs a cluster to stay locks its row first and the rows below it afterwards, so
 submissions, decisions, and the purge never wait for each other in a circle.
@@ -11,7 +11,13 @@ from datetime import datetime
 from psycopg.types.json import Jsonb
 
 from smartfinance_ai.induction.cluster import Member
-from smartfinance_ai.induction.store import MAX_MEMBERS, MAX_PER_DEVICE, Proposal, Skeleton
+from smartfinance_ai.induction.store import (
+    MAX_MEMBERS,
+    MAX_PER_DEVICE,
+    Claim,
+    Proposal,
+    Skeleton,
+)
 from smartfinance_ai.storage.database import Database
 
 
@@ -65,19 +71,42 @@ class PostgresSkeletonStore:
             ).fetchall()
         return [Member(*row) for row in rows]
 
-    def ready(self, k: int, now: datetime) -> list[str]:
+    def claim(self, k: int, *, now: datetime, until: datetime) -> Claim | None:
         with self._db.connection() as conn:
-            rows = conn.execute(
-                """SELECT cluster_id
-                   FROM ai.skeleton_clusters c JOIN ai.template_skeletons s USING (cluster_id)
-                   WHERE (c.muted_until IS NULL OR c.muted_until <= %s)
-                     AND NOT EXISTS (SELECT 1 FROM ai.template_proposals_ai p
-                                     WHERE p.cluster_id = c.cluster_id AND p.status = 'open')
-                   GROUP BY cluster_id HAVING count(DISTINCT s.contributor_hmac) >= %s
-                   ORDER BY cluster_id""",
-                (now, k),
-            ).fetchall()
-        return [row[0] for row in rows]
+            # Of two workers that want the same one the second waits for the first, and then
+            # sees in the last line that it came too late.
+            row = conn.execute(
+                """UPDATE ai.skeleton_clusters c SET leased_until = %(until)s
+                   FROM (
+                       SELECT c.cluster_id, count(DISTINCT s.contributor_hmac) AS devices
+                       FROM ai.skeleton_clusters c JOIN ai.template_skeletons s USING (cluster_id)
+                       WHERE (c.muted_until IS NULL OR c.muted_until <= %(now)s)
+                         AND (c.leased_until IS NULL OR c.leased_until <= %(now)s)
+                         AND NOT EXISTS (SELECT 1 FROM ai.template_proposals_ai p
+                                         WHERE p.cluster_id = c.cluster_id AND p.status = 'open')
+                       GROUP BY c.cluster_id
+                       HAVING count(DISTINCT s.contributor_hmac)
+                              >= greatest(%(k)s, 2 * c.attempted_devices)
+                       ORDER BY devices DESC, c.cluster_id LIMIT 1
+                   ) AS due
+                   WHERE c.cluster_id = due.cluster_id
+                     AND (c.leased_until IS NULL OR c.leased_until <= %(now)s)
+                   RETURNING c.cluster_id, c.bank_id, due.devices""",
+                {"k": k, "now": now, "until": until},
+            ).fetchone()
+        if row is None:
+            return None
+        cluster, bank_id, devices = row
+        return Claim(cluster, bank_id, devices, until)
+
+    def attempted(self, claim: Claim) -> bool:
+        with self._db.connection() as conn:
+            updated = conn.execute(
+                """UPDATE ai.skeleton_clusters SET attempted_devices = %s, leased_until = NULL
+                   WHERE cluster_id = %s AND leased_until = %s""",
+                (claim.devices, claim.cluster_id, claim.until),
+            ).rowcount
+        return updated == 1
 
     def add_proposal(self, proposal: Proposal) -> bool:
         with self._db.connection() as conn:
@@ -119,7 +148,8 @@ class PostgresSkeletonStore:
             ).rowcount
             if closed:
                 conn.execute(
-                    "UPDATE ai.skeleton_clusters SET muted_until = %s WHERE cluster_id = %s",
+                    """UPDATE ai.skeleton_clusters SET muted_until = %s, attempted_devices = 0
+                       WHERE cluster_id = %s""",
                     (muted_until, row[0]),
                 )
         return True

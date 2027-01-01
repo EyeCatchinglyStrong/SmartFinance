@@ -13,7 +13,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import groupby
+from itertools import groupby, pairwise
 from operator import itemgetter
 from typing import NamedTuple
 
@@ -39,6 +39,7 @@ from smartfinance_ai.induction.wording import (
     DIRECTIONS,
     FEE_LABELS,
     MERCHANT_LABELS,
+    NEVER_IN_A_NAME,
     UNITS,
     VALUE_LABELS,
     WORDING,
@@ -55,15 +56,29 @@ _DOTTED = "<DOTTED>"  # three groups with dots: a date, or an account
 _GROUPED = "<GROUPED>"
 
 # The device masks every run of digits by itself, so a formatted number arrives in pieces.
-_FOLDS = (
-    (re.compile(r"<NUM>(?:[,٬،]<NUM>)+"), AMOUNT),
-    (re.compile(r"<NUM>(?:/<NUM>){1,2}"), DATE),
-    (re.compile(r"<NUM>(?::<NUM>){1,2}"), TIME),
-    (re.compile(r"<NUM>[*xX#•]{2,}<NUM>"), CARD),
-    (re.compile(r"<NUM>(?=-<TIME>)"), DATE),  # «0915-10:27»
-    (re.compile(r"<NUM>\.<NUM>\.<NUM>(?![.-]<NUM>)"), _DOTTED),
-    (re.compile(r"<NUM>(?:[.-]<NUM>)+"), _GROUPED),
+_UNIT = r"(?:ر[یي]ال|تومان|IRR)"
+_NUMBER = re.compile(
+    rf"(?P<amount>(?:<NUM>[.,٬،/']){{0,5}}(?:<AMOUNT>|<NUM>(?=\s*{_UNIT}))"
+    r"|(?:<NUM>[,٬،])+<NUM>)"
+    r"|(?P<date><NUM>(?:/<NUM>){1,2}|<NUM>(?=-(?:<TIME>|<NUM>:<NUM>)))"  # also «0915-10:27»
+    # Not «****1234:9,000», where a colon stands between an account and its balance.
+    rf"|(?P<time>(?<!\*)<NUM>(?::<NUM>){{1,2}}(?![,٬،]<|\s*{_UNIT}))"
+    r"|(?P<card><NUM>[*xX#•]{2,}<NUM>)"
+    r"|(?P<dotted><NUM>\.<NUM>\.<NUM>(?![.-]<NUM>(?!:)))"
+    r"|(?P<grouped><NUM>(?:[.-]<NUM>(?!:))+)"
+    r"|<[A-Z]+>"
 )
+_NUMBERS = {
+    "amount": AMOUNT,
+    "date": DATE,
+    "time": TIME,
+    "card": CARD,
+    "dotted": _DOTTED,
+    "grouped": _GROUPED,
+}
+
+# The phone looks for times without minding what touches them: in «1234:56,000» it finds «34:56».
+_TORN = re.compile(r"<NUM><TIME>(?:<NUM>|(<AMOUNT>))?|<TIME>(?:<NUM>|(<AMOUNT>))")
 
 # Marks and invisible characters stay with the letter they follow.
 _MARKS = (
@@ -77,21 +92,25 @@ _TOKEN = re.compile(
     rf"|(?P<colon>:)"
     # A sign touches the number on one side and nothing on the other.
     rf"|(?P<sign>(?<![^\s:])[+\-−](?=<(?:AMOUNT|NUM|BALANCE)>)"
-    rf"|(?:(?<=<AMOUNT>)|(?<=<NUM>)|(?<=<BALANCE>))[+\-−](?!\S))"
+    rf"|(?:(?<=<AMOUNT>)|(?<=<NUM>)|(?<=<BALANCE>))[+\-−](?={_UNIT}|[^<\w]|\Z))"
     rf"|(?P<other>.)",
     re.DOTALL,
 )
+_SEPARATOR = re.compile(r"[،,؛;|]|\s[-–—]\s")
 _LINE_BREAK = re.compile(r"[\r\n\v\f\x85\u2028\u2029]")
 _SPACES = re.compile(r"\s+")
+_BRACKETS = {"(": ")", "[": "]", "{": "}", "«": "»", "<": ">"}
 
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    """One piece of a message. ``before`` is what the key ignores: spaces, commas, the unit."""
+    """One piece of a message. ``before`` is what the key ignores: spaces, commas, the unit.
+    ``written`` is a value the way it came: «<NUM>/<NUM>» where ``text`` says <DATE>."""
 
     key: str
     text: str
     before: str = ""
+    written: str = ""
 
 
 class Member(NamedTuple):
@@ -122,31 +141,34 @@ def parts(text: str) -> list[Part]:
     is_text = _is_text(found, labels)
     for place, label in labels.items():
         if not is_text[place]:
-            beside = {found[place - 1].key if place else END, found[place + 1].key}
-            meaning = _meaning(found[place].key, label, signed=SIGN in beside)
+            meaning = _meaning(found[place].key, label, signed=_signed(found, place))
             found[place] = replace(found[place], key=meaning, text=meaning)
     return _join_text(found, is_text)
 
 
-def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample]:
-    """The cluster as it may be shown: most common first, other people's words hidden."""
+def representative(
+    members: Iterable[Member], k: int, limit: int, *, names: Mapping[int, str] | None = None
+) -> list[Sample]:
+    """The cluster as it may be shown: most common first, other people's words hidden. A place
+    in ``names`` is shown as «[name: what is there]»."""
     layouts = [(parts(member.text), member.contributor) for member in members]
     senders: defaultdict[tuple[int, str], set[str]] = defaultdict(set)
     for layout, contributor in layouts:
         for place, part in enumerate(layout):
             if part.key == TEXT:
-                for _, _, plain in _words(part.text):
+                for _, _, plain in words(part.text):
                     if plain:
                         senders[place, plain].add(contributor)
     common = {seen for seen, contributors in senders.items() if len(contributors) >= k}
 
     devices: defaultdict[str, set[str]] = defaultdict(set)
     for layout, contributor in layouts:
-        shown = "".join(
-            _SPACES.sub(" ", part.before)
-            + (_hide(part.text, place, common) if part.key == TEXT else part.text)
-            for place, part in enumerate(layout)
-        )
+        shown = closing = ""
+        for place, part in enumerate(layout):
+            text = _hide(part.text, place, common) if part.key == TEXT else part.text
+            named = f"[{names[place]}: {text}]" if names and place in names else text
+            shown += _SPACES.sub(" ", part.before).removeprefix(closing) + named
+            closing = _left_open(part.text) if text.endswith(TEXT) else ""
         devices[shown.strip()].add(contributor)
     samples = [Sample(shown, len(contributors)) for shown, contributors in devices.items()]
     return sorted(samples, key=lambda s: (-s.device_count, s.text))[:limit]
@@ -154,16 +176,23 @@ def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample
 
 def _tokens(text: str) -> list[Part]:
     """Values, words, colons, signs, and line breaks. The key of a word is its plain form."""
-    for pattern, placeholder in _FOLDS:
-        text = pattern.sub(placeholder, text)
+    numbers: list[str] = []
+
+    def fold(number: re.Match[str]) -> str:
+        numbers.append(number.group())
+        return _NUMBERS[number.lastgroup] if number.lastgroup else number.group()
+
+    text = _TORN.sub(lambda torn: f"<NUM>:{torn[1] or torn[2] or NUM}", text.strip())
+    text = _NUMBER.sub(fold, text)
+    values = iter(numbers)
     found: list[Part] = []
     before = ""
-    for token in _TOKEN.finditer(text.strip()):
+    for token in _TOKEN.finditer(text):
         written = token.group()
-        key = ""
+        key = value = ""
         match token.lastgroup:
             case "value":
-                key = written
+                key, value = written, next(values)
             case "word":
                 key = normalize_text(written)
             case "colon":
@@ -175,7 +204,7 @@ def _tokens(text: str) -> list[Part]:
         if not key or key in UNITS:
             before += written
         else:
-            found.append(Part(key, written, before))
+            found.append(Part(key, written, before, value))
             before = ""
     found.append(Part(END, "", before))
     return found
@@ -191,11 +220,50 @@ def _labels(found: Sequence[Part]) -> dict[int, list[str]]:
             label = []
         elif part.key in WORDING:
             label.append(part.key)
-        elif (part.key.startswith("<") and part.key != SIGN) or (
-            part.key == LINE and place and found[place - 1].key != COLON
-        ):
+        elif (part.key.startswith("<") and part.key != SIGN) or _starts_over(found, place):
             label = []
+
+    _share(labels, found)
     return labels
+
+
+def _share(labels: dict[int, list[str]], found: Sequence[Part]) -> None:
+    """«مانده حساب 1234567: 9,000 ریال» is one label for two numbers. Taken for the balance, the
+    number of the account would be a fortune."""
+    for place, following in pairwise([*labels, len(found) - 1]):
+        label = [word for word in labels[place] if word not in CONNECTORS]
+        account = [word for word in label[-1:] if word in CARD_LABELS | ACCOUNT_LABELS]
+        is_masked = "*" in found[place].before
+        if found[place].key == AMOUNT:
+            continue
+        if is_masked:
+            labels[place] = account
+        if BALANCE_LABELS.isdisjoint(label):
+            continue
+
+        goes_on = {*labels.get(following, [END])} <= AMOUNT_LABELS | CONNECTORS and not any(
+            _starts_over(found, between) or _SEPARATOR.search(found[between].before)
+            for between in range(place + 1, following + 1)
+        )
+        is_account = is_masked or bool(account)
+        if goes_on and (
+            found[following - 1].key == COLON or (is_account and found[following].key == AMOUNT)
+        ):
+            labels[place], labels[following] = account, label
+        elif goes_on and account and not is_masked:
+            labels[place] = []  # the account or the balance, nobody knows
+
+
+def _starts_over(found: Sequence[Part], place: int) -> bool:
+    """A new line, unless it is the one between a label and its value."""
+    return found[place].key == LINE and place > 0 and found[place - 1].key != COLON
+
+
+def _signed(found: Sequence[Part], place: int) -> bool:
+    """Has this number a sign? The one in «رستوران 24 -5,000» is not its own."""
+    part, after = found[place], found[place + 1]
+    in_front = place > 0 and found[place - 1].key == SIGN and not part.before
+    return in_front or (after.key == SIGN and not after.before)
 
 
 def _meaning(value: str, label: Sequence[str], *, signed: bool) -> str:
@@ -222,17 +290,14 @@ def _is_text(found: Sequence[Part], labels: Mapping[int, Sequence[str]]) -> list
     text = [_is_word(part) and part.key not in WORDING for part in found]
 
     # Behind «پذیرنده» comes a name, whatever words it is made of: «مرکز خرید …».
-    naming = after_colon = False
+    naming = False
     for place, part in enumerate(found):
         if part.key == COLON:
-            naming = after_colon = place > 0 and found[place - 1].key in MERCHANT_LABELS
+            naming = place > 0 and found[place - 1].key in MERCHANT_LABELS
         elif part.key in VALUE_LABELS or not (_is_word(part) or part.key == NUM):
-            naming = after_colon = False
+            naming = False
         elif naming and _is_word(part):
-            if part.key in DIRECTIONS and not (after_colon or text[place - 1]):
-                naming = False
-            else:
-                text[place] = True
+            naming = text[place] = not _states(part, found[place + 1])
         elif part.key in MERCHANT_LABELS:
             naming = True
 
@@ -243,13 +308,22 @@ def _is_text(found: Sequence[Part], labels: Mapping[int, Sequence[str]]) -> list
     unlabelled = {
         place
         for place, label in labels.items()
-        if found[place].key == NUM and VALUE_LABELS.isdisjoint(label)
+        if found[place].key == NUM and VALUE_LABELS.isdisjoint(label) and not _signed(found, place)
     }
     for place in range(1, len(found)):
         leads_to_one = found[place].key in CONNECTORS and place + 1 in unlabelled
         if text[place - 1] and (place in unlabelled or leads_to_one):
             text[place] = True
     return text
+
+
+def _states(part: Part, following: Part) -> bool:
+    """Does a new statement begin here: «پذیرنده: دیجی کالا برداشت مبلغ …»?"""
+    return part.key in DIRECTIONS and bool(
+        part.key in NEVER_IN_A_NAME
+        or following.key in {AMOUNT} | AMOUNT_LABELS
+        or _SEPARATOR.search(part.before)
+    )
 
 
 def _is_word(part: Part) -> bool:
@@ -268,7 +342,7 @@ def _join_text(found: Sequence[Part], text: Sequence[bool]) -> list[Part]:
     return joined
 
 
-def _words(text: str) -> Iterator[tuple[str, str, str]]:
+def words(text: str) -> Iterator[tuple[str, str, str]]:
     """What stands before each word of a text, the word, and its plain form, which is empty
     for a placeholder."""
     end = 0
@@ -279,11 +353,19 @@ def _words(text: str) -> Iterator[tuple[str, str, str]]:
             end = token.end()
 
 
+def _left_open(text: str) -> str:
+    """What closes the brackets that a text opens: «)» for «شهر کتاب (ونک»."""
+    closing = ""
+    for mark in text:
+        closing = _BRACKETS[mark] + closing if mark in _BRACKETS else closing.removeprefix(mark)
+    return closing
+
+
 def _hide(text: str, place: int, common: set[tuple[int, str]]) -> str:
     """``text`` with one placeholder for each run of words that few devices sent."""
     shown = ""
     hidden = False
-    for before, word, plain in _words(text):
+    for before, word, plain in words(text):
         gap = _SPACES.sub(" ", before)
         if (place, plain) in common:
             # A bracket that closes here was opened by what is hidden.

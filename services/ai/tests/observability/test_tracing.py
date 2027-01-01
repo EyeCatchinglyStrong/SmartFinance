@@ -21,6 +21,8 @@ from opentelemetry.trace import SpanKind, StatusCode
 
 from smartfinance.ai.v1 import classifier_pb2, classifier_pb2_grpc, types_pb2
 from smartfinance_ai.config import Settings
+from smartfinance_ai.induction.propose import TemplateProposer
+from smartfinance_ai.induction.store import InMemorySkeletonStore
 from smartfinance_ai.knowledge import load_taxonomy
 from smartfinance_ai.llm import (
     CompletionRequest,
@@ -38,7 +40,8 @@ from smartfinance_ai.server.app import build_components, build_server, set_servi
 from smartfinance_ai.workers.app import build_handlers
 from smartfinance_ai.workers.consumer import ATTEMPT_HEADER, Consumer, WorkQueue, publisher
 from smartfinance_ai.workers.events import CLASSIFY_JOB_REQUESTED, CloudEvent, parse_event
-from smartfinance_ai.workers.outbox_relay import OutboxRelay
+from smartfinance_ai.workers.outbox_relay import InMemoryOutbox, OutboxRelay
+from tests.induction.store_contract import skeleton
 from tests.retrieval.fakes import TrigramEmbedder
 
 TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
@@ -343,6 +346,30 @@ class TestGateway:
         }
         assert flags == {None, True}
         assert len(_named(spans, "llm.provider.call")) == 1
+
+
+class TestInduction:
+    async def test_a_proposal_is_one_trace_from_the_llm_to_the_event(
+        self, spans: InMemorySpanExporter
+    ) -> None:
+        store, outbox = InMemorySkeletonStore(), InMemoryOutbox()
+        store.submit([skeleton(n) for n in range(3)])
+        answer = {"message": "moved", "type": "other", "direction": "debit"}
+        gateway = LlmGateway([ScriptedProvider([answer])], TokenBudget(1_000_000), backoff_s=0)
+
+        assert await TemplateProposer(store, outbox, gateway, k=3).run_once() == 1
+
+        tried = _one(spans, "induction.propose")
+        assert tried.attributes == {"induction.devices": 3, "induction.outcome": "proposed"}
+        assert _parent_of(_one(spans, "llm.complete"), tried)
+        (event,) = outbox.pending
+        assert event.traceparent is not None
+        assert tried.context is not None
+        assert event.traceparent.split("-")[1:3] == [
+            _hex_trace_id(tried),
+            trace.format_span_id(tried.context.span_id),
+        ]
+        assert "برداشت" not in _text_of(spans)
 
 
 class TestWorker:

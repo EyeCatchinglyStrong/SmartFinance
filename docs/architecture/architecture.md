@@ -480,7 +480,8 @@ sequenceDiagram
     API->>AIA: SubmitSkeletons (contributor HMAC)
     AIA->>AIA: second PII gate, then cluster by bank and shape key
     AIW->>AIW: pick clusters with k >= 3 distinct contributors
-    AIW->>AIW: LLM proposes RE2-safe regex + field map, validate on cluster
+    AIW->>AIW: LLM says what the samples do not show (transaction or not, direction, merchant)
+    AIW->>AIW: build RE2-safe regex + field map from the samples, validate on cluster
     AIW-)MQ: template.proposed
     MQ-)API: core-worker template_proposed_consumer stores core.template_proposals (processed_events idempotent)
     A->>ADM: GET /admin/v1/proposals & GET .../samples
@@ -583,7 +584,7 @@ sequenceDiagram
   alt cluster size k < 3
     AIW-->>AIW: hold in induction queue (await more distinct contributors)
   else k >= 3
-    AIW->>AIW: LLM proposes regex + field map, validate fixtures, RE2-safe lint
+    AIW->>AIW: LLM reads the samples, template is built from them, validate fixtures, RE2-safe lint
     AIW-)API: propose template via template.proposed
   end
   A->>ADM: open template studio & review proposal
@@ -728,7 +729,7 @@ flowchart LR
 | **LLM gateway** | Provider-agnostic interface ([ADR-0010](adr/0010-provider-agnostic-llm-gateway.md)): routing (primary → secondary → self-hosted), timeouts, circuit breaker, per-device and global daily budgets, token and cost accounting, response cache keyed by `(merchant_key, taxonomy_v, prompt_v, model_id)`, **request coalescing** so concurrent identical merchants trigger one call. |
 | **Calibrator** | Isotonic regression per level, fit on the validation split. It makes thresholds mean the same thing across levels and model versions (QA-5). |
 | **Feedback aggregator** | Votes keyed by `(merchant_key, category, contributor_hmac)`. Promotion rule as in §7.4. Every promotion is versioned and reversible. |
-| **Template inducer** | Gates masked skeletons a second time and clusters them by bank and shape key (the bank's wording, the meaning of each number, the line breaks). Asks the LLM for a regex with named groups plus a field map. Validates on cluster members. Lints for RE2-safe constructs (no backreferences or nested quantifiers, so no ReDoS). Emits a proposal; it **never publishes on its own**. |
+| **Template inducer** | Gates masked skeletons a second time and clusters them by bank and shape key (the bank's wording, the meaning of each number, the line breaks). Builds the regex with named groups and the field map from the samples, and asks the LLM only what they do not show: whether money moved, which way, and which text is the merchant. An answer that contradicts the wording gives no template. Validates on cluster members. Lints for RE2-safe constructs (no backreferences or nested quantifiers, so no ReDoS). Emits a proposal; it **never publishes on its own**. |
 | **Eval harness** | `evals/` holds the golden set (synthetic + anonymized consented samples), runners, and reports. Metrics: accuracy, macro-F1, coverage at `t_auto`, precision of auto-accepted, LLM-call rate, cost per 1k, p95 latency. Runs in CI as a merge gate (QA-10) and nightly against current providers. |
 
 ```
@@ -1102,7 +1103,8 @@ flowchart TB
 | `llm_tokens_total`, `llm_cost_usd_total{provider,model}` | Spend | QA-4 |
 | `prediction_confidence` histogram, `review_rate`, `correction_rate` | Quality drift | QA-5 |
 | `parser_unparsed_total{bank,bundle_version}` | From opt-in, aggregated device counters (daily, no content) | QA-2 |
-| `pii_gate_hits_total{stage,kind}` | Must stay ~0; any hit is investigated. Except `stage="voice"`: speech cannot be scrubbed before it is transcribed, so there the service redacts. And `stage="skeleton"`: the device masks numbers, the names are left to this side | QA-1 |
+| `pii_gate_hits_total{stage,kind}` | Must stay ~0; any hit is investigated. Except `stage="voice"`: speech cannot be scrubbed before it is transcribed, so there the service redacts. And `stage="skeleton"`: the device masks a name only behind words like «به نام», the others are left to this side | QA-1 |
+| `template_proposals_total{outcome}` | Unknown message formats tried for a template, by what came of it | QA-2 |
 | Queue depth, DLQ depth, outbox lag | Async health | QA-3, QA-6 |
 | Node CPU, RAM, disk, network | Platform health | FS #38 |
 
