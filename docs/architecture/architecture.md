@@ -1100,12 +1100,12 @@ flowchart TB
 |--------|----------------|--------|
 | RED metrics | Rate, errors, duration per route and RPC | QA-7, QA-9 |
 | `classify_predictions_total{level}` | Distribution across cascade levels | **LLM share < 10 %** live (G4) |
-| `llm_tokens_total`, `llm_cost_usd_total{provider,model}` | Spend | QA-4 |
+| `llm_tokens_total{provider,kind}`, `llm_cost_usd_cents_total{provider}` | Spend | QA-4 |
 | `prediction_confidence` histogram, `review_rate`, `correction_rate` | Quality drift | QA-5 |
 | `parser_unparsed_total{bank,bundle_version}` | From opt-in, aggregated device counters (daily, no content) | QA-2 |
 | `pii_gate_hits_total{stage,kind}` | Must stay ~0; any hit is investigated. Except `stage="voice"`: speech cannot be scrubbed before it is transcribed, so there the service redacts. And `stage="skeleton"`: the device masks a name only behind words like «به نام», the others are left to this side | QA-1 |
 | `template_proposals_total{outcome}` | Unknown message formats tried for a template, by what came of it | QA-2 |
-| Queue depth, DLQ depth, outbox lag | Async health | QA-3, QA-6 |
+| Queue depth, DLQ depth, outbox lag, `consumer_lag_seconds{type}` | Async health | QA-3, QA-6 |
 | Node CPU, RAM, disk, network | Platform health | FS #38 |
 
 - **Logs.** Structured JSON with `trace_id`, shipped by Promtail to Loki. Labels are low-cardinality only (`service`, `level`, `env`). A redaction middleware strips PII patterns from logs.

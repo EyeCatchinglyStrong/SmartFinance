@@ -5,6 +5,7 @@ Each feature adds its own settings here as it lands, so this stays the single
 place to see what the service can be configured with.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -144,10 +145,10 @@ class Settings(BaseSettings):
     llm_daily_token_budget: int = Field(default=2_000_000, ge=0)
     llm_breaker_failures: int = Field(default=5, ge=1)
     llm_breaker_open_s: float = Field(default=30.0, gt=0.0)
+    # For llm_cost_usd_cents_total. The fallback is assumed self-hosted, so it costs nothing.
+    llm_input_usd_per_1k: Decimal = Field(default=Decimal(0), ge=0)
+    llm_output_usd_per_1k: Decimal = Field(default=Decimal(0), ge=0)
     # Distinct merchants per LLM call; the taxonomy in the prompt is paid once per batch.
-    # For llm_cost_usd_total. The fallback is assumed self-hosted, so it costs nothing.
-    llm_input_usd_per_1k: float = Field(default=0.0, ge=0.0)
-    llm_output_usd_per_1k: float = Field(default=0.0, ge=0.0)
     llm_batch_size: int = Field(default=10, ge=1, le=50)
     # Labeled merchants shown per item as evidence (RAG). 0 turns it off.
     llm_few_shot_k: int = Field(default=3, ge=0, le=10)

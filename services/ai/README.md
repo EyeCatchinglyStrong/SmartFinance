@@ -461,7 +461,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LOG_FORMAT` | `json` | `json`, `console` |
 | `SF_AI_GRPC_HOST` | `0.0.0.0` | |
 | `SF_AI_GRPC_PORT` | `50051` | 1–65535 |
-| `SF_AI_METRICS_PORT` | `9100` | Prometheus `/metrics`; 0 turns it off |
+| `SF_AI_METRICS_PORT` | `9100` | Prometheus `/metrics`, listed in [`docs/ops/observability.md`](../../docs/ops/observability.md#ai-service); 0 turns it off |
 | `SF_AI_HEALTH_PORT` | `8081` | `/healthz` and `/readyz` of `serve`; 0 turns it off |
 | `SENTRY_DSN` | unset | error tracker; unset or empty reports nothing. `SF_AI_SENTRY_DSN` wins over it |
 | `SF_AI_OTLP_ENDPOINT` | unset | OTLP/gRPC collector, e.g. `http://otel-collector:4317`; unset exports no traces |
@@ -509,7 +509,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_MAX_RETRIES` | `1` | extra attempts on retryable errors |
 | `SF_AI_LLM_DAILY_TOKEN_BUDGET` | `2000000` | per replica, UTC day; 0 disables the LLM |
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
-| `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_total` |
+| `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_cents_total` |
 | `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
 | `SF_AI_CALL_LOG_ENABLED` | `true` | log classification calls; needs Postgres |
 | `SF_AI_CALL_LOG_RETENTION_DAYS` | `30` | rows older than this are deleted, even with the log turned off |

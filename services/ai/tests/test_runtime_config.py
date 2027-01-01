@@ -27,6 +27,7 @@ from smartfinance_ai.llm import (
     ScriptedProvider,
     TokenBudget,
     build_gateway,
+    gateway_prices,
 )
 from smartfinance_ai.llm.resilience import BreakerState
 from smartfinance_ai.pipeline import Cascade, Decision, Direction, Item, Level, Thresholds
@@ -122,6 +123,11 @@ class TestOverlay:
         monkeypatch.setenv("SF_AI_T_AUTO", "0.5")
 
         assert overlay(self.BASE, b"t_auto = 0.95").t_auto == 0.95
+
+    def test_a_price_in_the_file_is_as_exact_as_one_in_the_environment(self) -> None:
+        raw = b"llm_input_usd_per_1k = 0.00075\nllm_output_usd_per_1k = 0.0045\n"
+
+        assert gateway_prices(overlay(self.BASE, raw)) == {"primary": Price(75_000, 450_000)}
 
     @pytest.mark.parametrize(
         ("raw", "named"),
@@ -573,13 +579,14 @@ class TestGatewayReroute:
     async def test_new_prices_apply(self) -> None:
         provider = ScriptedProvider([{"ok": 1}], name="repriced")
         gateway = LlmGateway([provider], TokenBudget(1_000_000), backoff_s=0)
-        before = REGISTRY.get_sample_value("llm_cost_usd_total", {"provider": "repriced"}) or 0.0
+        cost = "llm_cost_usd_cents_total", {"provider": "repriced"}
+        before = REGISTRY.get_sample_value(*cost) or 0
 
-        gateway.reroute([provider], max_retries=0, prices={"repriced": Price(1.0, 0.0)})
+        # One dollar for 1,000 tokens, and the scripted answer took 100.
+        gateway.reroute([provider], max_retries=0, prices={"repriced": Price(100_000_000)})
         await gateway.complete(self._request())
 
-        cost = REGISTRY.get_sample_value("llm_cost_usd_total", {"provider": "repriced"})
-        assert cost == pytest.approx(before + 0.1)
+        assert REGISTRY.get_sample_value(*cost) == before + 10
 
 
 def test_order_comes_from_the_environment_and_leaves_providers_out(

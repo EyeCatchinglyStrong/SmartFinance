@@ -1,5 +1,6 @@
 import asyncio
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
@@ -11,10 +12,12 @@ from smartfinance_ai.llm import (
     LlmGateway,
     LlmUnavailableError,
     Message,
+    Price,
     ProviderError,
     ScriptedProvider,
     TokenBudget,
     build_gateway,
+    gateway_prices,
 )
 from smartfinance_ai.llm.resilience import BreakerState
 
@@ -221,3 +224,42 @@ async def test_provider_reporting_no_usage_still_spends_the_budget() -> None:
     await gateway.complete(request)
 
     assert budget.used == request.estimated_tokens()
+
+
+class TestPrice:
+    """Money is whole millionths of a cent: a call costs less than a cent, and no float."""
+
+    def test_what_a_provider_lists_is_kept_exactly(self) -> None:
+        price = Price.from_usd(Decimal("0.00075"), Decimal("0.0045"))
+
+        assert price == Price(input_per_1k=75_000, output_per_1k=450_000)
+
+    @pytest.mark.parametrize(
+        ("tokens_in", "tokens_out", "micro_cents"),
+        [(0, 0, 0), (1100, 35, 98_250), (1, 0, 75), (1_000_000, 0, 75_000_000)],
+    )
+    def test_a_call_costs_its_tokens(
+        self, tokens_in: int, tokens_out: int, micro_cents: int
+    ) -> None:
+        price = Price(input_per_1k=75_000, output_per_1k=450_000)
+
+        assert price.of(CompletionResult({}, "p", "m", tokens_in, tokens_out)) == micro_cents
+
+    def test_half_a_millionth_is_rounded_up(self) -> None:
+        assert Price(input_per_1k=499).of(CompletionResult({}, "p", "m", 1, 0)) == 0
+        assert Price(input_per_1k=500).of(CompletionResult({}, "p", "m", 1, 0)) == 1
+
+    @pytest.mark.parametrize(
+        "values",
+        [
+            {"SF_AI_LLM_INPUT_USD_PER_1K": "0.00075", "SF_AI_LLM_OUTPUT_USD_PER_1K": "0.0045"},
+            {"SF_AI_LLM_INPUT_USD_PER_1K": "7.5e-4", "SF_AI_LLM_OUTPUT_USD_PER_1K": "4.5e-3"},
+        ],
+    )
+    def test_it_comes_from_the_environment(
+        self, monkeypatch: pytest.MonkeyPatch, values: dict[str, str]
+    ) -> None:
+        for name, value in values.items():
+            monkeypatch.setenv(name, value)
+
+        assert gateway_prices(Settings(_env_file=None)) == {"primary": Price(75_000, 450_000)}

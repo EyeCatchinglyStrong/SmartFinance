@@ -1,6 +1,12 @@
 import asyncio
 import hashlib
+import json
+import re
 import urllib.request
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from prometheus_client import REGISTRY
@@ -22,13 +28,18 @@ from smartfinance_ai.observability.metrics import start_metrics_server
 from smartfinance_ai.pipeline import Cascade, Direction, Item, Level, Thresholds
 from smartfinance_ai.server.app import build_components
 from smartfinance_ai.workers.app import build_handlers
+from smartfinance_ai.workers.consumer import ATTEMPT_HEADER, CONSUMED, Consumer
 from tests.retrieval.fakes import TrigramEmbedder
 
 SETTINGS = Settings(_env_file=None, metrics_port=0)
+METRIC_LIST = Path(__file__).parents[4] / "docs/ops/observability.md"
 
 
 def _value(name: str, **labels: str) -> float:
     return REGISTRY.get_sample_value(name, labels) or 0.0
+
+
+CENT = 1_000_000  # prices are in millionths of one
 
 
 def _request() -> CompletionRequest:
@@ -89,14 +100,47 @@ async def test_failed_level_is_counted() -> None:
     )
 
 
+async def test_each_level_reports_how_long_it_took() -> None:
+    class Slow:
+        level = Level.LLM
+
+        async def classify(self, items: object) -> dict[str, object]:
+            await asyncio.sleep(60)
+            return {}
+
+    class Broken:
+        level = Level.RETRIEVAL
+
+        async def classify(self, items: object) -> dict[str, object]:
+            raise RuntimeError("down")
+
+    cascade = Cascade(
+        [Broken(), Slow()],  # type: ignore[list-item]
+        load_taxonomy(1),
+        Thresholds(0.9, 0.5),
+        level_timeout_s=0.05,
+    )
+    name = "cascade_level_duration_seconds"
+    before = {level: _value(f"{name}_count", level=level) for level in ("retrieval", "llm")}
+    slow_before = _value(f"{name}_sum", level="llm")
+
+    await cascade.classify([Item("1", "x", Direction.DEBIT), Item("2", "y", Direction.DEBIT)])
+
+    # One observation for the batch, also when nothing came of it: a level that times out is
+    # the slowest there is, and leaving it out would make the histogram look fast.
+    for level, count in before.items():
+        assert _value(f"{name}_count", level=level) == count + 1
+    assert _value(f"{name}_sum", level="llm") - slow_before >= 0.05
+
+
 async def test_gateway_accounts_tokens_cost_and_budget() -> None:
     gateway = LlmGateway(
         [ScriptedProvider([{"ok": 1}], name="metered")],  # 100 in, 10 out
         TokenBudget(1_000_000),
         backoff_s=0,
-        prices={"metered": Price(input_per_1k=1.0, output_per_1k=2.0)},
+        prices={"metered": Price(input_per_1k=100 * CENT, output_per_1k=200 * CENT)},
     )
-    cost_before = _value("llm_cost_usd_total", provider="metered")
+    cost_before = _value("llm_cost_usd_cents_total", provider="metered")
     input_before = _value("llm_tokens_total", provider="metered", kind="input")
     calls_before = _value("llm_calls_total", provider="metered", outcome="success")
 
@@ -104,8 +148,25 @@ async def test_gateway_accounts_tokens_cost_and_budget() -> None:
 
     assert _value("llm_tokens_total", provider="metered", kind="input") == input_before + 100
     assert _value("llm_calls_total", provider="metered", outcome="success") == calls_before + 1
-    assert _value("llm_cost_usd_total", provider="metered") == pytest.approx(cost_before + 0.12)
+    assert _value("llm_cost_usd_cents_total", provider="metered") == cost_before + 12
     assert _value("llm_budget_remaining_tokens") == 1_000_000 - 110
+
+
+async def test_calls_that_cost_less_than_a_cent_add_up_to_whole_ones() -> None:
+    gateway = LlmGateway(
+        [ScriptedProvider([{"ok": n} for n in range(5)], name="cheap")],
+        TokenBudget(1_000_000),
+        backoff_s=0,
+        prices={"cheap": Price(input_per_1k=4 * CENT)},  # 100 tokens in: 0.4 cents a call
+    )
+    before = _value("llm_cost_usd_cents_total", provider="cheap")
+    counted = []
+
+    for _ in range(5):
+        await gateway.complete(_request())
+        counted.append(_value("llm_cost_usd_cents_total", provider="cheap") - before)
+
+    assert counted == [0, 0, 1, 1, 2]
 
 
 async def test_gateway_counts_failures_and_budget_rejections() -> None:
@@ -128,6 +189,73 @@ def test_feedback_outcomes_are_counted() -> None:
     handlers._aggregator.submit(Feedback("کافه", "food.cafe", hashlib.sha256(b"1").hexdigest()))
 
     assert _value("feedback_outcomes_total", outcome="recorded") == before + 1
+
+
+class TestConsumerLag:
+    FEEDBACK = next(queue for queue in CONSUMED if queue.name == "ai.feedback")
+
+    async def _consume(self, time: str | None, *, failures: int = 0) -> tuple[float, float]:
+        """How many lags were measured, and their sum."""
+        event = {
+            "specversion": "1.0",
+            "id": "1",
+            "source": "test",
+            "type": "feedback.submitted",
+            "data": {},
+        } | ({} if time is None else {"time": time})
+        message: Any = SimpleNamespace(
+            body=json.dumps(event).encode(),
+            headers={ATTEMPT_HEADER: failures} if failures else {},
+            ack=_nothing,
+        )
+        handlers: Any = SimpleNamespace(handle=_nothing)
+        channel: Any = None
+        name, label = "consumer_lag_seconds", self.FEEDBACK.routing_key
+        count, total = _value(f"{name}_count", type=label), _value(f"{name}_sum", type=label)
+
+        await Consumer(handlers, channel).on_message(self.FEEDBACK, message)
+
+        return (
+            _value(f"{name}_count", type=label) - count,
+            _value(f"{name}_sum", type=label) - total,
+        )
+
+    async def test_an_event_has_waited_since_core_wrote_it(self) -> None:
+        written = datetime.now(UTC) - timedelta(seconds=90)
+        # The form core writes: nanoseconds and a Z.
+        measured, waited = await self._consume(f"{written:%Y-%m-%dT%H:%M:%S}.123456789Z")
+
+        assert measured == 1
+        assert waited == pytest.approx(90, abs=5)
+
+    async def test_a_retry_waits_on_purpose_and_is_no_lag(self) -> None:
+        written = datetime.now(UTC) - timedelta(minutes=10)
+
+        assert await self._consume(written.isoformat(), failures=1) == (0, 0)
+
+    async def test_a_clock_that_is_ahead_is_no_lag(self) -> None:
+        written = datetime.now(UTC) + timedelta(minutes=1)
+
+        assert await self._consume(written.isoformat()) == (1, 0)
+
+    @pytest.mark.parametrize("time", [None, "", "yesterday", "2026-12-01T10:00:00"])
+    async def test_a_time_nobody_can_place_is_not_measured(self, time: str | None) -> None:
+        assert await self._consume(time) == (0, 0)
+
+
+async def _nothing(*_: object) -> bool:
+    return True
+
+
+def test_every_metric_is_in_the_list_for_operators() -> None:
+    listed = set(re.findall(r"^\| `(\w+)` ", METRIC_LIST.read_text("utf-8"), re.MULTILINE))
+    ours = {
+        metric.name + "_total" if metric.type == "counter" else metric.name
+        for metric in REGISTRY.collect()
+        if not metric.name.startswith(("python_", "process_"))
+    }
+
+    assert ours <= listed, f"not in {METRIC_LIST.name}"
 
 
 def test_metrics_endpoint_serves_and_port_zero_is_off() -> None:

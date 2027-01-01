@@ -22,6 +22,14 @@ CLASSIFY_DURATION = Histogram(
     "Time per Classify RPC.",
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0),
 )
+LEVEL_DURATION = Histogram(
+    "cascade_level_duration_seconds",
+    "Time one level took for the items of one batch that got to it. A failure or a timeout "
+    "counts too.",
+    ["level"],
+    # From a dictionary lookup to the level timeout of a backfill.
+    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 4, 6, 10, 30, 60),
+)
 LEVEL_FAILURES = Counter(
     "cascade_level_failures_total",
     "Cascade levels skipped because they failed or timed out.",
@@ -45,8 +53,9 @@ LLM_TOKENS = Counter(
     ["provider", "kind"],
 )
 LLM_COST = Counter(
-    "llm_cost_usd_total",
-    "Estimated spend from configured prices.",
+    "llm_cost_usd_cents_total",
+    "Estimated spend in US cents, from the configured prices. Whole cents only: what a call "
+    "costs beyond the last one is counted with the next.",
     ["provider"],
 )
 LLM_BUDGET_REMAINING = Gauge(
@@ -81,6 +90,13 @@ WORKER_EVENTS = Counter(
     "worker_events_total",
     "Events handled by ai-worker.",
     ["type", "outcome"],
+)
+CONSUMER_LAG = Histogram(
+    "consumer_lag_seconds",
+    "How old an event was when ai-worker got to it, from when core wrote it into its outbox. "
+    "Retries are left out: they wait on purpose.",
+    ["type"],
+    buckets=(0.1, 0.5, 1, 5, 15, 60, 300, 900, 3600, 21600),
 )
 TEMPLATE_PROPOSALS = Counter(
     "template_proposals_total",

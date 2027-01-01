@@ -16,8 +16,10 @@ Any failure to get an answer raises ``LlmUnavailableError``, which callers turn 
 import asyncio
 import logging
 import random
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 
 from opentelemetry.trace import Span, SpanKind
 
@@ -38,6 +40,10 @@ from smartfinance_ai.observability.metrics import (
 from smartfinance_ai.observability.tracing import mark_failed, span
 
 logger = logging.getLogger(__name__)
+
+# Money is whole millionths of a US cent. One call costs less than a cent, and money is
+# never a float.
+MICRO_CENTS = 1_000_000
 
 
 @dataclass
@@ -60,10 +66,25 @@ class GatewayStats:
 
 @dataclass(frozen=True, slots=True)
 class Price:
-    """USD per 1000 tokens. A self-hosted provider costs 0 here."""
+    """Of 1000 tokens, in millionths of a cent. A self-hosted provider costs 0 here."""
 
-    input_per_1k: float = 0.0
-    output_per_1k: float = 0.0
+    input_per_1k: int = 0
+    output_per_1k: int = 0
+
+    @classmethod
+    def from_usd(cls, input_per_1k: Decimal, output_per_1k: Decimal) -> "Price":
+        return cls(*(_micro_cents(usd) for usd in (input_per_1k, output_per_1k)))
+
+    def of(self, result: CompletionResult) -> int:
+        """What one answer cost, in millionths of a cent."""
+        thousandfold = (
+            result.input_tokens * self.input_per_1k + result.output_tokens * self.output_per_1k
+        )
+        return (thousandfold + 500) // 1000
+
+
+def _micro_cents(usd: Decimal) -> int:
+    return int((usd * 100 * MICRO_CENTS).to_integral_value(ROUND_HALF_UP))
 
 
 class LlmGateway:
@@ -86,6 +107,8 @@ class LlmGateway:
         self._max_retries = max_retries
         self._backoff_s = backoff_s
         self._prices = dict(prices or {})
+        # By provider: what was spent since the last whole cent. Always less than one.
+        self._uncounted: defaultdict[str, int] = defaultdict(int)
         self._in_flight: dict[str, asyncio.Future[CompletionResult]] = {}
         self.stats = GatewayStats(providers={p.name: ProviderStats() for p in self._providers})
 
@@ -205,13 +228,9 @@ class LlmGateway:
         LLM_TOKENS.labels(result.provider, "output").inc(result.output_tokens)
         price = self._prices.get(result.provider)
         if price is not None:
-            LLM_COST.labels(result.provider).inc(
-                (
-                    result.input_tokens * price.input_per_1k
-                    + result.output_tokens * price.output_per_1k
-                )
-                / 1000
-            )
+            spent = self._uncounted[result.provider] + price.of(result)
+            cents, self._uncounted[result.provider] = divmod(spent, MICRO_CENTS)
+            LLM_COST.labels(result.provider).inc(cents)
 
     async def _route(self, request: CompletionRequest) -> CompletionResult:
         providers, breakers, max_retries = self._providers, self._breakers, self._max_retries

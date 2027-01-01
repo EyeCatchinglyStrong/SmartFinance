@@ -61,7 +61,9 @@ def configured_model_ids(settings: Settings) -> tuple[str, ...]:
 
 
 def gateway_prices(settings: Settings) -> dict[str, Price]:
-    return {"primary": Price(settings.llm_input_usd_per_1k, settings.llm_output_usd_per_1k)}
+    return {
+        "primary": Price.from_usd(settings.llm_input_usd_per_1k, settings.llm_output_usd_per_1k)
+    }
 
 
 def build_provider(spec: ProviderSpec) -> OpenAICompatibleProvider:

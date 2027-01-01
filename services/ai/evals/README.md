@@ -127,8 +127,9 @@ One run each of the other models the account can use:
 | `gpt-6-luna` | 96.4% | 1.2% | 5,610 ms | 92.3% |
 | `gpt-5.4-nano` | 95.0% | 1.5% | 3,427 ms | 76.9% |
 
-`gpt-5.4-mini` costs 0.75 and 4.50 USD per million tokens in and out. For `llm_cost_usd_total` set
-`SF_AI_LLM_INPUT_USD_PER_1K=0.00075` and `SF_AI_LLM_OUTPUT_USD_PER_1K=0.0045`.
+`gpt-5.4-mini` costs 0.75 and 4.50 USD per million tokens in and out. For
+`llm_cost_usd_cents_total` set `SF_AI_LLM_INPUT_USD_PER_1K=0.00075` and
+`SF_AI_LLM_OUTPUT_USD_PER_1K=0.0045`.
 
 ### The same with `gpt-4o-mini`, 2026-12-09
 
