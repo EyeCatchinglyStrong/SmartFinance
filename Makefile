@@ -61,6 +61,7 @@ GENERATED_PATHS = catalog \
 	services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json \
 	apps/mobile/assets/catalog/taxonomy.v1.json \
 	apps/mobile/assets/catalog/category_synonyms.fa.json \
+	apps/mobile/assets/catalog/merchant_seed_v1.json \
 	':(glob)apps/mobile/lib/**/*.g.dart'
 DART ?= dart
 

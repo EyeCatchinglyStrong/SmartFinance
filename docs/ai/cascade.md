@@ -18,7 +18,7 @@ Contract: `ClassifierService.Classify` in
 
 ```mermaid
 flowchart TD
-    sms[Bank message] --> phone["On the phone: user rule, then template, then bundled brands"]
+    sms[Bank message] --> phone["On the phone: user rule, then template, then bundled merchants"]
     phone -- "known" --> done[Category on the transaction]
     phone -- "not known: scrubbed merchant name" --> core["core-api: scrub again, daily quota"]
     core --> ai
@@ -37,7 +37,7 @@ flowchart TD
 |---|---|---|---|
 | User rule | phone | the user's own correction of the same merchant | none |
 | Template | phone | the format of the message: a withdrawal at a cash machine, a bank fee. No template carries such a hint yet | none |
-| Bundled brands | phone | 27 brands that ship with the app | none |
+| Bundled merchants | phone | the 371 curated merchants of the dictionary, which ship with the app | none |
 | Dictionary | AI service | 371 curated merchants, and those that enough users agreed on | nothing worth counting |
 | Cache | AI service | what came out for the same merchant the last time, for any user | one lookup in Redis |
 | Retrieval | AI service | the nearest labeled merchants, by the meaning of the name | a few ms of CPU per merchant |
