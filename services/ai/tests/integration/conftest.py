@@ -23,7 +23,7 @@ def _one_login(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SF_AI_REQUIRE_DML_ONLY_ROLE", "false")
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def postgres_dsn() -> str:
     if not POSTGRES_DSN:
         pytest.skip("SF_AI_TEST_POSTGRES_DSN not set")

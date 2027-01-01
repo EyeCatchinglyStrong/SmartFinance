@@ -5,12 +5,14 @@ on:
     paths:
       - "services/ai/**"
       - "proto/**"
+      - "scripts/db/bootstrap.sql" # the integration tests run it
       - ".github/workflows/ai-service.yml"
   push:
     branches: [main]
     paths:
       - "services/ai/**"
       - "proto/**"
+      - "scripts/db/bootstrap.sql" # the integration tests run it
       - ".github/workflows/ai-service.yml"
 
 concurrency:
