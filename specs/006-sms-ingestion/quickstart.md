@@ -3,8 +3,20 @@
 ```bash
 make catalog-validate                  # Go: RE2 + fixtures + scrub-check
 make mobile-test                       # Dart: template fixtures parity, scrubber, merchant key, dedupe, matcher, pipeline
-make mobile-e2e TEST=ingestion         # emulator: adb SMS injection, kill/reboot soak
 ```
+
+Run T031 on a fresh Google APIs emulator with `sqlite3` available in the Android shell.
+From `apps/mobile`, build the Patrol debug APKs and run the host script with the emulator's serial.
+
+```bash
+patrol build android --debug --target integration_test/ingestion_test.dart --dart-define=SYNTHETIC_INBOX=true
+python integration_test/sms_capture.py emulator-5554
+```
+
+The script sends two synthetic SMS messages with the app process stopped. It
+checks that the unlisted sender leaves the native inbox unchanged. For the
+allow-listed sender, it waits up to 30 seconds for the background worker and
+then uses Patrol to verify the persisted transaction.
 
 1. **Live SMS (US1)**: app killed → `adb emu sms send 3000xxxx "<fixture input>"` → within 30 s the debug ingestion log (gallery) shows `parsed`, and the transaction plus auto-discovered card exist.
 2. **Noise (US1 AS2)**: `adb emu sms send 0912xxxxxxx "سلام"` → nothing stored (inbox count unchanged).
