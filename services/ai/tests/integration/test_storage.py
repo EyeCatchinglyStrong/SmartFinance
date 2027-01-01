@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import psycopg
 import pytest
 from psycopg.conninfo import make_conninfo
+from psycopg.pq import TransactionStatus
 from pydantic import SecretStr
 
 from smartfinance_ai.config import Settings
@@ -89,6 +90,28 @@ class TestMigrations:
             with database.connection() as conn:
                 conn.execute(f'DROP OWNED BY "{role}"')
                 conn.execute(f'DROP ROLE "{role}"')
+
+
+class TestConnections:
+    """Requests wait for these, so the trips to the database count."""
+
+    def test_reading_opens_no_transaction(self, database: Database) -> None:
+        with database.read() as conn:
+            conn.execute("SELECT 1")
+            assert conn.info.transaction_status is TransactionStatus.IDLE
+
+    def test_a_failed_write_leaves_nothing(self, database: Database) -> None:
+        def write() -> None:
+            with database.connection() as conn:
+                conn.execute("CREATE TABLE ai.half_done (n int)")
+                conn.execute("SELECT 1 / 0")
+
+        with pytest.raises(psycopg.errors.DivisionByZero):
+            write()
+
+        with database.read() as conn:
+            left = conn.execute("SELECT to_regclass('ai.half_done')").fetchone()
+        assert left == (None,)
 
 
 class TestDictionary:
@@ -269,7 +292,8 @@ class TestVectorIndex:
         no_scans.open()
         try:
             with no_scans.transaction(), no_scans.connection() as conn:
-                PgVectorIndex(no_scans, "m1", 384).search(FakeE5().embed(["کافه لمیز"]), 2)
+                queries = FakeE5().embed(["کافه لمیز", "اسنپ"])
+                PgVectorIndex(no_scans, "m1", 384).search(queries, 2)
                 used = conn.execute(
                     """SELECT am.amname, pg_stat_get_xact_numscans(i.oid)
                        FROM pg_class i JOIN pg_am am ON am.oid = i.relam
@@ -278,7 +302,30 @@ class TestVectorIndex:
         finally:
             no_scans.close()
 
-        assert used == ("hnsw", 1)
+        assert used == ("hnsw", 2)
+
+    def test_a_batch_finds_what_single_searches_find(self, database: Database) -> None:
+        entries, vectors = self._entries()
+        index = PgVectorIndex(database, "m1", 384)
+        index.upsert(entries, vectors)
+        queries = FakeE5().embed(["کافه لمیز تهران", "اسنپ", "کافه لمیز تهران", "بیمه"])
+
+        batch = index.search(queries, 2)
+
+        assert batch == [index.search(query[None, :], 2)[0] for query in queries]
+        assert [len(found) for found in batch] == [2, 2, 2, 2]
+        assert all(found[0].similarity >= found[1].similarity for found in batch)
+        assert index.search(queries[:0], 2) == []
+
+    def test_a_search_sees_what_its_own_transaction_wrote(self, database: Database) -> None:
+        entries, vectors = self._entries()
+        index = PgVectorIndex(database, "m1", 384)
+
+        with database.transaction():
+            index.upsert(entries, vectors)
+            inside = index.search(vectors[:1], 1)
+
+        assert inside[0][0].entry == entries[0]
 
     def test_upsert_remove_and_model_change(self, database: Database) -> None:
         entries, vectors = self._entries()
@@ -320,6 +367,7 @@ class TestRedisCache:
             "classify@1.1.0",
             (Alternative("food.restaurant", 0.3),),
             0.97,
+            final=True,
         )
 
         cache.put_many({"k1": candidate})

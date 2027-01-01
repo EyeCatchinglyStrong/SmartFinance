@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from smartfinance_ai.pipeline import (
     PreparedItem,
     Thresholds,
 )
+from smartfinance_ai.pipeline.cache_level import CacheLevel, InMemoryPredictionCache
 from smartfinance_ai.pipeline.calibration import (
     CalibrationError,
     fit_isotonic,
@@ -27,6 +29,7 @@ from smartfinance_ai.pipeline.calibration import (
 )
 from smartfinance_ai.pipeline.call_log import CallLog, InMemoryCallLogStore
 from smartfinance_ai.pipeline.cascade import MAX_MERCHANT_CHARS
+from smartfinance_ai.pipeline.levels import ClassificationLevel
 
 THRESHOLDS = Thresholds(auto=0.9, suggest=0.5)
 CARD = "6037 9912 3456 7893"  # invented, with a valid check digit
@@ -35,7 +38,7 @@ CARD = "6037 9912 3456 7893"  # invented, with a valid check digit
 class FakeLevel:
     def __init__(self, level: Level, answers: Mapping[str, tuple[str, float]]) -> None:
         self._level = level
-        self._answers = answers
+        self.answers = answers
         self.seen: list[PreparedItem] = []
 
     @property
@@ -45,9 +48,9 @@ class FakeLevel:
     async def classify(self, items: Sequence[PreparedItem]) -> Mapping[str, Candidate]:
         self.seen.extend(items)
         return {
-            item.item_id: Candidate(*self._answers[item.item_id], level=self._level)
+            item.item_id: Candidate(*self.answers[item.item_id], level=self._level)
             for item in items
-            if item.item_id in self._answers
+            if item.item_id in self.answers
         }
 
 
@@ -71,7 +74,7 @@ class SlowLevel(FakeLevel):
         return {}
 
 
-def _cascade(*levels: FakeLevel, timeout: float = 1.0) -> Cascade:
+def _cascade(*levels: ClassificationLevel, timeout: float = 1.0) -> Cascade:
     return Cascade(levels, load_taxonomy(1), THRESHOLDS, level_timeout_s=timeout)
 
 
@@ -271,7 +274,84 @@ async def test_learning_levels_get_confident_answers_from_later_levels() -> None
 
     await _cascade(cache, llm).classify([_item("hit"), _item("miss"), _item("weak")])
 
-    assert [(p.item_id, c.category_id) for p, c in cache.lessons] == [("miss", "food.restaurant")]
+    assert [(p.item_id, c.category_id) for p, c in cache.lessons] == [
+        ("miss", "food.restaurant"),
+        ("weak", "food.cafe"),
+    ]
+
+
+class TestAnswersAreKept:
+    """An LLM call costs money and seconds, and the same question gets the same answer."""
+
+    @staticmethod
+    def _levels(
+        llm: FakeLevel | tuple[str, float],
+        retrieval: tuple[str, float] = ("food.cafe", 0.6),
+        dictionary: tuple[str, float] | None = None,
+    ) -> tuple[Cascade, FakeLevel, FakeLevel, FakeLevel]:
+        known = FakeLevel(Level.DICTIONARY, {"t1": dictionary} if dictionary else {})
+        cache = CacheLevel(InMemoryPredictionCache(100, 60), namespace="v1", taxonomy_version=1)
+        nearest = FakeLevel(Level.RETRIEVAL, {"t1": retrieval})
+        last = llm if isinstance(llm, FakeLevel) else FakeLevel(Level.LLM, {"t1": llm})
+        return _cascade(known, cache, nearest, last), known, nearest, last
+
+    @pytest.mark.parametrize("confidence", [0.95, 0.84, 0.3])
+    async def test_what_the_llm_said_is_not_asked_for_twice(self, confidence: float) -> None:
+        cascade, _, nearest, llm = self._levels(("food.restaurant", confidence))
+
+        [first] = await cascade.classify([_item()])
+        [again] = await cascade.classify([_item()])
+
+        assert len(nearest.seen) == len(llm.seen) == 1
+        assert first.level is (Level.LLM if confidence > 0.6 else Level.RETRIEVAL)
+        assert again == replace(first, level=Level.CACHE)
+
+    async def test_a_guess_too_weak_to_suggest_is_kept_as_such(self) -> None:
+        cascade, _, _, llm = self._levels(("food.restaurant", 0.3), ("food.cafe", 0.2))
+
+        [first] = await cascade.classify([_item()])
+        [again] = await cascade.classify([_item()])
+
+        assert len(llm.seen) == 1
+        assert first.decision is Decision.UNCATEGORIZED
+        assert again == first
+
+    async def test_what_the_dictionary_said_is_not_kept(self) -> None:
+        """It is asked first every time, so that a change in it shows at once."""
+        cascade, known, _, llm = self._levels(("food.restaurant", 0.84), dictionary=("bills", 0.88))
+
+        [first] = await cascade.classify([_item()])
+        known.answers = {}
+        [again] = await cascade.classify([_item()])
+
+        assert len(llm.seen) == 1
+        assert first.category_id == "bills"
+        assert (again.category_id, again.level) == ("food.restaurant", Level.CACHE)
+
+    async def test_while_the_llm_was_not_asked_nothing_is_settled(self) -> None:
+        cascade, _, _, llm = self._levels(("food.restaurant", 0.84))
+
+        await cascade.classify([_item()], allow_llm=False)
+        [prediction] = await cascade.classify([_item()])
+
+        assert len(llm.seen) == 1
+        assert prediction.category_id == "food.restaurant"
+
+    async def test_an_llm_that_failed_is_asked_again(self) -> None:
+        cascade, _, nearest, _ = self._levels(BrokenLevel(Level.LLM, {}))
+
+        await cascade.classify([_item()])
+        await cascade.classify([_item()])
+
+        assert len(nearest.seen) == 2
+
+    async def test_money_in_and_money_out_are_kept_apart(self) -> None:
+        cascade, _, _, llm = self._levels(("transfer.internal", 0.84))
+
+        await cascade.classify([_item(direction=Direction.DEBIT)])
+        await cascade.classify([_item(direction=Direction.CREDIT)])
+
+        assert len(llm.seen) == 2
 
 
 @pytest.mark.parametrize(

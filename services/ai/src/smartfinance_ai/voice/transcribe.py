@@ -21,6 +21,7 @@ from typing import Protocol
 
 import httpx
 
+from smartfinance_ai.llm.providers import CONNECTION_LIMITS
 from smartfinance_ai.normalization import normalize_text
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,7 @@ class OpenAICompatTranscriber:
             base_url=base_url.rstrip("/"),
             headers={"Authorization": f"Bearer {api_key}"},
             timeout=timeout_s,
+            limits=CONNECTION_LIMITS,
         )
 
     @property

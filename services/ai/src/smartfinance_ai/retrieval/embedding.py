@@ -13,6 +13,8 @@ vector a function of its text only; at merchant-name lengths it costs ~3 ms each
 Only redacted, normalized merchant text is ever embedded (INV-2).
 """
 
+import threading
+from collections import OrderedDict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -52,6 +54,48 @@ def embedding_text(redacted: str) -> str:
 def normalize_rows(vectors: Vectors) -> Vectors:
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     return (vectors / np.maximum(norms, 1e-12)).astype(np.float32)
+
+
+class RememberingEmbedder:
+    """Keeps the vectors of the last ``size`` texts: a vector depends on its text alone.
+
+    The model is where the service spends most of its processor time, and it gets the same
+    merchants twice in a row: the LLM level wants examples for those that retrieval has just
+    looked at.
+    """
+
+    def __init__(self, inner: Embedder, size: int) -> None:
+        self._inner = inner
+        self._size = size
+        self._known: OrderedDict[str, Vectors] = OrderedDict()
+        self._lock = threading.Lock()
+
+    @property
+    def model_id(self) -> str:
+        return self._inner.model_id
+
+    @property
+    def dim(self) -> int:
+        return self._inner.dim
+
+    def embed(self, texts: Sequence[str]) -> Vectors:
+        if not texts:
+            return self._inner.embed(texts)
+        found: dict[str, Vectors] = {}
+        with self._lock:
+            for text in texts:
+                if text in self._known:
+                    self._known.move_to_end(text)
+                    found[text] = self._known[text]
+        missing = [text for text in dict.fromkeys(texts) if text not in found]
+        if missing:
+            new = dict(zip(missing, self._inner.embed(missing), strict=True))
+            found |= new
+            with self._lock:
+                self._known.update(new)
+                while len(self._known) > self._size:
+                    self._known.popitem(last=False)
+        return np.stack([found[text] for text in texts])
 
 
 class OnnxEmbedder:

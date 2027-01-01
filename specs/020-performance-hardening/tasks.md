@@ -50,7 +50,7 @@ Each task lands as its own PR with before/after numbers from `make perf-compare`
 - [x] T013 [US3] [back] Add indexes found in T010 as separate migrations with EXPLAIN before/after recorded in the report
 - [x] T014 [P] [US3] [back] Write tests (TTL, invalidation in the push after-commit hook), then add the 60 s Redis cache for `GET /v1/dashboard/summary` (research R5)
 - [x] T015 [P] [US3] [back] Server tuning with evidence: pgx pool sizing, HTTP timeouts, gzip for JSON > 1 KB, `automaxprocs`, `GOMEMLIMIT` (research R8)
-- [ ] T016 [P] [US3] [ai] Profile the AI service under the T008 k6 suite (py-spy flame graphs, per-level latency from T004 metrics) and optimize its hot path (e.g. embedding batching, connection reuse to pgvector, HNSW `ef_search` tuning) with before/after latency; does not wait for core profiling (T010)
+- [x] T016 [P] [US3] [ai] Profile the AI service under the T008 k6 suite (py-spy flame graphs, per-level latency from T004 metrics) and optimize its hot path (e.g. embedding batching, connection reuse to pgvector, HNSW `ef_search` tuning) with before/after latency; does not wait for core profiling (T010)
 - [x] T017 [P] [back] Go micro-benchmarks (`testing.B`) for `kernel/money.Allocate`, LWW compare, skeleton PII gate, large JSON encoding; `benchstat` before/after in the report (FR-031)
 
 ---
@@ -90,3 +90,5 @@ Each cross-team dependency below has a way to start now. Contracts are sealed, s
 
 - Issue export labels: per tag + `feature:020-performance-hardening`; milestone `020 performance-hardening`.
 - All load-test data is synthetic; staging runs never touch production.
+
+> **T016 as built.** The k6 suite has no scenario for Classify, and it would only see core-api. So `perf/ai/load.py` plays the users against `ai-api` itself, with a fake LLM and synthetic merchants, and measures the old and the new code the same way. It also samples the threads from inside the process, because `py-spy` needs root on a Mac. Embedding batching and `ef_search` were looked at and left alone. Numbers and reasons: [`docs/performance/ai-service.md`](../../docs/performance/ai-service.md).

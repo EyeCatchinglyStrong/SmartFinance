@@ -34,6 +34,7 @@ def _decode(raw: str | bytes) -> Candidate | None:
             prompt_version=data["prompt_version"],
             alternatives=tuple(Alternative(**a) for a in data["alternatives"]),
             raw_score=data.get("raw_score"),
+            final=data.get("final", False),
         )
     except (KeyError, TypeError, ValueError):
         return None  # written by an incompatible version: a miss, not an error

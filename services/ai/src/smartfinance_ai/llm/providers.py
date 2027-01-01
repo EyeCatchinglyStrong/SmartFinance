@@ -27,6 +27,14 @@ class LlmProvider(Protocol):
     async def complete(self, request: CompletionRequest) -> CompletionResult: ...
 
 
+# The TLS handshake with a hosted provider takes about a quarter of a second, and httpx drops an
+# idle connection after 5 s by default. Bank messages come further apart than that, so nearly
+# every call would pay. Gateways close idle connections themselves, after 60 s or more.
+CONNECTION_LIMITS = httpx.Limits(
+    max_connections=100, max_keepalive_connections=100, keepalive_expiry=55.0
+)
+
+
 class OpenAICompatibleProvider:
     def __init__(
         self,
@@ -44,7 +52,10 @@ class OpenAICompatibleProvider:
         self._model = model
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._client = client or httpx.AsyncClient(
-            base_url=base_url.rstrip("/"), headers=headers, timeout=timeout_s
+            base_url=base_url.rstrip("/"),
+            headers=headers,
+            timeout=timeout_s,
+            limits=CONNECTION_LIMITS,
         )
         if client is not None:
             self._client.headers.update(headers)

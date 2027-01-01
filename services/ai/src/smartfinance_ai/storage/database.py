@@ -89,8 +89,9 @@ _TRANSACTION: ContextVar[_Transaction | None] = ContextVar("sf_ai_transaction", 
 
 class Database:
     def __init__(self, dsn: str, *, min_size: int = 1, max_size: int = 8) -> None:
+        # Without autocommit a single SELECT is three trips: BEGIN, the SELECT, and COMMIT.
         self._pool: ConnectionPool[psycopg.Connection[Any]] = ConnectionPool(
-            dsn, min_size=min_size, max_size=max_size, open=False
+            dsn, kwargs={"autocommit": True}, min_size=min_size, max_size=max_size, open=False
         )
 
     def open(self, timeout_s: float = 10.0) -> None:
@@ -110,6 +111,16 @@ class Database:
         if current is not None:
             with current.connection.transaction():
                 yield current.connection
+            return
+        with self._pool.connection() as conn, conn.transaction():
+            yield conn
+
+    @contextmanager
+    def read(self) -> Iterator[psycopg.Connection[Any]]:
+        """For one SELECT that a request waits for: no transaction of its own around it."""
+        current = self._transaction()
+        if current is not None:
+            yield current.connection
             return
         with self._pool.connection() as conn:
             yield conn

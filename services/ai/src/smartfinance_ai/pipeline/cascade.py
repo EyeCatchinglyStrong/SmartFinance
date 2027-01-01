@@ -6,10 +6,11 @@ For each batch:
    answer and leaves no trace; the rest get their merchant key.
 2. Ask each level, cheapest first, about the items still unresolved. A candidate is
    kept only if its category exists in the taxonomy and fits the money direction.
-3. An item is resolved as soon as a candidate reaches ``t_auto``. Otherwise the best
+3. An item is resolved as soon as a candidate reaches ``t_auto``, or the cache has the
+   answer of an earlier request that went all the way to the LLM. Otherwise the best
    candidate across all levels wins.
-4. Map the best confidence to a decision, and let learning levels record the
-   confident answers that came from later levels.
+4. Map the best confidence to a decision, and let learning levels record the answers
+   worth keeping.
 
 A level that fails or times out is skipped, so the cascade degrades instead of
 failing (QA-6).
@@ -148,11 +149,12 @@ class Cascade:
                     found_by[item.item_id].append(candidate)
                     if candidate.confidence > best.get(item.item_id, _ZERO).confidence:
                         best[item.item_id] = candidate
-                if best.get(item.item_id, _ZERO).confidence < thresholds.auto:
+                sure = best.get(item.item_id, _ZERO).confidence >= thresholds.auto
+                if not sure and not (candidate is not None and candidate.final):
                     still_pending.append(item)
             pending = still_pending
 
-        await self._teach(prepared, best, thresholds)
+        await self._teach(prepared, found_by, thresholds)
         answers = [
             self._predict(p, best.get(p.item_id), found_by[p.item_id], thresholds) for p in prepared
         ]
@@ -239,21 +241,23 @@ class Cascade:
     async def _teach(
         self,
         prepared: Sequence[PreparedItem],
-        best: Mapping[str, Candidate],
+        found_by: Mapping[str, Sequence[Candidate]],
         thresholds: Thresholds,
     ) -> None:
         for position, level in enumerate(self._levels):
             if not isinstance(level, LearningLevel):
                 continue
-            # Teach a level only answers it did not give itself, from levels after it.
+            # Only what the levels after it said. Those before it are asked every time anyway,
+            # so that a change in the dictionary shows at once.
             later = {lv.level for lv in self._levels[position + 1 :]}
-            lessons = [
-                (p, best[p.item_id])
-                for p in prepared
-                if p.item_id in best
-                and best[p.item_id].level in later
-                and best[p.item_id].confidence >= thresholds.auto
-            ]
+            lessons: list[tuple[PreparedItem, Candidate]] = []
+            for item in prepared:
+                said = [c for c in found_by[item.item_id] if c.level in later]
+                answer = max(said, key=lambda c: c.confidence, default=_ZERO)
+                final = any(c.level is Level.LLM for c in said)
+                if final or answer.confidence >= thresholds.auto:
+                    others = _alternatives(answer, said)
+                    lessons.append((item, replace(answer, alternatives=others, final=final)))
             if not lessons:
                 continue
             try:
