@@ -153,7 +153,7 @@ make run-core-api
 | 56 | Secure HTTP headers | 2 | `002` / `018` / `019` | Partial |
 | 57 | Error handling (RFC 7807) | 2 | `controllers.RenderProblem`, `middleware/recovery.go` | Ready |
 | 58 | DB access restriction | 2 | `scripts/db/bootstrap.sql`, `schema_isolation_test.go` | Ready |
-| 59 | RAG in product | 10 | `services/ai/src/smartfinance_ai/knowledge/` | Ready (AI); core-to-AI wiring in `007` |
-| 60 | Semantic search | 8 | `services/ai` `InterpretLedgerQuery` | Partial (AI ready; `008` UI pending) |
-| 61 | AI-powered feature | 8 | `services/ai` 4-level cascade + `018` template induction | Ready (AI + admin induction) |
+| 59 | RAG in product | 10 | `services/ai/src/smartfinance_ai/knowledge/` | Partial (the cascade uses it; no endpoint for questions in `core-api` yet) |
+| 60 | Semantic search | 8 | `services/ai` `InterpretLedgerQuery` | Partial (live in the ledger; the app ignores dates and merchant results) |
+| 61 | AI-powered feature | 8 | `services/ai` 4-level cascade + `018` template induction | Ready; explained and measured in `docs/ai/cascade.md` |
 | 62 | CAPTCHA | 3 | `005` | Pending (`005` Amirhossein) |

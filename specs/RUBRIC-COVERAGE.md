@@ -81,9 +81,9 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 
 | # | Metric | Pts | Feature | Status | Notes / Evidence / Gaps |
 |---|---|:-:|---|---|---|
-| 59 | RAG in product | 10 | 007 + 018 | Partial | AI side landed (`services/ai`: pgvector retrieval PR #14, few-shot LLM PR #16, `KnowledgeService.Answer` PR #24); Gap: `007` core-to-AI wiring (`Sadra`) |
-| 60 | Semantic search (natural-language query) | 8 | 007 + 008 | Partial | AI `InterpretLedgerQuery` & semantic search landed (`services/ai` PR #23); Gap: `007`/`008` core & mobile UI (`Sadra`/`Aria`) |
-| 61 | AI-powered feature | 8 | 007 + 018 | Partial | AI 4-level cascade, calibration, feedback learning, & template induction landed (`services/ai`); `018` admin induction & studio landed in `core-api`/`core-worker`; Gap: `007` core classify wiring & `008`/`018` mobile/admin UI |
+| 59 | RAG in product | 10 | 007 + 018 | Partial | The LLM of the cascade gets the nearest labeled merchants from pgvector as evidence (`docs/ai/cascade.md`), and `KnowledgeService.Answer` answers from the help articles (`services/ai`); Gap: `core-api` has no endpoint for `Answer`, and the app no screen |
+| 60 | Semantic search (natural-language query) | 8 | 007 + 008 | Partial | `POST /v1/search/interpret` finds categories and merchants by meaning, and the ledger screen uses it; old and new search compared in `docs/ai/semantic-search.md`; Gap: the app ignores the date range, and shows no rows when the answer is a merchant |
+| 61 | AI-powered feature | 8 | 007 + 018 | Partial | Every transaction the phone cannot categorize goes through the 4-level cascade (`POST /v1/classify`), and what stays unsure lands in the review queue; `docs/ai/cascade.md` explains the problem it solves and how well; Gap: a recorded run on a phone against the deployed stack |
 | 62 | CAPTCHA on abuse-prone endpoints | 3 | 005 | Done | `005` ALTCHA SHA-256 PoW challenge & verification on OTP send (`internal/usecase/auth/captcha_logout.go`, `auth_otp_controller.go`) |
 
 ## Summary

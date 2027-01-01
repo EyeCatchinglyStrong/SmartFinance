@@ -50,7 +50,8 @@ uv run smartfinance-ai download-model --dir /models/multilingual-e5-small
 ## Classification cascade
 
 Cheapest first; an item stops at the first level whose calibrated confidence
-reaches `SF_AI_T_AUTO` (ADR-0005):
+reaches `SF_AI_T_AUTO` (ADR-0005). What it is for, how sure is sure enough, and how
+well it works: [`docs/ai/cascade.md`](../../docs/ai/cascade.md).
 
 | Level | Answers from | Cost |
 |-------|--------------|------|
