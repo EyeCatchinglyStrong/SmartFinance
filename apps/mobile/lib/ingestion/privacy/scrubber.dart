@@ -8,7 +8,7 @@ class SmsScrubber {
 
   final List<String> _nameMarkers;
 
-  static const _masked = '[redacted]';
+  static const masked = '[redacted]';
   static final _iban = RegExp(
     r'(?<![a-z0-9])IR(?:[ \t-]*[0-9]){24}(?![a-z0-9])',
     caseSensitive: false,
@@ -29,7 +29,7 @@ class SmsScrubber {
       final tokens = normalizeDigits(
         name,
       ).split(RegExp(r'\s+')).map(RegExp.escape);
-      result = result.replaceAll(RegExp(tokens.join(r'[\s\u200c]+')), _masked);
+      result = result.replaceAll(RegExp(tokens.join(r'[\s\u200c]+')), masked);
     }
     for (final marker in _nameMarkers) {
       final escaped = RegExp.escape(marker.trim());
@@ -41,16 +41,16 @@ class SmsScrubber {
       );
       result = result.replaceAllMapped(pattern, (match) {
         final value = match[0]!;
-        return value.substring(0, value.length - match[1]!.length) + _masked;
+        return value.substring(0, value.length - match[1]!.length) + masked;
       });
     }
-    result = result.replaceAll(_iban, _masked);
+    result = result.replaceAll(_iban, masked);
     result = result.replaceAllMapped(_card, (match) {
       final candidate = match[0]!;
       final digits = candidate.replaceAll(RegExp(r'[^0-9]'), '');
-      return _passesLuhn(digits) ? _masked : candidate;
+      return _passesLuhn(digits) ? masked : candidate;
     });
-    return result.replaceAll(_phone, _masked).replaceAll(_account, _masked);
+    return result.replaceAll(_phone, masked).replaceAll(_account, masked);
   }
 
   static bool _passesLuhn(String digits) {

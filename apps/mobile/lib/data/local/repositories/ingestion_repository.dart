@@ -283,6 +283,7 @@ class IngestionRepository {
             senderId: sender,
             body: body,
             bundleVersion: _bundleVersion,
+            scrubber: _scrubber,
             bankId: resolvedBank,
           );
           if (candidate != null) {

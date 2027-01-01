@@ -1,9 +1,12 @@
+import '../../../ingestion/parse/normalizers.dart';
+
 /// On-device anonymous SMS/notification format skeleton builder (018 T031, INV-1/INV-2).
 ///
 /// Exact Dart mirror of the server skeleton vector contract (`testdata/skeleton-vectors.json`):
 /// drops OTPs and promotional messages completely, replaces IBANs, PANs, phones,
 /// dates, times, amounts, and all remaining numbers with typed placeholders, and
-/// drops any output that still contains a digit.
+/// drops any output that still contains a digit. Persian and Arabic digits count
+/// like ASCII ones.
 class SkeletonBuilder {
   const SkeletonBuilder._();
 
@@ -14,7 +17,8 @@ class SkeletonBuilder {
   static final _reTime = RegExp(r'\d{2}:\d{2}(?::\d{2})?');
   static final _reAmt = RegExp(r'[\d,]+\s*(?:ریال|تومان|IRR)');
   static final _reNum = RegExp(r'\d+');
-  static final _reDigit = RegExp(r'\d');
+  // `\d` knows ASCII digits only. This is every number Unicode has.
+  static final _reAnyNumber = RegExp(r'\p{N}', unicode: true);
 
   /// Extracts an anonymous format skeleton or returns `null` when the message
   /// must be dropped (OTP, ad, or residual digits).
@@ -25,7 +29,7 @@ class SkeletonBuilder {
       return null;
     }
 
-    var s = message.replaceAll(_reIban, '<IBAN>');
+    var s = normalizeDigits(message).replaceAll(_reIban, '<IBAN>');
     s = s.replaceAll(_reCard, '<CARD>');
     s = s.replaceAll(_rePhone, '<PHONE>');
     s = s.replaceAll(_reDate, '<DATE>');
@@ -38,7 +42,7 @@ class SkeletonBuilder {
     });
     s = s.replaceAll(_reNum, '<NUM>');
 
-    if (_reDigit.hasMatch(s)) {
+    if (_reAnyNumber.hasMatch(s)) {
       return null;
     }
     return s;
