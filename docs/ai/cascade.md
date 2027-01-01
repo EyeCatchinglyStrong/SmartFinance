@@ -18,24 +18,19 @@ Contract: `ClassifierService.Classify` in
 
 ```mermaid
 flowchart TD
-    sms[Bank message on the phone] --> rule{The user's own rule<br>for this merchant?}
-    rule -- yes --> done[Category on the transaction]
-    rule -- no --> template{Does the message format<br>say it? cash machine, fee}
-    template -- yes --> done
-    template -- no --> bundled{Brand in the list<br>bundled with the app?}
-    bundled -- yes --> done
-    bundled -- no --> queue[Queue on the phone]
-    queue -- "scrubbed merchant name" --> core[core-api: scrub again, daily quota]
-    core --> gate{PII gate of the AI service}
-    gate -- "holds personal data" --> none[No category]
-    gate -- clean --> dict[Dictionary]
-    dict -- "not sure" --> cache[Cache]
-    cache -- "not sure" --> retrieval[Retrieval]
-    retrieval -- "not sure" --> llm[LLM]
-    dict & cache & retrieval & llm -- "best answer" --> phone{Confidence on the phone}
-    phone -- "0.80 or more" --> done
-    phone -- "less" --> review[Review queue, with the suggestion]
-    none --> review
+    sms[Bank message] --> phone["On the phone: user rule, then template, then bundled brands"]
+    phone -- "known" --> done[Category on the transaction]
+    phone -- "not known: scrubbed merchant name" --> core["core-api: scrub again, daily quota"]
+    core --> ai
+    subgraph ai [AI service]
+        direction LR
+        gate[PII gate] --> dict[Dictionary]
+        dict -- "below 0.90" --> cache[Cache]
+        cache -- "below 0.90" --> retrieval[Retrieval]
+        retrieval -- "below 0.90" --> llm[LLM]
+    end
+    ai -- "best answer has 0.80 or more" --> done
+    ai -- "less, or refused by the gate" --> review["Review queue, with the suggestion"]
 ```
 
 | Level | Where | Answers from | Cost |
