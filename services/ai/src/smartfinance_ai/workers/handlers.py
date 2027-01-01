@@ -19,9 +19,9 @@ from typing import Protocol
 
 from smartfinance.events.v1 import events_pb2
 from smartfinance_ai.induction.store import SkeletonStore
-from smartfinance_ai.learning import Feedback, FeedbackAggregator
-from smartfinance_ai.pipeline import Cascade, InvalidBatchError, Item, Prediction
-from smartfinance_ai.pipeline.call_log import CallLogStore
+from smartfinance_ai.learning import Feedback, FeedbackAggregator, Outcome
+from smartfinance_ai.pipeline import Cascade, InvalidBatchError, Item, Level, Prediction
+from smartfinance_ai.pipeline.call_log import CallLogStore, FeedbackEntry, hour_of
 from smartfinance_ai.server.convert import item_from_proto, prediction_to_proto
 from smartfinance_ai.workers.events import (
     CLASSIFY_JOB_COMPLETED,
@@ -44,6 +44,8 @@ BATCH_SIZE = 50
 # An HMAC-SHA256 is 32 bytes. The range allows another hash, and refuses a phone number or
 # a user id, so a core bug cannot put an identifier into this schema (INV-2).
 _HMAC_BYTES = range(16, 65)
+
+_ANSWERING_LEVELS = frozenset(Level) - {Level.NONE}
 
 # What an event changes, run inside the transaction. Returns the events it causes.
 Change = Callable[[], Sequence[CloudEvent]]
@@ -142,9 +144,7 @@ class Handlers:
             "outbox_events": self.outbox.purge_published_before(now - self._outbox_retention),
         }
         if self._call_log is not None:
-            purged["classification_log"] = self._call_log.purge_before(
-                now - self._call_log_retention
-            )
+            purged["call_log"] = self._call_log.purge_before(now - self._call_log_retention)
         return purged
 
     # ------------------------------------------------------------------ events
@@ -186,10 +186,13 @@ class Handlers:
             to_category=payload.to_category_id,
             contributor=_contributor(payload.contributor_hmac),
         )
+        verdict = _verdict(payload)
 
         def change() -> Sequence[CloudEvent]:
             result = self._aggregator.submit(feedback)
             logger.info("feedback processed", extra={"outcome": str(result.outcome)})
+            if self._call_log is not None and verdict and result.outcome is not Outcome.IGNORED:
+                self._call_log.write([verdict])
             if result.change is None:
                 return []
             updated = events_pb2.DictionaryUpdated(dictionary_version=result.change.entry.version)
@@ -207,6 +210,18 @@ class Handlers:
             return []
 
         return change
+
+
+def _verdict(feedback: events_pb2.FeedbackSubmitted) -> FeedbackEntry | None:
+    """What the user made of the cascade's answer. None when it was not the cascade's: the
+    device's own rules, a category the user had picked, or no category at all."""
+    if not feedback.from_category_id or feedback.from_level not in _ANSWERING_LEVELS:
+        return None
+    return FeedbackEntry(
+        logged_at=hour_of(datetime.now(UTC)),
+        level=feedback.from_level,
+        confirmed=feedback.from_category_id == feedback.to_category_id,
+    )
 
 
 def _contributor(hmac: bytes) -> str:

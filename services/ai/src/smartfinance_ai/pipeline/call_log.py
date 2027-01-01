@@ -9,6 +9,10 @@ and its time is cut to the hour, so rows of one request cannot be told apart fro
 others and joined back into one person's spending. ``user.deleted`` has nothing to erase:
 no row can be connected to a contributor.
 
+Next to it are three smaller logs for the quality dashboard (018 R8): how long a request took,
+what an LLM call cost, and whether a user confirmed an answer. They follow the same rules, and
+nothing connects them to the answers.
+
 Logging never affects classification. The request path only appends to a bounded buffer,
 and a background task writes it. Entries that do not fit, or whose write fails, are dropped
 and counted, not retried: losing a few rows is better than holding memory during an outage.
@@ -16,13 +20,16 @@ and counted, not retried: losing a few rows is better than holding memory during
 
 import asyncio
 import logging
+import math
 import threading
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
+from smartfinance_ai.llm import CompletionResult
 from smartfinance_ai.observability.metrics import CALL_LOG_ENTRIES
 from smartfinance_ai.pipeline.types import Decision, Level, Prediction, PreparedItem
 from smartfinance_ai.privacy import redact
@@ -51,6 +58,38 @@ class CallLogEntry:
     confidence: float
     model_id: str
     prompt_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class RequestEntry:
+    """One ``Classify`` call that was answered."""
+
+    logged_at: datetime
+    duration_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class LlmCallEntry:
+    """One answer of an LLM, whatever it was asked for."""
+
+    logged_at: datetime
+    purpose: str  # the name of the schema it had to fill
+    model_id: str
+    input_tokens: int
+    output_tokens: int
+    cost_micro_cents: int
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackEntry:
+    """A user looked at an answer of the cascade, and kept it (``confirmed``) or changed it."""
+
+    logged_at: datetime
+    level: str
+    confirmed: bool
+
+
+LogRow = CallLogEntry | RequestEntry | LlmCallEntry | FeedbackEntry
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,10 +125,23 @@ class LabelCandidate:
     mean_confidence: float
 
 
-class CallLogStore(Protocol):
-    def write(self, entries: Sequence[CallLogEntry]) -> None: ...
+@dataclass(frozen=True, slots=True)
+class Usage:
+    """Counts for the quality dashboard over some window. ``quality.aggregates`` reads them."""
 
-    def purge_before(self, cutoff: datetime) -> int: ...
+    confidence: tuple[int, ...]  # answers per confidence bucket, least confident first
+    p95_ms: int  # of the requests, 0 without any
+    llm_micro_cents: int
+    confirmed: int
+    corrected: int
+
+
+class CallLogStore(Protocol):
+    def write(self, rows: Sequence[LogRow]) -> None: ...
+
+    def purge_before(self, cutoff: datetime) -> int:
+        """Rows deleted, of every kind."""
+        ...
 
     def tally(self, since: datetime, until: datetime) -> list[Tally]:
         """Group ``[since, until)`` by level and decision. At most one row per pair."""
@@ -105,20 +157,28 @@ class CallLogStore(Protocol):
         """
         ...
 
+    def usage(self, since: datetime, until: datetime, confidence_bounds: Sequence[float]) -> Usage:
+        """Add up ``[since, until)``. A confidence on a bound belongs to the bucket above it."""
+        ...
+
 
 class InMemoryCallLogStore:
     """For tests and local runs. ``storage.PostgresCallLog`` is the production one."""
 
     def __init__(self) -> None:
-        self.entries: list[CallLogEntry] = []
+        self.rows: list[LogRow] = []
 
-    def write(self, entries: Sequence[CallLogEntry]) -> None:
-        self.entries.extend(entries)
+    @property
+    def entries(self) -> list[CallLogEntry]:
+        return [row for row in self.rows if isinstance(row, CallLogEntry)]
+
+    def write(self, rows: Sequence[LogRow]) -> None:
+        self.rows.extend(rows)
 
     def purge_before(self, cutoff: datetime) -> int:
-        kept = [e for e in self.entries if e.logged_at >= cutoff]
-        purged = len(self.entries) - len(kept)
-        self.entries = kept
+        kept = [row for row in self.rows if row.logged_at >= cutoff]
+        purged = len(self.rows) - len(kept)
+        self.rows = kept
         return purged
 
     def tally(self, since: datetime, until: datetime) -> list[Tally]:
@@ -156,6 +216,23 @@ class InMemoryCallLogStore:
         candidates.sort(key=lambda c: (-c.occurrences, c.merchant_key))
         return candidates[:limit]
 
+    def usage(self, since: datetime, until: datetime, confidence_bounds: Sequence[float]) -> Usage:
+        rows = [row for row in self.rows if since <= row.logged_at < until]
+        buckets = Counter(
+            bisect_right(confidence_bounds, row.confidence)
+            for row in rows
+            if isinstance(row, CallLogEntry)
+        )
+        durations = sorted(row.duration_ms for row in rows if isinstance(row, RequestEntry))
+        verdicts = Counter(row.confirmed for row in rows if isinstance(row, FeedbackEntry))
+        return Usage(
+            confidence=tuple(buckets[n] for n in range(len(confidence_bounds) + 1)),
+            p95_ms=durations[(95 * len(durations) + 99) // 100 - 1] if durations else 0,
+            llm_micro_cents=sum(r.cost_micro_cents for r in rows if isinstance(r, LlmCallEntry)),
+            confirmed=verdicts[True],
+            corrected=verdicts[False],
+        )
+
 
 # Why an answer is worth a human label, most valuable to the labeller first. A key that
 # matches several takes the first: a merchant that was sometimes uncategorized is a
@@ -187,6 +264,11 @@ def _best_reason(reasons: Iterable[str]) -> str:
 
 def _most_common(values: Iterable[str]) -> str:
     return Counter(values).most_common(1)[0][0]
+
+
+def hour_of(at: datetime) -> datetime:
+    """All that is kept of a time, see above."""
+    return at.replace(minute=0, second=0, microsecond=0)
 
 
 def _storable(text: str) -> str:
@@ -225,23 +307,43 @@ class CallLog:
     def __init__(self, store: CallLogStore, *, max_buffered: int = 10_000) -> None:
         self._store = store
         self._max_buffered = max_buffered
-        self._buffer: list[CallLogEntry] = []
+        self._buffer: list[LogRow] = []
         self._lock = threading.Lock()
 
     def record(self, prepared: Sequence[PreparedItem], predictions: Sequence[Prediction]) -> None:
         """Called on the request path. Never raises and never blocks on the database."""
         try:
-            at = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+            at = hour_of(datetime.now(UTC))
             entries = [_entry(p, r, at) for p, r in zip(prepared, predictions, strict=True)]
-            with self._lock:
-                kept = entries[: self._max_buffered - len(self._buffer)]
-                self._buffer.extend(kept)
-            dropped = len(entries) - len(kept)
         except Exception:
-            dropped = len(predictions)
+            CALL_LOG_ENTRIES.labels("dropped").inc(len(predictions))
             logger.exception("call log entry not recorded")
-        if dropped:
-            CALL_LOG_ENTRIES.labels("dropped").inc(dropped)
+        else:
+            self._add(entries)
+
+    def record_request(self, duration_s: float) -> None:
+        self._add([RequestEntry(hour_of(datetime.now(UTC)), math.ceil(duration_s * 1000))])
+
+    def record_llm_call(
+        self, purpose: str, answer: CompletionResult, cost_micro_cents: int
+    ) -> None:
+        """Counts only. What was asked and answered is not kept."""
+        entry = LlmCallEntry(
+            logged_at=hour_of(datetime.now(UTC)),
+            purpose=purpose,
+            model_id=_storable(answer.model_id),
+            input_tokens=answer.input_tokens,
+            output_tokens=answer.output_tokens,
+            cost_micro_cents=cost_micro_cents,
+        )
+        self._add([entry])
+
+    def _add(self, rows: Sequence[LogRow]) -> None:
+        with self._lock:
+            kept = rows[: self._max_buffered - len(self._buffer)]
+            self._buffer.extend(kept)
+        if len(kept) < len(rows):
+            CALL_LOG_ENTRIES.labels("dropped").inc(len(rows) - len(kept))
 
     def flush(self) -> int:
         """Write what is buffered. Blocking; run it off the event loop. Returns rows written."""

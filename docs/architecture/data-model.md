@@ -463,6 +463,19 @@ erDiagram
     timestamptz logged_at
     text merchant_text "scrubbed"
   }
+  CLASSIFY_CALLS {
+    timestamptz logged_at
+    int duration_ms
+  }
+  LLM_CALLS {
+    timestamptz logged_at
+    bigint cost_micro_cents
+  }
+  FEEDBACK_OUTCOMES {
+    timestamptz logged_at
+    text level
+    boolean confirmed
+  }
   OUTBOX_EVENTS {
     uuid id PK
     text event_id UK
@@ -477,13 +490,16 @@ erDiagram
 | `conflicts` | merchants with ≥ k disagreeing votes, queued for admin review | Admin RPCs (`KnowledgeAdminService`) |
 | `promotion_log` | promotion/revert history per merchant | Audit of global knowledge changes, no user data |
 | `classification_log` | `logged_at`, scrubbed `merchant_text`, `merchant_key`, `direction`, `amount_bucket`, `bank_id`, `transaction_type`, `channel`, `locale`, `decision`, `level`, `category_id`, `confidence real`, `model_id`, `prompt_version` | 30-day retention. Scrubbed inputs are allowed here by architecture §9.1 ("Scrubbed classification inputs: … 30-day call log"); no user/device IDs |
+| `classify_calls` | `logged_at`, `duration_ms int` | One row per answered `Classify` RPC, for the p95 on the quality dashboard (018 R8). Not a column of `classification_log`: a value that all answers of one request share would work as its id |
+| `llm_calls` | `logged_at`, `purpose`, `model_id`, `input_tokens bigint`, `output_tokens bigint`, `cost_micro_cents bigint` | One row per LLM answer (018 R8). Cost in millionths of a US cent, never a float (INV-7) |
+| `feedback_outcomes` | `logged_at`, `level`, `confirmed boolean` | One row per user who kept or changed an answer of the cascade (018 R8), written in the transaction of their vote, without the contributor. Like `classification_log`, these three have no id, only hour precision, and 30-day retention |
 | `skeleton_clusters` | `cluster_id text PK` (hash of the next two), `bank_id`, `shape_key`, `muted_until`, `attempted_devices int`, `leased_until`, `created_at`; `UNIQUE (bank_id, shape_key)` | One message format of one bank (018). Devices are counted from the rows below, not stored. Dropped once nothing refers to it |
 | `template_skeletons` | `id uuid PK`, `cluster_id FK`, `sender_id`, `skeleton_text` (CHECK: no digit), `skeleton_hash` (SHA-256 hex), `contributor_hmac` (HMAC hex of the device id), `bundle_version int`, `created_at`; `UNIQUE (cluster_id, contributor_hmac, skeleton_hash)` | Masked bank messages that passed the PII gate (018 FR-021). The same text from two devices is two rows, because k counts devices. 90-day retention |
 | `template_proposals_ai` | `id uuid PK`, `cluster_id FK`, `proposed_pattern`, `proposed_yaml`, `provenance jsonb`, `status` (`open`, `rejected`), `reject_reason`, `created_at`, `closed_at` | At most one open proposal per cluster. Written in one transaction with its `template.proposed` event |
 | `processed_events` | consumer idempotency | Also holds `erased:<contributor>` after a `user.deleted`, so a vote that was still queued is refused; 30-day retention |
 | `outbox_events` | same shape as `core.outbox_events`, plus `traceparent text` | Written in the transaction that holds the event's other effects and published by the relay in `ai-worker` (§10.3 of the architecture, 007 T025); published rows are kept 7 days |
 
-Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cache_ttl_s`), not Postgres. LLM spend is tracked by a daily token budget.
+Cross-user classification cache lives in **Redis** (`cache_namespace`, TTL `cache_ttl_s`), not Postgres. LLM spend is capped by a daily token budget per process and recorded in `llm_calls`.
 
 **Roles**: migrations run on `SF_AI_MIGRATE_POSTGRES_DSN` (owner `sf_ai`); the service runs on `SF_AI_POSTGRES_DSN` (`sf_ai_app`, DML only) and refuses to start if that login can run DDL (`SF_AI_REQUIRE_DML_ONLY_ROLE`, default on), per §1 and research R4 of spec 003.
 

@@ -8,6 +8,7 @@ outbox, and the LLM.
 import base64
 import hashlib
 import logging
+import math
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -97,7 +98,13 @@ def _job(text: str) -> CloudEvent:
 
 def _vote(text: str, voter: int) -> CloudEvent:
     hmac = base64.b64encode(hashlib.sha256(str(voter).encode()).digest()).decode()
-    data = {"merchantText": text, "toCategoryId": "food.restaurant", "contributorHmac": hmac}
+    data = {
+        "merchantText": text,
+        "fromCategoryId": "food.cafe",
+        "toCategoryId": "food.restaurant",
+        "fromLevel": "llm",
+        "contributorHmac": hmac,
+    }
     return CloudEvent(str(uuid7()), "smartfinance/core", FEEDBACK_SUBMITTED, data)
 
 
@@ -208,16 +215,21 @@ async def test_no_red_team_string_is_kept_sent_or_logged(
                 )
             )
     await server.stop(None)
-    assert api.call_log.flush() == 1
-    assert worker.call_log.flush() == 0
+    requests = math.ceil(len(RED_TEAM) / BATCH) + 1
+    assert api.call_log.flush() == requests + 1
+    assert worker.call_log.flush() == 1  # the LLM call: both roles share the gateway here
 
     after = _tables(database)
     grown = {name for name in after if len(after[name]) != len(before.get(name, []))}
     assert grown == {
         *("classification_log", "votes", "processed_events", "outbox_events"),
+        *("classify_calls", "llm_calls", "feedback_outcomes"),
         *("skeleton_clusters", "template_skeletons", "template_proposals_ai"),
     }
-    for name in ("classification_log", "votes", "skeleton_clusters", "template_skeletons"):
+    assert len(after["classify_calls"]) == requests
+    for name in ("classification_log", "llm_calls", "votes", "feedback_outcomes"):
+        assert len(after[name]) == 1, name
+    for name in ("skeleton_clusters", "template_skeletons"):
         assert len(after[name]) == 1, name
     assert len(provider.requests) == 1
     assert cache.dbsize() == 1

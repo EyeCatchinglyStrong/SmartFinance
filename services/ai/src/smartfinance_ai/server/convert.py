@@ -4,15 +4,16 @@ The only module that knows both. Unknown enum values from newer clients map to
 UNSPECIFIED instead of failing, which keeps additive proto changes compatible.
 """
 
-from datetime import UTC
+from datetime import UTC, datetime
 
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from smartfinance.ai.v1 import classifier_pb2, knowledge_pb2, types_pb2, voice_pb2
+from smartfinance.ai.v1 import admin_pb2, classifier_pb2, knowledge_pb2, types_pb2, voice_pb2
 from smartfinance_ai.knowledge.dictionary import DictionaryDelta
 from smartfinance_ai.learning import ConflictQueue, DictionaryChange, Resolution
 from smartfinance_ai.pipeline import Channel, Decision, Direction, Item, Level, Prediction
 from smartfinance_ai.pipeline import TransactionType as TxType
+from smartfinance_ai.quality import QualityStats
 from smartfinance_ai.rag import Answer
 from smartfinance_ai.search import Interpretation, MerchantMatch, SearchResult
 from smartfinance_ai.voice.types import Candidate as VoiceCandidate
@@ -159,6 +160,29 @@ def conflicts_to_proto(queue: ConflictQueue) -> knowledge_pb2.ListConflictsRespo
             )
         )
     return knowledge_pb2.ListConflictsResponse(conflicts=conflicts, has_more=queue.has_more)
+
+
+def quality_to_proto(stats: QualityStats, at: datetime) -> admin_pb2.GetQualityStatsResponse:
+    generated_at = Timestamp()
+    generated_at.FromDatetime(at)
+    return admin_pb2.GetQualityStatsResponse(
+        healthy=not stats.failing,
+        calibrated_accuracy_bp=stats.accuracy_bp,
+        p95_latency_ms=stats.p95_latency_ms,
+        offline_resolved_bp=stats.offline_bp,
+        llm_cost_usd_cents=stats.llm_cost_cents,
+        llm_share_bp=stats.levels_bp[Level.LLM],
+        levels=[
+            admin_pb2.LevelShare(level=_LEVEL[level], share_bp=share)
+            for level, share in stats.levels_bp.items()
+        ],
+        buckets=[
+            admin_pb2.ConfidenceBucket(min_bp=b.min_bp, max_bp=b.max_bp, share_bp=b.share_bp)
+            for b in stats.buckets
+        ],
+        predictions_total=stats.predictions,
+        generated_at=generated_at,
+    )
 
 
 def resolution_to_proto(resolution: Resolution) -> knowledge_pb2.ResolveConflictResponse:

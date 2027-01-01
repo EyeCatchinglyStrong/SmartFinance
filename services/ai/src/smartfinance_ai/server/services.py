@@ -3,13 +3,15 @@
 import asyncio
 import logging
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import grpc
 from google.protobuf.timestamp_pb2 import Timestamp
 from opentelemetry import trace
 
 from smartfinance.ai.v1 import (
+    admin_pb2,
+    admin_pb2_grpc,
     classifier_pb2,
     classifier_pb2_grpc,
     diagnostics_pb2,
@@ -26,7 +28,14 @@ from smartfinance_ai.learning import FeedbackAggregator
 from smartfinance_ai.normalization import MerchantKey
 from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
+from smartfinance_ai.pipeline.call_log import CallLog, CallLogStore, hour_of
 from smartfinance_ai.privacy import PersonalDataError
+from smartfinance_ai.quality import (
+    CONFIDENCE_BOUNDS,
+    Targets,
+    compute_operating_report,
+    compute_quality_stats,
+)
 from smartfinance_ai.rag import HelpAssistant
 from smartfinance_ai.search import LedgerQueryInterpreter, SemanticSearch, parse_jalali
 from smartfinance_ai.server.convert import (
@@ -37,6 +46,7 @@ from smartfinance_ai.server.convert import (
     interpretation_to_proto,
     item_from_proto,
     prediction_to_proto,
+    quality_to_proto,
     resolution_to_proto,
     revert_to_proto,
     search_to_proto,
@@ -50,6 +60,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_CONFLICT_PAGE = 50
 MAX_CONFLICT_PAGE = 200
 MAX_PING_MESSAGE_BYTES = 256
+QUALITY_WINDOWS = {
+    admin_pb2.QUALITY_WINDOW_24H: timedelta(hours=24),
+    admin_pb2.QUALITY_WINDOW_7D: timedelta(days=7),
+    admin_pb2.QUALITY_WINDOW_30D: timedelta(days=30),
+}
 
 
 class DiagnosticsService(diagnostics_pb2_grpc.DiagnosticsServiceServicer):
@@ -98,8 +113,9 @@ def _taxonomy_ok(requested: int, served: int) -> bool:
 
 
 class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
-    def __init__(self, cascade: Cascade) -> None:
+    def __init__(self, cascade: Cascade, call_log: CallLog | None = None) -> None:
         self._cascade = cascade
+        self._call_log = call_log
 
     async def Classify(  # noqa: N802 - name fixed by the generated base class
         self,
@@ -125,14 +141,17 @@ class ClassifierService(classifier_pb2_grpc.ClassifierServiceServicer):
         except InvalidBatchError as exc:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
 
-        CLASSIFY_DURATION.observe(time.monotonic() - started)
+        duration_s = time.monotonic() - started
+        CLASSIFY_DURATION.observe(duration_s)
+        if self._call_log is not None:
+            self._call_log.record_request(duration_s)
         logger.info(
             "classified batch",
             extra={
                 "request_id": request.request_id,
                 "items": len(predictions),
                 "levels": sorted({str(p.level) for p in predictions}),
-                "duration_ms": round((time.monotonic() - started) * 1000, 1),
+                "duration_ms": round(duration_s * 1000, 1),
             },
         )
         return classifier_pb2.ClassifyResponse(
@@ -277,6 +296,42 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             },
         )
         return answer_to_proto(answer)
+
+
+class QualityService(admin_pb2_grpc.QualityServiceServicer):
+    """The quality dashboard (018). Aggregates only (INV-9)."""
+
+    def __init__(self, log: CallLogStore | None, targets: Targets) -> None:
+        self._log = log
+        self._targets = targets
+
+    async def GetQualityStats(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: admin_pb2.GetQualityStatsRequest,
+        context: grpc.aio.ServicerContext[
+            admin_pb2.GetQualityStatsRequest, admin_pb2.GetQualityStatsResponse
+        ],
+    ) -> admin_pb2.GetQualityStatsResponse:
+        window = QUALITY_WINDOWS.get(request.window)
+        if window is None:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "window must be 24H, 7D or 30D")
+            raise AssertionError("abort raises")  # for the type checker
+        if self._log is None:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "no database, so nothing is logged")
+            raise AssertionError("abort raises")
+
+        # Rows keep only their hour. The one the window starts in counts as a whole, and so
+        # does the current one, so that the dashboard shows what happens now.
+        now = datetime.now(UTC)
+        since = hour_of(now - window)
+        tallies = await asyncio.to_thread(self._log.tally, since, now)
+        usage = await asyncio.to_thread(self._log.usage, since, now, CONFIDENCE_BOUNDS)
+        stats = compute_quality_stats(
+            compute_operating_report(tallies, since, now), usage, self._targets
+        )
+        if stats.failing:
+            logger.warning("quality gate failing", extra={"gates": list(stats.failing)})
+        return quality_to_proto(stats, now)
 
 
 class KnowledgeAdminService(knowledge_pb2_grpc.KnowledgeAdminServiceServicer):

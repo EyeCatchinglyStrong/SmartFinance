@@ -122,6 +122,7 @@ Contract: [`proto/smartfinance/ai/v1`](../../proto/README.md).
 | `smartfinance.ai.v1.KnowledgeService` | `GetDictionaryDelta`, `SemanticSearch`, `InterpretLedgerQuery`, `Answer` |
 | `smartfinance.ai.v1.KnowledgeAdminService` | `ListConflicts`, `ResolveConflict`, `RevertPromotion` |
 | `smartfinance.ai.v1.TemplateInductionService` | `SubmitSkeletons` (≤ 20), `ListClusterSamples`, `RejectProposal` |
+| `smartfinance.ai.v1.QualityService` | `GetQualityStats` (24 hours, 7 days, 30 days) |
 | `grpc.health.v1.Health` | `Check`, `Watch`: use for K8s `grpc` liveness/readiness probes |
 
 Server reflection is on everywhere but in production, so `grpcurl` can list and call these.
@@ -286,6 +287,12 @@ A row has no item, request, job, or trace id, and `logged_at` is cut to the hour
 cannot be joined back into one person's spending. That also leaves nothing for `user.deleted`
 to erase. To look at a call by its trace, use the logs and the trace instead.
 
+Three smaller tables hold what else the [quality dashboard](#quality-dashboard) needs:
+`ai.classify_calls` (how long an RPC took), `ai.llm_calls` (tokens and cost), and
+`ai.feedback_outcomes` (an answer was confirmed or corrected). They follow the same rules. The
+duration is not a column of `classification_log`, because a value that all answers of one
+request share would work as the id of that request.
+
 Logging is best effort and never touches a request: each process buffers rows in memory and
 writes them every `SF_AI_CALL_LOG_FLUSH_S`, and once more on shutdown. A crash loses up to one
 interval. Rows that do not fit in the buffer, or whose write fails, are dropped and counted
@@ -323,6 +330,25 @@ with no rows checks nothing and exits 0: a fresh deployment and a writer that st
 the same from here, and the writer has its own metric
 (`classification_log_entries_total{outcome="dropped"}`). `--report <file>` writes the
 whole thing as JSON.
+
+## Quality dashboard
+
+`QualityService.GetQualityStats` gives core-api's admin surface the numbers of the last 24 hours,
+7 days, or 30 days (018). Aggregates only (INV-9). Shares are basis points that add up to exactly
+10,000. The hour a window starts in counts as a whole, and so does the current one.
+
+| Field | Means |
+|-------|-------|
+| `levels`, `llm_share_bp` | share of the predictions each level answered; `LEVEL_NONE` is what no level did |
+| `offline_resolved_bp` | answered by the cache, the dictionary, or retrieval |
+| `buckets` | share by calibrated confidence: from 95%, from 80 to 95%, below 80% |
+| `p95_latency_ms` | of the `Classify` RPC. Backfill jobs are not in it, nobody waits for them |
+| `llm_cost_usd_cents` | of every LLM answer, whatever it was for. 0 until `SF_AI_LLM_INPUT_USD_PER_1K` and `_OUTPUT_USD_PER_1K` are set |
+| `calibrated_accuracy_bp` | answers users confirmed, among those they confirmed or corrected. 0 means not measured: while nobody confirms anything, corrections alone say nothing |
+| `healthy` | false while a gate fails: the accuracy is below `SF_AI_QUALITY_MIN_ACCURACY` over at least 30 judged answers, or a rate is above its `SF_AI_QUALITY_MAX_*`. The log line `quality gate failing` names the gate |
+
+`healthy = false` is about the answers, not about the service being up. Without a database the RPC
+is `UNAVAILABLE`, since nothing is logged.
 
 ## Drift
 
@@ -479,6 +505,8 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_PROMOTION_K` | `5` | distinct contributors needed to promote a merchant |
 | `SF_AI_PROMOTION_MIN_AGREEMENT` | `0.8` | their share of everyone who voted on it |
 | `SF_AI_VOTE_RETENTION_DAYS` | `180` | votes older than this are deleted |
+| `SF_AI_QUALITY_MIN_ACCURACY` | `0.9` | below it the quality dashboard shows the service as unhealthy (QA-5) |
+| `SF_AI_QUALITY_MAX_LLM_SHARE` / `SF_AI_QUALITY_MAX_UNCATEGORIZED_RATE` | unset | the same above one of these rates |
 | `SF_AI_POSTGRES_DSN` | unset | durable dictionary, votes, skeletons, pgvector index, call log; unset keeps them in memory, with no call log. The runtime login: role `sf_ai_app`, DML only |
 | `SF_AI_MIGRATE_POSTGRES_DSN` | unset | schema owner login (role `sf_ai`) used only by `migrate`; unset falls back to `SF_AI_POSTGRES_DSN` with a warning |
 | `SF_AI_REQUIRE_DML_ONLY_ROLE` | `true` | the service refuses to start when `SF_AI_POSTGRES_DSN` could run DDL (superuser, CREATEDB, CREATEROLE, CREATE on the database or any schema); `false` only for a throwaway single-login database |
@@ -515,7 +543,7 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_LLM_BREAKER_FAILURES` / `_OPEN_S` | `5` / `30` | circuit breaker |
 | `SF_AI_LLM_INPUT_USD_PER_1K` / `_OUTPUT_USD_PER_1K` | `0` | primary provider's price, for `llm_cost_usd_cents_total` |
 | `SF_AI_LLM_BATCH_SIZE` | `10` | distinct merchants per LLM call |
-| `SF_AI_CALL_LOG_ENABLED` | `true` | log classification calls; needs Postgres |
+| `SF_AI_CALL_LOG_ENABLED` | `true` | log classification calls; needs Postgres. Without it the quality dashboard has only the accuracy |
 | `SF_AI_CALL_LOG_RETENTION_DAYS` | `30` | rows older than this are deleted, even with the log turned off |
 | `SF_AI_CALL_LOG_FLUSH_S` | `5` | how often each process writes what it buffered |
 | `SF_AI_CALL_LOG_MAX_BUFFERED` | `10000` | rows waiting per process; beyond this they are dropped and counted |
@@ -581,7 +609,8 @@ src/smartfinance_ai/
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
   prompts/        versioned prompts (<id>.v<major>.toml), recorded on every prediction
   quality/        what production actually answered, read back from the call log: rates
-                  per window, drift between two windows, the next labeling batch
+                  per window, the admin's dashboard, drift between two windows, the next
+                  labeling batch
   rag/            help assistant: answers from product docs with citations, or refuses
   search/         semantic search over the labeled catalog, questions about the ledger to filters;
                   never sees the ledger

@@ -9,6 +9,7 @@ from prometheus_client import REGISTRY
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge import load_taxonomy
+from smartfinance_ai.llm import CompletionResult
 from smartfinance_ai.pipeline import (
     Cascade,
     Channel,
@@ -21,7 +22,12 @@ from smartfinance_ai.pipeline import (
 from smartfinance_ai.pipeline.call_log import (
     CallLog,
     CallLogEntry,
+    FeedbackEntry,
     InMemoryCallLogStore,
+    LlmCallEntry,
+    LogRow,
+    RequestEntry,
+    hour_of,
     run_call_log_flusher,
 )
 from smartfinance_ai.pipeline.types import Candidate, Prediction, PreparedItem
@@ -138,6 +144,61 @@ async def test_text_postgres_would_refuse_is_cleaned() -> None:
     assert entry.amount_bucket is None
 
 
+class TestRequestsAndLlmCalls:
+    """What the quality dashboard needs besides the answers."""
+
+    @pytest.mark.parametrize(("seconds", "ms"), [(0.0, 0), (0.0001, 1), (0.024, 24), (1.5, 1500)])
+    def test_a_request_is_its_duration(self, seconds: float, ms: int) -> None:
+        store = InMemoryCallLogStore()
+        log = CallLog(store)
+        before = hour_of(datetime.now(UTC))
+
+        log.record_request(seconds)
+
+        assert log.flush() == 1
+        assert store.rows in (
+            [RequestEntry(before, ms)],
+            [RequestEntry(hour_of(datetime.now(UTC)), ms)],
+        )
+
+    def test_an_llm_call_is_its_tokens_and_cost(self) -> None:
+        store = InMemoryCallLogStore()
+        log = CallLog(store)
+        answer = CompletionResult({"merchant": "کافه محرمانه"}, "primary", "model-x\x00", 900, 50)
+
+        log.record_llm_call("voice_label", answer, 97_500)
+        log.flush()
+
+        (row,) = store.rows
+        assert isinstance(row, LlmCallEntry)
+        assert (row.purpose, row.model_id) == ("voice_label", "model-x")
+        assert (row.input_tokens, row.output_tokens, row.cost_micro_cents) == (900, 50, 97_500)
+        assert "محرمانه" not in str(row)
+
+    @pytest.mark.parametrize("entry", [RequestEntry, LlmCallEntry, FeedbackEntry])
+    def test_no_field_can_link_them_to_an_answer_or_a_person(self, entry: type[LogRow]) -> None:
+        names = {f.name for f in dataclasses.fields(entry)}
+
+        assert "logged_at" in names
+        assert not {n for n in names if "id" in n.split("_")} - {"model_id"}
+
+    def test_they_share_the_buffer(self) -> None:
+        log = CallLog(InMemoryCallLogStore(), max_buffered=1)
+        dropped = _counted("dropped")
+
+        log.record_request(0.1)
+        log.record_request(0.1)
+
+        assert _counted("dropped") == dropped + 1
+        assert log.flush() == 1
+
+
+def test_the_hour_is_all_that_is_kept_of_a_time() -> None:
+    assert hour_of(datetime(2027, 1, 1, 13, 59, 59, 999, tzinfo=UTC)) == datetime(
+        2027, 1, 1, 13, tzinfo=UTC
+    )
+
+
 async def test_long_labels_are_cut() -> None:
     (entry,) = await _logged(Item("1", "x", Direction.DEBIT, bank_id="b" * 500, locale="l" * 500))
 
@@ -161,8 +222,8 @@ async def test_failed_write_drops_counts_and_does_not_quote_the_row(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     class Broken(InMemoryCallLogStore):
-        def write(self, entries: Sequence[CallLogEntry]) -> None:
-            raise RuntimeError(f"bad row {entries[0].merchant_text}")
+        def write(self, rows: Sequence[LogRow]) -> None:
+            raise RuntimeError(f"bad row {rows[0]}")
 
     log = CallLog(Broken())
     dropped = _counted("dropped")
@@ -252,7 +313,7 @@ class TestPurge:
 
         purged = handlers.purge_expired(self.NOW)
 
-        assert purged["classification_log"] == 1
+        assert purged["call_log"] == 1
         assert len(store.entries) == 2
 
     def test_nothing_reported_without_a_store(self) -> None:
@@ -260,4 +321,4 @@ class TestPurge:
             Settings(_env_file=None, retrieval_enabled=False), embedder=TrigramEmbedder()
         )
 
-        assert "classification_log" not in handlers.purge_expired(self.NOW)
+        assert "call_log" not in handlers.purge_expired(self.NOW)

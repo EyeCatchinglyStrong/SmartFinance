@@ -1,13 +1,15 @@
 """Postgres implementations of the dictionary, learning, and vector stores."""
 
 import logging
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
 import psycopg
+from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from smartfinance_ai.knowledge import Taxonomy
@@ -21,7 +23,16 @@ from smartfinance_ai.knowledge.taxonomy import TaxonomyError
 from smartfinance_ai.learning.feedback import Conflict, PromotionRecord
 from smartfinance_ai.normalization import MerchantKey, merchant_key
 from smartfinance_ai.observability.metrics import OUTBOX_LAG
-from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate, Tally
+from smartfinance_ai.pipeline.call_log import (
+    CallLogEntry,
+    FeedbackEntry,
+    LabelCandidate,
+    LlmCallEntry,
+    LogRow,
+    RequestEntry,
+    Tally,
+    Usage,
+)
 from smartfinance_ai.retrieval import IndexEntry, Neighbour, Vectors
 from smartfinance_ai.storage.database import Database, assert_dml_only
 from smartfinance_ai.storage.skeletons import PostgresSkeletonStore
@@ -379,46 +390,42 @@ class PostgresOutbox:
             ).rowcount
 
 
+# The columns of each table are the fields of its entry.
+_LOG_TABLES: Mapping[type[LogRow], str] = {
+    CallLogEntry: "classification_log",
+    RequestEntry: "classify_calls",
+    LlmCallEntry: "llm_calls",
+    FeedbackEntry: "feedback_outcomes",
+}
+
+
 class PostgresCallLog:
     def __init__(self, database: Database) -> None:
         self._db = database
 
-    def write(self, entries: Sequence[CallLogEntry]) -> None:
-        rows = [
-            (
-                e.logged_at,
-                e.merchant_text,
-                e.merchant_key,
-                e.direction,
-                e.amount_bucket,
-                e.bank_id,
-                e.transaction_type,
-                e.channel,
-                e.locale,
-                e.decision,
-                e.level,
-                e.category_id,
-                e.confidence,
-                e.model_id,
-                e.prompt_version,
-            )
-            for e in entries
-        ]
+    def write(self, rows: Sequence[LogRow]) -> None:
+        by_kind: defaultdict[type[LogRow], list[LogRow]] = defaultdict(list)
+        for row in rows:
+            by_kind[type(row)].append(row)
         with self._db.connection() as conn, conn.cursor() as cur:
-            cur.executemany(
-                """INSERT INTO ai.classification_log
-                       (logged_at, merchant_text, merchant_key, direction, amount_bucket, bank_id,
-                        transaction_type, channel, locale, decision, level, category_id,
-                        confidence, model_id, prompt_version)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                rows,
-            )
+            for kind, entries in by_kind.items():
+                columns = [field.name for field in fields(kind)]
+                insert = sql.SQL("INSERT INTO ai.{} ({}) VALUES ({})").format(
+                    sql.Identifier(_LOG_TABLES[kind]),
+                    sql.SQL(", ").join(map(sql.Identifier, columns)),
+                    sql.SQL(", ").join([sql.Placeholder()] * len(columns)),
+                )
+                cur.executemany(insert, [[getattr(e, c) for c in columns] for e in entries])
 
     def purge_before(self, cutoff: datetime) -> int:
         with self._db.connection() as conn:
-            return conn.execute(
-                "DELETE FROM ai.classification_log WHERE logged_at < %s", (cutoff,)
-            ).rowcount
+            return sum(
+                conn.execute(
+                    sql.SQL("DELETE FROM ai.{} WHERE logged_at < %s").format(sql.Identifier(table)),
+                    (cutoff,),
+                ).rowcount
+                for table in _LOG_TABLES.values()
+            )
 
     def tally(self, since: datetime, until: datetime) -> list[Tally]:
         with self._db.connection() as conn:
@@ -474,6 +481,41 @@ class PostgresCallLog:
             )
             for r in rows
         ]
+
+    def usage(self, since: datetime, until: datetime, confidence_bounds: Sequence[float]) -> Usage:
+        window = (since, until)
+        with self._db.connection() as conn:
+            buckets = conn.execute(
+                # The bounds as real, like the column. As double precision they differ from it
+                # in the last digits, and a confidence of 0.95 would be below the bound 0.95.
+                """SELECT width_bucket(confidence, %s::real[]), count(*)
+                   FROM ai.classification_log
+                   WHERE logged_at >= %s AND logged_at < %s
+                   GROUP BY 1""",
+                (list(confidence_bounds), *window),
+            ).fetchall()
+            # Aggregates without GROUP BY: always exactly one row.
+            (others,) = conn.execute(
+                """SELECT
+                       (SELECT percentile_disc(0.95) WITHIN GROUP (ORDER BY duration_ms)
+                        FROM ai.classify_calls WHERE logged_at >= %s AND logged_at < %s),
+                       (SELECT sum(cost_micro_cents)
+                        FROM ai.llm_calls WHERE logged_at >= %s AND logged_at < %s),
+                       (SELECT count(*) FILTER (WHERE confirmed)
+                        FROM ai.feedback_outcomes WHERE logged_at >= %s AND logged_at < %s),
+                       (SELECT count(*) FILTER (WHERE NOT confirmed)
+                        FROM ai.feedback_outcomes WHERE logged_at >= %s AND logged_at < %s)""",
+                window * 4,
+            ).fetchall()
+        items = dict(buckets)
+        p95_ms, micro_cents, confirmed, corrected = (int(value or 0) for value in others)
+        return Usage(
+            confidence=tuple(items.get(n, 0) for n in range(len(confidence_bounds) + 1)),
+            p95_ms=p95_ms,
+            llm_micro_cents=micro_cents,
+            confirmed=confirmed,
+            corrected=corrected,
+        )
 
 
 def _vector(row: Sequence[float]) -> str:

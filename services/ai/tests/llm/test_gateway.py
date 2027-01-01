@@ -226,6 +226,40 @@ async def test_provider_reporting_no_usage_still_spends_the_budget() -> None:
     assert budget.used == request.estimated_tokens()
 
 
+class TestAnswerListener:
+    """The call log of the LLM: one entry for each answer somebody has to pay for."""
+
+    async def test_it_hears_of_answers_with_their_cost(self) -> None:
+        heard: list[tuple[str, str, int]] = []
+        gateway = LlmGateway(
+            [
+                ScriptedProvider([FATAL, {"ok": 1}], name="primary", model_id="model-a"),
+                ScriptedProvider([{"ok": 2}], name="fallback", model_id="model-b"),
+            ],
+            TokenBudget(1_000_000),
+            backoff_s=0,
+            prices={"primary": Price(input_per_1k=75_000, output_per_1k=450_000)},
+        )
+        gateway.on_answer = lambda purpose, answer, cost: heard.append(
+            (purpose, answer.model_id, cost)
+        )
+
+        await gateway.complete(_request("a"))  # the primary fails, the fallback answers
+        await gateway.complete(_request("b"))
+
+        # 100 tokens in and 10 out. The fallback has no price: it is self-hosted.
+        assert heard == [("c", "model-b", 0), ("c", "model-a", 12_000)]
+
+    async def test_callers_that_share_an_answer_pay_once(self) -> None:
+        heard: list[int] = []
+        gateway = _gateway(SlowProvider([{"ok": 1}]))
+        gateway.on_answer = lambda *_: heard.append(1)
+
+        await asyncio.gather(*(gateway.complete(_request()) for _ in range(3)))
+
+        assert heard == [1]
+
+
 class TestPrice:
     """Money is whole millionths of a cent: a call costs less than a cent, and no float."""
 

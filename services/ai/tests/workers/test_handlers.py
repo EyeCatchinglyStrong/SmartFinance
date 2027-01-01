@@ -9,6 +9,7 @@ from smartfinance_ai.config import Settings
 from smartfinance_ai.knowledge.dictionary import EntrySource
 from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
 from smartfinance_ai.normalization import merchant_key
+from smartfinance_ai.pipeline.call_log import FeedbackEntry, InMemoryCallLogStore
 from smartfinance_ai.server.app import Components
 from smartfinance_ai.workers.app import build_handlers
 from smartfinance_ai.workers.events import (
@@ -191,6 +192,63 @@ class TestFeedback:
             )
 
         assert "0912" not in str(exc.value)
+
+
+class TestAccuracyOfAnswers:
+    """Each vote on an answer of the cascade also says whether that answer was right (018 R8)."""
+
+    async def _outcomes(self, *events: CloudEvent) -> list[tuple[str, bool]]:
+        handlers, _, _ = _rig()
+        log = handlers._call_log = InMemoryCallLogStore()
+        for event in events:
+            await handlers.handle(event)
+        assert all(row.logged_at.minute == row.logged_at.second == 0 for row in log.rows)
+        return [(row.level, row.confirmed) for row in log.rows if isinstance(row, FeedbackEntry)]
+
+    def _vote(self, n: int = 1, **changes: Any) -> CloudEvent:
+        vote = TestFeedback()._vote(n)
+        return _event(FEEDBACK_SUBMITTED, {**vote.data, **changes}, event_id=vote.id)
+
+    async def test_a_change_corrects_it_and_the_same_category_confirms_it(self) -> None:
+        assert await self._outcomes(
+            self._vote(1, fromLevel="llm", fromCategoryId="food.restaurant"),
+            self._vote(2, fromLevel="retrieval", fromCategoryId="food.cafe"),
+        ) == [("llm", False), ("retrieval", True)]
+
+    @pytest.mark.parametrize("level", ["cache", "dictionary", "retrieval", "llm"])
+    async def test_every_level_that_answers_counts(self, level: str) -> None:
+        assert await self._outcomes(self._vote(fromLevel=level)) == [(level, False)]
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"fromLevel": "user_rule"},
+            {"fromLevel": "deterministic"},
+            {"fromLevel": "manual"},
+            {"fromLevel": "none"},
+            {"fromLevel": ""},
+            {"fromLevel": "کافه نادری"},
+            {"fromCategoryId": ""},
+        ],
+    )
+    async def test_what_the_cascade_did_not_answer_does_not(self, changes: dict[str, Any]) -> None:
+        assert await self._outcomes(self._vote(**changes)) == []
+
+    async def test_a_vote_that_was_refused_does_not(self) -> None:
+        erased = _event(USER_DELETED, {"contributorHmac": _who(1)}, "d1")
+        masked = self._vote(2, merchantText="کافه 6037 9912 3456 7893")
+
+        assert await self._outcomes(erased, self._vote(1), masked) == []
+
+    async def test_a_repeated_event_counts_once(self) -> None:
+        assert len(await self._outcomes(self._vote(1), self._vote(1))) == 1
+
+    async def test_without_a_log_the_vote_still_counts(self) -> None:
+        handlers, components, _ = _rig()
+
+        await handlers.handle(self._vote(1))
+
+        assert components.aggregator._store.tally(merchant_key(CAFE)) == {"food.cafe": 1}
 
 
 class TestUserDeleted:

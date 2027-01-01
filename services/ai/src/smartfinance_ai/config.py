@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     # Entries waiting for a write, per process. Beyond this they are dropped and counted.
     call_log_max_buffered: int = Field(default=10_000, ge=1)
 
+    # Gates of the admin's quality dashboard (018). It shows the service as unhealthy while one
+    # fails. The accuracy is QA-5's. The others depend on the traffic, so they are off.
+    quality_min_accuracy: float = Field(default=0.9, ge=0.0, le=1.0)
+    quality_max_llm_share: float | None = Field(default=None, ge=0.0, le=1.0)
+    quality_max_uncategorized_rate: float | None = Field(default=None, ge=0.0, le=1.0)
+
     # Help assistant: how close a question must be to an article to be in scope (CSLS).
     assistant_min_score: float = Field(default=0.0, ge=-2.0, le=2.0)
     # For the LLM, retries and failover included. Past it the closest article is the answer.
