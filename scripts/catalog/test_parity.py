@@ -12,6 +12,8 @@ AI_CATALOG_JSON_PATH = Path("services/ai/src/smartfinance_ai/catalog/taxonomy_v1
 SYNONYMS_YAML_PATH = Path("catalog/taxonomy/synonyms.fa.yaml")
 MOBILE_SYNONYMS_PATH = Path("apps/mobile/assets/catalog/category_synonyms.fa.json")
 AI_SYNONYMS_PATH = Path("services/ai/src/smartfinance_ai/catalog/synonyms_v1.json")
+AI_MERCHANTS_PATH = Path("services/ai/src/smartfinance_ai/knowledge/data/merchant_seed_v1.json")
+MOBILE_MERCHANTS_PATH = Path("apps/mobile/assets/catalog/merchant_seed_v1.json")
 
 
 def extract_canonical_sql(path: Path) -> list[dict[str, str]]:
@@ -93,3 +95,8 @@ def test_generated_synonyms_parity():
             "synonyms": source["synonyms"],
             "version": source["taxonomy_version"],
         }, f"{path} is out of date"
+
+
+def test_the_phone_ships_the_merchants_of_the_service():
+    """FR-037: what the dictionary of the service knows, the phone answers by itself."""
+    assert MOBILE_MERCHANTS_PATH.read_bytes() == AI_MERCHANTS_PATH.read_bytes()

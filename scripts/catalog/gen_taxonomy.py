@@ -3,7 +3,8 @@
 Taxonomy Seed Generator (gen_taxonomy.py)
 Generates the core SQL migration, mobile assets JSON, and AI service JSON from
 catalog/taxonomy/v1.yaml per ADR-0009, FR-050, FR-051, and research R6, and the
-category synonyms of both from catalog/taxonomy/synonyms.fa.yaml (007 T003).
+category synonyms of both from catalog/taxonomy/synonyms.fa.yaml (007 T003). Also
+hands the merchant list of the AI service to the phone (007 T010).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
 from typing import Any, Dict, List, Optional
 import yaml
@@ -308,6 +310,8 @@ def generate(
     synonyms_yaml: str = "catalog/taxonomy/synonyms.fa.yaml",
     mobile_synonyms_path: str = "apps/mobile/assets/catalog/category_synonyms.fa.json",
     ai_synonyms_path: str = "services/ai/src/smartfinance_ai/catalog/synonyms_v1.json",
+    ai_merchants_path: str = "services/ai/src/smartfinance_ai/knowledge/data/merchant_seed_v1.json",
+    mobile_merchants_path: str = "apps/mobile/assets/catalog/merchant_seed_v1.json",
 ) -> None:
     data = load_taxonomy(source_yaml)
     validated = validate_taxonomy(data)
@@ -372,6 +376,10 @@ def generate(
                 sort_keys=True,
             )
             f.write("\n")
+
+    # 5. Merchants. The phone answers the same ones without a network call (007 FR-037). It
+    # gets the names and builds its own keys from them.
+    shutil.copyfile(ai_merchants_path, mobile_merchants_path)
 
 
 if __name__ == "__main__":
