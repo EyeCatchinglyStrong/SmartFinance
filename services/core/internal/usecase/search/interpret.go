@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -15,16 +16,15 @@ import (
 )
 
 const (
-	minQueryLen      = 2
-	maxQueryLen      = 200
-	defaultLimit     = 8
-	promptVersionRef = "search.v1"
+	minQueryLen = 2
+	maxQueryLen = 200
 )
 
 var reJalaliDate = regexp.MustCompile(`^1[3-4][0-9]{2}-[0-1][0-9]-[0-3][0-9]$`)
 
-// ErrSearchUnavailable is returned when the AI knowledge service cannot answer.
-var ErrSearchUnavailable = errors.New("semantic search unavailable")
+// ErrSearchUnavailable is returned when the AI service cannot answer. The device
+// then searches its rows as plain text.
+var ErrSearchUnavailable = errors.New("ledger search unavailable")
 
 // TaxonomyVersions reports the active taxonomy version.
 type TaxonomyVersions interface {
@@ -72,24 +72,25 @@ type InterpretResponse struct {
 }
 
 // InterpretUseCase turns a natural-language ledger query into a structured filter
-// by scrubbing the query and delegating semantic matching to ports.AIKnowledge.
+// by scrubbing the query and asking ports.AILedgerSearch what it means.
 type InterpretUseCase struct {
-	ai       ports.AIKnowledge
+	ai       ports.AILedgerSearch
 	scrub    ports.Scrubber
 	taxonomy TaxonomyVersions
 	log      *slog.Logger
 }
 
 // NewInterpretUseCase builds an InterpretUseCase.
-func NewInterpretUseCase(ai ports.AIKnowledge, scrub ports.Scrubber, taxonomy TaxonomyVersions, log *slog.Logger) *InterpretUseCase {
+func NewInterpretUseCase(ai ports.AILedgerSearch, scrub ports.Scrubber, taxonomy TaxonomyVersions, log *slog.Logger) *InterpretUseCase {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return &InterpretUseCase{ai: ai, scrub: scrub, taxonomy: taxonomy, log: log}
 }
 
-// Execute validates and scrubs req, calls AIKnowledge.SemanticSearch, and formats
-// an InterpretResponse per openapi.yaml.
+// Execute validates and scrubs req, asks the AI service, and formats an
+// InterpretResponse per openapi.yaml. It adds nothing to the filter: a row has to
+// pass every part of it, so a part nobody asked for hides rows.
 func (u *InterpretUseCase) Execute(ctx context.Context, req InterpretRequest) (*InterpretResponse, error) {
 	if err := validate(req); err != nil {
 		return nil, err
@@ -113,20 +114,17 @@ func (u *InterpretUseCase) Execute(ctx context.Context, req InterpretRequest) (*
 		cleaned = u.scrub.Scrub(cleaned)
 	}
 
-	res, err := u.ai.SemanticSearch(ctx, cleaned, defaultLimit, req.TaxonomyVersion)
+	res, err := u.ai.InterpretLedgerQuery(ctx, ports.LedgerQuery{
+		Text:            cleaned,
+		Locale:          req.Locale,
+		TodayJalali:     req.TodayJalali,
+		TaxonomyVersion: req.TaxonomyVersion,
+	})
 	if err != nil {
-		u.log.Warn("semantic search failed", slog.String("err", err.Error()))
+		u.log.Warn("ledger search failed", slog.String("err", err.Error()))
 		return nil, ErrSearchUnavailable
 	}
 
-	catIDs := make([]string, 0, len(res.Categories))
-	topScore := 0
-	for _, c := range res.Categories {
-		catIDs = append(catIDs, c.CategoryID)
-		if c.ScorePermille > topScore {
-			topScore = c.ScorePermille
-		}
-	}
 	merchants := make([]InterpretMerchant, 0, len(res.Merchants))
 	for _, m := range res.Merchants {
 		merchants = append(merchants, InterpretMerchant{
@@ -135,36 +133,39 @@ func (u *InterpretUseCase) Execute(ctx context.Context, req InterpretRequest) (*
 			Score:         float64(m.ScorePermille) / 1000.0,
 			CategoryID:    m.CategoryID,
 		})
-		if m.ScorePermille > topScore {
-			topScore = m.ScorePermille
-		}
 	}
-
-	terms := strings.Fields(cleaned)
-	if terms == nil {
-		terms = []string{}
-	}
-
-	conf := float64(topScore) / 1000.0
-	if conf < 0 {
-		conf = 0
-	} else if conf > 1 {
-		conf = 1
-	}
-
-	explanation := fmt.Sprintf("نتایج جستجو برای «%s»", cleaned)
 	return &InterpretResponse{
 		Filter: InterpretFilter{
-			CategoryIDs: catIDs,
-			Merchants:   merchants,
-			Direction:   "",
-			TextTerms:   terms,
+			CategoryIDs:    emptyIfNil(res.CategoryIDs),
+			Merchants:      merchants,
+			Direction:      res.Direction,
+			JalaliFrom:     res.JalaliFrom,
+			JalaliTo:       res.JalaliTo,
+			AmountMinMinor: limit(res.AmountMinMinor),
+			AmountMaxMinor: limit(res.AmountMaxMinor),
+			TextTerms:      emptyIfNil(res.TextTerms),
 		},
-		ExplanationFA: explanation,
-		Confidence:    conf,
+		ExplanationFA: res.ExplanationFA,
+		Confidence:    float64(res.ConfidencePermille) / 1000.0,
 		ModelID:       res.ModelID,
-		PromptVersion: promptVersionRef,
+		PromptVersion: res.PromptVersion,
 	}, nil
+}
+
+// emptyIfNil makes a list encode as [] and not null.
+func emptyIfNil(list []string) []string {
+	if list == nil {
+		return []string{}
+	}
+	return list
+}
+
+// limit encodes an amount as openapi MinorUnits, or as nothing when there is none.
+func limit(minor int64) string {
+	if minor == 0 {
+		return ""
+	}
+	return strconv.FormatInt(minor, 10)
 }
 
 func validate(req InterpretRequest) error {

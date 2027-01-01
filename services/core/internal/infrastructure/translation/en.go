@@ -23,6 +23,8 @@ func registerEnTranslations(trans ut.Translator) {
 		"rate-limited-detail":        "Please wait before trying again.",
 		"service-unavailable":        "Service Unavailable",
 		"service-unavailable-detail": "External provider services are temporarily unavailable. Please try again later.",
+		"search-unavailable":         "Smart Search Unavailable",
+		"search-unavailable-detail":  "Search by the text of your transactions for now.",
 
 		// Auth & OTP problem slugs (005/T009)
 		"captcha-required":                 "Verification Required",

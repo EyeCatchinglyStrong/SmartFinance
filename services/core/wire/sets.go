@@ -369,17 +369,17 @@ func ProvideDictionaryController(ai *aigrpc.AIClient, uow ports.UnitOfWork, redi
 
 // ProvideSearchController builds POST /v1/search/interpret.
 func ProvideSearchController(ai *aigrpc.AIClient, uow ports.UnitOfWork) *v1.SearchController {
-	var knowledge ports.AIKnowledge
+	var ledgerSearch ports.AILedgerSearch
 	if ai != nil {
-		knowledge = ai
+		ledgerSearch = ai
 	}
 	uc := searchUseCase.NewInterpretUseCase(
-		knowledge,
+		ledgerSearch,
 		infraClassify.NewPIIScrubber(),
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	)
-	return v1.NewSearchController(uc)
+	return v1.NewSearchController(uc, ratelimit.NewDeviceLimiter(20, time.Hour))
 }
 
 // ProvideVoiceController builds POST /v1/voice/label (022). The AI client is the

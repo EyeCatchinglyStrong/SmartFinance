@@ -39,11 +39,11 @@ type AIClientOptions struct {
 }
 
 // AIClient adapts the AI service's Classifier and Knowledge services to the
-// ports.AIClassifier, ports.AIKnowledge and ports.AIVoiceLabel interfaces. One
-// breaker guards every call but voice: those services share a process, so they
-// fail together. Voice also depends on an outside speech provider and answers
-// Unavailable when that one is down or not configured, which must not stop
-// classification, so it has its own.
+// ports.AIClassifier, ports.AIKnowledge, ports.AILedgerSearch and
+// ports.AIVoiceLabel interfaces. One breaker guards every call but voice: those
+// services share a process, so they fail together. Voice also depends on an
+// outside speech provider and answers Unavailable when that one is down or not
+// configured, which must not stop classification, so it has its own.
 type AIClient struct {
 	classifier   aiv1.ClassifierServiceClient
 	knowledge    aiv1.KnowledgeServiceClient
@@ -57,9 +57,10 @@ type AIClient struct {
 }
 
 var (
-	_ ports.AIClassifier = (*AIClient)(nil)
-	_ ports.AIKnowledge  = (*AIClient)(nil)
-	_ ports.AIVoiceLabel = (*AIClient)(nil)
+	_ ports.AIClassifier   = (*AIClient)(nil)
+	_ ports.AIKnowledge    = (*AIClient)(nil)
+	_ ports.AILedgerSearch = (*AIClient)(nil)
+	_ ports.AIVoiceLabel   = (*AIClient)(nil)
 )
 
 // NewAIClient builds an AIClient on the connection of c, so it shares the
@@ -181,18 +182,20 @@ func (a *AIClient) DictionaryDelta(ctx context.Context, sinceVersion int64, taxo
 	return out, nil
 }
 
-// SemanticSearch implements ports.AIKnowledge. The query is scrubbed by the
-// caller and again by the AI service; it is never stored or logged here.
-func (a *AIClient) SemanticSearch(ctx context.Context, query string, limit, taxonomyVersion int) (*ports.SemanticSearchResult, error) {
-	var resp *aiv1.SemanticSearchResponse
+// InterpretLedgerQuery implements ports.AILedgerSearch. The query is scrubbed by
+// the caller, and the AI service refuses one that still holds personal data; it is
+// never stored or logged here.
+func (a *AIClient) InterpretLedgerQuery(ctx context.Context, q ports.LedgerQuery) (*ports.LedgerInterpretation, error) {
+	var resp *aiv1.InterpretLedgerQueryResponse
 	err := a.breaker.Execute(ctx, func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, a.knTimeout)
 		defer cancel()
 		var err error
-		resp, err = a.knowledge.SemanticSearch(ctx, &aiv1.SemanticSearchRequest{
-			Query:           query,
-			Limit:           int32(limit),
-			TaxonomyVersion: int32(taxonomyVersion),
+		resp, err = a.knowledge.InterpretLedgerQuery(ctx, &aiv1.InterpretLedgerQueryRequest{
+			Query:           q.Text,
+			Locale:          toProtoLocale(q.Locale),
+			TodayJalali:     q.TodayJalali,
+			TaxonomyVersion: int32(q.TaxonomyVersion),
 			RequestId:       RequestIDFromContext(ctx),
 		})
 		return err
@@ -200,15 +203,22 @@ func (a *AIClient) SemanticSearch(ctx context.Context, query string, limit, taxo
 	if err != nil {
 		return nil, err
 	}
-	out := &ports.SemanticSearchResult{
-		ModelID:    resp.GetModelId(),
-		Categories: make([]ports.CategoryMatch, len(resp.GetCategories())),
-		Merchants:  make([]ports.MerchantMatch, len(resp.GetMerchants())),
+	f := resp.GetFilter()
+	out := &ports.LedgerInterpretation{
+		CategoryIDs:        f.GetCategoryIds(),
+		Merchants:          make([]ports.MerchantMatch, len(f.GetMerchants())),
+		Direction:          f.GetDirection(),
+		JalaliFrom:         f.GetJalaliFrom(),
+		JalaliTo:           f.GetJalaliTo(),
+		AmountMinMinor:     f.GetAmountMinMinor(),
+		AmountMaxMinor:     f.GetAmountMaxMinor(),
+		TextTerms:          f.GetTextTerms(),
+		ExplanationFA:      resp.GetExplanationFa(),
+		ConfidencePermille: permille(resp.GetConfidence()),
+		ModelID:            resp.GetModelId(),
+		PromptVersion:      resp.GetPromptVersion(),
 	}
-	for i, c := range resp.GetCategories() {
-		out.Categories[i] = ports.CategoryMatch{CategoryID: c.GetCategoryId(), ScorePermille: permille(c.GetScore())}
-	}
-	for i, m := range resp.GetMerchants() {
+	for i, m := range f.GetMerchants() {
 		out.Merchants[i] = ports.MerchantMatch{
 			MerchantKey: m.GetMerchantKey(), Text: m.GetText(), CategoryID: m.GetCategoryId(), ScorePermille: permille(m.GetScore()),
 		}

@@ -26,10 +26,6 @@ func (f *fakeKnowledge) DictionaryDelta(_ context.Context, since int64, _ int) (
 	return f.delta, nil
 }
 
-func (f *fakeKnowledge) SemanticSearch(context.Context, string, int, int) (*ports.SemanticSearchResult, error) {
-	return nil, errors.New("not used")
-}
-
 type mapCache struct {
 	m   map[string][]byte
 	del int
