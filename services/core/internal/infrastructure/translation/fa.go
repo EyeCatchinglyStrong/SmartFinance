@@ -23,6 +23,8 @@ func registerFaTranslations(trans ut.Translator) {
 		"rate-limited-detail":        "لطفاً کمی صبر کرده و سپس دوباره تلاش کنید.",
 		"service-unavailable":        "سرویس موقتاً در دسترس نیست",
 		"service-unavailable-detail": "سرویس‌های ارائه‌دهنده خارجی موقتاً در دسترس نیستند. لطفاً بعداً دوباره تلاش کنید.",
+		"search-unavailable":         "جستجوی هوشمند موقتاً در دسترس نیست",
+		"search-unavailable-detail":  "فعلاً می‌توانید با متن تراکنش‌ها جستجو کنید.",
 
 		// Auth & OTP problem slugs (005/T009)
 		"captcha-required":                 "نیاز به تأیید امنیتی",

@@ -573,6 +573,12 @@ paths:
       tags: [search]
       operationId: interpretSearch
       summary: Turn a natural-language ledger query into a structured filter (RAG over taxonomy + merchant catalog). The device applies the filter locally.
+      description: |
+        A transaction matches when it passes every part of the filter that is set; within a
+        list one entry is enough. An empty list, an empty string, or a missing amount means
+        no limit. `text_terms` holds only names the catalog does not know, never the other
+        words of the query. A device may send 20 requests an hour. On 503
+        (`search-unavailable`) the device searches its transactions as plain text.
       security: [{bearerAuth: []}]
       requestBody:
         required: true
@@ -588,7 +594,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/InterpretResponse'}
               examples:
-                coffee: {value: {filter: {category_ids: [food.cafe], merchants: [], direction: debit, jalali_from: '1405-07-01', jalali_to: '1405-07-30', amount_min_minor: '2000000', amount_max_minor: '0', text_terms: ['قهوه']}, explanation_fa: 'کافه و رستوران، مهر ۱۴۰۵، بیشتر از ۲۰۰ هزار تومان', confidence: 0.86, model_id: 'gpt-4o-mini-2024-07-18', prompt_version: 'search.v1'}}
+                coffee: {value: {filter: {category_ids: [food.cafe], merchants: [], direction: debit, jalali_from: '1405-07-01', jalali_to: '1405-07-30', amount_min_minor: '2000000', text_terms: []}, explanation_fa: 'کافه و کافی‌شاپ، مهر ۱۴۰۵، بیشتر از ۲۰۰ هزار تومان', confidence: 0.95, model_id: rules, prompt_version: ''}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/ValidationProblem'}
         '429': {$ref: '#/components/responses/TooManyRequests'}

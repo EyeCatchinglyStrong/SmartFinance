@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"reflect"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	aiv1 "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/grpc/gen/smartfinance/ai/v1"
@@ -42,10 +44,10 @@ func (f *fakeClassifier) Classify(ctx context.Context, in *aiv1.ClassifyRequest)
 type fakeKnowledge struct {
 	aiv1.UnimplementedKnowledgeServiceServer
 	deltaReq *aiv1.GetDictionaryDeltaRequest
-	searchRq *aiv1.SemanticSearchRequest
+	queryReq *aiv1.InterpretLedgerQueryRequest
 	deadline time.Time
 	delta    *aiv1.GetDictionaryDeltaResponse
-	search   *aiv1.SemanticSearchResponse
+	answer   *aiv1.InterpretLedgerQueryResponse
 	err      error
 }
 
@@ -58,13 +60,13 @@ func (f *fakeKnowledge) GetDictionaryDelta(ctx context.Context, in *aiv1.GetDict
 	return f.delta, nil
 }
 
-func (f *fakeKnowledge) SemanticSearch(ctx context.Context, in *aiv1.SemanticSearchRequest) (*aiv1.SemanticSearchResponse, error) {
-	f.searchRq = in
+func (f *fakeKnowledge) InterpretLedgerQuery(ctx context.Context, in *aiv1.InterpretLedgerQueryRequest) (*aiv1.InterpretLedgerQueryResponse, error) {
+	f.queryReq = in
 	f.deadline, _ = ctx.Deadline()
 	if f.err != nil {
 		return nil, f.err
 	}
-	return f.search, nil
+	return f.answer, nil
 }
 
 type fakeInduction struct {
@@ -251,23 +253,57 @@ func TestDictionaryDeltaMapsAndUsesFiveSecondDeadline(t *testing.T) {
 	}
 }
 
-func TestSemanticSearchMapsResponse(t *testing.T) {
-	kn := &fakeKnowledge{search: &aiv1.SemanticSearchResponse{
-		ModelId:    "bge-m3@rev",
-		Categories: []*aiv1.CategoryMatch{{CategoryId: "food.dining", Score: 0.8}},
-		Merchants:  []*aiv1.MerchantMatch{{MerchantKey: "snapp", Text: "snapp food", CategoryId: "food.dining", Score: 0.7}},
+func TestInterpretLedgerQueryMapsBothWays(t *testing.T) {
+	kn := &fakeKnowledge{answer: &aiv1.InterpretLedgerQueryResponse{
+		Filter: &aiv1.LedgerFilter{
+			CategoryIds:    []string{"food.cafe"},
+			Merchants:      []*aiv1.MerchantMatch{{MerchantKey: "snapp", Text: "اسنپ", CategoryId: "transport.ride_hailing", Score: 1}},
+			Direction:      "debit",
+			JalaliFrom:     "1405-07-01",
+			JalaliTo:       "1405-07-30",
+			AmountMinMinor: 2_000_000,
+			AmountMaxMinor: 9_007_199_254_740_993, // a double cannot hold it
+			TextTerms:      []string{"شیدا"},
+		},
+		ExplanationFa: "کافه و کافی‌شاپ",
+		Confidence:    0.95,
+		ModelId:       "rules",
+		PromptVersion: "search@1.0.0",
 	}}
 	c := startAI(t, &fakeClassifier{}, kn, AIClientOptions{})
 
-	got, err := c.SemanticSearch(WithRequestID(context.Background(), "req-3"), "pizza", 5, 1)
+	start := time.Now()
+	got, err := c.InterpretLedgerQuery(WithRequestID(context.Background(), "req-3"), ports.LedgerQuery{
+		Text: "قهوه ماه پیش", Locale: "fa", TodayJalali: "1405-08-15", TaxonomyVersion: 1,
+	})
 	if err != nil {
-		t.Fatalf("SemanticSearch: %v", err)
+		t.Fatalf("InterpretLedgerQuery: %v", err)
 	}
-	if kn.searchRq.GetQuery() != "pizza" || kn.searchRq.GetLimit() != 5 || kn.searchRq.GetTaxonomyVersion() != 1 || kn.searchRq.GetRequestId() != "req-3" {
-		t.Errorf("request = %v", kn.searchRq)
+	wantReq := &aiv1.InterpretLedgerQueryRequest{
+		Query: "قهوه ماه پیش", Locale: "fa-IR", TodayJalali: "1405-08-15", TaxonomyVersion: 1, RequestId: "req-3",
 	}
-	if got.ModelID != "bge-m3@rev" || len(got.Categories) != 1 || got.Categories[0].CategoryID != "food.dining" || len(got.Merchants) != 1 || got.Merchants[0].MerchantKey != "snapp" {
-		t.Errorf("result = %+v", got)
+	if !proto.Equal(kn.queryReq, wantReq) {
+		t.Errorf("request = %v, want %v", kn.queryReq, wantReq)
+	}
+	if left := kn.deadline.Sub(start); left < 4*time.Second || left > 6*time.Second {
+		t.Errorf("deadline in %v, want about 5 s", left)
+	}
+	want := &ports.LedgerInterpretation{
+		CategoryIDs:        []string{"food.cafe"},
+		Merchants:          []ports.MerchantMatch{{MerchantKey: "snapp", Text: "اسنپ", CategoryID: "transport.ride_hailing", ScorePermille: 1000}},
+		Direction:          "debit",
+		JalaliFrom:         "1405-07-01",
+		JalaliTo:           "1405-07-30",
+		AmountMinMinor:     2_000_000,
+		AmountMaxMinor:     9_007_199_254_740_993,
+		TextTerms:          []string{"شیدا"},
+		ExplanationFA:      "کافه و کافی‌شاپ",
+		ConfidencePermille: 950,
+		ModelID:            "rules",
+		PromptVersion:      "search@1.0.0",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
 }
 
@@ -277,7 +313,7 @@ func TestKnowledgeCallsShareTheBreaker(t *testing.T) {
 	for i := 0; i < DefaultMaxConsecutiveFailures; i++ {
 		_, _ = c.DictionaryDelta(context.Background(), 0, 1)
 	}
-	if _, err := c.SemanticSearch(context.Background(), "x", 1, 1); !errors.Is(err, ErrCircuitOpen) {
+	if _, err := c.InterpretLedgerQuery(context.Background(), ports.LedgerQuery{Text: "x"}); !errors.Is(err, ErrCircuitOpen) {
 		t.Fatalf("err = %v, want ErrCircuitOpen after 5 knowledge failures", err)
 	}
 }
