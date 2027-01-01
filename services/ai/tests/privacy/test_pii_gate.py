@@ -7,7 +7,6 @@ what they send on, masks included, must pass.
 
 import json
 import logging
-import time
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -30,6 +29,7 @@ from smartfinance_ai.privacy import (
 )
 from smartfinance_ai.privacy.pii import luhn_valid
 from tests.privacy.redteam import RedTeamCase, red_team
+from tests.timing import assert_linear
 
 AI = Path(__file__).parents[2]
 TESTDATA = AI.parents[1] / "testdata"
@@ -314,7 +314,4 @@ def test_require_raises_without_the_value() -> None:
     ],
 )
 def test_time_grows_linearly_with_input(unit: str) -> None:
-    text = unit * (200_000 // len(unit))
-    started = time.monotonic()
-    pii_gate.findings(text)
-    assert time.monotonic() - started < 2.0
+    assert_linear(pii_gate.findings, unit)
