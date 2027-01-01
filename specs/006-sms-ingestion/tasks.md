@@ -84,7 +84,7 @@ Not applicable — no new UI. Results appear on approved screens owned by 007–
 - [x] T028 [P] [US1] [front] Write JVM unit tests, then implement `capture/AllowList.kt` and `capture/NativeInbox.kt` (Keystore AES-GCM row encryption, `append`, `drain(limit)`, `ack`, `stats`; survives process death) (FR-003)
 - [x] T029 [US1] [front] Implement `capture/SmsReceiver.kt` (manifest-registered, sender check before body read, multipart concat, `goAsync`, append, enqueue unique `process-inbox` work, emit `captured` event) and wire the `drainInbox`/`ack`/`updateAllowList`/`inboxStats` methods in `CapturePlugin.kt` (FR-001, FR-004, FR-005)
 - [x] T030 [US1] [front] Register the `workmanager` callback dispatcher → `ingestMain`, foreground drain on app resume and on the `captured` event, guarded by `captureModeProvider` (FR-010)
-- [ ] T031 [US1] [front] Write the instrumented test `android/app/src/androidTest/.../SmsCaptureTest.kt` + patrol `integration_test/ingestion_test.dart` using `adb emu sms send`: allow-listed SMS with the app killed → transaction within 30 s; non-allow-listed → inbox unchanged (US1 AS1–AS2, SC-003)
+- [x] T031 [US1] [front] Write the instrumented test `android/app/src/androidTest/.../SmsCaptureTest.kt` + patrol `integration_test/ingestion_test.dart` using `adb emu sms send`: allow-listed SMS with the app killed → transaction within 30 s; non-allow-listed → inbox unchanged (US1 AS1–AS2, SC-003)
 
 **Checkpoint**: Live SMS capture works end to end for 6 banks.
 

@@ -1,6 +1,7 @@
 package ir.smartfinance.smartfinance.capture
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,9 +44,11 @@ class SmsCaptureTest {
         assertFalse(File(context.filesDir, "smartfinance.sqlite").exists())
         assertEmptyInbox()
         assertTrue(work().isEmpty())
-        val allowed = AllowList(context)
-        assertTrue(allowed.smsSenders().isEmpty())
-        allowed.update(listOf("+98200033"), emptyList())
+        assertTrue(AllowList(context).smsSenders().isEmpty())
+        // The host kills this process as soon as preparation returns.
+        val preferences = context.getSharedPreferences("capture_allow_list", Context.MODE_PRIVATE)
+        assertTrue(preferences.edit().putStringSet("senders", setOf("+98200033")).commit())
+        assertTrue(AllowList(context).allowsSms("+98200033"))
     }
 
     @Test
