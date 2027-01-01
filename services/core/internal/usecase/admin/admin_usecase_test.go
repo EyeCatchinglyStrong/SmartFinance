@@ -356,7 +356,7 @@ func TestAuthStudioProposalUseCases(t *testing.T) {
 	propSvc := NewProposalService(repo, repo, ai, repo, clock)
 	evID := uuidv7.New()
 	propID := uuidv7.New()
-	payload := []byte(`{"proposal_id":"` + propID.String() + `","cluster_id":"c1","bank_id":"mellat","proposed_pattern":"^x$","proposed_yaml":"id: x","cluster_devices":3}`)
+	payload := []byte(proposedJSON(propID))
 	require.NoError(t, propSvc.HandleTemplateProposed(context.Background(), evID, payload))
 	require.NoError(t, propSvc.HandleTemplateProposed(context.Background(), evID, payload)) // idempotent
 
