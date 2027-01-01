@@ -7,6 +7,11 @@
 `SCREEN_CATALOG.md`, so the screen (T031) no longer waits for it. The ADR for this
 feature is now ADR-0017; number 0015 was already reserved by 001/T072.
 
+**Update 2027-01-01:** the evals ran again on `gpt-5.4-mini`, which replaces `gpt-4o-mini`. Every
+case of the holdout split is right, v08 included, so T032 is done and the gate is 0.9. The
+provider account of that day has no credit for speech models: a transcript works, a recording does
+not, and `make test-stt` (T034) cannot run.
+
 ## Where it stands in one paragraph
 
 The server path is complete and tested: a phrase reaches `POST /v1/voice/label`,
@@ -54,7 +59,8 @@ taken, so a later row supersedes an earlier one.
 | 12-08, before the strict-schema fix | 76.9% | — | 66.7% | — | — |
 | 12-09 03:40, prompt 1.2.0 | 76.9% | 76.9% | 100.0% | 18.8% | v02, v03, v08 |
 | 12-09 03:20, prompt 1.3.0 + amount window (**reverted**) | 69.2% | 84.6% | 100.0% | 18.8% | v02, v03, v08, v13 |
-| 12-09 05:10, prompt 1.3.0 + no-op guard | **92.3%** | 92.3% | 100.0% | 6.2% | v08 |
+| 12-09 05:10, prompt 1.3.0 + no-op guard | 92.3% | 92.3% | 100.0% | 6.2% | v08 |
+| 2027-01-01, same prompt, `gpt-5.4-mini`, five runs | **100.0%** | 100.0% | 100.0% | 0.0% | — |
 
 Tune split at 05:10: 100% on 4 cases.
 
@@ -62,8 +68,8 @@ Tune split at 05:10: 100% on 4 cases.
 confident wrong label on a phrase that matched nothing is the one failure that costs
 the user real money, and it does not happen.
 
-The eval gate is now 0.85 (`make eval-voice`), raised from 0.75 once the no-op guard
-landed.
+The eval gate is now 0.9 (`make eval-voice`), which allows one miss in the 13 cases that
+have a right row.
 
 ## Four silent bugs found on the 8th and 9th
 
@@ -112,9 +118,6 @@ actually change. v01, v02 and v03 all fixed by that.
   unattended. Everything else about voice is tested against a fake transport, which
   proves the request we build and the errors we map, and nothing about whether Persian
   comes back as Persian.
-- **T032 `[ai]` — v08.** A phrase with no amount whose only two candidate rows share
-  the same note. Nothing in the data distinguishes them, so this may be a case to
-  answer with a question rather than a guess.
 - **Per-user label memory.** Worth knowing before anyone builds it: confirmed labels
   already have a learning path. The app submits feedback, core-api votes, the feedback
   aggregator promotes a category once *k* distinct contributors agree, and the

@@ -95,9 +95,44 @@ an upper bound rather than a forecast. The LLM share is high because this set is
 by construction; real traffic is mostly answered on the device first. The misses are
 g041 and g042: restaurants the model called a cafe and an online shop.
 
-### 337 rows with the hosted LLM, 2026-12-09
+### 337 rows with the hosted LLM, 2027-01-01
 
-`gpt-4o-mini` through the AvalAI gateway (main and fallback), prompt `classify@1.1.0`:
+`gpt-5.4-mini` through the AvalAI gateway, prompt `classify@1.1.0`, default timeouts (6 s a level,
+4 s a call), five runs:
+
+| metric | offline | `gpt-5.4-mini` |
+|---|---|---|
+| accuracy (no correction) | 86.9% | 97.3% to 98.2% |
+| auto-accept precision | 100.0% | 100.0% |
+| uncategorized | 8.9% | 0.0% |
+| macro F1 | 0.814 | 0.914 to 0.932 |
+| LLM share | 0% | 35.9% to 37.4% |
+| p95 batch latency | 112 ms | 2,485 to 3,364 ms |
+
+The model answers the same row differently from one run to the next, so read one or two rows of
+change as noise. Five rows are wrong in at least four of the five runs: a landline bill answered with
+the parent id `bills` (g230), lending read as a loan instalment (g298), an incoming card-to-card
+read as salary (g306), freelance income and other income read as each other or as salary (g310,
+g320). The last four are about the direction or the purpose of a transfer, which the text hardly
+shows.
+
+The LLM share is far over the < 10% target. This set is the tail by construction, so the number to
+watch is `classify_predictions_total{level="llm"}` on real traffic.
+
+One run each of the other models the account can use:
+
+| model | accuracy | uncategorized | p95 | voice, right row first |
+|---|---|---|---|---|
+| `gpt-5.4-mini` | 97.6% | 0.0% | 2,919 ms | 100% |
+| `gpt-6-luna` | 96.4% | 1.2% | 5,610 ms | 92.3% |
+| `gpt-5.4-nano` | 95.0% | 1.5% | 3,427 ms | 76.9% |
+
+`gpt-5.4-mini` costs 0.75 and 4.50 USD per million tokens in and out. For `llm_cost_usd_total` set
+`SF_AI_LLM_INPUT_USD_PER_1K=0.00075` and `SF_AI_LLM_OUTPUT_USD_PER_1K=0.0045`.
+
+### The same with `gpt-4o-mini`, 2026-12-09
+
+Kept because it is why the timeouts are what they are. Prompt `classify@1.1.0`:
 
 | metric | offline | LLM, old 2.5 s level timeout | LLM, 15 s timeout |
 |---|---|---|---|
@@ -110,12 +145,7 @@ g041 and g042: restaurants the model called a cafe and an online shop.
 **The old defaults (2.5 s a level, 2 s a call) let the hosted LLM answer 6 rows in 337**:
 nearly every call was cut off, so production behaved as if there were no LLM. The defaults
 are now 6 s a level and 4 s a call, above the 3.3 s p95 measured here and below core's 8 s
-`CLASSIFY_TIMEOUT`. This table has not been re-run with them yet: the provider account ran
-out of credit on 2026-12-25. Expect the 15 s column, since almost every batch fits in 4 s,
-and check it with `smartfinance-ai eval` once there is credit again.
-
-The LLM share at 15 s (24.9%) is far over the < 10% target, but this set is the tail by
-construction.
+`CLASSIFY_TIMEOUT`.
 
 The 20 misses at 15 s, worth reading in the second labeler pass:
 

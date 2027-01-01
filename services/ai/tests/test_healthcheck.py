@@ -122,9 +122,10 @@ class TestHeartbeat:
         connection = _Connection(connected=True)
         task = asyncio.create_task(run_liveness_heartbeat(connection, path, every_s=0.01))
         await asyncio.sleep(0.05)
-        touched_at = path.stat().st_mtime
 
         connection.connected.clear()
+        await asyncio.sleep(0.2)  # a write that was already on its way may still land
+        touched_at = path.stat().st_mtime
         await asyncio.sleep(0.05)
         task.cancel()
 
