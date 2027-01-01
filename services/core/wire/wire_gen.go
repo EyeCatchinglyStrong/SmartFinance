@@ -34,7 +34,7 @@ func InitializeAPI(cfg *bootstrap.Config) (*ApplicationAPI, error) {
 	systemController := controllers.NewSystemController(checker)
 	allocateUseCase := examples.NewAllocateUseCase()
 	examplesController := v1.NewExamplesController(allocateUseCase)
-	cryptoController, err := ProvideCryptoController(cfg)
+	cryptoController, err := ProvideCryptoController(cfg, redisClient)
 	if err != nil {
 		return nil, err
 	}

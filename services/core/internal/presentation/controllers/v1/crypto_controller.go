@@ -45,18 +45,24 @@ type CryptoPricesResponse struct {
 	Prices       []ports.CryptoPrice `json:"prices"`
 }
 
+// CryptoDeviceLimiter enforces the per-device limits of the crypto endpoints.
+type CryptoDeviceLimiter interface {
+	AllowBalances(deviceID string) (bool, time.Duration)
+	AllowPrices(deviceID string) (bool, time.Duration)
+}
+
 // CryptoController handles /v1/crypto endpoints (INV-8, INV-10).
 type CryptoController struct {
 	balancesUseCase *cryptoUseCase.BalancesUseCase
 	pricesUseCase   *cryptoUseCase.PricesUseCase
-	deviceLimiter   *infraCrypto.DeviceRateLimiter
+	deviceLimiter   CryptoDeviceLimiter
 }
 
 // NewCryptoController creates a new CryptoController.
 func NewCryptoController(
 	balancesUseCase *cryptoUseCase.BalancesUseCase,
 	pricesUseCase *cryptoUseCase.PricesUseCase,
-	deviceLimiter *infraCrypto.DeviceRateLimiter,
+	deviceLimiter CryptoDeviceLimiter,
 ) *CryptoController {
 	if deviceLimiter == nil {
 		deviceLimiter = infraCrypto.NewDeviceRateLimiter()
