@@ -105,4 +105,5 @@ All 57 Calm money v2 screens (`*_v2.html` + `*_v2.png`) under `docs/design-syste
 | **States & Components (26)** | **c01–c28** | `screens/c01_*_v2.{html,png}` … `screens/c28_*_v2.{html,png}` | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
 | **c29 (022 Voice-to-Label)** | **c29** | [`c29_voice_to_label_v2.png`](screens/c29_voice_to_label_v2.png)<br>[`c29_voice_to_label_v2.html`](screens/c29_voice_to_label_v2.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
 | **c30 (023 Voice Quick Entry)** | **c30** | [`c30_voice_quick_entry_v2.png`](screens/c30_voice_quick_entry_v2.png)<br>[`c30_voice_quick_entry_v2.html`](screens/c30_voice_quick_entry_v2.html) | **APPROVED** | Mohammad Yavari (Human Designer) | 2026-12-10 |
+| **Watch (024 Watch App)** | **W01–W03** | [`w01_watch_month_v2.png`](screens/w01_watch_month_v2.png), [`.html`](screens/w01_watch_month_v2.html)<br>[`w02_watch_sign_in_v2.png`](screens/w02_watch_sign_in_v2.png), [`.html`](screens/w02_watch_sign_in_v2.html)<br>[`w03_watch_settings_v2.png`](screens/w03_watch_settings_v2.png), [`.html`](screens/w03_watch_settings_v2.html) | Pending | — | — |
 
