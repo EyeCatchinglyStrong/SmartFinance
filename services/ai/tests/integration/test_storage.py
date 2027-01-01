@@ -3,7 +3,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
+import psycopg
 import pytest
+from psycopg.conninfo import make_conninfo
 from pydantic import SecretStr
 
 from smartfinance_ai.config import Settings
@@ -25,12 +27,16 @@ from smartfinance_ai.storage import (
     drop_all,
     migrate,
 )
+from smartfinance_ai.workers.app import build_handlers
+from tests.induction.store_contract import skeleton
+from tests.quality.usage_contract import one_of_each
 from tests.retrieval.fakes import TrigramEmbedder
 
 pytestmark = pytest.mark.integration
 
 TAXONOMY = load_taxonomy(1)
 KEY = merchant_key("کافه نادری")
+NOW = datetime(2027, 1, 1, 12, tzinfo=UTC)
 
 
 def _who(n: int) -> str:
@@ -165,12 +171,68 @@ class TestLearning:
         storage.learning.resolve_conflict(KEY)
         assert storage.learning.open_conflicts() == []
 
-    def test_purge(self, storage: Storage) -> None:
-        now = datetime(2026, 11, 4, tzinfo=UTC)
-        storage.learning.record_vote(KEY, _who(1), "food.cafe", now - timedelta(days=200))
-        storage.learning.record_vote(KEY, _who(2), "food.cafe", now)
+    def test_a_contributor_has_one_vote_per_merchant(self, storage: Storage) -> None:
+        other = merchant_key("کافه لمیز")
+        for key, who, category in (
+            (KEY, 1, "food.cafe"),
+            (KEY, 1, "food.restaurant"),
+            (KEY, 2, "food.cafe"),
+            (other, 1, "food.cafe"),
+        ):
+            storage.learning.record_vote(key, _who(who), category, NOW)
 
-        assert storage.learning.purge_votes_before(now - timedelta(days=180)) == 1
+        with storage.database.connection() as conn:
+            rows = conn.execute(
+                "SELECT merchant_key, contributor, category_id FROM ai.votes"
+            ).fetchall()
+        assert sorted(rows) == sorted(
+            [
+                (KEY, _who(1), "food.restaurant"),
+                (KEY, _who(2), "food.cafe"),
+                (other, _who(1), "food.cafe"),
+            ]
+        )
+
+    @pytest.mark.parametrize(
+        "contributor",
+        ["", "42", "09120000000", str(uuid.UUID(int=42)), _who(1)[:31], f"{_who(1)}!"],
+    )
+    def test_no_id_or_phone_number_is_kept_as_contributor(
+        self, storage: Storage, contributor: str
+    ) -> None:
+        """The aggregator refuses them before, see its unit tests. This is the last line."""
+        with pytest.raises(psycopg.errors.CheckViolation):
+            storage.learning.record_vote(KEY, contributor, "food.cafe", NOW)
+
+
+class TestRetention:
+    def test_the_worker_deletes_what_is_older_than_the_policy_allows(
+        self, storage: Storage, postgres_dsn: str
+    ) -> None:
+        """180 days for votes, 90 for skeletons, 30 for the logs (FR-041, architecture §9)."""
+
+        def age(days: int, hours: int = 0) -> datetime:
+            return NOW - timedelta(days=days, hours=hours)
+
+        for hours in (0, 1):  # at the limit, and just past it
+            storage.learning.record_vote(KEY, _who(hours), "food.cafe", age(180, hours))
+            storage.skeletons.submit([skeleton(hours, at=age(90, hours))])
+            storage.call_log.write(one_of_each(age(30, hours)))
+        settings = Settings(_env_file=None, postgres_dsn=SecretStr(postgres_dsn))
+        handlers, components = build_handlers(settings, embedder=FakeE5())
+
+        purged = handlers.purge_expired(NOW)
+
+        assert components.storage is not None
+        components.storage.close()
+        assert (purged["votes"], purged["skeletons"], purged["call_log"]) == (1, 1, 5)
+        with storage.database.connection() as conn:
+            oldest = conn.execute(
+                """SELECT (SELECT min(voted_at) FROM ai.votes),
+                          (SELECT min(created_at) FROM ai.template_skeletons),
+                          (SELECT min(logged_at) FROM ai.classification_log)"""
+            ).fetchone()
+        assert oldest == (age(180), age(90), age(30))
 
 
 class TestVectorIndex:
@@ -197,6 +259,26 @@ class TestVectorIndex:
 
         assert top.entry == exact_top.entry
         assert top.similarity == pytest.approx(exact_top.similarity, abs=1e-4)
+
+    def test_a_search_uses_the_hnsw_index(self, database: Database, postgres_dsn: str) -> None:
+        """An index that is missing, or made for another distance, would not be used."""
+        entries, vectors = self._entries()
+        PgVectorIndex(database, "m1", 384).upsert(entries, vectors)
+        # Postgres reads three rows faster without any index, so it has to be told.
+        no_scans = Database(make_conninfo(postgres_dsn, options="-c enable_seqscan=off"))
+        no_scans.open()
+        try:
+            with no_scans.transaction(), no_scans.connection() as conn:
+                PgVectorIndex(no_scans, "m1", 384).search(FakeE5().embed(["کافه لمیز"]), 2)
+                used = conn.execute(
+                    """SELECT am.amname, pg_stat_get_xact_numscans(i.oid)
+                       FROM pg_class i JOIN pg_am am ON am.oid = i.relam
+                       WHERE i.oid = 'ai.merchant_embeddings_hnsw'::regclass"""
+                ).fetchone()
+        finally:
+            no_scans.close()
+
+        assert used == ("hnsw", 1)
 
     def test_upsert_remove_and_model_change(self, database: Database) -> None:
         entries, vectors = self._entries()

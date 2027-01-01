@@ -486,7 +486,7 @@ erDiagram
 |---|---|---|
 | `dictionary_entries` | `merchant_key text PK`, `category_id text`, `version bigint`, `deleted bool`, `source text`, `updated_at` | Global dictionary (L2 server + device delta source); `version` drives `GetDictionaryDelta` |
 | `merchant_embeddings` | `merchant_key text PK`, `model_id text`, `text text`, `category_id text`, `embedding vector(384)` | multilingual-e5-small; HNSW cosine index `merchant_embeddings_hnsw` |
-| `votes` | `merchant_key`, `contributor` (HMAC hex, 32–128 chars), `category_id`, `voted_at`; PK (`merchant_key`, `contributor`) | One vote per contributor per merchant; 180-day retention; deleted on `user.deleted` |
+| `votes` | `merchant_key`, `contributor` (CHECK: HMAC hex, 32–128 chars), `category_id`, `voted_at`; PK (`merchant_key`, `contributor`) | One vote per contributor per merchant; 180-day retention; deleted on `user.deleted` |
 | `conflicts` | merchants with ≥ k disagreeing votes, queued for admin review | Admin RPCs (`KnowledgeAdminService`) |
 | `promotion_log` | promotion/revert history per merchant | Audit of global knowledge changes, no user data |
 | `classification_log` | `logged_at`, scrubbed `merchant_text`, `merchant_key`, `direction`, `amount_bucket`, `bank_id`, `transaction_type`, `channel`, `locale`, `decision`, `level`, `category_id`, `confidence real`, `model_id`, `prompt_version` | 30-day retention. Scrubbed inputs are allowed here by architecture §9.1 ("Scrubbed classification inputs: … 30-day call log"); no user/device IDs |
