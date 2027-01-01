@@ -370,7 +370,7 @@ Seven of the 23 verification tasks passed. The [offline ingestion tests](../../a
 
 | Task | What | h | Depends on / needed by |
 |---|---|--:|---|
-| 006/T010 | Write test/core/catalog/bundle_service_test.dart: valid signed bundle v2 → active; bad signature → rejected, v1 kept; … *(verify and tick)* | 0.2 |  |
+| 006/T010 | **Done** · Signed catalog rejection and fallback recovery tests | 0.2 |  |
 | 006/T011 | Implement lib/core/catalog/{pinned_keys.dart,bundle_service.dart,taxonomy_service.dart}: check on start when online an… *(verify and tick)* | 0.2 |  |
 | 006/T021 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/{pattern_lint.dart,normalizers.dart,template_engine.dart} per research… *(verify and tick)* | 0.2 |  |
 | 006/T022 | **Done** (verified in Flutter tests) · Write tests, then implement lib/ingestion/parse/fallback_parser.dart (keywords برداشت/واریز/خرید/انتقال/…, the largest… *(verify and tick)* | 0.2 |  |
