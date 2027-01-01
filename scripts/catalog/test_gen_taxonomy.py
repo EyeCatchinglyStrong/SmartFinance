@@ -10,10 +10,12 @@ from scripts.catalog.gen_taxonomy import (
     M01_DISPLAY_GROUP_HEADERS,
     TaxonomyValidationError,
     load_taxonomy,
+    validate_synonyms,
     validate_taxonomy,
 )
 
 YAML_PATH = "catalog/taxonomy/v1.yaml"
+SYNONYMS_PATH = "catalog/taxonomy/synonyms.fa.yaml"
 
 
 @pytest.fixture
@@ -126,3 +128,46 @@ def test_every_leaf_belongs_to_exactly_one_display_group(raw_taxonomy):
                 f"Leaf '{leaf_id}' under root '{root_id}' matched {len(matched_groups)} "
                 f"display groups: {matched_groups}"
             )
+
+
+@pytest.fixture
+def raw_synonyms():
+    return load_taxonomy(SYNONYMS_PATH)
+
+
+def test_accepts_the_synonym_list(raw_synonyms, raw_taxonomy):
+    synonyms = validate_synonyms(raw_synonyms, raw_taxonomy)
+    leaves = {leaf["id"] for root in raw_taxonomy["roots"] for leaf in root["leaves"]}
+    assert set(synonyms) == leaves
+    assert all(len(phrases) >= 3 for phrases in synonyms.values())
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda d: d["synonyms"].pop("food.cafe"), "food.cafe"),
+        (lambda d: d["synonyms"].update({"food.brunch": ["a", "b", "c"]}), "food.brunch"),
+        (lambda d: d["synonyms"].update({"food": ["a", "b", "c"]}), "food"),
+        (lambda d: d["synonyms"].update({"food.cafe": ["قهوه", "coffee"]}), "at least 3"),
+        (lambda d: d["synonyms"].update({"food.cafe": ["قهوه", " ", "coffee"]}), "empty"),
+        (lambda d: d["synonyms"]["food.cafe"].append("بنزین"), "بنزین"),
+        (lambda d: d["synonyms"]["food.cafe"].append("Coffee"), "Coffee"),
+        (lambda d: d["synonyms"]["food.cafe"].append("كافي شاپ"), "كافي شاپ"),
+        (lambda d: d.update({"taxonomy_version": 2}), "version"),
+    ],
+    ids=[
+        "leaf without synonyms",
+        "unknown leaf",
+        "root",
+        "too few",
+        "blank phrase",
+        "phrase of another category",
+        "same phrase in other case",
+        "same phrase with Arabic letters",
+        "other taxonomy version",
+    ],
+)
+def test_rejects_a_bad_synonym_list(raw_synonyms, raw_taxonomy, change, message):
+    change(raw_synonyms)
+    with pytest.raises(TaxonomyValidationError, match=message):
+        validate_synonyms(raw_synonyms, raw_taxonomy)

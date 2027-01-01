@@ -49,6 +49,7 @@ flutter:
     - lib/core/l10n/app_fa.arb
     - lib/core/l10n/app_en.arb
     - assets/catalog/taxonomy.v1.json
+    - assets/catalog/category_synonyms.fa.json
     - assets/catalog/bundle.v1.json
     - assets/catalog/demo-persona-arash.json
     - assets/catalog/merchant_seed_v1.json

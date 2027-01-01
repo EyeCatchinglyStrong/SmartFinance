@@ -3,11 +3,15 @@ import json
 import re
 from pathlib import Path
 import pytest
+import yaml
 
 SQL_UP_PATH = Path("services/core/migrations/000006_seed_taxonomy_v1.up.sql")
 MOBILE_JSON_PATH = Path("apps/mobile/assets/catalog/taxonomy.v1.json")
 AI_KNOWLEDGE_JSON_PATH = Path("services/ai/src/smartfinance_ai/knowledge/data/taxonomy_v1.json")
 AI_CATALOG_JSON_PATH = Path("services/ai/src/smartfinance_ai/catalog/taxonomy_v1.json")
+SYNONYMS_YAML_PATH = Path("catalog/taxonomy/synonyms.fa.yaml")
+MOBILE_SYNONYMS_PATH = Path("apps/mobile/assets/catalog/category_synonyms.fa.json")
+AI_SYNONYMS_PATH = Path("services/ai/src/smartfinance_ai/catalog/synonyms_v1.json")
 
 
 def extract_canonical_sql(path: Path) -> list[dict[str, str]]:
@@ -79,3 +83,13 @@ def test_generated_taxonomy_parity():
     hash_ai_cat = compute_canonical_hash(ai_cat_cats)
 
     assert hash_sql == hash_mob == hash_ai == hash_ai_cat
+
+
+def test_generated_synonyms_parity():
+    source = yaml.safe_load(SYNONYMS_YAML_PATH.read_text(encoding="utf-8"))
+    for path in (MOBILE_SYNONYMS_PATH, AI_SYNONYMS_PATH):
+        generated = json.loads(path.read_text(encoding="utf-8"))
+        assert generated == {
+            "synonyms": source["synonyms"],
+            "version": source["taxonomy_version"],
+        }, f"{path} is out of date"

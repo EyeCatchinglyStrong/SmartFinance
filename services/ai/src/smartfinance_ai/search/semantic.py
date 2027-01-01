@@ -56,20 +56,18 @@ class SearchResult:
 
 def search_terms(taxonomy: Taxonomy, version: int = 1) -> list[tuple[str, str]]:
     """``(phrase, category_id)``: labels in both languages plus how people phrase them."""
-    resource = (
-        resources.files("smartfinance_ai.knowledge") / "data" / f"search_terms_v{version}.json"
-    )
+    resource = resources.files("smartfinance_ai") / "catalog" / f"synonyms_v{version}.json"
     raw = json.loads(resource.read_text(encoding="utf-8"))
-    if raw["taxonomy_version"] != taxonomy.version:
+    if raw["version"] != taxonomy.version:
         raise TaxonomyError(
-            f"search terms target taxonomy v{raw['taxonomy_version']}, serving v{taxonomy.version}"
+            f"synonyms target taxonomy v{raw['version']}, serving v{taxonomy.version}"
         )
     pairs = [
         (label, c.id) for c in taxonomy if c.id != FALLBACK_ID for label in (c.label_fa, c.label_en)
     ]
-    for category_id, phrases in raw["terms"].items():
+    for category_id, phrases in raw["synonyms"].items():
         if category_id not in taxonomy:
-            raise TaxonomyError(f"search terms name unknown category {category_id!r}")
+            raise TaxonomyError(f"synonyms name unknown category {category_id!r}")
         pairs += [(phrase, category_id) for phrase in phrases]
     return pairs
 

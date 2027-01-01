@@ -91,7 +91,8 @@ filters its own transactions by the result, so only the query crosses the networ
 holds personal data is refused (see [PII gate](#pii-gate)), and no query is logged or stored.
 
 Categories are ranked by hubness-corrected similarity (`retrieval/csls.py`) over the
-taxonomy labels and `knowledge/data/search_terms_v1.json`. Comparison with keyword search:
+taxonomy labels and the synonyms in `catalog/taxonomy/synonyms.fa.yaml`, the list the app's
+category picker uses too (`make generate-taxonomy` copies it). Comparison with keyword search:
 [`evals/README.md`](evals/README.md#semantic-search).
 
 ## Help assistant (RAG)
