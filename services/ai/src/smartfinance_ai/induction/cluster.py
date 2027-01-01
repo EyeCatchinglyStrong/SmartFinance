@@ -95,6 +95,7 @@ _TOKEN = re.compile(
 _SEPARATOR = re.compile(r"[،,؛;|]|\s[-–—]\s")
 _LINE_BREAK = re.compile(r"[\r\n\v\f\x85\u2028\u2029]")
 _SPACES = re.compile(r"\s+")
+_BRACKETS = {"(": ")", "[": "]", "{": "}", "«": "»", "<": ">"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,8 +137,7 @@ def parts(text: str) -> list[Part]:
     is_text = _is_text(found, labels)
     for place, label in labels.items():
         if not is_text[place]:
-            beside = {found[place - 1].key if place else END, found[place + 1].key}
-            meaning = _meaning(found[place].key, label, signed=SIGN in beside)
+            meaning = _meaning(found[place].key, label, signed=_signed(found, place))
             found[place] = replace(found[place], key=meaning, text=meaning)
     return _join_text(found, is_text)
 
@@ -156,11 +156,11 @@ def representative(members: Iterable[Member], k: int, limit: int) -> list[Sample
 
     devices: defaultdict[str, set[str]] = defaultdict(set)
     for layout, contributor in layouts:
-        shown = "".join(
-            _SPACES.sub(" ", part.before)
-            + (_hide(part.text, place, common) if part.key == TEXT else part.text)
-            for place, part in enumerate(layout)
-        )
+        shown = closing = ""
+        for place, part in enumerate(layout):
+            text = _hide(part.text, place, common) if part.key == TEXT else part.text
+            shown += _SPACES.sub(" ", part.before).removeprefix(closing) + text
+            closing = _left_open(part.text) if text.endswith(TEXT) else ""
         devices[shown.strip()].add(contributor)
     samples = [Sample(shown, len(contributors)) for shown, contributors in devices.items()]
     return sorted(samples, key=lambda s: (-s.device_count, s.text))[:limit]
@@ -218,6 +218,13 @@ def _labels(found: Sequence[Part]) -> dict[int, list[str]]:
     return labels
 
 
+def _signed(found: Sequence[Part], place: int) -> bool:
+    """Has this number a sign? The one in «رستوران 24 -5,000» is not its own."""
+    part, after = found[place], found[place + 1]
+    in_front = place > 0 and found[place - 1].key == SIGN and not part.before
+    return in_front or (after.key == SIGN and not after.before)
+
+
 def _meaning(value: str, label: Sequence[str], *, signed: bool) -> str:
     if not BALANCE_LABELS.isdisjoint(label):
         return BALANCE
@@ -260,7 +267,7 @@ def _is_text(found: Sequence[Part], labels: Mapping[int, Sequence[str]]) -> list
     unlabelled = {
         place
         for place, label in labels.items()
-        if found[place].key == NUM and VALUE_LABELS.isdisjoint(label)
+        if found[place].key == NUM and VALUE_LABELS.isdisjoint(label) and not _signed(found, place)
     }
     for place in range(1, len(found)):
         leads_to_one = found[place].key in CONNECTORS and place + 1 in unlabelled
@@ -303,6 +310,14 @@ def words(text: str) -> Iterator[tuple[str, str, str]]:
             plain = normalize_text(token.group()) if token.lastgroup == "word" else ""
             yield text[end : token.start()], token.group(), plain
             end = token.end()
+
+
+def _left_open(text: str) -> str:
+    """What closes the brackets that a text opens: «)» for «شهر کتاب (ونک»."""
+    closing = ""
+    for mark in text:
+        closing = _BRACKETS[mark] + closing if mark in _BRACKETS else closing.removeprefix(mark)
+    return closing
 
 
 def _hide(text: str, place: int, common: set[tuple[int, str]]) -> str:

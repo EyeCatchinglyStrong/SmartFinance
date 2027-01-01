@@ -82,6 +82,12 @@ WORKER_EVENTS = Counter(
     "Events handled by ai-worker.",
     ["type", "outcome"],
 )
+TEMPLATE_PROPOSALS = Counter(
+    "template_proposals_total",
+    "Unknown message formats that were tried for a template, by what came of it. Refused is "
+    "normal, unavailable means that the LLM was.",
+    ["outcome"],
+)
 OUTBOX_LAG = Gauge(
     "outbox_lag_seconds",
     "Age of the oldest event ai-worker has committed but not published. Core has the same.",

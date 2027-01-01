@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from smartfinance_ai.induction.cluster import cluster_id
-from smartfinance_ai.induction.store import Proposal, Skeleton, SkeletonStore
+from smartfinance_ai.induction.store import Claim, Proposal, Skeleton, SkeletonStore
 
 NOW = datetime(2027, 1, 1, 12, tzinfo=UTC)
 SHAPE = "برداشت <AMOUNT>"
@@ -47,6 +47,12 @@ def proposal(cluster: str = CLUSTER, at: datetime = NOW) -> Proposal:
         provenance={"level": "llm", "model_id": "m", "prompt_version": "p@1"},
         at=at,
     )
+
+
+def due(store: SkeletonStore, now: datetime = NOW, *, k: int = 3) -> list[str]:
+    """What a worker would get now, one after the other. It lets go of all of it at once."""
+    until = now + timedelta(microseconds=1)
+    return [claim.cluster_id for claim in iter(lambda: store.claim(k, now=now, until=until), None)]
 
 
 class StoreContract:
@@ -95,35 +101,98 @@ class StoreContract:
         assert len(members) < 30
         assert members[0].contributor == who(3)  # newest first
 
-    def test_ready_counts_devices_not_messages(self, store: SkeletonStore) -> None:
+    def _claim(self, store: SkeletonStore, now: datetime = NOW) -> Claim:
+        claim = store.claim(3, now=now, until=now + timedelta(minutes=10))
+        assert claim is not None
+        return claim
+
+    def test_devices_make_a_format_due_not_messages(self, store: SkeletonStore) -> None:
         store.submit([skeleton(1, f"برداشت <AMOUNT> {word}") for word in ("الف", "ب", "پ")])
         store.submit([skeleton(2)])
-        assert store.ready(3, NOW) == []
+        assert due(store) == []
 
         store.submit([skeleton(3)])
-        assert store.ready(3, NOW) == [CLUSTER]
+        assert due(store) == [CLUSTER]
 
-    def test_a_cluster_with_an_open_proposal_is_not_ready(self, store: SkeletonStore) -> None:
+    def test_what_a_worker_learns(self, store: SkeletonStore) -> None:
+        store.submit([skeleton(n) for n in range(4)])
+
+        claim = self._claim(store)
+
+        assert claim == Claim(CLUSTER, "bank-mellat", 4, NOW + timedelta(minutes=10))
+
+    def test_what_most_devices_sent_comes_first(self, store: SkeletonStore) -> None:
+        for count, word in ((3, "یک"), (5, "دو"), (4, "سه")):
+            store.submit([skeleton(n, shape=f"{word} <AMOUNT>") for n in range(count)])
+
+        assert due(store) == [
+            cluster_id("bank-mellat", f"{word} <AMOUNT>") for word in ("دو", "سه", "یک")
+        ]
+
+    def test_nobody_else_gets_a_claimed_format(self, store: SkeletonStore) -> None:
+        store.submit([skeleton(n) for n in range(3)])
+        claim = self._claim(store)
+
+        assert due(store) == []
+        assert due(store, claim.until - timedelta(seconds=1)) == []
+        assert due(store, claim.until) == [CLUSTER]  # that worker must have died
+
+    def test_what_gave_nothing_waits_for_twice_the_devices(self, store: SkeletonStore) -> None:
+        store.submit([skeleton(n) for n in range(3)])
+
+        assert store.attempted(self._claim(store))
+
+        store.submit([skeleton(n) for n in range(5)])
+        assert due(store, NOW + timedelta(days=20)) == []
+        store.submit([skeleton(5)])
+        assert store.attempted(self._claim(store, NOW + timedelta(days=20)))
+        store.submit([skeleton(n) for n in range(11)])
+        assert due(store, NOW + timedelta(days=40)) == []
+
+    def test_a_worker_that_took_too_long_settles_nothing(self, store: SkeletonStore) -> None:
+        store.submit([skeleton(n) for n in range(3)])
+        slow = self._claim(store)
+        other = self._claim(store, slow.until)
+
+        assert not store.attempted(slow)
+
+        assert due(store, slow.until) == []
+        assert store.attempted(other)
+        assert not store.attempted(other)
+
+    def test_an_open_proposal_is_enough(self, store: SkeletonStore) -> None:
         store.submit([skeleton(n) for n in range(3)])
 
         assert store.add_proposal(proposal()) is True
 
-        assert store.ready(3, NOW) == []
+        assert due(store) == []
         assert store.add_proposal(proposal()) is False
 
     def test_a_rejected_format_stays_muted_until_its_day(self, store: SkeletonStore) -> None:
         store.submit([skeleton(n) for n in range(3)])
         made = proposal()
+        store.attempted(self._claim(store))
         store.add_proposal(made)
         until = NOW + timedelta(days=30)
 
         assert store.reject(made.proposal_id, "الگو اشتباه است", muted_until=until, at=NOW)
 
         store.submit([skeleton(n) for n in range(3, 9)])
-        assert store.ready(3, NOW) == []
-        assert store.ready(3, until - timedelta(seconds=1)) == []
-        assert store.ready(3, until) == [CLUSTER]
+        assert due(store) == []
+        assert due(store, until - timedelta(seconds=1)) == []
+        assert due(store, until) == [CLUSTER]
         assert store.add_proposal(proposal()) is True
+
+    def test_after_its_mute_a_format_needs_no_new_devices(self, store: SkeletonStore) -> None:
+        """An admin who mutes for a day wants to see it again the day after."""
+        store.submit([skeleton(n) for n in range(3)])
+        made = proposal()
+        store.attempted(self._claim(store))
+        store.add_proposal(made)
+
+        store.reject(made.proposal_id, "", muted_until=NOW + timedelta(days=1), at=NOW)
+
+        assert due(store, NOW + timedelta(days=1)) == [CLUSTER]
 
     def test_rejecting_again_changes_nothing(self, store: SkeletonStore) -> None:
         store.submit([skeleton(n) for n in range(3)])
@@ -135,7 +204,7 @@ class StoreContract:
         again = store.reject(made.proposal_id, "", muted_until=NOW + timedelta(days=300), at=NOW)
 
         assert again is True
-        assert store.ready(3, until) == [CLUSTER]
+        assert due(store, until) == [CLUSTER]
 
     def test_an_unknown_proposal_cannot_be_rejected(self, store: SkeletonStore) -> None:
         assert not store.reject(uuid.uuid4(), "", muted_until=NOW, at=NOW)
@@ -171,5 +240,13 @@ class StoreContract:
         store.purge_before(NOW - timedelta(days=90))
 
         store.submit([skeleton(n) for n in range(3)])
-        assert store.ready(3, NOW) == []
-        assert store.ready(3, NOW + timedelta(days=5)) == [CLUSTER]
+        assert due(store) == []
+        assert due(store, NOW + timedelta(days=5)) == [CLUSTER]
+
+    def test_what_expired_meanwhile_cannot_be_settled(self, store: SkeletonStore) -> None:
+        store.submit([skeleton(n, at=NOW - timedelta(days=91)) for n in range(3)])
+        claim = self._claim(store)
+
+        store.purge_before(NOW - timedelta(days=90))
+
+        assert not store.attempted(claim)

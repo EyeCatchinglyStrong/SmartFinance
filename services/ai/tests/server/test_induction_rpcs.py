@@ -17,6 +17,7 @@ from smartfinance_ai.induction.store import Proposal
 from smartfinance_ai.server.app import Components, build_components, build_server, set_serving
 from tests.induction.catalog_messages import catalog_messages
 from tests.induction.redteam import thousand_cases
+from tests.induction.store_contract import due
 from tests.induction.test_device import VECTORS
 
 FORMAT = "بانک ملت\nبرداشت از حساب ****<NUM>\nمبلغ: <AMT> ریال\nفروشگاه {}\nمانده: <AMT> ریال"
@@ -67,7 +68,7 @@ class Rig:
         return list(response.samples)
 
     def cluster(self) -> str:
-        (cluster,) = self.components.skeletons.ready(1, datetime.now(UTC))
+        (cluster,) = due(self.components.skeletons, datetime.now(UTC), k=1)
         return cluster
 
     def proposal(self, cluster: str) -> str:
@@ -125,7 +126,7 @@ class TestSubmitSkeletons:
         for device, merchant in enumerate(["کافه لمیز", "اسنپ فود", "رستوران شماره <NUM>"]):
             await rig.submit([_skeleton(FORMAT.format(merchant), device)])
 
-        assert len(rig.components.skeletons.ready(3, datetime.now(UTC))) == 1
+        assert len(due(rig.components.skeletons, datetime.now(UTC), k=3)) == 1
 
     async def test_a_thousand_skeletons_with_values_and_none_is_kept(self, rig: Rig) -> None:
         """SC-003."""
@@ -136,7 +137,7 @@ class TestSubmitSkeletons:
             refused += answer.rejected_pii
 
         assert refused == len(set(cases)) == 1000
-        assert rig.components.skeletons.ready(1, datetime.now(UTC)) == []
+        assert due(rig.components.skeletons, datetime.now(UTC), k=1) == []
 
     @pytest.mark.parametrize(
         ("field", "value"),
@@ -172,7 +173,7 @@ class TestSubmitSkeletons:
         code = await _fails(rig.induction.SubmitSkeletons(request))
 
         assert code == grpc.StatusCode.INVALID_ARGUMENT
-        assert rig.components.skeletons.ready(1, datetime.now(UTC)) == []
+        assert due(rig.components.skeletons, datetime.now(UTC), k=1) == []
 
     @pytest.mark.parametrize("count", [0, 21])
     async def test_between_one_and_twenty(self, rig: Rig, count: int) -> None:
@@ -251,7 +252,7 @@ class TestListClusterSamples:
             for device in range(3):
                 await rig.submit([_skeleton(sample.skeleton, device, {"bank_id": sample.bank_id})])
 
-        for cluster in rig.components.skeletons.ready(3, datetime.now(UTC)):
+        for cluster in due(rig.components.skeletons, datetime.now(UTC), k=3):
             request = admin_pb2.ListClusterSamplesRequest(cluster_id=cluster)
             wire = (await rig.induction.ListClusterSamples(request)).SerializeToString()
             for device in range(3):
@@ -277,8 +278,8 @@ class TestRejectProposal:
         )
 
         now = datetime.now(UTC)
-        assert rig.components.skeletons.ready(3, now + timedelta(days=29)) == []
-        assert rig.components.skeletons.ready(3, now + timedelta(days=31)) == [cluster]
+        assert due(rig.components.skeletons, now + timedelta(days=29)) == []
+        assert due(rig.components.skeletons, now + timedelta(days=31)) == [cluster]
 
     async def test_a_second_call_changes_nothing(self, rig: Rig) -> None:
         cluster, proposal = await self._proposed(rig)
@@ -288,7 +289,7 @@ class TestRejectProposal:
             )
 
         soon = datetime.now(UTC) + timedelta(days=2)
-        assert rig.components.skeletons.ready(3, soon) == [cluster]
+        assert due(rig.components.skeletons, soon) == [cluster]
 
     @pytest.mark.parametrize("proposal", [str(uuid.uuid4()), "not an id", "1"])
     async def test_an_unknown_proposal(self, rig: Rig, proposal: str) -> None:

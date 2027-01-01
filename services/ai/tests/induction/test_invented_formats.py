@@ -85,7 +85,12 @@ class Format:
 @st.composite
 def formats(draw: st.DrawFn) -> Format:
     sign = draw(st.sampled_from(["", "before", "behind"]))
-    words = ["برداشت", "خرید", "واریز", "انتقال", *([""] if sign else [])]
+    comma = draw(st.sampled_from([",", "٬", "،", ""]))
+    units = [" ریال", "ریال", " ريال", " تومان"]
+    words = ["برداشت", "خرید", "واریز", "انتقال"]
+    if comma:  # Without one some messages can be read in two ways:
+        units.append("")  # «پذیرنده: مرکز خرید 24000»
+        words += [""] if sign else []  # «کارت: 1234 24000-»
     chosen = draw(st.sets(st.sampled_from(["shop", "balance", "note"])))
     chosen |= {"amount", *draw(st.sampled_from([(), ("card",), ("account",)]))}
     chosen |= set(draw(st.sampled_from([(), ("date",), ("time",)])))
@@ -93,9 +98,9 @@ def formats(draw: st.DrawFn) -> Format:
         order=("bank", *draw(st.permutations(sorted(chosen)))),
         between=draw(st.sampled_from(["\n", " ", "، ", " - "])),
         colon=draw(st.sampled_from([": ", ":", " : ", " "])),
-        comma=draw(st.sampled_from([",", "٬", "،", ""])),
+        comma=comma,
         # Not «5,000تومان»: the phone takes that unit away, see TestAmounts.
-        unit=draw(st.sampled_from([" ریال", "ریال", " ريال", " تومان", ""])),
+        unit=draw(st.sampled_from(units)),
         sign=sign,
         word=draw(st.sampled_from(words)),
         amount_label=draw(st.sampled_from(["", "مبلغ: ", "مبلغ "])),

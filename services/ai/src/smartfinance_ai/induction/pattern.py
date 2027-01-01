@@ -129,12 +129,14 @@ def build(rows: Sequence[Row], reading: Reading, k: int) -> "Template":
     found = agreeing(rows)
     if not found or len(devices(found)) < k:
         raise NoTemplateError("too few devices")
+    messages = {row.cells: row for row in found}  # many devices get the same ones
     try:
-        template = Template(found, reading)
+        template = Template(list(messages.values()), reading)
     except tokens.MixedEvidenceError as exc:
         raise NoTemplateError(str(exc)) from None
     lint_pattern(template.pattern)
-    if not few(devices(row for row in found if not template.reads(row)), devices(found)):
+    unread = {cells for cells, row in messages.items() if not template.reads(row)}
+    if not few(devices(row for row in found if row.cells in unread), devices(found)):
         raise NoTemplateError("it does not read its own messages")
     return template
 
@@ -283,9 +285,11 @@ class Template:
 
     def _direction_place(self) -> int:
         amount = self._keys.index(AMOUNT)
-        for beside in (amount - 1, amount + 1):
-            if 0 <= beside < len(self._keys) and self._keys[beside] == SIGN:
-                return beside
+        # The sign of a number touches it.
+        if amount and self._keys[amount - 1] == SIGN and not any(self._befores(amount)):
+            return amount - 1
+        if SIGN in self._keys[amount + 1 : amount + 2] and not any(self._befores(amount + 1)):
+            return amount + 1
         # Money booked the wrong way is worse than no template, so nothing may contradict.
         said = {self._spoken_direction(), self._reading.direction} & {"debit", "credit"}
         if len(said) != 1:

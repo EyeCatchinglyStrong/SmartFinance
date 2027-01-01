@@ -7,6 +7,7 @@ import signal
 
 from smartfinance_ai.config import Settings
 from smartfinance_ai.healthcheck import liveness_path
+from smartfinance_ai.induction.propose import TemplateProposer, run_proposer
 from smartfinance_ai.llm import LlmGateway
 from smartfinance_ai.observability.errors import setup_error_tracking
 from smartfinance_ai.observability.metrics import start_metrics_server
@@ -17,7 +18,7 @@ from smartfinance_ai.runtime_config import follow_runtime_config
 from smartfinance_ai.server.app import Components, build_components, follow_dictionary
 from smartfinance_ai.workers.consumer import run_consumer
 from smartfinance_ai.workers.handlers import Handlers, InMemoryProcessedEvents
-from smartfinance_ai.workers.outbox_relay import InMemoryOutbox
+from smartfinance_ai.workers.outbox_relay import InMemoryOutbox, Outbox
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,17 @@ def build_handlers(
     return handlers, components
 
 
+def build_proposer(components: Components, outbox: Outbox) -> TemplateProposer:
+    storage = components.storage
+    return TemplateProposer(
+        components.skeletons,
+        outbox,
+        components.gateway,
+        k=components.induction_min_devices,
+        transaction=contextlib.nullcontext if storage is None else storage.database.transaction,
+    )
+
+
 async def run_worker(settings: Settings) -> None:
     if settings.rabbitmq_url is None:
         raise SystemExit("SF_AI_RABBITMQ_URL is not set")
@@ -72,24 +84,22 @@ async def run_worker(settings: Settings) -> None:
         with contextlib.suppress(NotImplementedError):  # e.g. Windows
             loop.add_signal_handler(sig, stop.set)
 
-    # ai-api writes too (admin decisions), so this replica cannot rely on its own writes.
-    follower = None
+    proposer = build_proposer(components, handlers.outbox)
+    periodic = [run_proposer(proposer, settings.induction_interval_s)]
     if components.storage is not None:
-        follower = asyncio.create_task(
+        # ai-api writes too (admin decisions), so this replica cannot rely on its own writes.
+        periodic.append(
             follow_dictionary(
                 components.storage, components.dictionary, settings.dictionary_refresh_s
             )
         )
-    flusher = None
     if components.call_log is not None:
-        flusher = asyncio.create_task(
-            run_call_log_flusher(components.call_log, settings.call_log_flush_s)
-        )
-    reloader = None
+        periodic.append(run_call_log_flusher(components.call_log, settings.call_log_flush_s))
     if components.runtime is not None:
-        reloader = asyncio.create_task(
+        periodic.append(
             follow_runtime_config(components.runtime, settings.runtime_config_refresh_s)
         )
+    tasks = [asyncio.create_task(loop) for loop in periodic]
 
     try:
         await run_consumer(
@@ -100,12 +110,8 @@ async def run_worker(settings: Settings) -> None:
             liveness_file=liveness_path(),
         )
     finally:
-        if follower is not None:
-            follower.cancel()
-        if reloader is not None:
-            reloader.cancel()
-        if flusher is not None:
-            flusher.cancel()
+        for task in tasks:
+            task.cancel()
         if components.call_log is not None:
             await asyncio.to_thread(components.call_log.flush)
         if components.storage is not None:

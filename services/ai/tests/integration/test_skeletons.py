@@ -1,16 +1,30 @@
 """Skeletons, clusters, and proposals on a real Postgres (018 T007)."""
 
 import threading
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
+from typing import ClassVar
 
 import psycopg
 import pytest
 
+from smartfinance_ai.induction.propose import LEASE, TemplateProposer
 from smartfinance_ai.induction.store import SkeletonStore
+from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
 from smartfinance_ai.storage import Database, Storage
-from tests.induction.store_contract import CLUSTER, NOW, StoreContract, proposal, skeleton, who
+from smartfinance_ai.storage.postgres import PostgresOutbox
+from smartfinance_ai.workers.events import CloudEvent
+from tests.induction.store_contract import (
+    CLUSTER,
+    NOW,
+    StoreContract,
+    due,
+    proposal,
+    skeleton,
+    who,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -33,7 +47,7 @@ class TestPostgresStore(StoreContract):
             new = list(pool.map(submit, range(8), timeout=30))
 
         assert new == [4] * 8
-        assert len(storage.skeletons.ready(8, NOW)) == 4
+        assert len(due(storage.skeletons, k=8)) == 4
 
     def test_a_purge_and_a_submission_do_not_lose_a_skeleton(self, storage: Storage) -> None:
         """Purging drops empty clusters while devices put skeletons into the same ones."""
@@ -57,6 +71,22 @@ class TestPostgresStore(StoreContract):
 
         assert who(1) in {m.contributor for m in storage.skeletons.members(CLUSTER)}
 
+    def test_workers_that_claim_at_the_same_moment_share_the_work(self, storage: Storage) -> None:
+        for word in ("از", "به", "در", "با"):
+            storage.skeletons.submit([skeleton(n, shape=f"{word} <AMOUNT>") for n in range(3)])
+        start = threading.Barrier(8)
+        until = NOW + timedelta(minutes=10)
+
+        def work(_: int) -> list[str]:
+            start.wait(timeout=10)
+            claims = [storage.skeletons.claim(3, now=NOW, until=until) for _ in range(20)]
+            return [claim.cluster_id for claim in claims if claim]
+
+        with ThreadPoolExecutor(8) as pool:
+            claimed = [one for some in pool.map(work, range(8), timeout=30) for one in some]
+
+        assert len(claimed) == len(set(claimed)) == 4
+
     def test_one_open_proposal_when_two_workers_propose(self, storage: Storage) -> None:
         storage.skeletons.submit([skeleton(n) for n in range(3)])
         start = threading.Barrier(4)
@@ -67,6 +97,50 @@ class TestPostgresStore(StoreContract):
 
         with ThreadPoolExecutor(4) as pool:
             assert sorted(pool.map(propose, range(4), timeout=30)) == [False, False, False, True]
+
+
+class TestProposer:
+    """One transaction: what it writes is there together or not at all (INV-6, ADR-0007)."""
+
+    ANSWER: ClassVar = {"is_transaction": True, "type": "other", "direction": "debit"}
+
+    def _proposer(self, storage: Storage, outbox: PostgresOutbox) -> TemplateProposer:
+        gateway = LlmGateway([ScriptedProvider([self.ANSWER] * 2)], TokenBudget(10_000_000))
+        transaction = storage.database.transaction
+        return TemplateProposer(storage.skeletons, outbox, gateway, k=3, transaction=transaction)
+
+    def _written(self, storage: Storage) -> tuple[int, int, int]:
+        """Proposals, events, and the devices there were when the format was tried."""
+        with storage.database.connection() as conn:
+            row = conn.execute(
+                """SELECT (SELECT count(*) FROM ai.template_proposals_ai),
+                          (SELECT count(*) FROM ai.outbox_events),
+                          (SELECT attempted_devices FROM ai.skeleton_clusters)"""
+            ).fetchone()
+        assert row is not None
+        return row[0], row[1], row[2]
+
+    async def test_all_of_it(self, storage: Storage) -> None:
+        storage.skeletons.submit([skeleton(n) for n in range(4)])
+
+        assert await self._proposer(storage, storage.outbox).run_once(NOW) == 1
+
+        assert self._written(storage) == (1, 1, 4)
+        assert due(storage.skeletons, NOW + timedelta(days=60)) == []
+
+    async def test_none_of_it(self, storage: Storage) -> None:
+        class Broken(PostgresOutbox):
+            def add(self, events: Sequence[CloudEvent]) -> None:
+                super().add(events)
+                raise ConnectionError("gone")
+
+        storage.skeletons.submit([skeleton(n) for n in range(4)])
+
+        with pytest.raises(ConnectionError):
+            await self._proposer(storage, Broken(storage.database)).run_once(NOW)
+
+        assert self._written(storage) == (0, 0, 0)
+        assert await self._proposer(storage, storage.outbox).run_once(NOW + LEASE) == 1
 
 
 class TestTables:

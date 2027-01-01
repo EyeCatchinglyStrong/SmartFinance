@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -20,7 +21,7 @@ from smartfinance_ai.llm import LlmGateway, ScriptedProvider, TokenBudget
 from smartfinance_ai.normalization import merchant_key
 from smartfinance_ai.storage import Database, Storage
 from smartfinance_ai.workers import consumer as consumer_module
-from smartfinance_ai.workers.app import build_handlers
+from smartfinance_ai.workers.app import build_handlers, build_proposer
 from smartfinance_ai.workers.consumer import (
     ATTEMPT_HEADER,
     CONSUMED,
@@ -29,6 +30,7 @@ from smartfinance_ai.workers.consumer import (
     run_consumer,
 )
 from smartfinance_ai.workers.events import CONTENT_TYPE, EXCHANGE, CloudEvent, uuid7
+from tests.induction.store_contract import CLUSTER, skeleton
 from tests.retrieval.fakes import TrigramEmbedder
 
 pytestmark = pytest.mark.integration
@@ -110,9 +112,9 @@ class Rig:
     def __init__(self, channel: AbstractChannel, dsn: str) -> None:
         settings = Settings(_env_file=None, postgres_dsn=SecretStr(dsn))
         gateway = LlmGateway([ScriptedProvider([])], TokenBudget(10_000_000), backoff_s=0)
-        self.handlers, components = build_handlers(settings, gateway, TrigramEmbedder(dim=384))
-        assert components.storage is not None
-        self.storage: Storage = components.storage
+        self.handlers, self.components = build_handlers(settings, gateway, TrigramEmbedder(dim=384))
+        assert self.components.storage is not None
+        self.storage: Storage = self.components.storage
         self.channel = channel
         self.stop = asyncio.Event()
 
@@ -213,6 +215,27 @@ async def test_feedback_promotes_durably_and_announces(rig: Rig) -> None:
 
     assert entry is not None
     assert output["data"] == {"dictionaryVersion": entry.version}
+
+
+async def test_a_proposal_reaches_the_queue_of_core(rig: Rig) -> None:
+    rig.storage.skeletons.submit([skeleton(n) for n in range(3)])
+    answer = {"is_transaction": True, "type": "other", "direction": "debit"}
+    llm = ScriptedProvider([answer], model_id="model-x")
+    rig.components.gateway.reroute([llm], max_retries=0, prices={})
+    proposer = build_proposer(rig.components, rig.handlers.outbox)
+
+    async with rig.running():
+        assert await proposer.run_once() == 1
+        output = await rig.result("core.template.proposed")
+
+    assert output["type"] == "template.proposed"
+    # What core refuses to do without (usecase/admin/proposals.go).
+    assert uuid.UUID(output["id"]).version == uuid.UUID(output["data"]["proposalId"]).version == 7
+    assert output["data"]["clusterId"] == CLUSTER
+    assert output["data"]["bankId"] == "bank-mellat"
+    assert "(?P<amount>" in output["data"]["proposedPattern"]
+    assert output["data"]["proposedYaml"]
+    assert output["data"]["provenance"]["modelId"] == "model-x"
 
 
 async def test_votes_of_a_deleted_user_are_gone_within_a_minute(rig: Rig) -> None:

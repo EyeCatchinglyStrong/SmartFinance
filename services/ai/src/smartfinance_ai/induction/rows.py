@@ -7,6 +7,7 @@ for each message and a column for each part, and a column shows what a pattern c
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from itertools import pairwise
 from typing import NamedTuple
 
 from smartfinance_ai.induction.cluster import SIGN, Member, Part, parts, words
@@ -117,10 +118,12 @@ def _cells(text: str) -> tuple[Cell, ...]:
 
 
 def _goes_on(found: Sequence[Part], place: int) -> bool:
-    """Is the number beside it a piece of the same one: «1 250 000»?"""
-    before, part, after = found[place - 1] if place else None, found[place], found[place + 1]
-    return (before is not None and before.key == NUM and not part.before.strip()) or (
-        after.key in {AMOUNT, NUM} and not after.before.strip()
+    """Is this a piece of a number that is written with spaces: «1 250 000»? Nobody writes
+    commas as well, and the device takes the unit for the end of a number."""
+    pieces = found[max(place - 1, 0) : place + 2]
+    return any(
+        one.written == NUM and other.written in {NUM, AMOUNT} and not other.before.strip()
+        for one, other in pairwise(pieces)
     )
 
 

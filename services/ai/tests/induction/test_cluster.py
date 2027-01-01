@@ -167,6 +167,9 @@ class TestWhatTellsFormatsApart:
             ("کارت 6037****1234 خرید 5,000 ریال", "<CARD> <AMOUNT>"),
             ("پذیرنده کافه 24 مبلغ 500 ريال", "<TEXT> <AMOUNT>"),
             ("1.250.000 ريال واریز شد", "<AMOUNT> <TEXT>"),
+            ("همراه بانک 99000- ریال", "<TEXT> <AMOUNT> <SIGN>"),
+            ("همراه بانک +99000", "<TEXT> <SIGN> <AMOUNT>"),
+            ("رستوران شماره 24 -5,000 ریال", "<TEXT> <SIGN> <AMOUNT>"),
             ("حساب کوتاه مدت 4567 برداشت 5,000 ریال", "<TEXT> <ACCOUNT> <AMOUNT>"),
         ],
     )
@@ -250,6 +253,17 @@ class TestWhatAnAdminSees:
         (sample,) = representative(members, k=3, limit=5)
 
         assert sample.text == "خرید <AMOUNT> ریال از <TEXT> انجام شد"
+
+    def test_a_bracket_is_hidden_with_what_it_holds(self) -> None:
+        """Otherwise one format looks like many, and its samples push out the others."""
+        members = self._members("شهر کتاب (ونک)", "کافه لمیز", "«نان سحر»", "رفاه (غرب) «ولیعصر»")
+
+        samples = representative(members, k=3, limit=5)
+
+        assert [(s.text.splitlines()[3], s.device_count) for s in samples] == [
+            ("خرید پایانه فروش: <TEXT>", 3),
+            ("خرید پایانه فروش: «<TEXT>»", 1),
+        ]
 
     def test_one_device_cannot_make_a_word_common(self) -> None:
         skeleton = _skeleton(_purchase("آرایشگاه راستگو"))

@@ -427,6 +427,14 @@ class TestAmounts:
             with pytest.raises(NoTemplateError, match="amount"):
                 _template([message] * 3, *([WORDING] if message.endswith("شد") else []))
 
+    @pytest.mark.parametrize("unit", ["ریال", ""])  # the phone takes the first one away
+    def test_two_numbers_with_nothing_but_a_space_between_them(self, unit: str) -> None:
+        message = f"مانده: 9,000,000{unit} 5,000+{unit}"
+
+        found = _read(_template([message] * 3, direction="unclear"), message)
+
+        assert found == {"balance": 9_000_000, "amount": 5000, "direction": "credit"}
+
     def test_an_amount_at_the_start_is_read_from_its_first_digit(self) -> None:
         """These phones had small amounts, and nobody saw that the bank writes dots."""
         template = _template(["500 ریال برداشت"] * 3)
@@ -440,6 +448,15 @@ class TestAmounts:
 
 
 class TestDirection:
+    def test_the_sign_of_another_number(self) -> None:
+        message = "انتقال 5,000 ریال {}3,000 ریال"
+
+        template = _template([message.format(sign) for sign in "+-+"], direction="debit")
+
+        for sign in "+-":
+            found = _read(template, message.format(sign))
+            assert found == {"amount": 5000, "direction": "debit"}
+
     @pytest.mark.parametrize("message", ["مبلغ:{}{}\nمانده:47,189,000", "مانده:1,000\n{1}{0}"])
     def test_a_sign_at_the_amount_tells_it(self, message: str) -> None:
         template = _template([message.format("5,000,000", sign) for sign in "++-"], kind="other")
@@ -653,13 +670,17 @@ class TestPrivacy:
             _template(["خرید 5,000 ریال"] * 2)
 
 
-_WORDS = st.sampled_from(
-    ["برداشت", "واریز", "خرید", "مبلغ", "مانده", "کارت", "حساب", "از", "به", "پذیرنده", "بانک"]
-    + ["کافه", "لمیز", "(ونک)", "ریال", "تومان", ":", "\n", "،", "****", "+", "-", "*", "[", "\\"]
-    + ["<AMOUNT>", "<AMOUNT> ریال", "<NUM>", "<NUM>,<NUM>", "<NUM>.<NUM>", "<CARD>", "<DATE>"]
-    + ["<TIME>", "<NUM>/<NUM>", "<IBAN>", "<PHONE>", "<NAME>", "<TEXT>", "<BALANCE>", "<FEE>"]
+_SAID = ("برداشت", "واریز", "خرید", "مبلغ", "مانده", "کارت", "حساب", "از", "به", "پذیرنده")
+_NAMES = ("بانک", "کافه", "لمیز", "(ونک)", "ریال", "تومان")
+_SIGNS = (":", "\n", "،", "****", "+", "-", "*", "[", "\\")
+_MASKED = ("<AMOUNT>", "<AMOUNT> ریال", "<CARD>", "<DATE>", "<TIME>", "<IBAN>", "<PHONE>", "<NAME>")
+_NUMBERS = ("<NUM>", "<NUM>,<NUM>", "<NUM>.<NUM>", "<NUM>/<NUM>", "<TEXT>", "<BALANCE>", "<FEE>")
+_WORDS = st.sampled_from((*_SAID, *_NAMES, *_SIGNS, *_MASKED, *_NUMBERS))
+_ANYTHING = st.lists(_WORDS, max_size=7).map(" ".join)
+_MESSAGE = st.one_of(
+    st.tuples(_ANYTHING, st.just("<AMOUNT> ریال"), _ANYTHING).map(" ".join),
+    st.tuples(_ANYTHING, _ANYTHING).map(" ".join),
 )
-_MESSAGE = st.lists(_WORDS, min_size=2, max_size=14).map(" ".join)
 
 
 @given(_MESSAGE, st.lists(st.sampled_from(Meaning), min_size=12, max_size=12))

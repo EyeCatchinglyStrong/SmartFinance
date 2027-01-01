@@ -1,4 +1,4 @@
-"""Skeletons, the formats they belong to, and the proposals made from them (018 T007, T019)."""
+"""Skeletons, the formats they belong to, and the proposals made from them (018 T007, T020)."""
 
 import threading
 import uuid
@@ -42,6 +42,16 @@ class Proposal:
     at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class Claim:
+    """A format that one worker has to itself until ``until``."""
+
+    cluster_id: str
+    bank_id: str
+    devices: int
+    until: datetime
+
+
 class SkeletonStore(Protocol):
     def submit(self, skeletons: Sequence[Skeleton]) -> int:
         """Keep them and return how many were new. A device sends a text only once; the same
@@ -52,8 +62,15 @@ class SkeletonStore(Protocol):
         """The newest skeletons of every device in a cluster. Empty if there is no such one."""
         ...
 
-    def ready(self, k: int, now: datetime) -> list[str]:
-        """Clusters that k devices reached, not muted and without an open proposal."""
+    def claim(self, k: int, *, now: datetime, until: datetime) -> Claim | None:
+        """A format to propose a template for, the one that most devices sent first. It needs k
+        devices, and twice as many as the last time it was tried. Muted ones, those with an
+        open proposal, and what another worker has do not count."""
+        ...
+
+    def attempted(self, claim: Claim) -> bool:
+        """It was tried, whatever came of it. False if the claim ran out and the format is
+        somebody else's now, or gone. Nothing may be proposed for it then."""
         ...
 
     def add_proposal(self, proposal: Proposal) -> bool:
@@ -63,8 +80,8 @@ class SkeletonStore(Protocol):
     def reject(
         self, proposal_id: uuid.UUID, reason: str, *, muted_until: datetime, at: datetime
     ) -> bool:
-        """Close a proposal and mute its cluster. False if there is no such proposal; one that
-        was rejected before stays as it is."""
+        """Close a proposal and mute its cluster, which is due again afterwards. False if there
+        is no such proposal; one that was rejected before stays as it is."""
         ...
 
     def purge_before(self, cutoff: datetime) -> int:
@@ -74,9 +91,15 @@ class SkeletonStore(Protocol):
 
 @dataclass(slots=True)
 class _Cluster:
-    created_at: datetime
+    bank_id: str
     skeletons: dict[tuple[str, str], Skeleton]
     muted_until: datetime | None = None
+    attempted_devices: int = 0
+    leased_until: datetime | None = None
+
+    @property
+    def devices(self) -> int:
+        return len({skeleton.contributor for skeleton in self.skeletons.values()})
 
 
 @dataclass(slots=True)
@@ -93,11 +116,16 @@ class InMemorySkeletonStore:
         self._proposals: dict[uuid.UUID, _Kept] = {}
         self._lock = threading.Lock()
 
+    def proposals(self) -> list[Proposal]:
+        return [kept.proposal for kept in self._proposals.values() if kept.open]
+
     def submit(self, skeletons: Sequence[Skeleton]) -> int:
         new = 0
         with self._lock:
             for skeleton in skeletons:
-                cluster = self._clusters.setdefault(skeleton.cluster_id, _Cluster(skeleton.at, {}))
+                cluster = self._clusters.setdefault(
+                    skeleton.cluster_id, _Cluster(skeleton.bank_id, {})
+                )
                 key = (skeleton.contributor, skeleton.text_hash)
                 if key not in cluster.skeletons:
                     cluster.skeletons[key] = skeleton
@@ -119,15 +147,29 @@ class InMemorySkeletonStore:
         ranked.sort(key=lambda entry: entry[0])
         return [Member(s.text, s.contributor) for _, s in ranked[:MAX_MEMBERS]]
 
-    def ready(self, k: int, now: datetime) -> list[str]:
+    def claim(self, k: int, *, now: datetime, until: datetime) -> Claim | None:
         with self._lock:
-            return sorted(
-                name
+            due = [
+                (-cluster.devices, name)
                 for name, cluster in self._clusters.items()
-                if len({s.contributor for s in cluster.skeletons.values()}) >= k
+                if cluster.devices >= max(k, 2 * cluster.attempted_devices)
                 and (cluster.muted_until is None or cluster.muted_until <= now)
+                and (cluster.leased_until is None or cluster.leased_until <= now)
                 and not self._has_open_proposal(name)
-            )
+            ]
+            if not due:
+                return None
+            devices, name = min(due)
+            self._clusters[name].leased_until = until
+            return Claim(name, self._clusters[name].bank_id, -devices, until)
+
+    def attempted(self, claim: Claim) -> bool:
+        with self._lock:
+            cluster = self._clusters.get(claim.cluster_id)
+            if cluster is None or cluster.leased_until != claim.until:
+                return False
+            cluster.attempted_devices, cluster.leased_until = claim.devices, None
+            return True
 
     def add_proposal(self, proposal: Proposal) -> bool:
         with self._lock:
@@ -145,7 +187,8 @@ class InMemorySkeletonStore:
                 return False
             if kept.open:
                 kept.open = False
-                self._clusters[kept.proposal.cluster_id].muted_until = muted_until
+                cluster = self._clusters[kept.proposal.cluster_id]
+                cluster.muted_until, cluster.attempted_devices = muted_until, 0
             return True
 
     def purge_before(self, cutoff: datetime) -> int:

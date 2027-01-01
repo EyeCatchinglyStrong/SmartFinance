@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     # Devices that have to send a message format before an admin may see samples of it or the
     # LLM is asked for a template. Three is the contract's k: fewer could point at a person.
     induction_min_devices: int = Field(default=3, ge=3)
+    # How often the worker looks for formats to propose a template for. The admin portal
+    # promises a proposal within an hour (018). Without an LLM nothing is proposed.
+    induction_interval_s: float = Field(default=300.0, gt=0.0)
 
     # Log of classification calls (§9.1). Needs Postgres. Turning it off stops writing;
     # what was written is still purged by the worker.
