@@ -92,20 +92,23 @@ func (j *Jobs) Create(ctx context.Context, caller Caller, req Request) (*JobStat
 	}
 
 	idemKey := "jobs|" + req.IdempotencyKey
-	rec, err := j.idem.Get(ctx, caller.DeviceID, idemKey)
+	rec, token, err := reserve(ctx, j.idem, caller.DeviceID, idemKey, hash)
 	if err != nil {
-		return nil, fmt.Errorf("read idempotency record: %w", err)
+		return nil, err
 	}
 	if rec != nil {
-		if rec.RequestHash != hash {
-			return nil, exceptions.NewConflictError("Idempotency-Key was already used with a different request")
-		}
 		var st JobStatus
 		if err := json.Unmarshal(rec.Body, &st); err != nil {
 			return nil, fmt.Errorf("decode stored response: %w", err)
 		}
 		return &st, nil
 	}
+	queued := false
+	defer func() {
+		if !queued {
+			unlock(ctx, j.idem, caller.DeviceID, idemKey, token, j.log)
+		}
+	}()
 
 	latest, err := j.taxonomy.LatestVersion(ctx)
 	if err != nil {
@@ -146,12 +149,13 @@ func (j *Jobs) Create(ctx context.Context, caller Caller, req Request) (*JobStat
 		return nil, fmt.Errorf("announce job: %w", err)
 	}
 
+	queued = true
 	st := &JobStatus{JobID: jobID, Status: JobQueued, Predictions: []Prediction{}}
 	body, err := json.Marshal(st)
 	if err != nil {
 		return nil, fmt.Errorf("encode response: %w", err)
 	}
-	if err := j.idem.Put(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
+	if err := j.idem.Complete(ctx, caller.DeviceID, idemKey, ports.IdempotencyRecord{RequestHash: hash, Body: body}, IdempotencyTTL); err != nil {
 		// The job is already queued; only replay protection is lost.
 		j.log.Error("could not store idempotent response", "error", err)
 	}

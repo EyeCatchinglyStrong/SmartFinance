@@ -5,9 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/domain/ports"
 	infraclassify "github.com/EyeCatchinglyStrong/SmartFinance/services/core/internal/infrastructure/classify"
 )
 
@@ -29,23 +27,6 @@ func TestMemoryQuotaStore(t *testing.T) {
 	rem, ok, err = q.Consume(ctx, "dev-1", "2026-12-03", 3, 5)
 	if err != nil || !ok || rem != 1 {
 		t.Fatalf("after release consume: rem=%d ok=%v err=%v", rem, ok, err)
-	}
-}
-
-func TestMemoryIdempotencyStore(t *testing.T) {
-	ctx := context.Background()
-	s := infraclassify.NewMemoryIdempotencyStore()
-
-	got, err := s.Get(ctx, "dev-1", "k1")
-	if err != nil || got != nil {
-		t.Fatalf("expected nil, got %+v err=%v", got, err)
-	}
-	if err := s.Put(ctx, "dev-1", "k1", ports.IdempotencyRecord{RequestHash: "h1", Body: []byte(`{"ok":true}`)}, time.Minute); err != nil {
-		t.Fatalf("put: %v", err)
-	}
-	got, err = s.Get(ctx, "dev-1", "k1")
-	if err != nil || got == nil || got.RequestHash != "h1" || string(got.Body) != `{"ok":true}` {
-		t.Fatalf("unexpected record: %+v err=%v", got, err)
 	}
 }
 

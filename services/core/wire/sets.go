@@ -239,7 +239,7 @@ func ProvideAIAdapter(cfg *bootstrap.Config, aiClient *aigrpc.Client, metrics *o
 }
 
 // ProvideClassifyController builds POST /v1/classify with quota, idempotency, scrubbing, and AI breaker.
-func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metrics *observability.Registry) *v1.ClassifyController {
+func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metrics *observability.Registry, redisClient *infraRedis.Client) *v1.ClassifyController {
 	var classifier ports.AIClassifier
 	if ai != nil {
 		classifier = ai
@@ -248,7 +248,7 @@ func ProvideClassifyController(ai *aigrpc.AIClient, uow ports.UnitOfWork, metric
 		classifier,
 		infraClassify.NewPIIScrubber(),
 		infraClassify.NewMemoryQuotaStore(),
-		infraClassify.NewMemoryIdempotencyStore(),
+		provideIdempotencyStore(redisClient),
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	).WithMetrics(metrics)
@@ -266,21 +266,30 @@ func ProvideClassifyJobsController(redisClient *infraRedis.Client, uow ports.Uni
 		uow,
 		infraClassify.NewRedisJobStore(redisClient.Raw()),
 		infraClassify.NewPIIScrubber(),
-		infraClassify.NewMemoryIdempotencyStore(),
+		provideIdempotencyStore(redisClient),
 		infraClassify.NewTaxonomyAdapter(uow),
 		slog.Default(),
 	))
 }
 
+// provideIdempotencyStore shares idempotency records and locks through Redis
+// when it is configured; a single process can keep them in memory.
+func provideIdempotencyStore(redisClient *infraRedis.Client) ports.IdempotencyStore {
+	if redisClient == nil {
+		return infraClassify.NewMemoryIdempotencyStore()
+	}
+	return infraClassify.NewRedisIdempotencyStore(redisClient.Raw())
+}
+
 // ProvideFeedbackController builds POST /v1/feedback writing feedback.submitted to core.outbox_events.
-func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork) *v1.FeedbackController {
+func ProvideFeedbackController(cfg *bootstrap.Config, uow ports.UnitOfWork, redisClient *infraRedis.Client) *v1.FeedbackController {
 	tax := infraClassify.NewTaxonomyAdapter(uow)
 	uc := classifyUseCase.NewFeedback(
 		uow,
 		infraClassify.NewHMACContributorHasher(cfg.FeedbackHMACKey),
 		infraClassify.NewPIIScrubber(),
 		infraClassify.NewMemoryQuotaStore(),
-		infraClassify.NewMemoryIdempotencyStore(),
+		provideIdempotencyStore(redisClient),
 		tax,
 		tax,
 		slog.Default(),
