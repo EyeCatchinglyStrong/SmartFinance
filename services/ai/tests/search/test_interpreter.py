@@ -152,6 +152,54 @@ class TestReadWithoutAnyModel:
         assert result.explanation_fa == "دیجی کالا، کمتر از ۱ میلیون تومان"
         assert setup.provider.requests == []
 
+    async def test_a_name_without_latin_letters_is_a_merchant_too(self) -> None:
+        setup = _setup()
+
+        result = await setup.read("شهروند ماه پیش")
+
+        assert [m.text for m in result.filter.merchants] == ["شهروند"]
+        assert setup.provider.requests == []
+
+    @pytest.mark.parametrize(
+        ("query", "category"),
+        [
+            ("هتل پارسال", "travel.lodging"),
+            ("نانوایی", "food.groceries"),
+            ("فست فود این ماه", "food.restaurant"),  # also written in Latin letters
+        ],
+    )
+    async def test_a_kind_of_business_is_its_category(self, query: str, category: str) -> None:
+        """It is in the dictionary, but it is not the name of a business."""
+        setup = _setup()
+
+        result = await setup.read(query)
+
+        assert result.filter.category_ids == (category,)
+        assert result.filter.merchants == ()
+        assert setup.provider.requests == []
+
+    async def test_a_word_for_what_the_merchant_sells_adds_nothing(self) -> None:
+        setup = _setup()
+
+        result = await setup.read("بسته اینترنت همراه ایرانسل")
+
+        assert [m.text for m in result.filter.merchants] == ["ایرانسل", "irancell"]
+        assert result.filter.category_ids == ()
+        assert setup.provider.requests == []
+
+    async def test_a_list_of_things_needs_no_model(self) -> None:
+        setup = _setup()
+
+        result = await setup.read("رستوران و کافه و تپسی این ماه")
+
+        assert result.filter.category_ids == (
+            "food.restaurant",
+            "food.cafe",
+            "transport.ride_hailing",
+        )
+        assert result.filter.merchants == ()
+        assert setup.provider.requests == []
+
     async def test_several_merchants(self) -> None:
         result = await _setup().read("خرج تپسی و اسنپ مهر")
 
@@ -232,7 +280,7 @@ class TestLlm:
     async def test_it_is_never_asked_for_dates_or_amounts(self) -> None:
         setup = _setup(_answer())
 
-        await setup.read("تاکسی با بچه‌ها ماه پیش")
+        await setup.read("اسنپ با بچه‌ها ماه پیش")
 
         fields = set(setup.provider.requests[0].json_schema["properties"])
         assert fields == {
@@ -280,21 +328,42 @@ class TestLlm:
         assert [m.merchant_key for m in result.filter.merchants] == ["فیلیمو", "filimo"]
         assert result.filter.category_ids == ()
 
-    async def test_a_kind_of_business_is_its_category(self) -> None:
-        """«تاکسی» is in the dictionary, but it is not the name of a business."""
-        setup = _setup(_answer(merchants=["تاکسی"], category_ids=["transport.ride_hailing"]))
+    async def test_words_that_do_not_belong_together_are_for_the_llm(self) -> None:
+        """A hair salon called Yas, and not the Yas grocery store."""
+        setup = _setup(_answer(category_ids=["personal.care"]))
 
-        result = await setup.read("کرایه تاکسی")
+        result = await setup.read("آرایشگاه یاس")
 
-        assert result.filter.category_ids == ("transport.ride_hailing",)
-        assert result.filter.merchants == ()
+        assert {m["name"] for m in setup.asked()["merchants"]} == {"یاس"}
+        assert result.filter.category_ids == ("personal.care",)
 
-    async def test_a_name_without_latin_letters_can_be_a_merchant(self) -> None:
-        setup = _setup(_answer(merchants=["شهروند"]))
+    async def test_money_that_goes_the_other_way_is_for_the_llm(self) -> None:
+        """«عیدی» is income in the catalog, but this one was given."""
+        setup = _setup(_answer())
 
-        result = await setup.read("شهروند ماه پیش")
+        result = await setup.read("هزینه عیدی")
 
-        assert [m.text for m in result.filter.merchants] == ["شهروند"]
+        assert setup.asked()["query"] == "هزینه عیدی"
+        assert result.filter.category_ids == ()
+        assert result.filter.direction == "debit"
+
+    async def test_a_category_is_offered_with_the_one_above_it(self) -> None:
+        """«بلیت» alone could be a concert ticket."""
+        setup = _setup(_answer(category_ids=["entertainment.events"]))
+
+        await setup.read("بلیت کنسرت با بچه‌ها")
+
+        labels = {c["id"]: c["label"] for c in setup.asked()["categories"]}
+        assert labels["travel.tickets"] == "سفر › بلیت (Travel › Tickets)"
+
+    async def test_a_kind_of_business_is_not_offered_as_a_merchant(self) -> None:
+        """«قطار شهری» is in the dictionary and looks like the query, but it is the metro."""
+        setup = _setup(_answer(category_ids=["travel.tickets"]))
+
+        await setup.read("پرداخت بلیت قطار شهری با بچه‌ها")
+
+        assert setup.asked()["merchants"] == []
+        assert "transport.public" in {c["id"] for c in setup.asked()["categories"]}
 
     async def test_only_names_like_the_words_of_the_query_are_offered(self) -> None:
         setup = _setup(_answer())
@@ -392,12 +461,6 @@ class TestWithoutTheLlm:
 
         assert [m.merchant_key for m in result.filter.merchants] == ["فیلیمو", "filimo"]
         assert result.filter.category_ids == ()
-
-    async def test_a_kind_of_business_means_its_category(self) -> None:
-        result = await _setup().read("نانوایی", allow_llm=False)
-
-        assert result.filter.category_ids == ("food.groceries",)
-        assert result.filter.merchants == ()
 
     async def test_words_nothing_is_close_to_are_searched_as_text(self) -> None:
         result = await _setup(min_score=1.5).read("خریدهای xyzzy دیروز", allow_llm=False)

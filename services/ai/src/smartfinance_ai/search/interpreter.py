@@ -3,7 +3,8 @@
 Cheapest first, like the classification cascade (ADR-0005):
 
 1. Rules read dates and amounts. The LLM never sees them, so it cannot get them wrong.
-2. The catalog: words that are a category, a synonym, or a well-known merchant.
+2. The catalog: words that are a category, a synonym, a kind of business, or a well-known
+   merchant.
 3. The LLM, only for words that are left. It chooses among the categories and merchants that
    retrieval found close to them (RAG), and its answer is checked against that list.
 
@@ -58,8 +59,9 @@ _DIRECTION_TEXT = {DEBIT: "هزینه‌ها", CREDIT: "واریزها"}
 _JOINERS = frozenset({"و", "یا", "and", "or"})
 _MAX_PHRASE_WORDS = 4
 _MAX_TEXT_TERMS = 3
-# The right category is in the top 3 for every query of both search datasets.
-_CATEGORIES_OFFERED = 6
+# The right category is among this many for 98.5% of queries the LLM itself worded for every
+# category, and among the first 6 for 93%.
+_CATEGORIES_OFFERED = 15
 _MERCHANTS_OFFERED = 10
 
 
@@ -94,8 +96,6 @@ class _Merchant:
     names: tuple[str, ...]
     category_id: str
     score: float = 1.0
-    # False when it may be a kind of business and not a name: «نانوایی», «تاکسی».
-    is_name: bool = True
 
     @property
     def name(self) -> str:
@@ -117,11 +117,12 @@ class _Reading:
     # Words that nothing accounts for.
     left: tuple[str, ...]
 
-    @property
-    def is_complete(self) -> bool:
-        names_only = all(m.is_name for m in self.merchants)
-        one_kind = len(self.category_ids) + bool(self.merchants) <= 1
-        return not self.left and names_only and one_kind
+    def is_complete(self, *, is_list: bool) -> bool:
+        """Whether the words need no model: all are known, and they belong together."""
+        if self.left:
+            return False
+        meanings = {*self.category_ids, *(m.category_id for m in self.merchants)}
+        return is_list or len(meanings) <= 1 or not self.category_ids
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,13 +154,12 @@ class LedgerQueryInterpreter:
             merchant_key(phrase): category for phrase, category in search_terms(self._taxonomy)
         }
         self._spellings: dict[MerchantKey, tuple[str, ...]] = {}
-        self._seed_brands: set[MerchantKey] = set()
-        for names, _ in seed_entries(self._taxonomy.version):
-            keys = [merchant_key(name) for name in names]
-            self._spellings |= dict.fromkeys(keys, names)
-            # Only a business with a name of its own is also written in Latin letters.
-            if any(name.isascii() for name in names):
-                self._seed_brands.update(keys)
+        for merchant in seed_entries(self._taxonomy.version):
+            keys = [merchant_key(name) for name in merchant.names]
+            if merchant.is_generic:
+                self._terms = dict.fromkeys(keys, merchant.category_id) | self._terms
+            else:
+                self._spellings |= dict.fromkeys(keys, merchant.names)
 
     async def interpret(
         self, query: str, today: JalaliDate, *, allow_llm: bool = True
@@ -178,10 +178,13 @@ class LedgerQueryInterpreter:
         reading = self._look_up(rest)
         ruled = LedgerFilter(direction=stated_direction(rest), dates=dates, amounts=amounts)
         is_list = not _JOINERS.isdisjoint(rest)
-        if reading.is_complete:
+        # «هزینه عیدی»: the catalog knows it as income, but this one was given.
+        fits = self._direction(reading.category_ids) in ("", ruled.direction) or not ruled.direction
+        if fits and reading.is_complete(is_list=is_list):
             choice = _Choice(reading.category_ids, reading.merchants)
             known = (*reading.category_ids, *_keys(reading.merchants))
-            return self._result(ruled, choice, RULES_CONFIDENCE, RULES, "", known)
+            chosen = _one_kind(choice, is_list=is_list)
+            return self._result(ruled, chosen, RULES_CONFIDENCE, RULES, "", known)
 
         used = date_words | amount_words
         noise = {i for i, word in enumerate(rest) if is_noise(word)}
@@ -245,28 +248,23 @@ class LedgerQueryInterpreter:
     def _merchant(
         self, key: MerchantKey, text: str, category_id: str, score: float = 1.0
     ) -> _Merchant:
-        # A name that is not from the seed was taught by users: a real business.
-        is_name = key in self._seed_brands or key not in self._spellings
-        return _Merchant(self._spellings.get(key, (text,)), category_id, score, is_name)
+        return _Merchant(self._spellings.get(key, (text,)), category_id, score)
 
     def _offer(self, reading: _Reading, found: SearchResult) -> _Choice:
         """What the LLM chooses from: everything the catalog and retrieval came up with."""
         merchants = {m.name: m for m in reading.merchants}
         for match in self._search.close_merchants(found.merchants):
-            merchant = self._merchant(
-                MerchantKey(match.merchant_key), match.text, match.category_id, match.score
-            )
-            merchants.setdefault(merchant.name, merchant)
+            key = MerchantKey(match.merchant_key)
+            if key not in self._terms:
+                merchant = self._merchant(key, match.text, match.category_id, match.score)
+                merchants.setdefault(merchant.name, merchant)
         categories = [*reading.category_ids, *(c.category_id for c in found.categories)]
         return _Choice(tuple(dict.fromkeys(categories)), tuple(merchants.values()))
 
     def _request(self, text: str, offered: _Choice) -> CompletionRequest:
-        label = {c: self._taxonomy.get(c) for c in offered.category_ids}
         payload = {
             "query": text,
-            "categories": [
-                {"id": c.id, "label": f"{c.label_fa} ({c.label_en})"} for c in label.values()
-            ],
+            "categories": [{"id": c, "label": self._label(c)} for c in offered.category_ids],
             "merchants": [{"name": m.name, "category": m.category_id} for m in offered.merchants],
         }
         user = self._prompt.user.replace("{input}", json.dumps(payload, ensure_ascii=False))
@@ -277,15 +275,24 @@ class LedgerQueryInterpreter:
             max_output_tokens=300,
         )
 
+    def _label(self, category_id: str) -> str:
+        """«سفر › بلیت (Travel › Tickets)»: "tickets" alone could be for a concert."""
+        category = self._taxonomy.get(category_id)
+        path = [self._taxonomy.get(category.parent_id)] if category.parent_id else []
+        path.append(category)
+        label_fa, label_en = (
+            " › ".join(c.label_fa for c in path),
+            " › ".join(c.label_en for c in path),
+        )
+        return f"{label_fa} ({label_en})"
+
     def _closest(self, reading: _Reading, found: SearchResult) -> _Choice:
         """The answer without the LLM: the most certain evidence there is, and only that."""
-        names = tuple(m for m in reading.merchants if m.is_name)
-        if names:
-            return _Choice(merchants=names)
-        categories = reading.category_ids or [m.category_id for m in reading.merchants]
-        categories = categories or [c.category_id for c in self._search.close(found.categories)]
-        if categories:
-            return _Choice(category_ids=tuple(dict.fromkeys(categories)))
+        if reading.merchants:
+            return _Choice(merchants=reading.merchants)
+        close = (c.category_id for c in self._search.close(found.categories))
+        if categories := reading.category_ids or tuple(close):
+            return _Choice(category_ids=categories)
         return _Choice(text_terms=reading.left[:_MAX_TEXT_TERMS])
 
     def _result(
@@ -339,15 +346,14 @@ def _one_kind(choice: _Choice, *, is_list: bool) -> _Choice:
     Too many rows can be narrowed down. No rows look like a broken search.
     """
     categories = dict.fromkeys(choice.category_ids)
-    merchants = [m for m in choice.merchants if m.is_name or m.category_id not in categories]
-    own = dict.fromkeys(m.category_id for m in merchants)
-    if merchants and is_list and not categories.keys() <= own.keys():
+    own = dict.fromkeys(m.category_id for m in choice.merchants)
+    if own and is_list and not categories.keys() <= own.keys():
         # «اسنپ و رستوران»: every ride is more than asked, but it hides nothing.
-        return replace(choice, category_ids=(*categories, *own), merchants=(), text_terms=())
-    if merchants:  # the other words describe it: «اشتراک فیلیمو»
-        return replace(choice, category_ids=(), merchants=tuple(merchants), text_terms=())
+        return _Choice(category_ids=(*categories, *own), direction=choice.direction)
+    if own:  # the other words describe it: «اشتراک فیلیمو»
+        return _Choice(merchants=choice.merchants, direction=choice.direction)
     if categories:
-        return replace(choice, merchants=(), text_terms=())
+        return replace(choice, text_terms=())
     return choice
 
 

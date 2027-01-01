@@ -160,8 +160,18 @@ def _by_version(entry: DictionaryEntry) -> int:
     return entry.version
 
 
-def seed_entries(taxonomy_version: int, version: int = 1) -> list[tuple[tuple[str, ...], str]]:
-    """The bundled curated seed: every spelling of a merchant's name, and its category."""
+@dataclass(frozen=True, slots=True)
+class SeedMerchant:
+    """One business with every spelling of its name."""
+
+    names: tuple[str, ...]
+    category_id: str
+    # A kind of business («تاکسی») and not the name of one.
+    is_generic: bool = False
+
+
+def seed_entries(taxonomy_version: int, version: int = 1) -> list[SeedMerchant]:
+    """The bundled curated seed."""
     resource = (
         resources.files("smartfinance_ai.knowledge") / "data" / f"merchant_seed_v{version}.json"
     )
@@ -170,15 +180,18 @@ def seed_entries(taxonomy_version: int, version: int = 1) -> list[tuple[tuple[st
         raise TaxonomyError(
             f"seed targets taxonomy v{raw['taxonomy_version']}, dictionary uses v{taxonomy_version}"
         )
-    return [(tuple(entry["names"]), entry["category_id"]) for entry in raw["entries"]]
+    return [
+        SeedMerchant(tuple(entry["names"]), entry["category_id"], entry.get("generic", False))
+        for entry in raw["entries"]
+    ]
 
 
 def seed_pairs(taxonomy_version: int, version: int = 1) -> list[tuple[str, str]]:
     """The seed as ``(merchant name, category_id)`` pairs, one for each spelling."""
     return [
-        (name, category_id)
-        for names, category_id in seed_entries(taxonomy_version, version)
-        for name in names
+        (name, merchant.category_id)
+        for merchant in seed_entries(taxonomy_version, version)
+        for name in merchant.names
     ]
 
 

@@ -12,7 +12,12 @@ from importlib import resources
 import pytest
 
 from smartfinance_ai.knowledge import load_taxonomy
-from smartfinance_ai.knowledge.dictionary import MerchantDictionary, load_seed, seed_pairs
+from smartfinance_ai.knowledge.dictionary import (
+    MerchantDictionary,
+    load_seed,
+    seed_entries,
+    seed_pairs,
+)
 from smartfinance_ai.normalization import merchant_key
 
 # Spec floor for the L2 level (007 T004); the slide deck quotes the same order.
@@ -53,6 +58,21 @@ def test_every_name_normalizes_to_a_key() -> None:
     empty = [name for name, _ in pairs if not merchant_key(name)]
 
     assert empty == []
+
+
+@pytest.mark.parametrize("name", ["تاکسی", "هتل", "فست فود", "سی ان جی", "قطار شهری", "قسط"])
+def test_a_kind_of_business_is_marked(name: str) -> None:
+    """A query that says it means the category, and not one business."""
+    (entry,) = (e for e in seed_entries(1) if name in e.names)
+
+    assert entry.is_generic
+
+
+@pytest.mark.parametrize("name", ["شهروند", "هتل هما", "بیمه آسیا", "اسنپ", "شهر کتاب", "نایب"])
+def test_a_name_is_not_marked(name: str) -> None:
+    (entry,) = (e for e in seed_entries(1) if name in e.names)
+
+    assert not entry.is_generic
 
 
 def test_no_key_is_claimed_by_two_categories() -> None:
