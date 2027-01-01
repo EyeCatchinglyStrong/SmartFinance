@@ -1,5 +1,54 @@
 # Roham's AI Work vs Sprint 1 AI Tasks
 
+> Sections 1 to 5 are a snapshot from 2026-11-06 and stay as history. What became of them is in section 0.
+
+## 0. Status on 2027-01-02
+
+The stack described below was merged in November, and of the 37 tasks in section 2 only 007/T005 is open. Of
+all 60 tasks tagged `[ai]` in `specs/`, 58 are done. The other two need something from outside:
+
+| Open | What is missing |
+|---|---|
+| 007/T005, golden set | The 337 rows and the labeling rules are there. A second person has to label them without looking at the first labels, and the agreement has to be recorded |
+| 022/T034, voice in CI | A recording that goes through the real speech provider. Our package with the provider includes no speech credit |
+
+What the [plan of 16 December](sprint-plan-2026-12-16.md) asked for, and where it is:
+
+| Item | Pull request |
+|---|---|
+| N-20, TD-008: enough time for the hosted LLM | #1015, #942 and #1047 in core, #1031 for the evals with the real LLM |
+| N-21, 018/T007, T018, T019: take in skeletons and group them by format | #1035, #1038 on the phone |
+| 018/T020: propose parser templates | #1040, #1041, #1036 in core |
+| N-22, 018/T023: quality figures for the admin portal | #1044 |
+| 007/T042, T043, T045: questions about the ledger | #1032, #1033 in core |
+| 007/T003: synonyms | #1030 |
+| 007/T006, T013, 001/T082, T085: privacy gate, masked logs | #1029, #1023 |
+| 007/T025, 003/T031, 017/T010: outbox, events from core, deleting a user | #1022 |
+| 003/T032: one login for migrations, one for the service | #907 |
+| 001/T060, T061, T064, T065, 002/T006: diagnostics, readiness, health check | #1023, #893 |
+| 007/T016: 80% coverage in each package | #1046 |
+| 003/T027: storage tests on a real Postgres | #1045 |
+| 020/T004, T016: metrics, profile and speed-up | #1042, #1052 |
+| 007/T010: the full merchant list on the phone | #1051, #1050 |
+| 001/T095: semgrep | #1049 |
+| 007/T049: [how the cascade works](../ai/cascade.md) | #1048 |
+| 022: voice-to-label | #1014, #1016 in core, #1017 in the app |
+
+Not started: 023, voice quick entry (N-25, a stretch goal).
+
+What the AI service offers and nobody uses yet, or needs from elsewhere:
+
+| Gap | Where |
+|---|---|
+| The help assistant (`KnowledgeService.Answer`) cannot be reached. `openapi.yaml` has no path for it | contract, core |
+| Core has no client for the admin calls, and its `QualityStats` has other fields than the proto. The admin portal shows no AI figures | core (018) |
+| The app sends a vote for a correction and none for a confirmation, so the measured accuracy stays at 0 | contract, core, app |
+| After an outage of the AI the app never asks again. `prediction_applier.dart` takes a transaction off the queue also when the answer was "none", and the response has no way to say "the AI did not answer" | contract, app |
+| The phone does not fetch updates of the merchant dictionary, and builds its merchant keys differently from the service | app (007/T029) |
+| No parser template has a `category_hint`, so that level never answers | catalog |
+| Codecov refuses the coverage reports until a repository admin adds the secret `CODECOV_TOKEN` | repository settings |
+| Prometheus does not scrape `core-worker:9090` | compose |
+
 Snapshot: 2026-11-06. Source: Roham's 28 open PRs **#2–#29**, a stack where each PR targets the previous one's branch. The top of the stack, `sprint1/Ai/feat/classification-call-log`, contains all of it: ~20k lines, ~70 test files. None of it is merged yet. The stack was branched from `main` **before** PR #30 (docs) merged, so it needs a rebase.
 
 ## 1. Summary

@@ -17,6 +17,7 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 | **TD-005** | H-9 | `core.outbox_events` `next_retry_at` column + exponential backoff scheduler (eliminate poison-row head-of-line blocking) | P2 | Sprint 2 / Feature `020-performance-hardening` | Mohammad Yavari | Open |
 | **TD-006** | M-7 | Implement `jalali_date`, `time_hm`, and `merchant_clean` normalizers in `catalog/fixtures.go` | P2 | Feature `006` (`006/T005` Part 2, when Persian bank YAML templates land) | Mohammad Yavari | Closed |
 | **TD-007** | M-5 | Implement `scripts/ci/check-branch-name.sh` so `scripts/ci/tests/check-branch-name_test.sh` passes | P2 | Already tracked as `002/T009` | Mohammad Yavari | Tracked (`002/T009`) |
+| **TD-008** | Golden-set run 2026-12-09 | The AI gave a hosted LLM 2.5 s and core gave the AI 3 s, so almost no LLM answer arrived | P0 | Both limits raised together | Roham + Sadra | Closed |
 
 ---
 
@@ -63,3 +64,9 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 - **Source**: [M-5](../reviews/sprint1-comprehensive-review.md#m-5-integration-test-hygiene--portability)
 - **Locations**: `scripts/ci/tests/check-branch-name_test.sh`
 - **Why Postponed**: Already tracked as an open Spec-Kit task **`002/T009`** (TDD red test was merged first in `#498`). No duplicate task created; complete `002/T009` to turn the CI shell test suite 100% green.
+
+### TD-008 — Too Little Time for the Hosted LLM
+- **Source**: the golden set with and without the hosted LLM, 2026-12-09
+- **Locations**: `services/ai/src/smartfinance_ai/config.py` (`level_timeout_s`), core `CLASSIFY_TIMEOUT`, `deploy/compose/compose.yaml`
+- **Evidence**: with the limit of 2.5 s the LLM answered 6 of 337 rows, and the result was as good as without an LLM (86.9% right). With 15 s it was 94.1%.
+- **Resolution**: the AI gives the LLM 6 s ([#1015](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1015)) and core waits 8 s ([#942](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/942)). A second limit of 3 s in core's use case still cut the call short and is gone since [#1047](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1047). The golden set is now about 97% right with the hosted LLM ([cascade.md](../ai/cascade.md)).
