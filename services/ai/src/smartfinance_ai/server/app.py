@@ -61,6 +61,7 @@ from smartfinance_ai.pipeline.dictionary_level import DictionaryLevel
 from smartfinance_ai.pipeline.llm_level import LlmLevel
 from smartfinance_ai.pipeline.retrieval_level import RetrievalLevel
 from smartfinance_ai.prompts import load_prompt
+from smartfinance_ai.quality import Targets
 from smartfinance_ai.rag import HelpAssistant, load_articles
 from smartfinance_ai.retrieval import (
     MULTILINGUAL_E5_SMALL,
@@ -85,6 +86,7 @@ from smartfinance_ai.server.services import (
     DiagnosticsService,
     KnowledgeAdminService,
     KnowledgeService,
+    QualityService,
     VoiceLabelService,
 )
 from smartfinance_ai.storage import PgVectorIndex, RedisPredictionCache, Storage, open_storage
@@ -112,6 +114,7 @@ SERVICE_NAMES = (
     "smartfinance.ai.v1.KnowledgeAdminService",
     "smartfinance.ai.v1.VoiceLabelService",
     "smartfinance.ai.v1.TemplateInductionService",
+    "smartfinance.ai.v1.QualityService",
 )
 
 
@@ -123,6 +126,7 @@ class Components:
     aggregator: FeedbackAggregator
     skeletons: SkeletonStore
     induction_min_devices: int
+    quality_targets: Targets
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
     search: SemanticSearch | None = None
@@ -268,6 +272,7 @@ def build_components(
     call_log = None
     if storage is not None and settings.call_log_enabled:
         call_log = CallLog(storage.call_log, max_buffered=settings.call_log_max_buffered)
+        gateway.on_answer = call_log.record_llm_call
 
     cascade = Cascade(
         levels,
@@ -309,6 +314,11 @@ def build_components(
         aggregator=_build_aggregator(settings, dictionary, storage, retrieval),
         skeletons=storage.skeletons if storage is not None else InMemorySkeletonStore(),
         induction_min_devices=settings.induction_min_devices,
+        quality_targets=Targets(
+            max_llm_share=settings.quality_max_llm_share,
+            max_uncategorized_rate=settings.quality_max_uncategorized_rate,
+            min_accuracy=settings.quality_min_accuracy,
+        ),
         retrieval=retrieval,
         storage=storage,
         search=search,
@@ -356,6 +366,7 @@ def build_voice_resolver(
         voice_gateway = build_gateway(
             settings.model_copy(update={"llm_timeout_s": settings.voice_llm_timeout_s})
         )
+        voice_gateway.on_answer = gateway.on_answer
     return VoiceLabelResolver(
         taxonomy,
         CatalogMerchantResolver(dictionary, search),
@@ -414,7 +425,7 @@ def build_server(
         options=[("grpc.max_receive_message_length", MAX_REQUEST_BYTES)],
     )
     classifier_pb2_grpc.add_ClassifierServiceServicer_to_server(
-        ClassifierService(components.cascade), server
+        ClassifierService(components.cascade, components.call_log), server
     )
     diagnostics_pb2_grpc.add_DiagnosticsServiceServicer_to_server(DiagnosticsService(), server)
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
@@ -435,6 +446,13 @@ def build_server(
     admin_pb2_grpc.add_TemplateInductionServiceServicer_to_server(
         TemplateInductionService(
             components.skeletons, min_devices=components.induction_min_devices
+        ),
+        server,
+    )
+    storage = components.storage
+    admin_pb2_grpc.add_QualityServiceServicer_to_server(
+        QualityService(
+            storage.call_log if storage is not None else None, components.quality_targets
         ),
         server,
     )

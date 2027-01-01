@@ -762,6 +762,7 @@ services/ai/
 | Personal rules, custom categories, budgets | High | ✔ | Replica, sync opt-in | ✖ | Life of account |
 | Crypto addresses | High (links on-chain wealth) | ✔ | Cache by hash, no user link (device-only) | ✖ | Cache TTL |
 | Scrubbed classification inputs | Medium | n/a | ✖ (pass-through) | Cache + 30-day call log | 30 days |
+| Counters for the quality dashboard (durations, LLM tokens and cost, confirmed or corrected) | Internal, no id | n/a | ✖ | ✔ | 30 days |
 | Feedback votes | Medium (pseudonymous) | n/a | ✖ (pass-through) | ✔ | Until promoted or 180 days |
 | Masked skeletons | Medium | n/a | ✖ | ✔ | 90 days |
 | Taxonomy, templates | Public | Snapshot | **Authoritative** | Copy | Versioned forever |

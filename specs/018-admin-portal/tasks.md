@@ -73,7 +73,7 @@ description: "Task list for 018-admin-portal"
 
 ## Phase 5: User Story 4 - Quality (Priority: P2)
 
-- [ ] T023 [US4] [ai] Write tests over seeded prediction/feedback/LLM-call rows (level shares sum to 10000 bp, buckets, calibrated accuracy definition, integer cents, windows), then implement `quality/aggregates.py` + `QualityService.GetQualityStats` (research R8)
+- [x] T023 [US4] [ai] Write tests over seeded prediction/feedback/LLM-call rows (level shares sum to 10000 bp, buckets, calibrated accuracy definition, integer cents, windows), then implement `quality/aggregates.py` + `QualityService.GetQualityStats` (research R8)
 - [x] T024 [US4] [back] Write tests (AI down → 503; INV-9 contract scan of every admin response for synthetic user markers, phones, card shapes, amounts outside cost fields), then implement `quality.go` + `GET /admin/v1/quality` and the shared INV-9 test helper used by T011–T022 (FR-030, FR-051)
 
 ---

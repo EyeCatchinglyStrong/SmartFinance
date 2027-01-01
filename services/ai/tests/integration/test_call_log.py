@@ -1,19 +1,30 @@
 """The call log on real Postgres, written the way both roles write it."""
 
+import base64
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import grpc
 import pytest
 from pydantic import SecretStr
 
-from smartfinance.ai.v1 import classifier_pb2, classifier_pb2_grpc, types_pb2
+from smartfinance.ai.v1 import (
+    admin_pb2,
+    admin_pb2_grpc,
+    classifier_pb2,
+    classifier_pb2_grpc,
+    types_pb2,
+)
 from smartfinance_ai.config import Settings
+from smartfinance_ai.llm import LlmGateway, Price, ScriptedProvider, TokenBudget
 from smartfinance_ai.pipeline import Direction, Item
 from smartfinance_ai.pipeline.call_log import CallLogEntry, LabelCandidate
 from smartfinance_ai.server.app import build_components, build_server
 from smartfinance_ai.storage import Database, PostgresCallLog, migrate
 from smartfinance_ai.workers.app import build_handlers
+from smartfinance_ai.workers.events import FEEDBACK_SUBMITTED, CloudEvent
+from tests.quality.usage_contract import UsageContract
 from tests.retrieval.fakes import TrigramEmbedder
 
 pytestmark = pytest.mark.integration
@@ -36,20 +47,86 @@ def _settings(dsn: str, **kw: Any) -> Settings:
     return Settings(_env_file=None, postgres_dsn=SecretStr(dsn), **kw)
 
 
-def test_migration_is_applied_and_the_table_has_no_identifying_column(database: Database) -> None:
+@pytest.mark.parametrize(
+    "table", ["classification_log", "classify_calls", "llm_calls", "feedback_outcomes"]
+)
+def test_migration_is_applied_and_the_table_has_no_identifying_column(
+    database: Database, table: str
+) -> None:
     assert migrate(database) == []
 
     columns = {
-        row[0]
-        for row in _rows(
+        column
+        for name, column in _rows(
             database,
-            "SELECT column_name FROM information_schema.columns "
-            "WHERE table_schema = 'ai' AND table_name = 'classification_log'",
+            "SELECT table_name, column_name FROM information_schema.columns "
+            "WHERE table_schema = 'ai'",
         )
+        if name == table
     }
 
     assert "logged_at" in columns
     assert not columns & {"id", "item_id", "request_id", "job_id", "trace_id", "contributor"}
+
+
+class TestUsage(UsageContract):
+    """What the quality dashboard reads back (quality/aggregates.py)."""
+
+    @pytest.fixture
+    def log(self, database: Database) -> PostgresCallLog:
+        return PostgresCallLog(database)
+
+
+async def test_the_dashboard_reads_what_both_roles_logged(
+    database: Database, postgres_dsn: str
+) -> None:
+    """Requests and LLM calls of ai-api and the votes ai-worker took, over gRPC (018 T023)."""
+    answer = {"results": [{"ref": "0", "category_id": "food.cafe", "confidence": 1.0}]}
+    gateway = LlmGateway(
+        [ScriptedProvider([answer], name="primary")],  # 100 tokens in, 10 out
+        TokenBudget(1_000_000),
+        prices={"primary": Price.from_usd(Decimal("1"), Decimal("2"))},
+    )
+    settings = _settings(postgres_dsn, quality_min_accuracy=0.9)
+    worker, worker_components = build_handlers(settings, embedder=FakeE5())
+    components = build_components(settings, gateway, FakeE5())
+    assert components.call_log is not None
+    server, _ = build_server(components)
+    port = server.add_insecure_port("127.0.0.1:0")
+    await server.start()
+
+    async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
+        classifier = classifier_pb2_grpc.ClassifierServiceStub(channel)
+        for text in ("SNAPP", "فروشگاه ناشناس زرین"):
+            item = classifier_pb2.ClassifyItem(item_id="1", merchant_text=text)
+            await classifier.Classify(classifier_pb2.ClassifyRequest(items=[item]))
+        for voter, category in enumerate(("food.cafe", "food.cafe", "food.restaurant")):
+            vote = {
+                "merchantText": "فروشگاه ناشناس زرین",
+                "fromCategoryId": "food.cafe",
+                "toCategoryId": category,
+                "fromLevel": "llm",
+                "contributorHmac": base64.b64encode(bytes([voter]) * 32).decode(),
+            }
+            event = CloudEvent(f"vote-{voter}", "core", FEEDBACK_SUBMITTED, vote)
+            assert await worker.handle(event)
+            assert not await worker.handle(event)  # delivered again, counted once
+        components.call_log.flush()
+
+        stats = await admin_pb2_grpc.QualityServiceStub(channel).GetQualityStats(
+            admin_pb2.GetQualityStatsRequest(window=admin_pb2.QUALITY_WINDOW_24H)
+        )
+    await server.stop(None)
+
+    assert stats.healthy
+    assert stats.predictions_total == 2
+    assert (stats.offline_resolved_bp, stats.llm_share_bp) == (5_000, 5_000)
+    assert stats.calibrated_accuracy_bp == 6_667
+    assert stats.llm_cost_usd_cents == 12
+    assert stats.p95_latency_ms > 0
+    for built in (components, worker_components):
+        assert built.storage is not None
+        built.storage.close()
 
 
 async def test_grpc_call_is_logged_scrubbed(database: Database, postgres_dsn: str) -> None:
@@ -77,7 +154,7 @@ async def test_grpc_call_is_logged_scrubbed(database: Database, postgres_dsn: st
         )
     await server.stop(None)
 
-    assert components.call_log.flush() == 1
+    assert components.call_log.flush() == 2  # the item, and the request
 
     (row,) = _rows(
         database,
@@ -138,7 +215,7 @@ async def test_worker_purge_deletes_old_rows_only(database: Database, postgres_d
 
     purged = handlers.purge_expired(now)
 
-    assert purged["classification_log"] == 1
+    assert purged["call_log"] == 1
     assert len(_rows(database)) == 2
     components.storage.close()
 
@@ -176,7 +253,7 @@ async def test_turned_off_writes_nothing_but_old_rows_are_still_purged(
     await components.cascade.classify([Item("1", "SNAPP", Direction.DEBIT)])
     purged = handlers.purge_expired(now)
 
-    assert purged["classification_log"] == 1
+    assert purged["call_log"] == 1
     assert _rows(database) == []
     components.storage.close()
 
@@ -407,5 +484,5 @@ async def test_shorter_retention_is_honoured(database: Database, postgres_dsn: s
         ]
     )
 
-    assert handlers.purge_expired(now)["classification_log"] == 1
+    assert handlers.purge_expired(now)["call_log"] == 1
     components.storage.close()

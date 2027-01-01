@@ -17,7 +17,7 @@ import asyncio
 import logging
 import random
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -107,6 +107,8 @@ class LlmGateway:
         self._max_retries = max_retries
         self._backoff_s = backoff_s
         self._prices = dict(prices or {})
+        # Told of every answer: the schema it filled, the answer, and its cost in micro-cents.
+        self.on_answer: Callable[[str, CompletionResult, int], None] | None = None
         # By provider: what was spent since the last whole cent. Always less than one.
         self._uncounted: defaultdict[str, int] = defaultdict(int)
         self._in_flight: dict[str, asyncio.Future[CompletionResult]] = {}
@@ -220,17 +222,18 @@ class LlmGateway:
         # A provider that reports no usage still spent tokens; keep the estimate.
         self._budget.settle(estimate, result.total_tokens or estimate)
         LLM_BUDGET_REMAINING.set(self._budget.remaining)
-        self._account(result)
+        self._account(request.schema_name, result)
         return result
 
-    def _account(self, result: CompletionResult) -> None:
+    def _account(self, purpose: str, result: CompletionResult) -> None:
         LLM_TOKENS.labels(result.provider, "input").inc(result.input_tokens)
         LLM_TOKENS.labels(result.provider, "output").inc(result.output_tokens)
-        price = self._prices.get(result.provider)
-        if price is not None:
-            spent = self._uncounted[result.provider] + price.of(result)
-            cents, self._uncounted[result.provider] = divmod(spent, MICRO_CENTS)
-            LLM_COST.labels(result.provider).inc(cents)
+        cost = self._prices.get(result.provider, Price()).of(result)
+        spent = self._uncounted[result.provider] + cost
+        cents, self._uncounted[result.provider] = divmod(spent, MICRO_CENTS)
+        LLM_COST.labels(result.provider).inc(cents)
+        if self.on_answer is not None:
+            self.on_answer(purpose, result, cost)
 
     async def _route(self, request: CompletionRequest) -> CompletionResult:
         providers, breakers, max_retries = self._providers, self._breakers, self._max_retries

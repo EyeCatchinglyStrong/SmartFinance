@@ -106,23 +106,28 @@ class OperatingReport:
 class Targets:
     """Operating limits to alert on, the counterpart of ``evals.metrics.Gates``.
 
-    Both are off by default: what is acceptable depends on the deployment, and a
+    All are off by default: what is acceptable depends on the deployment, and a
     number invented here would alert on nothing or on everything.
     """
 
     max_llm_share: float | None = None
     max_uncategorized_rate: float | None = None
+    min_accuracy: float | None = None
 
-    def failures(self, report: OperatingReport) -> list[str]:
+    def failures(self, report: OperatingReport, accuracy: float | None = None) -> list[str]:
+        """``accuracy`` comes from feedback, not from the call log. None: not measured."""
         checks = [
             ("llm_share", report.llm_share, self.max_llm_share),
             ("uncategorized_rate", report.uncategorized_rate, self.max_uncategorized_rate),
         ]
-        return [
-            f"{name} {value:.3f} vs target {target:.3f}"
+        failed = [
+            (name, value, target)
             for name, value, target in checks
             if target is not None and value > target
         ]
+        if self.min_accuracy is not None and accuracy is not None and accuracy < self.min_accuracy:
+            failed.append(("accuracy", accuracy, self.min_accuracy))
+        return [f"{name} {value:.3f} vs target {target:.3f}" for name, value, target in failed]
 
 
 def compute_operating_report(
