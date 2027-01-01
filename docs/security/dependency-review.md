@@ -69,9 +69,11 @@ CVE-2025-0000 exp:2027-01-31
 
 ## 5. Reviewed findings
 
-One row per finding that was reviewed, fixed or suppressed. Newest first. This table starts
-empty.
+One row per finding that was reviewed, fixed or suppressed. Newest first.
 
 | Date | Scanner | Advisory | Package and version | Decision | Owner | Expires | Link |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2027-01-02 | semgrep 1.186, `p/security-audit` | `dynamic-urllib-use-detected` | `services/ai/scripts/e2e_smoke.py` | False positive, kept: both URLs it is called with are constants in the same file, on 127.0.0.1 | Roham Izadidoost | | 001/T095 |
+
+`p/python` and `p/secrets` found nothing in `services/ai` on that day (295 files). semgrep skips
+`tests/` unless `.semgrepignore` says otherwise, so the tests were scanned separately.
