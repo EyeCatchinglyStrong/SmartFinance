@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class InboxWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        if (runAttemptCount >= 5) return Result.failure()
+        // WorkManager starts at zero. Allow the initial run plus five retries.
+        if (runAttemptCount > 5) return Result.failure()
         val completed = CountDownLatch(1)
         val succeeded = AtomicBoolean(false)
         var engine: FlutterEngine? = null
