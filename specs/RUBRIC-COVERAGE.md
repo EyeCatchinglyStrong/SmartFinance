@@ -69,7 +69,7 @@ Last audited: 2026-11-24 (`021/T012`, `main@4de99bf`). Status: **Done** (all DoD
 | 49 | NFR documentation | 5 | 020 | Done | [`docs/architecture/nfr.md`](../docs/architecture/nfr.md) |
 | 50 | Performance report | 5 | 020 | Done | [`docs/performance/report.md`](../docs/performance/report.md), [`perf/report/build.py`](../perf/report/build.py), Go `testing.B` micro-benchmarks |
 | 51 | API metrics monitoring | 4 | 020 + 019 | Partial | `observability.Registry`, `:9090/metrics`, `middleware.Metrics`, [`docs/ops/observability.md`](../docs/ops/observability.md), `deploy/compose/observability/` landed; Gap: k3s Grafana alerts (`019`, `Mahziar`) |
-| 52 | Coverage reporting (HTML, ≥ 80% critical, Codecov) | 3 | 001 + 002 | Partial | Go `coverage-gate.sh` + HTML artifact in CI + AI coverage reporting (`sprint2/Ai/chore/coverage-reporting`); Gap: Codecov upload |
+| 52 | Coverage reporting (HTML, ≥ 80% critical, Codecov) | 3 | 001 + 002 | Partial | Go `coverage-gate.sh`; AI `make -C services/ai test`: ≥ 80% in total and in each package, HTML artifact in CI, modules below it justified in `services/ai/README.md#test-coverage`. Gap: Codecov refuses the uploads until the repository secret `CODECOV_TOKEN` is set |
 | 53 | Test documentation | 3 | 001 | Done | [`docs/testing/strategy.md`](../docs/testing/strategy.md) |
 | 54 | Release tags, semver, changelog, image tags aligned | 3 | 002 | Partial | Release workflow in `.github/workflows/` |
 | 55 | Rate limiting (429, Redis, headers) | 3 | 005, 010, 013, 016, 017, 018 | Partial | Per-device & per-provider limiters with 429 + `Retry-After` in `005` (`otp/redisstore`, `auth_otp_controller.go`), `010`, `013`, `016`, `017`, `018`; Gap: `005` Redis GCRA limiter (`T007`) |

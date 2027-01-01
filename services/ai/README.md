@@ -645,8 +645,9 @@ changes to `services/ai/**` or `proto/**`:
 
 `make test` writes three reports from one run: the terminal table, `htmlcov/index.html`
 to read a module line by line, and `coverage.xml` for Codecov. Branch coverage is on, so
-a half-taken `if` counts as a miss. The run fails below `COV_MIN`, 80% by default
-(`make test COV_MIN=90` to hold a higher bar); it stands at 87.8%.
+a half-taken `if` counts as a miss. The run fails below `COV_MIN`, 80% by default, and so
+does each package of `COV_PACKAGES` on its own, because a good average can hide one bad
+package. Those are all packages except `storage/` and `workers/`.
 
 CI publishes all three. The `check` job puts a per-file table in the run summary and
 `htmlcov/` in the `coverage-html` artifact, so the report is readable without installing
@@ -659,32 +660,25 @@ ignored (`fail_ci_if_error: false`), and the summary and artifact do not depend 
 
 ### What the unit run does not cover, and why
 
-These sit below 80% on `make test` alone, with no services and no embedding model. Each
-is covered somewhere else rather than untested:
+These modules sit below 80% on `make test` alone, with no services and no embedding model.
+Each is covered somewhere else rather than untested. The run summary has the current number
+of each.
 
-| Module | Unit | Covered instead by |
-|--------|-----:|--------------------|
-| `storage/postgres.py` | 35% | `tests/integration/test_storage.py`, `test_call_log.py`, `test_admin.py`: real SQL against Postgres + pgvector, including the call-log aggregations `report`, `drift`, and `label-queue` read through |
-| `workers/app.py` | 35% | `tests/integration/test_worker.py`: the `ai-worker` composition root and the RabbitMQ topology it declares |
-| `evals/runner.py` | 38% | the `eval` job, where `make eval` drives it across `evals/datasets` |
-| `storage/database.py` | 40% | `tests/integration`: a psycopg pool needs a server to pool connections to |
-| `retrieval/embedding.py` | 56% | `tests/retrieval/test_embedding.py`, skipped until `make model` fetches the 118 MB ONNX export. CI's `check` job does fetch it, so CI measures this higher than a bare local run |
-| `__main__.py` | 63% | `make e2e`: `serve`, `worker`, and `migrate` are process entry points, not functions a unit test can call |
-| `storage/redis_cache.py` | 65% | `tests/integration/test_storage.py` against a real Redis |
-| `server/app.py` | 65% | `make e2e` (`scripts/e2e_smoke.py`): `serve()` is port binding, SIGTERM, and the 5 s drain, which need a live process to observe |
-| `workers/consumer.py` | 75% | `tests/integration/test_worker.py`: the retry ladder and the DLQ need a real broker to redeliver |
-| `__init__.py` | 67% | nothing, and it does not need it: two lines of `PackageNotFoundError` fallback for an uninstalled source tree |
+| Module | Covered instead by |
+|--------|--------------------|
+| `storage/` | `tests/integration`: real SQL against Postgres + pgvector, a pool that needs a server, a real Redis. That job holds this package to the same 80% (`make cov-packages COV_PACKAGES=storage`) |
+| `workers/app.py` | `tests/integration/test_worker.py`: the `ai-worker` composition root and the RabbitMQ topology it declares |
+| `workers/consumer.py` | `tests/integration/test_worker.py`: the retry ladder and the DLQ need a real broker to redeliver. Each of the two runs reaches nearly 80% of `workers/`, in different places; both together reach 90% |
+| `evals/runner.py` | the `eval` job, where `make eval` drives it across `evals/datasets` |
+| `retrieval/embedding.py` | `tests/retrieval/test_embedding.py`, skipped until `make model` fetches the 118 MB ONNX export. CI's `check` job does fetch it, so CI measures this higher than a bare local run |
+| `__main__.py` | `make e2e`: `serve`, `worker`, and `migrate` are process entry points, not functions a unit test can call |
+| `__init__.py` | nothing, and it does not need it: two lines of `PackageNotFoundError` fallback for an uninstalled source tree |
 
 One rule produces that whole list: where behaviour *is* a socket, a signal, or a process
 boundary, it is tested against the real thing in `integration` or `e2e` instead of being
 mocked here, because a mock of those proves only that the mock was called. Coverage is
-read per layer for the same reason - a single repository-wide number would average the
+read per package for the same reason - a single repository-wide number would average the
 cascade together with a connection pool.
-
-Where the decisions actually live, the unit run is strict: all 44 modules across
-`pipeline/`, `quality/`, `privacy/`, `normalization/`, `knowledge/`, `learning/`,
-`induction/`, `llm/`, `rag/`, `search/`, and `observability/` are at 87% or better, and
-24 of them are at 100%.
 
 ## Branches
 

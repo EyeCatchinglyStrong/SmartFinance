@@ -181,10 +181,11 @@ jobs:
       - run: make sync
       # Measured as well: storage/ and workers/ talk to Postgres, Redis, and RabbitMQ,
       # so the unit run cannot reach them and this job is where their coverage comes
-      # from. No floor here - these tests exercise one slice of the service on purpose.
+      # from. No floor for the total - these tests exercise one slice on purpose.
       - run: >-
           uv run pytest tests/integration
           --cov --cov-report=xml:coverage.integration.xml --cov-fail-under=0
+      - run: make cov-packages COV_PACKAGES=storage
       - uses: codecov/codecov-action@v5
         if: ${{ !cancelled() }}
         with:

@@ -146,7 +146,7 @@ make run-core-api
 | 49 | NFR documentation | 5 | `docs/architecture/nfr.md` | Ready |
 | 50 | Performance report | 5 | `docs/performance/report.md`, `perf/report/build.py` | Ready |
 | 51 | API metrics monitoring | 4 | `:9090/metrics`, `observability.Registry`, `docs/ops/observability.md` | Ready (API metrics); Grafana `019` pending |
-| 52 | Coverage reporting | 3 | `services/core/scripts/coverage-gate.sh` | Partial (Go ready; AI Codecov pending) |
+| 52 | Coverage reporting | 3 | `services/core/scripts/coverage-gate.sh`, `make -C services/ai test` | Partial (Go and AI ready; `CODECOV_TOKEN` is missing) |
 | 53 | Test documentation | 3 | `docs/testing/strategy.md` | Ready |
 | 54 | Release tags & semver | 3 | `.github/workflows/` | Partial |
 | 55 | Rate limiting | 3 | `crypto_controller.go`, `admin_auth_controller.go`, `spaces`, `sync` | Partial (`005` Redis limiter pending) |
