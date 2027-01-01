@@ -203,6 +203,10 @@ of them run, or one that does not read its own samples. What is left goes out wi
 invented messages as fixtures. The proposal, its provenance, and the `template.proposed` event
 are one transaction. Nothing is published here: an admin tests, edits, and signs it.
 
+The engines are core's and the phone's; here is only a port of them. Both are tested with
+`testdata/template-proposal-vectors.json`, which holds proposals made by this code. A test fails
+when it is out of date; `uv run python -m tests.induction.engine_vectors` writes it again.
+
 A format that gave no template is tried again once twice as many devices sent it, and a rejected
 one is left alone for 30 days. While the LLM is away the formats wait, and none is refused.
 `template_proposals_total{outcome}` counts what came of each.
