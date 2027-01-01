@@ -38,10 +38,14 @@ type QualityStats struct {
 	Warning             *string `json:"warning,omitempty"`
 }
 
+// maxClusterSamples is the highest limit ListClusterSamplesRequest allows.
+const maxClusterSamples = 10
+
 // AIAdminClient abstracts gRPC calls to the AI service for cluster samples, proposal rejection, and quality stats.
 type AIAdminClient interface {
 	ListClusterSamples(ctx context.Context, clusterID string, limit int) ([]ClusterSample, error)
-	RejectProposal(ctx context.Context, clusterID, reason string) error
+	// RejectProposal takes the id the AI service gave the proposal. It finds the cluster by it.
+	RejectProposal(ctx context.Context, proposalID, reason string) error
 	GetQualityStats(ctx context.Context, windowDays int) (*QualityStats, error)
 }
 
@@ -85,7 +89,7 @@ func (s *ProposalService) GetSamples(ctx context.Context, proposalID uuidv7.UUID
 	if s.ai == nil {
 		return nil, ErrAIUnavailable
 	}
-	samples, err := s.ai.ListClusterSamples(ctx, p.ClusterID, 20)
+	samples, err := s.ai.ListClusterSamples(ctx, p.ClusterID, maxClusterSamples)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
 	}
@@ -93,12 +97,11 @@ func (s *ProposalService) GetSamples(ctx context.Context, proposalID uuidv7.UUID
 }
 
 func (s *ProposalService) RejectProposal(ctx context.Context, actorID, proposalID uuidv7.UUID, reason string) error {
-	p, err := s.repo.GetProposal(ctx, proposalID)
-	if err != nil {
+	if _, err := s.repo.GetProposal(ctx, proposalID); err != nil {
 		return err
 	}
 	if s.ai != nil {
-		if err := s.ai.RejectProposal(ctx, p.ClusterID, reason); err != nil {
+		if err := s.ai.RejectProposal(ctx, proposalID.String(), reason); err != nil {
 			return fmt.Errorf("%w: %v", ErrAIUnavailable, err)
 		}
 	}
@@ -135,63 +138,79 @@ func (s *ProposalService) GetQuality(ctx context.Context, windowDays int) (*Qual
 	return stats, nil
 }
 
-// TemplateProposedEvent represents the RabbitMQ event payload emitted by AI induction.
+// TemplateProposedEvent is the protojson form of smartfinance.ai.v1.TemplateProposed.
 type TemplateProposedEvent struct {
-	ProposalID      string          `json:"proposal_id"`
-	ClusterID       string          `json:"cluster_id"`
-	BankID          string          `json:"bank_id"`
-	BaseTemplateID  *string         `json:"base_template_id,omitempty"`
-	CurrentPattern  *string         `json:"current_pattern,omitempty"`
-	ProposedPattern string          `json:"proposed_pattern"`
-	ProposedYAML    string          `json:"proposed_yaml"`
-	ClusterDevices  int             `json:"cluster_devices"`
-	Provenance      json.RawMessage `json:"provenance"`
+	ProposalID      string `json:"proposalId"`
+	ClusterID       string `json:"clusterId"`
+	BankID          string `json:"bankId"`
+	BaseTemplateID  string `json:"baseTemplateId"` // empty for a new template
+	ProposedPattern string `json:"proposedPattern"`
+	ProposedYAML    string `json:"proposedYaml"`
+	ClusterDevices  int    `json:"clusterDevices"`
+	Provenance      struct {
+		Level                  string `json:"level"`
+		ModelID                string `json:"modelId"`
+		PromptVersion          string `json:"promptVersion"`
+		CalibratedConfidenceBP int    `json:"calibratedConfidenceBp"`
+	} `json:"provenance"`
 }
 
-// HandleTemplateProposed processes a template.proposed event idempotently via processed_events.
+// storedProvenance is what core.template_proposals keeps and the admin API shows (INV-6).
+type storedProvenance struct {
+	Level                  string `json:"level"`
+	ModelID                string `json:"model_id"`
+	PromptVersion          string `json:"prompt_version"`
+	CalibratedConfidenceBP int    `json:"calibrated_confidence_bp"`
+}
+
+// HandleTemplateProposed stores the proposal of a template.proposed event. The broker may
+// deliver an event twice: storing a proposal again changes nothing, and the event is marked
+// as processed only once the proposal is stored, so a failure in between is retried.
 func (s *ProposalService) HandleTemplateProposed(ctx context.Context, eventID uuidv7.UUID, raw []byte) error {
 	var ev TemplateProposedEvent
 	if err := json.Unmarshal(raw, &ev); err != nil {
 		return fmt.Errorf("malformed template.proposed payload: %w", err)
 	}
-	if ev.ClusterID == "" || ev.BankID == "" || ev.ProposedPattern == "" || ev.ProposedYAML == "" {
+	if ev.ProposalID == "" || ev.ClusterID == "" || ev.BankID == "" || ev.ProposedPattern == "" || ev.ProposedYAML == "" {
 		return errors.New("malformed template.proposed payload: missing required fields")
 	}
-	propID := uuidv7.New()
-	if ev.ProposalID != "" {
-		parsed, err := uuidv7.Parse(ev.ProposalID)
-		if err != nil {
-			return fmt.Errorf("malformed proposal_id: %w", err)
-		}
-		propID = parsed
+	proposalID, err := uuidv7.Parse(ev.ProposalID)
+	if err != nil {
+		return fmt.Errorf("malformed proposal_id: %w", err)
 	}
 	if s.processed != nil {
-		exists, err := s.processed.Exists(ctx, eventID.String(), "template_proposed")
+		seen, err := s.processed.Exists(ctx, eventID.String(), "template_proposed")
 		if err != nil {
 			return err
 		}
-		if exists {
+		if seen {
 			return nil
 		}
-		if err := s.processed.Record(ctx, eventID.String(), "template_proposed"); err != nil {
-			return err
-		}
 	}
-	prov := ev.Provenance
-	if len(prov) == 0 {
-		prov = []byte(`{}`)
+	provenance, err := json.Marshal(storedProvenance(ev.Provenance))
+	if err != nil {
+		return fmt.Errorf("encode provenance: %w", err)
 	}
-	return s.repo.UpsertProposal(ctx, &entities.TemplateProposal{
-		ID:              propID,
+	var baseTemplateID *string
+	if ev.BaseTemplateID != "" {
+		baseTemplateID = &ev.BaseTemplateID
+	}
+	if err := s.repo.UpsertProposal(ctx, &entities.TemplateProposal{
+		ID:              proposalID,
 		ClusterID:       ev.ClusterID,
 		BankID:          ev.BankID,
-		BaseTemplateID:  ev.BaseTemplateID,
-		CurrentPattern:  ev.CurrentPattern,
+		BaseTemplateID:  baseTemplateID,
 		ProposedPattern: ev.ProposedPattern,
 		ProposedYAML:    ev.ProposedYAML,
 		ClusterDevices:  ev.ClusterDevices,
-		ProvenanceJSON:  prov,
+		ProvenanceJSON:  provenance,
 		Status:          "open",
 		CreatedAt:       s.now().UTC(),
-	})
+	}); err != nil {
+		return err
+	}
+	if s.processed == nil {
+		return nil
+	}
+	return s.processed.Record(ctx, eventID.String(), "template_proposed")
 }
