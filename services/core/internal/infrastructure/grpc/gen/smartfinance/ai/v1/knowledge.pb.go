@@ -463,6 +463,297 @@ func (x *SemanticSearchResponse) GetModelId() string {
 	return ""
 }
 
+type InterpretLedgerQueryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Free text in Persian or English. At most 200 characters are used.
+	Query  string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	Locale string `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
+	// The user's day as YYYY-MM-DD in the Jalali calendar, for phrases such as "last month".
+	TodayJalali string `protobuf:"bytes,3,opt,name=today_jalali,json=todayJalali,proto3" json:"today_jalali,omitempty"`
+	// Taxonomy version the caller can display.
+	TaxonomyVersion int32 `protobuf:"varint,4,opt,name=taxonomy_version,json=taxonomyVersion,proto3" json:"taxonomy_version,omitempty"`
+	// Correlation id for logs and traces.
+	RequestId string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// False answers from retrieval and rules alone, for a caller whose LLM budget is spent.
+	// Absent means yes, as in ClassifyRequest.
+	AllowLlm      *bool `protobuf:"varint,6,opt,name=allow_llm,json=allowLlm,proto3,oneof" json:"allow_llm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InterpretLedgerQueryRequest) Reset() {
+	*x = InterpretLedgerQueryRequest{}
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InterpretLedgerQueryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InterpretLedgerQueryRequest) ProtoMessage() {}
+
+func (x *InterpretLedgerQueryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InterpretLedgerQueryRequest.ProtoReflect.Descriptor instead.
+func (*InterpretLedgerQueryRequest) Descriptor() ([]byte, []int) {
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *InterpretLedgerQueryRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryRequest) GetTodayJalali() string {
+	if x != nil {
+		return x.TodayJalali
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryRequest) GetTaxonomyVersion() int32 {
+	if x != nil {
+		return x.TaxonomyVersion
+	}
+	return 0
+}
+
+func (x *InterpretLedgerQueryRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryRequest) GetAllowLlm() bool {
+	if x != nil && x.AllowLlm != nil {
+		return *x.AllowLlm
+	}
+	return false
+}
+
+// A transaction matches when it passes every part that is set. Within a list one entry is
+// enough.
+type LedgerFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A parent id such as "food" stands for all its leaves.
+	CategoryIds []string `protobuf:"bytes,1,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	// Merchants the query names. Their category is not repeated in category_ids, because the
+	// user may have filed the merchant elsewhere.
+	Merchants []*MerchantMatch `protobuf:"bytes,2,rep,name=merchants,proto3" json:"merchants,omitempty"`
+	// "debit", "credit", or empty for both.
+	Direction string `protobuf:"bytes,3,opt,name=direction,proto3" json:"direction,omitempty"`
+	// First and last day, both included, as YYYY-MM-DD in the Jalali calendar. Empty: no limit.
+	JalaliFrom string `protobuf:"bytes,4,opt,name=jalali_from,json=jalaliFrom,proto3" json:"jalali_from,omitempty"`
+	JalaliTo   string `protobuf:"bytes,5,opt,name=jalali_to,json=jalaliTo,proto3" json:"jalali_to,omitempty"`
+	// Rials (INV-7), both included. 0: no limit.
+	AmountMinMinor int64 `protobuf:"varint,6,opt,name=amount_min_minor,json=amountMinMinor,proto3" json:"amount_min_minor,omitempty"`
+	AmountMaxMinor int64 `protobuf:"varint,7,opt,name=amount_max_minor,json=amountMaxMinor,proto3" json:"amount_max_minor,omitempty"`
+	// Words to look for in a row's text. Only what no other part covers: the row of a café
+	// seldom says "coffee".
+	TextTerms     []string `protobuf:"bytes,8,rep,name=text_terms,json=textTerms,proto3" json:"text_terms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LedgerFilter) Reset() {
+	*x = LedgerFilter{}
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LedgerFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LedgerFilter) ProtoMessage() {}
+
+func (x *LedgerFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LedgerFilter.ProtoReflect.Descriptor instead.
+func (*LedgerFilter) Descriptor() ([]byte, []int) {
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *LedgerFilter) GetCategoryIds() []string {
+	if x != nil {
+		return x.CategoryIds
+	}
+	return nil
+}
+
+func (x *LedgerFilter) GetMerchants() []*MerchantMatch {
+	if x != nil {
+		return x.Merchants
+	}
+	return nil
+}
+
+func (x *LedgerFilter) GetDirection() string {
+	if x != nil {
+		return x.Direction
+	}
+	return ""
+}
+
+func (x *LedgerFilter) GetJalaliFrom() string {
+	if x != nil {
+		return x.JalaliFrom
+	}
+	return ""
+}
+
+func (x *LedgerFilter) GetJalaliTo() string {
+	if x != nil {
+		return x.JalaliTo
+	}
+	return ""
+}
+
+func (x *LedgerFilter) GetAmountMinMinor() int64 {
+	if x != nil {
+		return x.AmountMinMinor
+	}
+	return 0
+}
+
+func (x *LedgerFilter) GetAmountMaxMinor() int64 {
+	if x != nil {
+		return x.AmountMaxMinor
+	}
+	return 0
+}
+
+func (x *LedgerFilter) GetTextTerms() []string {
+	if x != nil {
+		return x.TextTerms
+	}
+	return nil
+}
+
+type InterpretLedgerQueryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty when the query does not say which transactions it means.
+	Filter *LedgerFilter `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	// The filter in Persian words, built from it and not by the LLM: «کافه و کافی‌شاپ، مهر ۱۴۰۵».
+	ExplanationFa string `protobuf:"bytes,2,opt,name=explanation_fa,json=explanationFa,proto3" json:"explanation_fa,omitempty"`
+	// 0 to 1. How far to trust the filter as a whole.
+	Confidence float32 `protobuf:"fixed32,3,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	// Provenance (INV-6): the LLM, the embedding model when the LLM did not answer, or "rules"
+	// when dates, amounts, and words from the catalog were all there was to read.
+	ModelId string `protobuf:"bytes,4,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	// Empty when the LLM did not answer.
+	PromptVersion string `protobuf:"bytes,5,opt,name=prompt_version,json=promptVersion,proto3" json:"prompt_version,omitempty"`
+	// The category ids and merchant keys the choice was made from.
+	RetrievedIds  []string `protobuf:"bytes,6,rep,name=retrieved_ids,json=retrievedIds,proto3" json:"retrieved_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InterpretLedgerQueryResponse) Reset() {
+	*x = InterpretLedgerQueryResponse{}
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InterpretLedgerQueryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InterpretLedgerQueryResponse) ProtoMessage() {}
+
+func (x *InterpretLedgerQueryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InterpretLedgerQueryResponse.ProtoReflect.Descriptor instead.
+func (*InterpretLedgerQueryResponse) Descriptor() ([]byte, []int) {
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *InterpretLedgerQueryResponse) GetFilter() *LedgerFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *InterpretLedgerQueryResponse) GetExplanationFa() string {
+	if x != nil {
+		return x.ExplanationFa
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryResponse) GetConfidence() float32 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+func (x *InterpretLedgerQueryResponse) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryResponse) GetPromptVersion() string {
+	if x != nil {
+		return x.PromptVersion
+	}
+	return ""
+}
+
+func (x *InterpretLedgerQueryResponse) GetRetrievedIds() []string {
+	if x != nil {
+		return x.RetrievedIds
+	}
+	return nil
+}
+
 type AnswerRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Free text in Persian or English. At most 300 characters are used.
@@ -475,7 +766,7 @@ type AnswerRequest struct {
 
 func (x *AnswerRequest) Reset() {
 	*x = AnswerRequest{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[7]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +778,7 @@ func (x *AnswerRequest) String() string {
 func (*AnswerRequest) ProtoMessage() {}
 
 func (x *AnswerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[7]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +791,7 @@ func (x *AnswerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerRequest.ProtoReflect.Descriptor instead.
 func (*AnswerRequest) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{7}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AnswerRequest) GetQuestion() string {
@@ -529,7 +820,7 @@ type Citation struct {
 
 func (x *Citation) Reset() {
 	*x = Citation{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[8]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -541,7 +832,7 @@ func (x *Citation) String() string {
 func (*Citation) ProtoMessage() {}
 
 func (x *Citation) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[8]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,7 +845,7 @@ func (x *Citation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Citation.ProtoReflect.Descriptor instead.
 func (*Citation) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{8}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Citation) GetDocId() string {
@@ -596,7 +887,7 @@ type AnswerResponse struct {
 
 func (x *AnswerResponse) Reset() {
 	*x = AnswerResponse{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[9]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -608,7 +899,7 @@ func (x *AnswerResponse) String() string {
 func (*AnswerResponse) ProtoMessage() {}
 
 func (x *AnswerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[9]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -621,7 +912,7 @@ func (x *AnswerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerResponse.ProtoReflect.Descriptor instead.
 func (*AnswerResponse) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{9}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AnswerResponse) GetAnswer() string {
@@ -678,7 +969,7 @@ type ListConflictsRequest struct {
 
 func (x *ListConflictsRequest) Reset() {
 	*x = ListConflictsRequest{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[10]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -690,7 +981,7 @@ func (x *ListConflictsRequest) String() string {
 func (*ListConflictsRequest) ProtoMessage() {}
 
 func (x *ListConflictsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[10]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -703,7 +994,7 @@ func (x *ListConflictsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConflictsRequest.ProtoReflect.Descriptor instead.
 func (*ListConflictsRequest) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{10}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListConflictsRequest) GetLimit() int32 {
@@ -731,7 +1022,7 @@ type CategoryVotes struct {
 
 func (x *CategoryVotes) Reset() {
 	*x = CategoryVotes{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[11]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -743,7 +1034,7 @@ func (x *CategoryVotes) String() string {
 func (*CategoryVotes) ProtoMessage() {}
 
 func (x *CategoryVotes) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[11]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -756,7 +1047,7 @@ func (x *CategoryVotes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CategoryVotes.ProtoReflect.Descriptor instead.
 func (*CategoryVotes) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{11}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CategoryVotes) GetCategoryId() string {
@@ -787,7 +1078,7 @@ type MerchantConflict struct {
 
 func (x *MerchantConflict) Reset() {
 	*x = MerchantConflict{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[12]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +1090,7 @@ func (x *MerchantConflict) String() string {
 func (*MerchantConflict) ProtoMessage() {}
 
 func (x *MerchantConflict) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[12]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +1103,7 @@ func (x *MerchantConflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MerchantConflict.ProtoReflect.Descriptor instead.
 func (*MerchantConflict) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{12}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MerchantConflict) GetMerchantKey() string {
@@ -854,7 +1145,7 @@ type ListConflictsResponse struct {
 
 func (x *ListConflictsResponse) Reset() {
 	*x = ListConflictsResponse{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[13]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -866,7 +1157,7 @@ func (x *ListConflictsResponse) String() string {
 func (*ListConflictsResponse) ProtoMessage() {}
 
 func (x *ListConflictsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[13]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +1170,7 @@ func (x *ListConflictsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConflictsResponse.ProtoReflect.Descriptor instead.
 func (*ListConflictsResponse) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{13}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListConflictsResponse) GetConflicts() []*MerchantConflict {
@@ -911,7 +1202,7 @@ type ResolveConflictRequest struct {
 
 func (x *ResolveConflictRequest) Reset() {
 	*x = ResolveConflictRequest{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[14]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -923,7 +1214,7 @@ func (x *ResolveConflictRequest) String() string {
 func (*ResolveConflictRequest) ProtoMessage() {}
 
 func (x *ResolveConflictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[14]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -936,7 +1227,7 @@ func (x *ResolveConflictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveConflictRequest.ProtoReflect.Descriptor instead.
 func (*ResolveConflictRequest) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{14}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ResolveConflictRequest) GetMerchantKey() string {
@@ -980,7 +1271,7 @@ type ResolveConflictResponse struct {
 
 func (x *ResolveConflictResponse) Reset() {
 	*x = ResolveConflictResponse{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[15]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -992,7 +1283,7 @@ func (x *ResolveConflictResponse) String() string {
 func (*ResolveConflictResponse) ProtoMessage() {}
 
 func (x *ResolveConflictResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[15]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1005,7 +1296,7 @@ func (x *ResolveConflictResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveConflictResponse.ProtoReflect.Descriptor instead.
 func (*ResolveConflictResponse) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{15}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ResolveConflictResponse) GetResolved() bool {
@@ -1033,7 +1324,7 @@ type RevertPromotionRequest struct {
 
 func (x *RevertPromotionRequest) Reset() {
 	*x = RevertPromotionRequest{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[16]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1045,7 +1336,7 @@ func (x *RevertPromotionRequest) String() string {
 func (*RevertPromotionRequest) ProtoMessage() {}
 
 func (x *RevertPromotionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[16]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1058,7 +1349,7 @@ func (x *RevertPromotionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertPromotionRequest.ProtoReflect.Descriptor instead.
 func (*RevertPromotionRequest) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{16}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RevertPromotionRequest) GetMerchantKey() string {
@@ -1090,7 +1381,7 @@ type RevertPromotionResponse struct {
 
 func (x *RevertPromotionResponse) Reset() {
 	*x = RevertPromotionResponse{}
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[17]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1102,7 +1393,7 @@ func (x *RevertPromotionResponse) String() string {
 func (*RevertPromotionResponse) ProtoMessage() {}
 
 func (x *RevertPromotionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[17]
+	mi := &file_smartfinance_ai_v1_knowledge_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1115,7 +1406,7 @@ func (x *RevertPromotionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertPromotionResponse.ProtoReflect.Descriptor instead.
 func (*RevertPromotionResponse) Descriptor() ([]byte, []int) {
-	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{17}
+	return file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RevertPromotionResponse) GetReverted() bool {
@@ -1178,7 +1469,37 @@ const file_smartfinance_ai_v1_knowledge_proto_rawDesc = "" +
 	"categories\x18\x01 \x03(\v2!.smartfinance.ai.v1.CategoryMatchR\n" +
 	"categories\x12?\n" +
 	"\tmerchants\x18\x02 \x03(\v2!.smartfinance.ai.v1.MerchantMatchR\tmerchants\x12\x19\n" +
-	"\bmodel_id\x18\x03 \x01(\tR\amodelId\"J\n" +
+	"\bmodel_id\x18\x03 \x01(\tR\amodelId\"\xe8\x01\n" +
+	"\x1bInterpretLedgerQueryRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x16\n" +
+	"\x06locale\x18\x02 \x01(\tR\x06locale\x12!\n" +
+	"\ftoday_jalali\x18\x03 \x01(\tR\vtodayJalali\x12)\n" +
+	"\x10taxonomy_version\x18\x04 \x01(\x05R\x0ftaxonomyVersion\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\x12 \n" +
+	"\tallow_llm\x18\x06 \x01(\bH\x00R\ballowLlm\x88\x01\x01B\f\n" +
+	"\n" +
+	"_allow_llm\"\xc1\x02\n" +
+	"\fLedgerFilter\x12!\n" +
+	"\fcategory_ids\x18\x01 \x03(\tR\vcategoryIds\x12?\n" +
+	"\tmerchants\x18\x02 \x03(\v2!.smartfinance.ai.v1.MerchantMatchR\tmerchants\x12\x1c\n" +
+	"\tdirection\x18\x03 \x01(\tR\tdirection\x12\x1f\n" +
+	"\vjalali_from\x18\x04 \x01(\tR\n" +
+	"jalaliFrom\x12\x1b\n" +
+	"\tjalali_to\x18\x05 \x01(\tR\bjalaliTo\x12(\n" +
+	"\x10amount_min_minor\x18\x06 \x01(\x03R\x0eamountMinMinor\x12(\n" +
+	"\x10amount_max_minor\x18\a \x01(\x03R\x0eamountMaxMinor\x12\x1d\n" +
+	"\n" +
+	"text_terms\x18\b \x03(\tR\ttextTerms\"\x86\x02\n" +
+	"\x1cInterpretLedgerQueryResponse\x128\n" +
+	"\x06filter\x18\x01 \x01(\v2 .smartfinance.ai.v1.LedgerFilterR\x06filter\x12%\n" +
+	"\x0eexplanation_fa\x18\x02 \x01(\tR\rexplanationFa\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x03 \x01(\x02R\n" +
+	"confidence\x12\x19\n" +
+	"\bmodel_id\x18\x04 \x01(\tR\amodelId\x12%\n" +
+	"\x0eprompt_version\x18\x05 \x01(\tR\rpromptVersion\x12#\n" +
+	"\rretrieved_ids\x18\x06 \x03(\tR\fretrievedIds\"J\n" +
 	"\rAnswerRequest\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x1d\n" +
 	"\n" +
@@ -1230,10 +1551,11 @@ const file_smartfinance_ai_v1_knowledge_proto_rawDesc = "" +
 	"\breverted\x18\x01 \x01(\bR\breverted\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\tR\n" +
 	"categoryId\x12-\n" +
-	"\x12dictionary_version\x18\x03 \x01(\x03R\x11dictionaryVersion2\xc1\x02\n" +
+	"\x12dictionary_version\x18\x03 \x01(\x03R\x11dictionaryVersion2\xbc\x03\n" +
 	"\x10KnowledgeService\x12s\n" +
 	"\x12GetDictionaryDelta\x12-.smartfinance.ai.v1.GetDictionaryDeltaRequest\x1a..smartfinance.ai.v1.GetDictionaryDeltaResponse\x12g\n" +
-	"\x0eSemanticSearch\x12).smartfinance.ai.v1.SemanticSearchRequest\x1a*.smartfinance.ai.v1.SemanticSearchResponse\x12O\n" +
+	"\x0eSemanticSearch\x12).smartfinance.ai.v1.SemanticSearchRequest\x1a*.smartfinance.ai.v1.SemanticSearchResponse\x12y\n" +
+	"\x14InterpretLedgerQuery\x12/.smartfinance.ai.v1.InterpretLedgerQueryRequest\x1a0.smartfinance.ai.v1.InterpretLedgerQueryResponse\x12O\n" +
 	"\x06Answer\x12!.smartfinance.ai.v1.AnswerRequest\x1a\".smartfinance.ai.v1.AnswerResponse2\xd5\x02\n" +
 	"\x15KnowledgeAdminService\x12d\n" +
 	"\rListConflicts\x12(.smartfinance.ai.v1.ListConflictsRequest\x1a).smartfinance.ai.v1.ListConflictsResponse\x12j\n" +
@@ -1253,53 +1575,60 @@ func file_smartfinance_ai_v1_knowledge_proto_rawDescGZIP() []byte {
 	return file_smartfinance_ai_v1_knowledge_proto_rawDescData
 }
 
-var file_smartfinance_ai_v1_knowledge_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_smartfinance_ai_v1_knowledge_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_smartfinance_ai_v1_knowledge_proto_goTypes = []any{
-	(*GetDictionaryDeltaRequest)(nil),  // 0: smartfinance.ai.v1.GetDictionaryDeltaRequest
-	(*DictionaryEntry)(nil),            // 1: smartfinance.ai.v1.DictionaryEntry
-	(*GetDictionaryDeltaResponse)(nil), // 2: smartfinance.ai.v1.GetDictionaryDeltaResponse
-	(*SemanticSearchRequest)(nil),      // 3: smartfinance.ai.v1.SemanticSearchRequest
-	(*CategoryMatch)(nil),              // 4: smartfinance.ai.v1.CategoryMatch
-	(*MerchantMatch)(nil),              // 5: smartfinance.ai.v1.MerchantMatch
-	(*SemanticSearchResponse)(nil),     // 6: smartfinance.ai.v1.SemanticSearchResponse
-	(*AnswerRequest)(nil),              // 7: smartfinance.ai.v1.AnswerRequest
-	(*Citation)(nil),                   // 8: smartfinance.ai.v1.Citation
-	(*AnswerResponse)(nil),             // 9: smartfinance.ai.v1.AnswerResponse
-	(*ListConflictsRequest)(nil),       // 10: smartfinance.ai.v1.ListConflictsRequest
-	(*CategoryVotes)(nil),              // 11: smartfinance.ai.v1.CategoryVotes
-	(*MerchantConflict)(nil),           // 12: smartfinance.ai.v1.MerchantConflict
-	(*ListConflictsResponse)(nil),      // 13: smartfinance.ai.v1.ListConflictsResponse
-	(*ResolveConflictRequest)(nil),     // 14: smartfinance.ai.v1.ResolveConflictRequest
-	(*ResolveConflictResponse)(nil),    // 15: smartfinance.ai.v1.ResolveConflictResponse
-	(*RevertPromotionRequest)(nil),     // 16: smartfinance.ai.v1.RevertPromotionRequest
-	(*RevertPromotionResponse)(nil),    // 17: smartfinance.ai.v1.RevertPromotionResponse
-	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
+	(*GetDictionaryDeltaRequest)(nil),    // 0: smartfinance.ai.v1.GetDictionaryDeltaRequest
+	(*DictionaryEntry)(nil),              // 1: smartfinance.ai.v1.DictionaryEntry
+	(*GetDictionaryDeltaResponse)(nil),   // 2: smartfinance.ai.v1.GetDictionaryDeltaResponse
+	(*SemanticSearchRequest)(nil),        // 3: smartfinance.ai.v1.SemanticSearchRequest
+	(*CategoryMatch)(nil),                // 4: smartfinance.ai.v1.CategoryMatch
+	(*MerchantMatch)(nil),                // 5: smartfinance.ai.v1.MerchantMatch
+	(*SemanticSearchResponse)(nil),       // 6: smartfinance.ai.v1.SemanticSearchResponse
+	(*InterpretLedgerQueryRequest)(nil),  // 7: smartfinance.ai.v1.InterpretLedgerQueryRequest
+	(*LedgerFilter)(nil),                 // 8: smartfinance.ai.v1.LedgerFilter
+	(*InterpretLedgerQueryResponse)(nil), // 9: smartfinance.ai.v1.InterpretLedgerQueryResponse
+	(*AnswerRequest)(nil),                // 10: smartfinance.ai.v1.AnswerRequest
+	(*Citation)(nil),                     // 11: smartfinance.ai.v1.Citation
+	(*AnswerResponse)(nil),               // 12: smartfinance.ai.v1.AnswerResponse
+	(*ListConflictsRequest)(nil),         // 13: smartfinance.ai.v1.ListConflictsRequest
+	(*CategoryVotes)(nil),                // 14: smartfinance.ai.v1.CategoryVotes
+	(*MerchantConflict)(nil),             // 15: smartfinance.ai.v1.MerchantConflict
+	(*ListConflictsResponse)(nil),        // 16: smartfinance.ai.v1.ListConflictsResponse
+	(*ResolveConflictRequest)(nil),       // 17: smartfinance.ai.v1.ResolveConflictRequest
+	(*ResolveConflictResponse)(nil),      // 18: smartfinance.ai.v1.ResolveConflictResponse
+	(*RevertPromotionRequest)(nil),       // 19: smartfinance.ai.v1.RevertPromotionRequest
+	(*RevertPromotionResponse)(nil),      // 20: smartfinance.ai.v1.RevertPromotionResponse
+	(*timestamppb.Timestamp)(nil),        // 21: google.protobuf.Timestamp
 }
 var file_smartfinance_ai_v1_knowledge_proto_depIdxs = []int32{
 	1,  // 0: smartfinance.ai.v1.GetDictionaryDeltaResponse.entries:type_name -> smartfinance.ai.v1.DictionaryEntry
 	4,  // 1: smartfinance.ai.v1.SemanticSearchResponse.categories:type_name -> smartfinance.ai.v1.CategoryMatch
 	5,  // 2: smartfinance.ai.v1.SemanticSearchResponse.merchants:type_name -> smartfinance.ai.v1.MerchantMatch
-	8,  // 3: smartfinance.ai.v1.AnswerResponse.citations:type_name -> smartfinance.ai.v1.Citation
-	11, // 4: smartfinance.ai.v1.MerchantConflict.votes:type_name -> smartfinance.ai.v1.CategoryVotes
-	18, // 5: smartfinance.ai.v1.MerchantConflict.queued_at:type_name -> google.protobuf.Timestamp
-	12, // 6: smartfinance.ai.v1.ListConflictsResponse.conflicts:type_name -> smartfinance.ai.v1.MerchantConflict
-	0,  // 7: smartfinance.ai.v1.KnowledgeService.GetDictionaryDelta:input_type -> smartfinance.ai.v1.GetDictionaryDeltaRequest
-	3,  // 8: smartfinance.ai.v1.KnowledgeService.SemanticSearch:input_type -> smartfinance.ai.v1.SemanticSearchRequest
-	7,  // 9: smartfinance.ai.v1.KnowledgeService.Answer:input_type -> smartfinance.ai.v1.AnswerRequest
-	10, // 10: smartfinance.ai.v1.KnowledgeAdminService.ListConflicts:input_type -> smartfinance.ai.v1.ListConflictsRequest
-	14, // 11: smartfinance.ai.v1.KnowledgeAdminService.ResolveConflict:input_type -> smartfinance.ai.v1.ResolveConflictRequest
-	16, // 12: smartfinance.ai.v1.KnowledgeAdminService.RevertPromotion:input_type -> smartfinance.ai.v1.RevertPromotionRequest
-	2,  // 13: smartfinance.ai.v1.KnowledgeService.GetDictionaryDelta:output_type -> smartfinance.ai.v1.GetDictionaryDeltaResponse
-	6,  // 14: smartfinance.ai.v1.KnowledgeService.SemanticSearch:output_type -> smartfinance.ai.v1.SemanticSearchResponse
-	9,  // 15: smartfinance.ai.v1.KnowledgeService.Answer:output_type -> smartfinance.ai.v1.AnswerResponse
-	13, // 16: smartfinance.ai.v1.KnowledgeAdminService.ListConflicts:output_type -> smartfinance.ai.v1.ListConflictsResponse
-	15, // 17: smartfinance.ai.v1.KnowledgeAdminService.ResolveConflict:output_type -> smartfinance.ai.v1.ResolveConflictResponse
-	17, // 18: smartfinance.ai.v1.KnowledgeAdminService.RevertPromotion:output_type -> smartfinance.ai.v1.RevertPromotionResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	5,  // 3: smartfinance.ai.v1.LedgerFilter.merchants:type_name -> smartfinance.ai.v1.MerchantMatch
+	8,  // 4: smartfinance.ai.v1.InterpretLedgerQueryResponse.filter:type_name -> smartfinance.ai.v1.LedgerFilter
+	11, // 5: smartfinance.ai.v1.AnswerResponse.citations:type_name -> smartfinance.ai.v1.Citation
+	14, // 6: smartfinance.ai.v1.MerchantConflict.votes:type_name -> smartfinance.ai.v1.CategoryVotes
+	21, // 7: smartfinance.ai.v1.MerchantConflict.queued_at:type_name -> google.protobuf.Timestamp
+	15, // 8: smartfinance.ai.v1.ListConflictsResponse.conflicts:type_name -> smartfinance.ai.v1.MerchantConflict
+	0,  // 9: smartfinance.ai.v1.KnowledgeService.GetDictionaryDelta:input_type -> smartfinance.ai.v1.GetDictionaryDeltaRequest
+	3,  // 10: smartfinance.ai.v1.KnowledgeService.SemanticSearch:input_type -> smartfinance.ai.v1.SemanticSearchRequest
+	7,  // 11: smartfinance.ai.v1.KnowledgeService.InterpretLedgerQuery:input_type -> smartfinance.ai.v1.InterpretLedgerQueryRequest
+	10, // 12: smartfinance.ai.v1.KnowledgeService.Answer:input_type -> smartfinance.ai.v1.AnswerRequest
+	13, // 13: smartfinance.ai.v1.KnowledgeAdminService.ListConflicts:input_type -> smartfinance.ai.v1.ListConflictsRequest
+	17, // 14: smartfinance.ai.v1.KnowledgeAdminService.ResolveConflict:input_type -> smartfinance.ai.v1.ResolveConflictRequest
+	19, // 15: smartfinance.ai.v1.KnowledgeAdminService.RevertPromotion:input_type -> smartfinance.ai.v1.RevertPromotionRequest
+	2,  // 16: smartfinance.ai.v1.KnowledgeService.GetDictionaryDelta:output_type -> smartfinance.ai.v1.GetDictionaryDeltaResponse
+	6,  // 17: smartfinance.ai.v1.KnowledgeService.SemanticSearch:output_type -> smartfinance.ai.v1.SemanticSearchResponse
+	9,  // 18: smartfinance.ai.v1.KnowledgeService.InterpretLedgerQuery:output_type -> smartfinance.ai.v1.InterpretLedgerQueryResponse
+	12, // 19: smartfinance.ai.v1.KnowledgeService.Answer:output_type -> smartfinance.ai.v1.AnswerResponse
+	16, // 20: smartfinance.ai.v1.KnowledgeAdminService.ListConflicts:output_type -> smartfinance.ai.v1.ListConflictsResponse
+	18, // 21: smartfinance.ai.v1.KnowledgeAdminService.ResolveConflict:output_type -> smartfinance.ai.v1.ResolveConflictResponse
+	20, // 22: smartfinance.ai.v1.KnowledgeAdminService.RevertPromotion:output_type -> smartfinance.ai.v1.RevertPromotionResponse
+	16, // [16:23] is the sub-list for method output_type
+	9,  // [9:16] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_smartfinance_ai_v1_knowledge_proto_init() }
@@ -1307,13 +1636,14 @@ func file_smartfinance_ai_v1_knowledge_proto_init() {
 	if File_smartfinance_ai_v1_knowledge_proto != nil {
 		return
 	}
+	file_smartfinance_ai_v1_knowledge_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_smartfinance_ai_v1_knowledge_proto_rawDesc), len(file_smartfinance_ai_v1_knowledge_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

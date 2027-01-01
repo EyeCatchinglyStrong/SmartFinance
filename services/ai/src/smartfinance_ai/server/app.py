@@ -75,7 +75,7 @@ from smartfinance_ai.runtime_config import (
     follow_runtime_config,
     read_effective_settings,
 )
-from smartfinance_ai.search import SemanticSearch
+from smartfinance_ai.search import LedgerQueryInterpreter, SemanticSearch
 from smartfinance_ai.server.interceptors import RequestContextInterceptor, TracingInterceptor
 from smartfinance_ai.server.services import (
     ClassifierService,
@@ -120,6 +120,7 @@ class Components:
     retrieval: RetrievalLevel | None = None
     storage: Storage | None = None
     search: SemanticSearch | None = None
+    interpreter: LedgerQueryInterpreter | None = None
     assistant: HelpAssistant | None = None
     voice: VoiceLabelResolver | None = None
     runtime: RuntimeConfig | None = None
@@ -270,9 +271,12 @@ def build_components(
         level_timeout_s=settings.level_timeout_s,
         call_log=call_log,
     )
-    search = assistant = None
+    search = interpreter = assistant = None
     if retrieval is not None:
         search = SemanticSearch(retrieval.embedder, taxonomy, retrieval.index)
+        interpreter = LedgerQueryInterpreter(
+            search, dictionary, gateway, timeout_s=settings.search_timeout_s
+        )
         assistant = HelpAssistant(
             retrieval.embedder,
             gateway,
@@ -300,6 +304,7 @@ def build_components(
         retrieval=retrieval,
         storage=storage,
         search=search,
+        interpreter=interpreter,
         assistant=assistant,
         voice=voice,
         runtime=runtime,
@@ -405,7 +410,13 @@ def build_server(
     )
     diagnostics_pb2_grpc.add_DiagnosticsServiceServicer_to_server(DiagnosticsService(), server)
     knowledge_pb2_grpc.add_KnowledgeServiceServicer_to_server(
-        KnowledgeService(components.dictionary, components.search, components.assistant), server
+        KnowledgeService(
+            components.dictionary,
+            components.search,
+            components.assistant,
+            components.interpreter,
+        ),
+        server,
     )
     knowledge_pb2_grpc.add_KnowledgeAdminServiceServicer_to_server(
         KnowledgeAdminService(components.aggregator), server

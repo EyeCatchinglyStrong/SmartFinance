@@ -28,12 +28,13 @@ from smartfinance_ai.observability.metrics import CLASSIFY_DURATION
 from smartfinance_ai.pipeline import Cascade, InvalidBatchError
 from smartfinance_ai.privacy import PersonalDataError
 from smartfinance_ai.rag import HelpAssistant
-from smartfinance_ai.search import SemanticSearch
+from smartfinance_ai.search import LedgerQueryInterpreter, SemanticSearch, parse_jalali
 from smartfinance_ai.server.convert import (
     answer_to_proto,
     candidate_from_proto,
     conflicts_to_proto,
     delta_to_proto,
+    interpretation_to_proto,
     item_from_proto,
     prediction_to_proto,
     resolution_to_proto,
@@ -146,10 +147,12 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
         dictionary: MerchantDictionary,
         search: SemanticSearch | None = None,
         assistant: HelpAssistant | None = None,
+        interpreter: LedgerQueryInterpreter | None = None,
     ) -> None:
         self._dictionary = dictionary
         self._search = search
         self._assistant = assistant
+        self._interpreter = interpreter
 
     async def GetDictionaryDelta(  # noqa: N802 - name fixed by the generated base class
         self,
@@ -200,6 +203,50 @@ class KnowledgeService(knowledge_pb2_grpc.KnowledgeServiceServicer):
             },
         )
         return search_to_proto(result)
+
+    async def InterpretLedgerQuery(  # noqa: N802 - name fixed by the generated base class
+        self,
+        request: knowledge_pb2.InterpretLedgerQueryRequest,
+        context: grpc.aio.ServicerContext[
+            knowledge_pb2.InterpretLedgerQueryRequest, knowledge_pb2.InterpretLedgerQueryResponse
+        ],
+    ) -> knowledge_pb2.InterpretLedgerQueryResponse:
+        _annotate_request(request.request_id)
+        served = self._dictionary.taxonomy_version
+        if not _taxonomy_ok(request.taxonomy_version, served):
+            await context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                f"taxonomy v{request.taxonomy_version} not served (current v{served})",
+            )
+        if not request.query.strip():
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "query must not be empty")
+        if self._interpreter is None:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "embedding model not loaded")
+            raise AssertionError("abort raises")  # for the type checker: interpreter is set below
+
+        started = time.monotonic()
+        try:
+            result = await self._interpreter.interpret(
+                request.query,
+                parse_jalali(request.today_jalali),
+                allow_llm=request.allow_llm if request.HasField("allow_llm") else True,
+            )
+        except ValueError as exc:  # not a Jalali date, or personal data in the query
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+        # Which parts the filter has, never what they are: the query is user text.
+        logger.info(
+            "ledger query interpreted",
+            extra={
+                "request_id": request.request_id,
+                "model_id": result.model_id,
+                "categories": len(result.filter.category_ids),
+                "merchants": len(result.filter.merchants),
+                "has_dates": result.filter.dates is not None,
+                "has_amounts": result.filter.amounts is not None,
+                "duration_ms": round((time.monotonic() - started) * 1000, 1),
+            },
+        )
+        return interpretation_to_proto(result)
 
     async def Answer(  # noqa: N802 - name fixed by the generated base class
         self,

@@ -105,41 +105,61 @@ class SemanticSearch:
         """
         query = query[:MAX_QUERY_CHARS]
         pii_gate.require(query, Stage.SEARCH)
-        text = embedding_text(redact(query).text)
-        if not text:
-            return SearchResult(model_id=self.model_id)
-
         limit = max(1, min(limit, MAX_LIMIT))
-        vector = self._embedder.embed([text])
+        found = self.nearest([redact(query).text], limit, limit)
         return SearchResult(
-            categories=self._categories(vector, limit),
-            merchants=self._merchant_matches(vector, limit),
+            categories=self.close(found.categories),
+            merchants=self.close_merchants(found.merchants),
+            model_id=found.model_id,
+        )
+
+    def nearest(self, texts: Sequence[str], categories: int, merchants: int) -> SearchResult:
+        """The entries nearest to any of ``texts``, best first, however far they are.
+
+        For a caller that judges them itself. The texts must be free of personal data.
+        """
+        texts = [text for text in map(embedding_text, texts) if text]
+        if not texts:
+            return SearchResult(model_id=self.model_id)
+        vectors = self._embedder.embed(texts)
+        return SearchResult(
+            categories=self._nearest_categories(vectors)[:categories],
+            merchants=self._nearest_merchants(vectors, merchants),
             model_id=self.model_id,
         )
 
-    def _categories(self, vector: Vectors, limit: int) -> tuple[CategoryMatch, ...]:
-        best: dict[str, float] = {}
-        scores = self._scorer.scores(vector)
-        for category_id, score in zip(self._term_categories, scores, strict=True):
-            best[category_id] = max(best.get(category_id, -2.0), float(score))
-        ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)
-        top = ranked[0][1]
+    def close(self, ranked: Sequence[CategoryMatch]) -> tuple[CategoryMatch, ...]:
+        """The categories of ``ranked`` that are close enough to be an answer."""
         return tuple(
-            CategoryMatch(category_id, score)
-            for category_id, score in ranked[:limit]
-            if score >= self._min_score and top - score <= self._max_gap
+            match
+            for match in ranked
+            if match.score >= self._min_score and ranked[0].score - match.score <= self._max_gap
         )
 
-    def _merchant_matches(self, vector: Vectors, limit: int) -> tuple[MerchantMatch, ...]:
-        # The retrieval index also holds taxonomy labels; only real merchants belong here.
-        (neighbours,) = self._merchants.search(vector, limit * 8)
-        matches = [
-            MerchantMatch(n.entry.merchant_key, n.entry.text, n.entry.category_id, n.similarity)
-            for n in neighbours
-            if n.similarity >= self._merchant_min_similarity
-            and n.entry.merchant_key not in self._term_keys
-        ]
-        return tuple(matches[:limit])
+    def close_merchants(self, ranked: Sequence[MerchantMatch]) -> tuple[MerchantMatch, ...]:
+        """The merchants of ``ranked`` whose name is the one in the text, or nearly."""
+        return tuple(m for m in ranked if m.score >= self._merchant_min_similarity)
+
+    def _nearest_categories(self, vectors: Vectors) -> tuple[CategoryMatch, ...]:
+        best: dict[str, float] = {}
+        for row in range(len(vectors)):
+            scores = self._scorer.scores(vectors[row : row + 1])
+            for category_id, score in zip(self._term_categories, scores, strict=True):
+                best[category_id] = max(best.get(category_id, -2.0), float(score))
+        ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)
+        return tuple(CategoryMatch(category_id, score) for category_id, score in ranked)
+
+    def _nearest_merchants(self, vectors: Vectors, limit: int) -> tuple[MerchantMatch, ...]:
+        best: dict[str, MerchantMatch] = {}
+        for neighbours in self._merchants.search(vectors, limit * 8):
+            for n in neighbours:
+                key = n.entry.merchant_key
+                # The retrieval index also holds taxonomy labels; only real merchants belong here.
+                if key not in self._term_keys and (
+                    key not in best or n.similarity > best[key].score
+                ):
+                    best[key] = MerchantMatch(key, n.entry.text, n.entry.category_id, n.similarity)
+        return tuple(sorted(best.values(), key=lambda m: m.score, reverse=True)[:limit])
 
 
 def keyword_categories(query: str, pairs: Sequence[tuple[str, str]]) -> Mapping[str, int]:

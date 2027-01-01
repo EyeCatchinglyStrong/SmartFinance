@@ -137,6 +137,10 @@ async def test_no_red_team_string_is_kept_sent_or_logged(
             for voter, case in enumerate(RED_TEAM):
                 search = knowledge_pb2.SemanticSearchRequest(query=case.text)
                 assert await _refused(knowledge.SemanticSearch(search))
+                query = knowledge_pb2.InterpretLedgerQueryRequest(
+                    query=case.text, today_jalali="1405-08-15"
+                )
+                assert await _refused(knowledge.InterpretLedgerQuery(query))
                 assert await _refused(
                     knowledge.Answer(knowledge_pb2.AnswerRequest(question=case.text))
                 )

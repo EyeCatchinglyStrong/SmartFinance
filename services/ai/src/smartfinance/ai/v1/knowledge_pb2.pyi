@@ -216,6 +216,155 @@ class SemanticSearchResponse(_message.Message):
 Global___SemanticSearchResponse: _TypeAlias = SemanticSearchResponse  # noqa: Y015
 
 @_typing.final
+class InterpretLedgerQueryRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    QUERY_FIELD_NUMBER: _builtins.int
+    LOCALE_FIELD_NUMBER: _builtins.int
+    TODAY_JALALI_FIELD_NUMBER: _builtins.int
+    TAXONOMY_VERSION_FIELD_NUMBER: _builtins.int
+    REQUEST_ID_FIELD_NUMBER: _builtins.int
+    ALLOW_LLM_FIELD_NUMBER: _builtins.int
+    query: _builtins.str
+    """Free text in Persian or English. At most 200 characters are used."""
+    locale: _builtins.str
+    today_jalali: _builtins.str
+    """The user's day as YYYY-MM-DD in the Jalali calendar, for phrases such as "last month"."""
+    taxonomy_version: _builtins.int
+    """Taxonomy version the caller can display."""
+    request_id: _builtins.str
+    """Correlation id for logs and traces."""
+    allow_llm: _builtins.bool
+    """False answers from retrieval and rules alone, for a caller whose LLM budget is spent.
+    Absent means yes, as in ClassifyRequest.
+    """
+    def __init__(
+        self,
+        *,
+        query: _builtins.str = ...,
+        locale: _builtins.str = ...,
+        today_jalali: _builtins.str = ...,
+        taxonomy_version: _builtins.int = ...,
+        request_id: _builtins.str = ...,
+        allow_llm: _builtins.bool | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm", "allow_llm", b"allow_llm"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm", "allow_llm", b"allow_llm", "locale", b"locale", "query", b"query", "request_id", b"request_id", "taxonomy_version", b"taxonomy_version", "today_jalali", b"today_jalali"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__allow_llm: _TypeAlias = _typing.Literal["allow_llm"]  # noqa: Y015
+    _WhichOneofArgType__allow_llm: _TypeAlias = _typing.Literal["_allow_llm", b"_allow_llm"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__allow_llm) -> _WhichOneofReturnType__allow_llm | None: ...
+
+Global___InterpretLedgerQueryRequest: _TypeAlias = InterpretLedgerQueryRequest  # noqa: Y015
+
+@_typing.final
+class LedgerFilter(_message.Message):
+    """A transaction matches when it passes every part that is set. Within a list one entry is
+    enough.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CATEGORY_IDS_FIELD_NUMBER: _builtins.int
+    MERCHANTS_FIELD_NUMBER: _builtins.int
+    DIRECTION_FIELD_NUMBER: _builtins.int
+    JALALI_FROM_FIELD_NUMBER: _builtins.int
+    JALALI_TO_FIELD_NUMBER: _builtins.int
+    AMOUNT_MIN_MINOR_FIELD_NUMBER: _builtins.int
+    AMOUNT_MAX_MINOR_FIELD_NUMBER: _builtins.int
+    TEXT_TERMS_FIELD_NUMBER: _builtins.int
+    direction: _builtins.str
+    """"debit", "credit", or empty for both."""
+    jalali_from: _builtins.str
+    """First and last day, both included, as YYYY-MM-DD in the Jalali calendar. Empty: no limit."""
+    jalali_to: _builtins.str
+    amount_min_minor: _builtins.int
+    """Rials (INV-7), both included. 0: no limit."""
+    amount_max_minor: _builtins.int
+    @_builtins.property
+    def category_ids(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """A parent id such as "food" stands for all its leaves."""
+
+    @_builtins.property
+    def merchants(self) -> _containers.RepeatedCompositeFieldContainer[Global___MerchantMatch]:
+        """Merchants the query names. Their category is not repeated in category_ids, because the
+        user may have filed the merchant elsewhere.
+        """
+
+    @_builtins.property
+    def text_terms(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """Words to look for in a row's text. Only what no other part covers: the row of a café
+        seldom says "coffee".
+        """
+
+    def __init__(
+        self,
+        *,
+        category_ids: _abc.Iterable[_builtins.str] | None = ...,
+        merchants: _abc.Iterable[Global___MerchantMatch] | None = ...,
+        direction: _builtins.str = ...,
+        jalali_from: _builtins.str = ...,
+        jalali_to: _builtins.str = ...,
+        amount_min_minor: _builtins.int = ...,
+        amount_max_minor: _builtins.int = ...,
+        text_terms: _abc.Iterable[_builtins.str] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["amount_max_minor", b"amount_max_minor", "amount_min_minor", b"amount_min_minor", "category_ids", b"category_ids", "direction", b"direction", "jalali_from", b"jalali_from", "jalali_to", b"jalali_to", "merchants", b"merchants", "text_terms", b"text_terms"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___LedgerFilter: _TypeAlias = LedgerFilter  # noqa: Y015
+
+@_typing.final
+class InterpretLedgerQueryResponse(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    FILTER_FIELD_NUMBER: _builtins.int
+    EXPLANATION_FA_FIELD_NUMBER: _builtins.int
+    CONFIDENCE_FIELD_NUMBER: _builtins.int
+    MODEL_ID_FIELD_NUMBER: _builtins.int
+    PROMPT_VERSION_FIELD_NUMBER: _builtins.int
+    RETRIEVED_IDS_FIELD_NUMBER: _builtins.int
+    explanation_fa: _builtins.str
+    """The filter in Persian words, built from it and not by the LLM: «کافه و کافی‌شاپ، مهر ۱۴۰۵»."""
+    confidence: _builtins.float
+    """0 to 1. How far to trust the filter as a whole."""
+    model_id: _builtins.str
+    """Provenance (INV-6): the LLM, the embedding model when the LLM did not answer, or "rules"
+    when dates, amounts, and words from the catalog were all there was to read.
+    """
+    prompt_version: _builtins.str
+    """Empty when the LLM did not answer."""
+    @_builtins.property
+    def filter(self) -> Global___LedgerFilter:
+        """Empty when the query does not say which transactions it means."""
+
+    @_builtins.property
+    def retrieved_ids(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """The category ids and merchant keys the choice was made from."""
+
+    def __init__(
+        self,
+        *,
+        filter: Global___LedgerFilter | None = ...,
+        explanation_fa: _builtins.str = ...,
+        confidence: _builtins.float = ...,
+        model_id: _builtins.str = ...,
+        prompt_version: _builtins.str = ...,
+        retrieved_ids: _abc.Iterable[_builtins.str] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["filter", b"filter"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["confidence", b"confidence", "explanation_fa", b"explanation_fa", "filter", b"filter", "model_id", b"model_id", "prompt_version", b"prompt_version", "retrieved_ids", b"retrieved_ids"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___InterpretLedgerQueryResponse: _TypeAlias = InterpretLedgerQueryResponse  # noqa: Y015
+
+@_typing.final
 class AnswerRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 

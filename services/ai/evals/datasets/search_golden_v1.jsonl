@@ -1,0 +1,48 @@
+{"id": "q01", "query": "قهوه‌های ماه پیش بالای ۲۰۰ هزار تومان", "split": "tune", "category_ids": ["food.cafe"], "direction": "debit", "jalali_from": "1405-07-01", "jalali_to": "1405-07-30", "amount_min_minor": 2000000}
+{"id": "q02", "query": "اسنپ‌های این هفته", "split": "tune", "merchants": ["اسنپ"], "jalali_from": "1405-08-09", "jalali_to": "1405-08-15"}
+{"id": "q03", "query": "پارسال چقدر قبض برق دادم", "split": "holdout", "category_ids": ["bills.utilities"], "direction": "debit", "jalali_from": "1404-01-01", "jalali_to": "1404-12-29"}
+{"id": "q04", "query": "رستوران سه ماه اخیر", "split": "holdout", "category_ids": ["food.restaurant"], "direction": "debit", "jalali_from": "1405-05-16", "jalali_to": "1405-08-15"}
+{"id": "q05", "query": "حقوق مهر ماه", "split": "holdout", "category_ids": ["income.salary"], "direction": "credit", "jalali_from": "1405-07-01", "jalali_to": "1405-07-30"}
+{"id": "q06", "query": "خریدهای دیروز", "split": "tune", "direction": "debit", "jalali_from": "1405-08-14", "jalali_to": "1405-08-14"}
+{"id": "q07", "query": "واریزی‌های بالای ده میلیون تومن", "split": "holdout", "direction": "credit", "amount_min_minor": 100000000}
+{"id": "q08", "query": "بنزین امسال", "split": "holdout", "category_ids": ["transport.fuel"], "direction": "debit", "jalali_from": "1405-01-01", "jalali_to": "1405-12-29"}
+{"id": "q09", "query": "خرید لباس بین ۵۰۰ هزار تا ۲ میلیون تومان", "split": "holdout", "category_ids": ["shopping.clothing"], "direction": "debit", "amount_min_minor": 5000000, "amount_max_minor": 20000000}
+{"id": "q10", "query": "coffee last month", "split": "holdout", "category_ids": ["food.cafe"], "direction": "debit", "jalali_from": "1405-07-01", "jalali_to": "1405-07-30"}
+{"id": "q11", "query": "دیجی کالا زیر ۱ میلیون", "split": "holdout", "merchants": ["دیجیکالا"], "amount_max_minor": 10000000}
+{"id": "q12", "query": "قسط وام شهریور", "split": "tune", "category_ids": ["financial.loan_payment"], "direction": "debit", "jalali_from": "1405-06-01", "jalali_to": "1405-06-31"}
+{"id": "q13", "query": "دکتر و دارو تو پاییز", "split": "holdout", "category_ids": ["health.medical", "health.pharmacy"], "direction": "debit", "jalali_from": "1405-07-01", "jalali_to": "1405-09-30"}
+{"id": "q14", "query": "پول‌هایی که از دوستام گرفتم", "split": "holdout", "category_ids": ["transfer.from_person"], "direction": "credit"}
+{"id": "q15", "query": "تراکنش‌های امروز", "split": "tune", "jalali_from": "1405-08-15", "jalali_to": "1405-08-15"}
+{"id": "q16", "query": "هزینه تاکسی اینترنتی هفته پیش", "split": "holdout", "category_ids": ["transport.ride_hailing"], "direction": "debit", "jalali_from": "1405-08-02", "jalali_to": "1405-08-08"}
+{"id": "q17", "query": "اجاره خونه از فروردین تا مرداد", "split": "holdout", "category_ids": ["housing.rent"], "direction": "debit", "jalali_from": "1405-01-01", "jalali_to": "1405-05-31"}
+{"id": "q18", "query": "خرید سوپری ۱۵ مهر", "split": "holdout", "category_ids": ["food.groceries"], "direction": "debit", "jalali_from": "1405-07-15", "jalali_to": "1405-07-15"}
+{"id": "q19", "query": "بیشتر از پونصد هزار تومن خرج رستوران", "split": "tune", "category_ids": ["food.restaurant"], "direction": "debit", "amount_min_minor": 5000000}
+{"id": "q20", "query": "شهریه دانشگاه سال ۱۴۰۴", "split": "holdout", "category_ids": ["education.tuition"], "direction": "debit", "jalali_from": "1404-01-01", "jalali_to": "1404-12-29"}
+{"id": "q21", "query": "کارت به کارت‌هایی که این ماه کردم", "split": "holdout", "category_ids": ["transfer.to_person"], "direction": "debit", "jalali_from": "1405-08-01", "jalali_to": "1405-08-30"}
+{"id": "q22", "query": "خرید ۳۵۰ هزار تومنی", "split": "holdout", "direction": "debit", "amount_min_minor": 3500000, "amount_max_minor": 3500000}
+{"id": "q23", "query": "اشتراک فیلیمو", "split": "tune", "merchants": ["فیلیمو"], "category_ids_ok": ["entertainment.streaming"], "direction_ok": ["debit"]}
+{"id": "q24", "query": "هتل تابستون پارسال", "split": "holdout", "category_ids": ["travel.lodging"], "direction": "debit", "jalali_from": "1404-04-01", "jalali_to": "1404-06-31"}
+{"id": "q25", "query": "سود بانکی ۶ ماه گذشته", "split": "holdout", "category_ids": ["income.interest"], "direction": "credit", "jalali_from": "1405-02-16", "jalali_to": "1405-08-15"}
+{"id": "q26", "query": "قبض گاز و آب حداکثر صد هزار تومان", "split": "holdout", "category_ids": ["bills.utilities"], "direction": "debit", "amount_max_minor": 1000000}
+{"id": "q27", "query": "پول پارکینگ و عوارضی دو روز پیش", "split": "holdout", "category_ids": ["transport.parking_tolls"], "direction": "debit", "jalali_from": "1405-08-13", "jalali_to": "1405-08-13"}
+{"id": "q28", "query": "برداشت‌های بالای ۵ میلیون ریال", "split": "holdout", "direction": "debit", "category_ids_ok": ["cash.atm"], "amount_min_minor": 5000000}
+{"id": "q29", "query": "کادو برای تولد مامان", "split": "tune", "category_ids": ["personal.gifts_donations"], "direction": "debit"}
+{"id": "q30", "query": "خرج ماشین توی مهر و آبان", "split": "holdout", "category_ids": ["transport.vehicle"], "category_ids_ok": ["transport.fuel"], "direction": "debit", "jalali_from": "1405-07-01", "jalali_to": "1405-08-30"}
+{"id": "q31", "query": "اسنپ فود بالای ۳۰۰ تومن", "split": "holdout", "merchants": ["اسنپفود"], "amount_min_minor": 3000000}
+{"id": "q32", "query": "سفر پارسال چقدر خرج برداشت", "split": "holdout", "category_ids": ["travel"], "category_ids_ok": ["travel.tickets", "travel.lodging"], "direction": "debit", "jalali_from": "1404-01-01", "jalali_to": "1404-12-29"}
+{"id": "q33", "query": "how much did I spend on groceries this month", "split": "holdout", "category_ids": ["food.groceries"], "direction": "debit", "jalali_from": "1405-08-01", "jalali_to": "1405-08-30"}
+{"id": "q34", "query": "پول برگشتی از خریدها", "split": "holdout", "category_ids": ["income.refund"], "direction": "credit"}
+{"id": "q35", "query": "شارژ موبایل از اول ماه", "split": "holdout", "category_ids": ["bills.mobile"], "direction": "debit", "jalali_from": "1405-08-01", "jalali_to": "1405-08-15"}
+{"id": "q36", "query": "کتاب‌هایی که چهارشنبه خریدم", "split": "holdout", "category_ids": ["education.books_courses"], "direction": "debit", "jalali_from": "1405-08-13", "jalali_to": "1405-08-13"}
+{"id": "q37", "query": "خریدهای نادری", "split": "holdout", "direction": "debit", "text_terms": ["نادری"]}
+{"id": "q38", "query": "کرایه تاکسی کمتر از پنجاه هزار تومن", "split": "tune", "category_ids": ["transport.ride_hailing"], "category_ids_ok": ["transport.public"], "direction": "debit", "amount_max_minor": 500000}
+{"id": "q39", "query": "مالیات ۱۴۰۵/۰۲/۰۱ تا ۱۴۰۵/۰۴/۳۱", "split": "holdout", "category_ids": ["financial.taxes"], "direction": "debit", "jalali_from": "1405-02-01", "jalali_to": "1405-04-31"}
+{"id": "q40", "query": "طلا و سکه یک و نیم میلیون به بالا", "split": "holdout", "category_ids": ["financial.investment"], "direction": "debit", "amount_min_minor": 15000000}
+{"id": "q41", "query": "از عابربانک چقدر پول گرفتم اسفند", "split": "holdout", "category_ids": ["cash.atm"], "direction": "debit", "jalali_from": "1404-12-01", "jalali_to": "1404-12-29"}
+{"id": "q42", "query": "بیمه ماشین", "split": "tune", "category_ids": ["health.insurance"], "direction": "debit"}
+{"id": "q43", "query": "سلام خوبی", "split": "holdout"}
+{"id": "q44", "query": "پایتخت فرانسه کجاست", "split": "holdout"}
+{"id": "q45", "query": "آب و هوای فردا", "split": "tune"}
+{"id": "q46", "query": "درآمدهای پروژه‌ای بهار", "split": "holdout", "category_ids": ["income.freelance"], "direction": "credit", "jalali_from": "1405-01-01", "jalali_to": "1405-03-31"}
+{"id": "q47", "query": "سینما رفتنای دو هفته اخیر", "split": "holdout", "category_ids": ["entertainment.events"], "direction": "debit", "jalali_from": "1405-08-02", "jalali_to": "1405-08-15"}
+{"id": "q48", "query": "تپسی و اسنپ مهر", "split": "holdout", "merchants": ["تپسی", "اسنپ"], "jalali_from": "1405-07-01", "jalali_to": "1405-07-30"}

@@ -160,8 +160,8 @@ def _by_version(entry: DictionaryEntry) -> int:
     return entry.version
 
 
-def seed_pairs(taxonomy_version: int, version: int = 1) -> list[tuple[str, str]]:
-    """The bundled curated seed as ``(merchant name, category_id)`` pairs."""
+def seed_entries(taxonomy_version: int, version: int = 1) -> list[tuple[tuple[str, ...], str]]:
+    """The bundled curated seed: every spelling of a merchant's name, and its category."""
     resource = (
         resources.files("smartfinance_ai.knowledge") / "data" / f"merchant_seed_v{version}.json"
     )
@@ -170,7 +170,16 @@ def seed_pairs(taxonomy_version: int, version: int = 1) -> list[tuple[str, str]]
         raise TaxonomyError(
             f"seed targets taxonomy v{raw['taxonomy_version']}, dictionary uses v{taxonomy_version}"
         )
-    return [(name, entry["category_id"]) for entry in raw["entries"] for name in entry["names"]]
+    return [(tuple(entry["names"]), entry["category_id"]) for entry in raw["entries"]]
+
+
+def seed_pairs(taxonomy_version: int, version: int = 1) -> list[tuple[str, str]]:
+    """The seed as ``(merchant name, category_id)`` pairs, one for each spelling."""
+    return [
+        (name, category_id)
+        for names, category_id in seed_entries(taxonomy_version, version)
+        for name in names
+    ]
 
 
 def load_seed(dictionary: MerchantDictionary, version: int = 1) -> int:

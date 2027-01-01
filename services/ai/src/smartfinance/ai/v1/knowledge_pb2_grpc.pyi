@@ -46,6 +46,21 @@ class KnowledgeServiceStub:
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
     """
+    InterpretLedgerQuery: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.InterpretLedgerQueryRequest, _knowledge_pb2.InterpretLedgerQueryResponse]
+    """Turns a natural-language query about the ledger into a filter that the device applies to
+    its own rows (007 US5). Transactions never reach the service. The query is not stored or
+    logged.
+
+    Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+    categories and merchants that retrieval found. Without it the closest ones are the answer
+    and the confidence is lower; that is not an error.
+
+    Errors:
+      INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+                           today_jalali that is not a date
+      FAILED_PRECONDITION  taxonomy_version unknown to the service
+      UNAVAILABLE          the embedding model is not loaded on this replica
+    """
     Answer: _grpc.UnaryUnaryMultiCallable[_knowledge_pb2.AnswerRequest, _knowledge_pb2.AnswerResponse]
     """Answers a question about the app from its help articles, with citations. Refuses
     rather than guesses: answered is false when the articles do not cover the question.
@@ -71,6 +86,21 @@ class KnowledgeServiceAsyncStub(KnowledgeServiceStub):
 
     Errors:
       INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
+      FAILED_PRECONDITION  taxonomy_version unknown to the service
+      UNAVAILABLE          the embedding model is not loaded on this replica
+    """
+    InterpretLedgerQuery: _aio.UnaryUnaryMultiCallable[_knowledge_pb2.InterpretLedgerQueryRequest, _knowledge_pb2.InterpretLedgerQueryResponse]  # type: ignore[assignment]
+    """Turns a natural-language query about the ledger into a filter that the device applies to
+    its own rows (007 US5). Transactions never reach the service. The query is not stored or
+    logged.
+
+    Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+    categories and merchants that retrieval found. Without it the closest ones are the answer
+    and the confidence is lower; that is not an error.
+
+    Errors:
+      INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+                           today_jalali that is not a date
       FAILED_PRECONDITION  taxonomy_version unknown to the service
       UNAVAILABLE          the embedding model is not loaded on this replica
     """
@@ -108,6 +138,27 @@ class KnowledgeServiceServicer(metaclass=_abc_1.ABCMeta):
 
         Errors:
           INVALID_ARGUMENT     empty query, or one that holds personal data (INV-2)
+          FAILED_PRECONDITION  taxonomy_version unknown to the service
+          UNAVAILABLE          the embedding model is not loaded on this replica
+        """
+
+    @_abc_1.abstractmethod
+    def InterpretLedgerQuery(
+        self,
+        request: _knowledge_pb2.InterpretLedgerQueryRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_knowledge_pb2.InterpretLedgerQueryResponse, _abc.Awaitable[_knowledge_pb2.InterpretLedgerQueryResponse]]:
+        """Turns a natural-language query about the ledger into a filter that the device applies to
+        its own rows (007 US5). Transactions never reach the service. The query is not stored or
+        logged.
+
+        Dates and amounts are read by rules, never by the LLM. The LLM chooses among the
+        categories and merchants that retrieval found. Without it the closest ones are the answer
+        and the confidence is lower; that is not an error.
+
+        Errors:
+          INVALID_ARGUMENT     empty query, one that holds personal data (INV-2), or a
+                               today_jalali that is not a date
           FAILED_PRECONDITION  taxonomy_version unknown to the service
           UNAVAILABLE          the embedding model is not loaded on this replica
         """
