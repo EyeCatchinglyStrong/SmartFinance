@@ -5,6 +5,7 @@ import '../core/config/app_config.dart';
 import '../data/local/repositories/classification_sync.dart';
 import '../data/local/repositories/ingestion_repository.dart';
 import '../features/auth/data/guest_auth_service.dart';
+import '../features/onboarding/onboarding_controller.dart';
 import 'demo_sms.dart';
 
 final nativeCaptureProvider = Provider<NativeCapture>((ref) {
@@ -21,10 +22,10 @@ final nativeCaptureProvider = Provider<NativeCapture>((ref) {
   );
 });
 
-class NativeCapture {
+class NativeCapture implements PermissionGateway {
   NativeCapture(this._ingestion, this._sync);
 
-  static const _methods = MethodChannel('ir.smartfinance/capture');
+  static const _methods = captureChannel;
   static const _events = EventChannel('ir.smartfinance/capture/events');
 
   final Future<IngestionRepository> Function() _ingestion;
@@ -35,23 +36,33 @@ class NativeCapture {
 
   Stream<dynamic> get capturedEvents => _events.receiveBroadcastStream();
 
+  @override
+  Future<PermissionSnapshot> readCurrent() async {
+    final granted = await _methods.invokeMapMethod<String, bool>(
+      'capturePermissions',
+    );
+    return PermissionSnapshot(
+      smsGranted: granted?['sms'] == true,
+      notificationGranted: granted?['notifications'] == true,
+    );
+  }
+
+  @override
+  Future<PermissionSnapshot> requestAll() async {
+    await enableSms();
+    return readCurrent();
+  }
+
   Future<void> openNotificationAccess() async {
-    final ingestion = await _ingestion();
-    await _methods.invokeMethod<void>('updateAllowList', {
-      'senders': ingestion.smsSenders, 'packages': ingestion.notificationPackages,
-    });
+    await publishAllowList(await _ingestion());
     await _methods.invokeMethod<void>('openNotificationAccess');
   }
 
   Future<bool> enableSms() async {
-    final ingestion = await _ingestion();
+    await publishAllowList(await _ingestion());
     final granted =
         await _methods.invokeMethod<bool>('requestSmsPermission') ?? false;
     if (!granted) return false;
-    await _methods.invokeMethod<void>('updateAllowList', {
-      'senders': ingestion.smsSenders,
-      'packages': ingestion.notificationPackages,
-    });
     await drain();
     return true;
   }
@@ -65,10 +76,7 @@ class NativeCapture {
         await _methods.invokeMethod<bool>('requestSmsHistoryPermission') ??
         false;
     if (!granted) return null;
-    await _methods.invokeMethod<void>('updateAllowList', {
-      'senders': ingestion.smsSenders,
-      'packages': ingestion.notificationPackages,
-    });
+    await publishAllowList(ingestion);
     final since = DateTime.now()
         .subtract(const Duration(days: 90))
         .millisecondsSinceEpoch;

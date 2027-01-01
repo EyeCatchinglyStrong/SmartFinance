@@ -10,6 +10,7 @@ import '../../../core/sync/sync_status_provider.dart';
 import '../../sync/sync_settings_page.dart';
 import '../../../core/theme/receipt_tokens.dart';
 import '../../../data/remote/core_api_client.dart';
+import '../../../ingestion/demo_sms.dart';
 import '../data/altcha_solver.dart';
 import '../data/guest_auth_service.dart';
 import '../data/phone_normalizer.dart';
@@ -150,6 +151,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           );
       if (!mounted) return;
+      ref.invalidate(demoIngestionProvider);
       ref.invalidate(syncStatusProvider);
       final sync = ref.read(syncStatusProvider);
       try {

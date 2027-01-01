@@ -2,6 +2,8 @@ package ir.smartfinance.smartfinance.capture
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
@@ -29,6 +31,22 @@ internal class CapturePlugin(private val context: Context, messenger: BinaryMess
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "capturePermissions") {
+            val listener = ComponentName(context, FinanceNotificationListener::class.java)
+            val notificationAccess = if (android.os.Build.VERSION.SDK_INT >= 27) {
+                context.getSystemService(NotificationManager::class.java)
+                    .isNotificationListenerAccessGranted(listener)
+            } else {
+                android.provider.Settings.Secure.getString(
+                    context.contentResolver, "enabled_notification_listeners"
+                ).orEmpty().split(':').any { ComponentName.unflattenFromString(it) == listener }
+            }
+            result.success(mapOf(
+                "sms" to (context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED),
+                "notifications" to notificationAccess,
+            ))
+            return
+        }
         if (call.method == "openNotificationAccess") {
             val activity = context as? Activity
             if (activity == null) {

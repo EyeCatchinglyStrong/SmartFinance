@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/app.dart';
 import 'package:smartfinance/core/router/app_router.dart';
+import 'package:smartfinance/core/theme/app_design_system.dart';
 import 'package:smartfinance/features/accounts/accounts_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_provider.dart';
 import 'package:smartfinance/features/dashboard/dashboard_state.dart';
@@ -12,6 +13,41 @@ import 'package:smartfinance/features/transaction/presentation/manual_entry_scre
 import 'package:smartfinance/ui/receipt/receipt.dart';
 
 void main() {
+  testWidgets('M03 V2 can be dismissed or grant access from the dashboard', (
+    tester,
+  ) async {
+    final router = buildAppRouter(initialLocation: '/dashboard');
+    addTearDown(router.dispose);
+    final gateway = _FakePermissionGateway(
+      smsGranted: false,
+      grantOnRequest: true,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _readyEmptyOverrides(gateway: gateway),
+        child: SmartFinanceApp(
+          router: router,
+          designVersion: AppDesignVersion.calmV2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final prompt = find.text('بررسی و اعطای دسترسی به پیامک‌ها');
+    await tester.tap(prompt);
+    await tester.pumpAndSettle();
+    expect(find.text('چرا حسابچی به پیامک نیاز دارد؟'), findsOneWidget);
+    expect(find.text('فیلتر اختصاصی پیامک‌های بانکی'), findsOneWidget);
+    await tester.tap(find.byTooltip('بستن'));
+    await tester.pumpAndSettle();
+    expect(prompt, findsOneWidget);
+    await tester.tap(prompt);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('m03_grant_button')));
+    await tester.pumpAndSettle();
+    expect(prompt, findsNothing);
+    expect(router.state.uri.path, '/dashboard');
+  });
+
   testWidgets(
     'ready empty Dashboard with denied SMS renders EmptySlip with both CTAs',
     (tester) async {

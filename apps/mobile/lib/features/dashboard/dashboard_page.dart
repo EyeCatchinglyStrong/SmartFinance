@@ -258,36 +258,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                                 }
                               },
                             ),
-                          if (supportsDemoSms && !AppConfig.demoMode)
+                          if (supportsDemoSms && !AppConfig.demoMode && !smsGranted)
                             TextButton.icon(
                               icon: const Icon(Icons.sms_outlined),
                               label: const Text('فعال‌سازی دریافت پیامک بانکی'),
-                              onPressed: () async {
-                                try {
-                                  final enabled = await ref
-                                      .read(nativeCaptureProvider)
-                                      .enableSms();
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        enabled
-                                            ? 'دریافت پیامک فرستنده‌های بانکی فعال شد.'
-                                            : 'مجوز دریافت پیامک داده نشد.',
-                                      ),
-                                    ),
-                                  );
-                                } catch (_) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'فعال‌سازی دریافت پیامک انجام نشد.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
+                              onPressed: () => context.pushNamed('smsRationale'),
                             ),
                           if (AppConfig.demoMode && supportsDemoSms)
                             TextButton.icon(

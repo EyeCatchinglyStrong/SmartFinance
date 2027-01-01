@@ -106,6 +106,7 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
   Future<void> _bootstrapDemoSession() async {
     try {
       await ref.read(guestAuthServiceProvider).registerGuest();
+      if (mounted) ref.invalidate(demoIngestionProvider);
     } catch (_) {
       // Demo mode remains usable offline against local SQLite (INV-3).
     }
@@ -113,6 +114,8 @@ class _SmartFinanceAppState extends ConsumerState<SmartFinanceApp>
 
   @override
   Widget build(BuildContext context) {
+    // Load the catalog even if no messages are waiting in the native inbox.
+    if (supportsDemoSms) ref.watch(demoIngestionProvider);
     final locked =
         supportsDemoSms && ref.watch(appLockControllerProvider).isLocked;
     final designVersion =

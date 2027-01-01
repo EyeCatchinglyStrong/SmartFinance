@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/receipt_tokens.dart';
+import '../../../ingestion/demo_sms.dart';
 import '../data/guest_auth_service.dart';
 
 /// S01 Onboarding & Guest Device Registration screen (Receipt Design System).
@@ -25,6 +26,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     try {
       await ref.read(guestAuthServiceProvider).registerGuest();
       if (!mounted) return;
+      ref.invalidate(demoIngestionProvider);
       context.go('/dashboard');
     } catch (e) {
       if (!mounted) return;
