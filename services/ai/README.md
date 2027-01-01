@@ -187,6 +187,25 @@ with every value replaced by a placeholder (§7.5). core-api forwards these to
    sent it; below that the answer is the same as for a cluster that does not exist. In a sample
    every word that fewer devices sent in that place is shown as `<TEXT>`. That covers the rare
    name the lexicon does not have.
+4. **Propose** (`induction/propose.py`, in `ai-worker`). Every `SF_AI_INDUCTION_INTERVAL_S`
+   seconds each format that enough devices sent and that has no open proposal is tried once. The
+   template is built from the samples (`induction/pattern.py`): what they have in common becomes
+   the wording of the pattern, and the numbers become its fields. The LLM writes none of it. It
+   says what the samples alone do not show: whether money has moved at all, or the message is a
+   one-time password, a failed payment, or a reminder; what kind of transaction it was; which way
+   the money went; and which text is a merchant, which a person, and which the bank's own. It
+   sees the samples the way an admin does.
+
+Money booked the wrong way is worse than a message nobody can read, so whatever is in doubt
+gives no template: an answer that contradicts the wording or itself, an amount that one of the
+two template engines would read differently (`1.250.000`), a pattern outside the RE2 subset both
+of them run, or one that does not read its own samples. What is left goes out with three
+invented messages as fixtures. The proposal, its provenance, and the `template.proposed` event
+are one transaction. Nothing is published here: an admin tests, edits, and signs it.
+
+A format that gave no template is tried again once twice as many devices sent it, and a rejected
+one is left alone for 30 days. While the LLM is away the formats wait, and none is refused.
+`template_proposals_total{outcome}` counts what came of each.
 
 A skeleton belongs to an HMAC of the device id, not of the user id, so `user.deleted` cannot
 find it. It expires after `SF_AI_SKELETON_RETENTION_DAYS`. A bank that greets its customers by
@@ -207,8 +226,9 @@ enum names such as `DIRECTION_DEBIT`, bytes in base64.
 | `user.deleted` | in | `ai.user_deleted` | `UserDeleted` |
 | `classify.job.completed` | out | `core.classify.results` | `ClassifyJobCompleted`, same order as the items |
 | `dictionary.updated` | out | `core.dictionary.updated` | `DictionaryUpdated` |
+| `template.proposed` | out | `core.template.proposed` | `TemplateProposed` |
 
-Both services declare all five queues, so the layout has to match core's
+Both services declare all six queues, so the layout has to match core's
 `infrastructure/rabbitmq/topology.go`; a test compares the two.
 
 A failed event waits in `<queue>.retry.10s`, `.1m`, `.10m` and `.10m` again, with the number
@@ -464,7 +484,8 @@ Environment variables, prefix `SF_AI_`. A local `.env` file is read if present (
 | `SF_AI_WORKER_PREFETCH` | `8` | messages in flight per queue |
 | `SF_AI_WORKER_TIMEOUT_S` | `60` | per cascade level on backfill jobs |
 | `SF_AI_SKELETON_RETENTION_DAYS` | `90` | masked skeletons older than this are deleted |
-| `SF_AI_INDUCTION_MIN_DEVICES` | `3` | devices that have to send a message format before an admin sees samples of it; at least 3 |
+| `SF_AI_INDUCTION_MIN_DEVICES` | `3` | devices that have to send a message format before an admin sees samples of it, or a template is proposed for it; at least 3 |
+| `SF_AI_INDUCTION_INTERVAL_S` | `300` | how often `ai-worker` looks for formats to propose a template for |
 | `SF_AI_ASSISTANT_MIN_SCORE` | `0` | how close a question must be to an article to be in scope |
 | `SF_AI_ASSISTANT_TIMEOUT_S` | `4.0` | LLM time for one help answer, retries included; past it the closest article is the answer. Below core-api's 5 s |
 | `SF_AI_SEARCH_TIMEOUT_S` | `4.0` | LLM time for one question about the ledger, retries included; past it the closest categories are the answer. Below core-api's 5 s |
@@ -549,8 +570,8 @@ src/smartfinance_ai/
                   OpenTelemetry spans, Sentry reports, the request id of the current call
   normalization/  Persian text normalization, merchant keys (join key of all knowledge)
   knowledge/      taxonomy (ADR-0009), merchant dictionary + curated seed, served as deltas
-  induction/      unknown SMS formats: gate for masked skeletons, clustering, template proposals
-                  with RE2-safe lint and validation (§7.5)
+  induction/      unknown SMS formats: gate for masked skeletons, clustering, and proposals of
+                  templates that are built from the samples and linted for RE2 (§7.5)
   learning/       user feedback: votes, k-anonymous promotion, demotion, revert (§7.4)
   pipeline/       cascade orchestrator + levels: cache, dictionary, retrieval, LLM; calibration
   retrieval/      CPU sentence embeddings (ONNX Runtime), vector index, pinned model download
