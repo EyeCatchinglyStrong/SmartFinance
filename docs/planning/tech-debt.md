@@ -18,6 +18,7 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 | **TD-006** | M-7 | Implement `jalali_date`, `time_hm`, and `merchant_clean` normalizers in `catalog/fixtures.go` | P2 | Feature `006` (`006/T005` Part 2, when Persian bank YAML templates land) | Mohammad Yavari | Closed |
 | **TD-007** | M-5 | Implement `scripts/ci/check-branch-name.sh` so `scripts/ci/tests/check-branch-name_test.sh` passes | P2 | Already tracked as `002/T009` | Mohammad Yavari | Tracked (`002/T009`) |
 | **TD-008** | Golden-set run 2026-12-09 | The AI gave a hosted LLM 2.5 s and core gave the AI 3 s, so almost no LLM answer arrived | P0 | Both limits raised together | Roham + Sadra | Closed |
+| **TD-009** | Probe of the running server 2027-01-02 | The real `core-api` serves 28 of the 67 operations in `openapi.yaml`; shared spaces, cloud sync, account deletion and the admin login answer 404 | P0 | The missing controllers are built in `wire` and a test compares the routes with the contract | Back-end lane | Open |
 
 ---
 
@@ -70,3 +71,21 @@ Source audit: [Sprint 1 Comprehensive Review](../reviews/sprint1-comprehensive-r
 - **Locations**: `services/ai/src/smartfinance_ai/config.py` (`level_timeout_s`), core `CLASSIFY_TIMEOUT`, `deploy/compose/compose.yaml`
 - **Evidence**: with the limit of 2.5 s the LLM answered 6 of 337 rows, and the result was as good as without an LLM (86.9% right). With 15 s it was 94.1%.
 - **Resolution**: the AI gives the LLM 6 s ([#1015](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1015)) and core waits 8 s ([#942](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/942)). A second limit of 3 s in core's use case still cut the call short and is gone since [#1047](https://github.com/EyeCatchinglyStrong/SmartFinance/pull/1047). The golden set is now about 97% right with the hosted LLM ([cascade.md](../ai/cascade.md)).
+
+### TD-009 — `core-api` Does Not Serve 39 of Its 67 Operations
+- **Source**: `core-api` built from `main@cf874f3`, started with an empty database, Redis and the demo providers, then asked once for every operation in `openapi.yaml`, 2027-01-02. An operation without a route answers 404 (or 405) before any check of the token; one with a route answers 401, 422 or 200.
+- **Locations**: `services/core/wire/sets.go` (`ProvideRouter`), `services/core/internal/presentation/routes/routes.go`, `services/core/internal/presentation/controllers/v1/sync_controller.go`
+- **What is missing**:
+
+  | Group | Operations | State of the code |
+  | :--- | :---: | :--- |
+  | Shared spaces (`/v1/spaces…`) | 15 | The controller exists, nothing builds it |
+  | Admin portal apart from `/admin/v1/stats` (login, templates, drafts, proposals, bundles, quality) | 17 | The controllers exist, nothing builds them |
+  | Account and device deletion (`DELETE /v1/me`, `DELETE /v1/devices/me`) | 2 | The controller exists, nothing builds it |
+  | Cloud sync (`/v1/sync/status`, `push`, `pull`) | 3 | The controller exists, nothing builds it, and it does not follow the contract (see below) |
+  | `DELETE /v1/sync/replica`, `GET /v1/dashboard/summary` | 2 | No handler at all, although 016/T022 and 016/T024 are ticked |
+
+- **Why no test noticed**: the routes are added only when a controller is present (`if cfg.SyncCtrl != nil`), and every test builds its own router with the controllers it needs. `ProvideRouter`, which builds the real one, passes none of these.
+- **Sync needs more than a route**: the contract and the app send `records` with `fields`, ask with `cursor` and read `records` and `next_cursor`. The handler reads `items` with `payload` and `after_seq`, and answers with `changes` and `next_seq`. A change also holds no field of the record, so a second phone could not restore anything from it.
+- **What people see**: cloud sync, turning it off together with the server copy, and shared spaces fail in the app, and the admin portal cannot log in. The worst case is «حذف فوری حساب و دستگاه» (`privacy_shredding_page.dart`): the request for the server account answers 404, the app reports that the server was not reachable, and by then it has thrown its token away. The account stays on the server and that phone can no longer ask to delete it.
+- **Target Resolution**: build the controllers in `wire` and hand them to the router, bring the sync handlers in line with the contract, add the two missing handlers. Then add a test that starts the real object graph and compares its list of routes with the operations in `openapi.yaml`, so that a ticked task without a route fails the build.
