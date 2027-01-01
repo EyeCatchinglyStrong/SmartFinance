@@ -37,8 +37,8 @@ flowchart TD
 |---|---|---|---|
 | User rule | phone | the user's own correction of the same merchant | none |
 | Template | phone | the format of the message: a withdrawal at a cash machine, a bank fee. No template carries such a hint yet | none |
-| Bundled merchants | phone | the 371 curated merchants of the dictionary, which ship with the app | none |
-| Dictionary | AI service | 371 curated merchants, and those that enough users agreed on | nothing worth counting |
+| Bundled merchants | phone | the curated list of the dictionary, which ships with the app: 709 businesses and 190 kinds of business («پارکینگ») | none |
+| Dictionary | AI service | the same list, and the merchants that enough users agreed on | nothing worth counting |
 | Cache | AI service | what came out for the same merchant the last time, for any user | one lookup in Redis |
 | Retrieval | AI service | the nearest labeled merchants, by the meaning of the name | a few ms of CPU per merchant |
 | LLM | AI service | a language model that has to pick one of our categories, and sees the nearest merchants as evidence | 1 to 3 s, about 0.03 US cents per merchant |

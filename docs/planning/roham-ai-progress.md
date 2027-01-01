@@ -5,11 +5,13 @@
 ## 0. Status on 2027-01-02
 
 The stack described below was merged in November, and of the 37 tasks in section 2 only 007/T005 is open. Of
-all 60 tasks tagged `[ai]` in `specs/`, 58 are done. The other two need something from outside:
+all 60 tasks tagged `[ai]` in `specs/`, 58 are done. The other two need something from outside, and so does
+one that is ticked:
 
 | Open | What is missing |
 |---|---|
 | 007/T005, golden set | The 337 rows and the labeling rules are there. A second person has to label them without looking at the first labels, and the agreement has to be recorded |
+| 007/T004, merchant list (ticked) | It has 709 businesses now. Two teammates have to read it, and that has to be recorded |
 | 022/T034, voice in CI | A recording that goes through the real speech provider. Our package with the provider includes no speech credit |
 
 What the [plan of 16 December](sprint-plan-2026-12-16.md) asked for, and where it is:
