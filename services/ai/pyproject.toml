@@ -24,7 +24,7 @@ dependencies = [
     "pydantic-settings>=2.4",
     "redis>=5.0",
     # Error tracker, off unless SENTRY_DSN is set (FR-053).
-    "sentry-sdk>=2.20,<3",
+    "sentry-sdk>=2.20,<4",
     "tokenizers>=0.20",
 ]
 
