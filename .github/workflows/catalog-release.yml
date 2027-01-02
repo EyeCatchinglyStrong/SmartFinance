@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Go toolchain
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: go
 
@@ -65,7 +65,7 @@ jobs:
               --out "../../apps/mobile/assets/catalog/bundle.v${BUNDLE_VERSION}.json"
 
       - name: Open pull request with signed baseline
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           branch: sprint4/chore/catalog-bundle-v${{ steps.version.outputs.version }}
           commit-message: "chore(app): publish signed catalog baseline v${{ steps.version.outputs.version }}"
